@@ -17,6 +17,18 @@ Use the CMake Tools extension directly for configure/build/test tasks.
 
 Do not use manual `cmake` terminal commands for routine builds in this workspace.
 
+**Exception, for agents without the CMake Tools extension tools (e.g. Claude Code):** use the same
+preset from the terminal, run from `DMHelper/src`. `cmake` isn't on PATH. Use the VS-bundled
+`C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe`
+(and `ctest.exe`) from inside the VS developer shell. **`windows-debug` is an ARM64 preset**, so enter the shell
+as ARM64 (`Enter-VsDevShell ... -DevCmdArguments '-arch=arm64 -host_arch=arm64'`). An x64 shell fails at link time
+with `unresolved external symbol _purecall`.
+- Configure (only if `../out/build/windows-debug` is missing): `cmake --preset windows-debug`
+- Build: `cmake --build --preset windows-debug`
+- Test (no test presets are defined): `ctest --test-dir ../out/build/windows-debug --output-on-failure`
+
+Never change preset definitions or build options to make a build pass.
+
 **IntelliSense errors are unreliable.** The IDE's clangd/IntelliSense uses a
 different Qt configuration than the actual build. Errors like "no type named
 'in_place_t'", "Cannot initialize a parameter of type 'QDialog *'", and

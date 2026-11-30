@@ -93,6 +93,7 @@ public:
     bool getShowMovement() const;
     int getCombatantTokenType() const;
     const BattleDialogLogger& getLogger() const;
+    BattleDialogLogger& getLogger(); // the live, serialized combat log for this battle
     BattleDialogModelCombatant* getActiveCombatant() const;
     QImage getBackgroundImage() const;
 

@@ -2,6 +2,7 @@
 #define BATTLEFRAME_H
 
 #include "campaignobjectframe.h"
+#include <QHash>
 #include <QMap>
 #include <QPointer>
 #include <QUuid>
@@ -371,7 +372,13 @@ private:
     void setActiveCombatant(BattleDialogModelCombatant* active, bool expandActiveGroup = true);
     void relocateCombatantIcon(QGraphicsPixmapItem* icon);
 
-    void newRound();
+    // Starts a new round. Returns true when the ruleset re-rolled initiative and
+    // the combatant order was re-sorted (e.g. 2e rolls every round).
+    bool newRound();
+
+    // Damage logging: remember each combatant's HP so a change is logged once,
+    // as the actually applied amount, whichever UI path reported it.
+    void seedLoggedHitPoints(const BattleDialogModelCombatant* combatant);
 
     // Resolve the active ruleset's RuleHealth, or nullptr when no campaign /
     // ruleset is reachable (e.g. detached unit-test paths). Callers should
@@ -442,7 +449,8 @@ private:
     EncounterBattle* _battle;
     BattleDialogModel* _model;
     QVBoxLayout* _combatantLayout;
-    BattleDialogLogger* _logger;
+    BattleDialogLogger* _logger; // owned by the battle model, never deleted here
+    QHash<QUuid, int> _loggedHitPoints; // last HP seen per combatant, for logging the actually applied change once
     LayerDrawEngine* _drawEngine;
     
     QMap<BattleDialogModelCombatant*, QPointer<CombatantWidget>> _combatantWidgets;

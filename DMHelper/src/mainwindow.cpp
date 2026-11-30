@@ -3054,20 +3054,23 @@ void MainWindow::battleModelChanged(BattleDialogModel* model)
     if(!_ribbonTabBattle)
         return;
 
-    if(!model)
-    {
-        disconnect(_ribbonTabBattle);
-    }
-    else
+    // The filter buttons must only drive the battle currently shown. Drop the
+    // connections to the previous model (if any) before wiring the new one, so
+    // toggles never change, or dirty, battles visited earlier in the session.
+    for(const QMetaObject::Connection& connection : std::as_const(_battleModelFilterConnections))
+        disconnect(connection);
+    _battleModelFilterConnections.clear();
+
+    if(model)
     {
         _ribbonTabBattle->setShowDead(model->getShowDead());
         _ribbonTabBattle->setShowLiving(model->getShowAlive());
         _ribbonTabBattle->setShowEffects(model->getShowEffects());
         _ribbonTabBattle->setShowMovement(model->getShowMovement());
-        connect(_ribbonTabBattle, SIGNAL(showLivingClicked(bool)), model, SLOT(setShowAlive(bool)));
-        connect(_ribbonTabBattle, SIGNAL(showDeadClicked(bool)), model, SLOT(setShowDead(bool)));
-        connect(_ribbonTabBattle, SIGNAL(showEffectsClicked(bool)), model, SLOT(setShowEffects(bool)));
-        connect(_ribbonTabBattle, SIGNAL(showMovementClicked(bool)), model, SLOT(setShowMovement(bool)));
+        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showLivingClicked(bool)), model, SLOT(setShowAlive(bool))));
+        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showDeadClicked(bool)), model, SLOT(setShowDead(bool))));
+        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showEffectsClicked(bool)), model, SLOT(setShowEffects(bool))));
+        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showMovementClicked(bool)), model, SLOT(setShowMovement(bool))));
 
         Layer* selectedLayer = model->getLayerScene().getSelectedLayer();
         LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(model->getLayerScene().getNearest(selectedLayer, DMHelper::LayerType_Grid));

@@ -637,7 +637,14 @@ void BattleFrame::next()
     }
 
     if(_model->getCombatantIndex(nextCombatant) <= _model->getCombatantIndex(activeCombatant))
-        newRound();
+    {
+        // A re-rolled, re-sorted round starts with whoever is now first.
+        if(newRound())
+            nextCombatant = getFirstLivingCombatant();
+
+        if(!nextCombatant)
+            return;
+    }
 
     setActiveCombatant(nextCombatant);
 
@@ -3003,6 +3010,7 @@ void BattleFrame::handleCombatantAdded(BattleDialogModelCombatant* combatant)
 
     connect(combatant, &BattleDialogModelCombatant::combatantSelected, this, &BattleFrame::handleCombatantSelected);
     connect(combatant, &BattleDialogModelCombatant::visibilityChanged, this, [this, combatant](){ this->handleCombatantVisibilityChanged(combatant); });
+    seedLoggedHitPoints(combatant);
 }
 
 void BattleFrame::handleCombatantRemoved(BattleDialogModelCombatant* combatant)
@@ -3011,6 +3019,7 @@ void BattleFrame::handleCombatantRemoved(BattleDialogModelCombatant* combatant)
         return;
 
     combatant->disconnect(this);
+    _loggedHitPoints.remove(combatant->getID());
 }
 
 void BattleFrame::handleCombatantVisibilityChanged(BattleDialogModelCombatant* combatant)
@@ -3971,13 +3980,34 @@ void BattleFrame::updateCombatantIcon(BattleDialogModelCombatant* combatant)
 
 void BattleFrame::registerCombatantDamage(BattleDialogModelCombatant* combatant, int damage)
 {
+    // The reported amount is ignored for logging: callers use different sign
+    // conventions and several may report the same change. The applied change
+    // is measured from the combatant's hit points instead (see below).
+    Q_UNUSED(damage);
+
     if(!_model)
     {
         qDebug() << "[Battle Frame] ERROR: Not possible to register combatant damage, no battle model is set!";
         return;
     }
 
-    if((!combatant) || (!_model->getActiveCombatant()))
+    if(!combatant)
+        return;
+
+    // Measure the actually applied change since this combatant was last seen,
+    // and always record the new value (even when nothing can be logged), so a
+    // change is never counted twice or folded into a later one.
+    // appliedDamage > 0 means damage taken. Healing is not logged at all, so it
+    // never reduces the healer's "dealt" total.
+    const int currentHitPoints = combatant->getHitPoints();
+    const int previousHitPoints = _loggedHitPoints.value(combatant->getID(), currentHitPoints);
+    _loggedHitPoints.insert(combatant->getID(), currentHitPoints);
+
+    RuleHealth* health = currentRuleHealth();
+    const int appliedDamage = ((health) && (health->healthCountsUp())) ? currentHitPoints - previousHitPoints
+                                                                         : previousHitPoints - currentHitPoints;
+
+    if(!_model->getActiveCombatant())
         return;
 
     const bool incapacitated = isCombatantDead(combatant);
@@ -3993,8 +4023,16 @@ void BattleFrame::registerCombatantDamage(BattleDialogModelCombatant* combatant,
         updateCombatantIcon(combatant);
     }
 
-    if(_logger)
-        _logger->damageDone(_model->getActiveCombatant()->getID(), combatant->getID(), damage);
+    // The log stores damage as a negative HP change (the long-standing
+    // convention BattleDialogLogView and older saved battles use).
+    if((_logger) && (appliedDamage > 0))
+        _logger->damageDone(_model->getActiveCombatant()->getID(), combatant->getID(), -appliedDamage);
+}
+
+void BattleFrame::seedLoggedHitPoints(const BattleDialogModelCombatant* combatant)
+{
+    if(combatant)
+        _loggedHitPoints.insert(combatant->getID(), combatant->getHitPoints());
 }
 
 void BattleFrame::addMonsterFinished(CombatantDialog* combatantDlg, int result)
@@ -4473,6 +4511,7 @@ void BattleFrame::setModel(BattleDialogModel* model)
             {
                 connect(combatant, &BattleDialogModelCombatant::combatantSelected, this, &BattleFrame::handleCombatantSelected);
                 connect(combatant, &BattleDialogModelCombatant::visibilityChanged, this, [this, combatant](){ this->handleCombatantVisibilityChanged(combatant); });
+                seedLoggedHitPoints(combatant);
             }
         }
 
@@ -4480,12 +4519,12 @@ void BattleFrame::setModel(BattleDialogModel* model)
 
         emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
 
-        if(!_logger)
-        {
-            _logger = new BattleDialogLogger(this);
-            connect(_logger, SIGNAL(roundsChanged()), this, SLOT(updateRounds()));
-            updateRounds();
-        }
+        // Use the model-owned logger so live statistics are the saved statistics.
+        if(_logger)
+            disconnect(_logger, nullptr, this, nullptr);
+        _logger = &_model->getLogger();
+        connect(_logger, &BattleDialogLogger::roundsChanged, this, &BattleFrame::updateRounds);
+        updateRounds();
     }
 
     emitLairActionsState();
@@ -5213,23 +5252,46 @@ void BattleFrame::relocateCombatantIcon(QGraphicsPixmapItem* icon)
         icon->setPos(_model->getMapRect().center());
 }
 
-void BattleFrame::newRound()
+bool BattleFrame::newRound()
 {
     if(_logger)
         _logger->newRound();
 
     clearDoneFlags();
 
+    if((!_battle) || (!_model))
+        return false;
+
     Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-    if(campaign)
+    if(!campaign)
+        return false;
+
+    RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
+    if(!ruleInitiative)
+        return false;
+
+    QList<BattleDialogModelCombatant*> combatants = getLivingCombatants();
+    QList<int> initiativesBefore;
+    for(const BattleDialogModelCombatant* combatant : std::as_const(combatants))
+        initiativesBefore.append(combatant ? combatant->getInitiative() : 0);
+
+    ruleInitiative->newRound(combatants);
+
+    // Only re-sort when the ruleset actually changed initiative values this
+    // round, so manual drag ordering is kept for systems that don't re-roll.
+    bool initiativeChanged = false;
+    for(int i = 0; (i < combatants.count()) && (!initiativeChanged); ++i)
     {
-        RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
-        if(ruleInitiative)
-        {
-            QList<BattleDialogModelCombatant*> combatants = getLivingCombatants();
-            ruleInitiative->newRound(combatants);
-        }
+        if((combatants.at(i)) && (combatants.at(i)->getInitiative() != initiativesBefore.at(i)))
+            initiativeChanged = true;
     }
+
+    if(!initiativeChanged)
+        return false;
+
+    _model->sortCombatants();
+    reorderCombatantWidgets();
+    return true;
 }
 
 QWidget* BattleFrame::findCombatantWidgetFromPosition(const QPoint& position) const
@@ -5515,9 +5577,11 @@ void BattleFrame::clearBattleFrame()
 {
     qDebug() << "[Battle Frame] Clearing Battle Frame";
 
-    BattleDialogLogger* tempLogger = _logger;
+    // The logger belongs to the battle model; only detach from it here.
+    if(_logger)
+        disconnect(_logger, nullptr, this, nullptr);
     _logger = nullptr;
-    delete tempLogger;
+    _loggedHitPoints.clear();
 
     removeRollover();
 

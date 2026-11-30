@@ -275,6 +275,7 @@ private:
     RibbonTabBattleMap* _ribbonTabBattleMap;
     RibbonTabBattleView* _ribbonTabBattleView;
     RibbonTabBattle* _ribbonTabBattle;
+    QList<QMetaObject::Connection> _battleModelFilterConnections; // ribbon filter buttons -> current battle model only
     RibbonTabText* _ribbonTabText;
     RibbonTabMap* _ribbonTabMap;
     RibbonTabWorldMap* _ribbonTabWorldMap;

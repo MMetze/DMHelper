@@ -24,6 +24,7 @@ private:
     void checkVlcInit();
     void checkOpenGL();
     void checkHealthResources();
+    void checkCombatModel();
 
     bool _skipOpenGL;
     QJsonArray _checks;

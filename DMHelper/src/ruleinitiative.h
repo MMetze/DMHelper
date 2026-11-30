@@ -18,6 +18,11 @@ public:
     void newRound(QList<BattleDialogModelCombatant*>& combatants);
     virtual bool compareCombatants(const BattleDialogModelCombatant* a, const BattleDialogModelCombatant* b) = 0;
 
+    // Ordering direction for two unequal initiative values (e.g. effective
+    // group initiatives). Returns true when a value of initiativeA acts before
+    // initiativeB. Default: higher acts first; lower-first systems override.
+    virtual bool initiativeValueGoesFirst(int initiativeA, int initiativeB) const;
+
     // Roll an initiative value for a single combatant (no UI). Returns the
     // complete result the system would assign at the start of an encounter
     // — die plus any modifiers, fully ruleset-defined. Default rolls a d20

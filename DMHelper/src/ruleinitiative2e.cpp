@@ -26,6 +26,12 @@ bool RuleInitiative2e::compareCombatants(const BattleDialogModelCombatant* a, co
     return RuleInitiative2e::CompareCombatants(a, b);
 }
 
+bool RuleInitiative2e::initiativeValueGoesFirst(int initiativeA, int initiativeB) const
+{
+    // AD&D 2e: the LOWER initiative total acts first.
+    return initiativeA < initiativeB;
+}
+
 bool RuleInitiative2e::internalRollInitiative(QList<BattleDialogModelCombatant*>& combatants, bool previousResult)
 {
     if((combatants.isEmpty()) || (!previousResult))

@@ -38,6 +38,11 @@ void RuleInitiative::newRound(QList<BattleDialogModelCombatant*>& combatants)
     internalNewRound(combatants);
 }
 
+bool RuleInitiative::initiativeValueGoesFirst(int initiativeA, int initiativeB) const
+{
+    return initiativeA > initiativeB;
+}
+
 int RuleInitiative::rollInitiativeFor(const BattleDialogModelCombatant* combatant) const
 {
     Q_UNUSED(combatant);

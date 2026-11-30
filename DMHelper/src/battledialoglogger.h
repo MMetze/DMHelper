@@ -25,6 +25,7 @@ public:
 
 signals:
     void roundsChanged();
+    void eventLogged(); // a new damage or round event was recorded (saved data changed)
 
 public slots:
     void damageDone(QUuid combatantID, QUuid targetID, int damage);

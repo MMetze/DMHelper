@@ -110,10 +110,12 @@ int BattleDialogLogger::getRounds() const
 void BattleDialogLogger::damageDone(QUuid combatantID, QUuid targetID, int damage)
 {
     _battleEvents.append(new BattleDialogEventDamage(combatantID, targetID, damage));
+    emit eventLogged();
 }
 
 void BattleDialogLogger::newRound()
 {
     _battleEvents.append(new BattleDialogEventNewRound());
     emit roundsChanged();
+    emit eventLogged();
 }

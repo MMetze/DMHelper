@@ -247,7 +247,25 @@ void BattleDialogModelMonsterBase::setLegendaryCount(int legendaryCount)
 
 int BattleDialogModelMonsterBase::getResourceCount(const QString& resourceName) const
 {
-    return _resourceCounters.value(resourceName, 0);
+    QHash<QString, int>::const_iterator it = _resourceCounters.constFind(resourceName);
+    if(it != _resourceCounters.constEnd())
+        return it.value();
+
+    // No per-instance counter has been stored yet: the resource is untouched,
+    // so its effective value is the definition's maximum. This keeps reads
+    // (display) and writes (decrement) consistent for fresh combatants.
+    MonsterClassv2* monsterClass = getMonsterClass();
+    if(monsterClass)
+    {
+        const QList<PerRoundResource> definedResources = monsterClass->getPerRoundResources();
+        for(const PerRoundResource& resource : definedResources)
+        {
+            if(resource.name == resourceName)
+                return resource.max;
+        }
+    }
+
+    return 0;
 }
 
 bool BattleDialogModelMonsterBase::hasResourceCounter(const QString& resourceName) const

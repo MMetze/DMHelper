@@ -1,0 +1,149 @@
+# Execution plan: user documentation + smoke tests
+
+Restructured from the Copilot D0–D6 plan ([original-copilot-plan.md](original-copilot-plan.md)) into
+session-sized packages, one subsystem per session (CLAUDE.md rule). The acceptance criteria in the
+original plan still apply.
+
+## Who does what
+
+| Claude can | Needs the user |
+|---|---|
+| Read code, `.ui` labels, data files, and the existing PDFs (page by page) | Run the app and confirm `<!-- VERIFY: -->` items |
+| Draft Markdown guides, tester scripts, fixture data (XML, synthetic text) | Screenshots (two-window, player view) |
+| Extend `SmokeTestRunner` / CTest with model-level checks; build and run CTest from the terminal (D5) | Runtime checks of fixes in the real app |
+| Run `doc/_md2html.py` and link/crosswalk checks | Image/video/audio fixture assets, accounts for Hero Forge/Syrinscape/YouTube |
+| Re-verify KNOWN-ISSUES statically | Qt Designer changes (e.g. new Help-dialog links), decisions below |
+
+## Decisions (all resolved by the user, 2026-11-30)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D1 | **Markdown → HTML + PDF.** The PDF comes from one pinned, reproducible renderer. **Keep the existing PDF filenames** so no in-app link code changes. | WP1 picks and pins the renderer (candidates: Pandoc, or headless Chrome/Edge printing the HTML). Installing a tool is a user-approved step. |
+| D2 | **Chapter files** merged at render time. | `doc/userguide/NN-*.md` source → `DM Helper Users Guide.pdf`. Getting Started is a single file. *(WP1 must make sure `doc/userguide/` sources either ship harmlessly or are excluded from staging.)* |
+| D3 | **Fix the combat defects first**, as separate battle-subsystem tasks (WP-F1), before the combat chapter. | K1, K3, K4, K5, K6 and K17 are fixed in code, then the docs describe the corrected behaviour. |
+| D4 | Fixtures go in a **new test directory: `DMHelper/src/testdata/smoke/`**. | Not shipped. Confirm staging scripts don't copy it. |
+| D5 | **Terminal cmake allowed**: `cmake --build --preset windows-debug` and `ctest --preset …`. | CLAUDE.md build section updated to match. |
+| D6 | WP0.3 triage **accepted**. | Excluded rows appear only as limitations or in the support-matrix appendix. |
+| D7 | **Fix the 3.5e data files** (WP-F2). | R10/R32/R55 unblock once F2 is done. |
+| D8 | **Update legal properly:** keep art credits for reused assets; add SRD 5.1 CC-BY-4.0 attribution and 2024/Daggerheart notices as applicable; link to licences rather than embedding the OGL text. **The user verifies the final wording and links.** | WP2 epilogue. |
+| D9 | **Voice: friendly and plain.** Warm, direct, second person, an occasional light touch, no gags in procedures. | All guides. |
+| D10 | **The user fixes the Designer defects** in Qt Designer before WP2 screenshots. | Checklist below. |
+
+### D10 checklist for Qt Designer (user)
+- [ ] `ribbontabfile.ui` › `btnPreferences` › **shortcut**: clear it (it is currently Ctrl+S and collides with Save).
+- [ ] `ribbontabcampaign.ui` › `btnNewParty` › toolTip → "Add a party to the campaign".
+- [ ] `ribbontabcampaign.ui` › `btnOverlays` › toolTip → "View and edit the campaign overlays".
+- [ ] `ribbontabcampaign.ui` › `btnImportCharacter` › toolTip: match what the import dialog actually supports.
+- [ ] `ribbontabmap.ui` › `btnColorize` › toolTip → e.g. "Colorize the map image".
+- [ ] `ribbontabtools.ui` › `btnLockedRatio` / `btnLockedGrid` › toolTips: distinguish "Lock the grid aspect ratio" from "Lock the grid size in combat".
+- [ ] `dicerolldialogcombatants.ui` › `btnApplyConditions` / `btnApplyEffect` / `btnApplyEffectandDelete` › distinct toolTips
+  ("Apply conditions to failed targets" / "Apply damage to failed targets" / "Apply damage and delete the effect").
+
+## Work packages
+
+### WP0 Baseline: ✅ done 2026-11-30
+- [x] **0.1 Read the existing PDFs completely** (Getting Started 16 pp, Users Guide 67 pp, Ruleset 18 pp). This closes
+  the Copilot gap, where no extractor was available. Append to `existing-docs-assessment.md`: the full TOC and,
+  per chapter, a reuse / rewrite / drop verdict. Note which screenshots are obsolete.
+- [x] **0.2 Re-verify KNOWN-ISSUES K1–K16 statically** against current code. Set each status. Propose a
+  reproduction step for the user on each High issue.
+- [x] **0.3 Triage the 11 Uncertain, 8 Legacy and 2 Limited rows** in `feature-coverage.csv` to include or exclude, with reasons.
+- [x] **0.4 UI label harvest.** Extract ribbon/dialog button texts, tooltips and shortcuts from the `.ui` files into
+  `ui-labels.md`, so guides use real labels rather than names inferred from methods. Also record the verified
+  keyboard shortcuts for the appendix.
+
+### WP1 Toolchain and skeleton (needs D1, D2)
+- [ ] Decide the renderer. Evaluate `_md2html.py` for TOC, anchors, images and styling.
+- [ ] Create guide skeletons with version/date headers and a heading per chapter. Map chapters in the
+  `guide_section` column.
+- [ ] Create a link/crosswalk check script (in `docs-project/`, not shipped).
+
+### WP-F Product fixes (from D3, D7): code tasks, one subsystem each, build-verified
+- [x] **F1 Combat (battle subsystem).** ✅ 2026-11-30. Code done, built, and CTest 30/30. **The user still needs to run the
+  runtime checks** listed in KNOWN-ISSUES › "WP-F1 fixes". In this order (each is small):
+  - K5: `getResourceCount` default matches the displayed max.
+  - K17: track and disconnect the per-model filter connections in `battleModelChanged`.
+  - K6: resolve `activeId` against the full combatant + event list.
+  - K3: the model sort delegates unequal-initiative ordering to the ruleset comparator.
+  - K4: one damage-logging producer and one signed convention, logging the applied delta after clamps; guard /0 rounds.
+  - K1: the frame displays and writes the model-owned logger.
+  Build after each change; add model-level CTest checks where feasible (feeds WP5c). The user runs the KNOWN-ISSUES
+  repro steps afterwards.
+- [ ] **F2 3.5e ruleset data (rules subsystem).**
+  - Remove the 57 stray lines from `resources/character3-5e.xml`, checking them against `character3-5e.ui` in case they were meant to be a list.
+  - Convert `bestiary/DMHelperBestiary3-5e.xml` to the v2 `<root><bestiary majorversion="2" minorversion="3">` format
+    (a scripted conversion, reviewed by the user). Mapping its fields to `monster3-5e.xml` needs a field audit first.
+  - Decide with the user on conditions and spellbook for 3.5e.
+  - Add 3.5e to the Ruleset & Templates guide.
+- [ ] **F3 (user) D10 Designer checklist** above.
+
+### WP2 Getting Started rewrite (P0)
+- [ ] 20–30 minute tutorial using the synthetic "Smoke Realm" campaign: create and save a campaign, add a party/PC,
+  map, fog, battle, publish to the player window privately, save, reopen.
+- [ ] Reuse WP0.1 verdicts. Mark in-app checks. User walks it end to end.
+
+### WP3 User Guide chapters (one per session, in this order)
+Chapter numbers refer to the target TOC in `original-copilot-plan.md`.
+
+| Order | Chapter | Inventory | Smoke | Blocked by |
+|---|---|---|---|---|
+| 1 | Ch2 Campaign lifecycle & organization | C, A03–A04, A11–A14 | S02, S12, S13 | K8 |
+| 2 | Ch5 Maps & world travel | M | S06, S14 | |
+| 3 | Ch6 Layers, drawing & fog | M | S07, S08, S15, S16 | |
+| 4 | Ch9 Player screen & privacy | M, A08–A09, B | S06–S09, S17, S23 | K15, K16 |
+| 5 | Ch7 Building & running encounters | B | S04, S05, S08, S18 | **WP-F1** (K7 is documented as a limitation) |
+| 6 | Ch8 Effects, spells & presentation | B, M, R | S09, S16, S20 | K10 |
+| 7 | Ch3 Parties & characters | C, R | S03, S19, S25 | K11 |
+| 8 | Ch4 Text, notes, handouts | C | S10, S24 | |
+| 9 | Ch10 Audio & soundboard | C | S11, S24, S26 | K9 |
+| 10 | Ch11 Reference & prep tools | A18, R | S19–S22 | K12–K14 |
+| 11 | Ch12 Time, counters & overlays | R, M | S14, S23 | |
+| 12 | Ch13 Preferences & troubleshooting | A | S13, S28 | |
+| 13 | Ch1 Install & orientation (written last, once everything else is known) | A01–A05, A15–A20 | S01, S27 | |
+| 14 | Appendices: shortcuts, file formats, support matrix, feature index | all | — | WP0.4 |
+
+Each chapter follows the "standard feature-page recipe" in `original-copilot-plan.md`: goal and UI path,
+steps, DM vs player result, what persists, limits, related links.
+
+### WP4 Ruleset & Templates guide refresh (P1)
+- [ ] Update `doc/DM Helper Ruleset and Templates.md` for resources, current initiative/health strategies,
+  and K11/K14. Regenerate the HTML. Retire or regenerate the stale PDF/DOCX per D1.
+
+### WP5 Smoke tests
+- [ ] **5a Manual tester script.** Turn S01–S28 into a fill-in checklist (`smoke/manual-checklist.md`):
+  steps, expected values, Pass/Fail/Blocked columns. Most cases need the GUI and two windows, so they are manual.
+- [ ] **5b Fixture pack (needs D4).** Synthetic campaign XML, bestiary/spellbook/tables/calendar/ruleset data
+  with sentinel values, and a `DM SECRET` string. The user supplies or approves the image/video/audio assets.
+- [ ] **5c Automated model-level checks (needs D5).** Extend `smoketestrunner.cpp` (existing
+  `--smoke-test` / `--health-resource-test` / `--test-report` contract) with headless cases: campaign XML
+  roundtrip, initiative ordering per strategy (reproduces K3), active-event restore (K6), resource
+  default/decrement (K5), calendar arithmetic, dice bounds. Prefer adding to existing files. Any new `.cpp`
+  is announced first and added to CMake. Register it with CTest beside `health-resources`.
+- [ ] Set `smoke_status` for every row: automated / manual-script / regression-only / excluded.
+
+### WP6 Publish and package (P0 before release)
+- [ ] Render final outputs into `src/doc/` under the existing filenames (or per D1).
+- [ ] Have the user verify that the Welcome, File and Help links open the right files from an installed build on Windows and macOS.
+- [ ] Update `data/whatsnew.txt` to link to guide sections, not duplicate them. Suggest a Help-dialog link to the
+  Ruleset guide (Qt Designer change, by the user).
+
+### WP7 Maintenance
+- [ ] Propose a doc/coverage checklist item for the release process (`release notes/Release Process.txt`).
+
+## Log
+- 2026-11-29: Ingested the Copilot audit. Split the inventory. Built the tracker CSV (294 rows) and KNOWN-ISSUES.
+  Spot-checked anchors; they still match.
+- 2026-11-30: **WP0 complete.**
+  - 0.1: full text of all three PDFs extracted (pypdf in a scratch venv); per-part verdicts in `existing-docs-assessment.md`.
+  - 0.2: K1, K3–K8 and K10–K14 confirmed. **K2 dismissed** (wrong `disconnect` overload read). New **K17**
+    (filter connections leak across battles). K15 reframed.
+  - 0.3: 14 rows excluded, 3 blocked (3.5e).
+  - 0.4: `ui-labels.md` generated, with a curated shortcut table, tab names and Designer defects. Ctrl+N is "new entry",
+    the first tab is "DMHelper" (not "File"), and there's a Ctrl+S collision on btnPreferences.
+  - New decisions D7–D10.
+- 2026-11-30: **All decisions D1–D10 resolved** (table above). Added WP-F (combat fixes F1, 3.5e data F2, Designer
+  checklist F3). CLAUDE.md build section updated for terminal cmake (D5).
+- 2026-11-30: **WP-F1 complete** (K5, K17, K6, K3, K4, K1).
+  - 4 headless `combat_*` CTest checks added to `SmokeTestRunner` (seeds WP5c); mutation-checked.
+  - Build quirk recorded in CLAUDE.md: windows-debug is ARM64 and needs an ARM64 VS dev shell.
+  - Runtime checks pending (user).

@@ -40,6 +40,7 @@ BattleDialogModel::BattleDialogModel(EncounterBattle* encounter, const QString& 
 
     connect(&_layerScene, &LayerScene::dirty, this, &BattleDialogModel::dirty);
     connect(&_layerScene, &LayerScene::layerScaleChanged, this, &BattleDialogModel::handleScaleChanged);
+    connect(&_logger, &BattleDialogLogger::eventLogged, this, &BattleDialogModel::dirty);
 }
 
 BattleDialogModel::~BattleDialogModel()
@@ -192,6 +193,7 @@ void BattleDialogModel::inputXML(const QDomElement &element, bool isImport)
 
     if(!activeId.isNull())
     {
+        bool activeFound = false;
         QList<Layer*> tokenLayers = _layerScene.getLayers(DMHelper::LayerType_Tokens);
         foreach(Layer* layer, tokenLayers)
         {
@@ -202,7 +204,24 @@ void BattleDialogModel::inputXML(const QDomElement &element, bool isImport)
                 foreach(BattleDialogModelCombatant* combatant, combatants)
                 {
                     if(combatant->getID() == activeId)
+                    {
                         setActiveCombatant(combatant);
+                        activeFound = true;
+                    }
+                }
+            }
+        }
+
+        // Initiative events have no token layer, so an active event is only
+        // found in the event list (they were read above, before this lookup).
+        if(!activeFound)
+        {
+            for(BattleDialogModelInitiativeEvent* event : std::as_const(_initiativeEvents))
+            {
+                if((event) && (event->getID() == activeId))
+                {
+                    setActiveCombatant(event);
+                    break;
                 }
             }
         }
@@ -799,6 +818,11 @@ const BattleDialogLogger& BattleDialogModel::getLogger() const
     return _logger;
 }
 
+BattleDialogLogger& BattleDialogModel::getLogger()
+{
+    return _logger;
+}
+
 BattleDialogModelCombatant* BattleDialogModel::getActiveCombatant() const
 {
     return _activeCombatant;
@@ -993,7 +1017,7 @@ void BattleDialogModel::sortCombatants()
         const int ia = effectiveInitiative(a);
         const int ib = effectiveInitiative(b);
         if(ia != ib)
-            return ia > ib;
+            return ruleInitiative->initiativeValueGoesFirst(ia, ib);
 
         // Same effective initiative across different groups (or one
         // ungrouped): fall through to the ruleset comparator for a

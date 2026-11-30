@@ -13,6 +13,10 @@
 #include "layertokens.h"
 #include "rulehealthdaggerheart.h"
 #include "rulehealth5e.h"
+#include "ruleinitiative2e.h"
+#include "ruleinitiative5e.h"
+#include "battledialogmodelinitiativeevent.h"
+#include "perroundresource.h"
 #include <QDomDocument>
 #include <QCoreApplication>
 #include <QDir>
@@ -37,6 +41,12 @@ namespace
     static constexpr int TEST_DAMAGE = 3;
     static constexpr int TEST_TOKEN_SIZE = 16;
     static const QColor TEST_TOKEN_COLOR(Qt::red);
+    static constexpr int TEST_INITIATIVE_HIGH = 15;
+    static constexpr int TEST_INITIATIVE_MID = 10;
+    static constexpr int TEST_INITIATIVE_LOW = 5;
+    static constexpr int TEST_EVENT_INITIATIVE = 20;
+    static constexpr int TEST_RESOURCE_MAX = 3;
+    static constexpr int TEST_SORT_COMBATANT_COUNT = 3;
 
     class HealthTestCharacterCombatant : public BattleDialogModelCharacter
     {
@@ -87,6 +97,7 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
         checkOpenGL();
     }
     checkHealthResources();
+    checkCombatModel();
 
     int total = _passed + _failed + _skipped;
     bool allPassed = (_failed == 0);
@@ -291,6 +302,75 @@ void SmokeTestRunner::checkHealthResources()
     addResult(QStringLiteral("health_5e_unchanged"),
               scalarHealth.getHealth(&scalarMonster) == TEST_HEALTH_MAX - TEST_DAMAGE &&
               scalarHealth.getMaxHealth(&scalarMonster) == TEST_HEALTH_MAX && !scalarHealth.isDead(&scalarMonster));
+}
+
+// Headless battle-model regressions (WP-F1): initiative ordering per ruleset
+// (K3), fresh per-round resources being spendable (K5) and an active
+// initiative event surviving save/reload (K6).
+void SmokeTestRunner::checkCombatModel()
+{
+    HealthTestFactory scalarFactory(false);
+    MonsterClassv2 source(QStringLiteral("Combat model test"));
+    source.setFactory(&scalarFactory);
+    source.setIntValue(QStringLiteral("hit_points"), TEST_HEALTH_MAX);
+    const QString resourceName = QStringLiteral("Legendary Actions");
+    source.setPerRoundResources(QList<PerRoundResource>() << PerRoundResource(resourceName, TEST_RESOURCE_MAX, QString::fromLatin1(PerRoundResource::RECHARGE_ROUND)));
+
+    Campaign campaign;
+    campaign.getRuleset().setRuleInitiative(RuleInitiative2e::InitiativeType);
+    EncounterBattle encounter(QString(), &campaign);
+    BattleDialogModel model(&encounter);
+    LayerTokens* layer = new LayerTokens(&model);
+    model.getLayerScene().appendLayer(layer);
+
+    BattleDialogModelMonsterClass high(&source);
+    BattleDialogModelMonsterClass mid(&source);
+    BattleDialogModelMonsterClass low(&source);
+    high.setInitiative(TEST_INITIATIVE_HIGH);
+    mid.setInitiative(TEST_INITIATIVE_MID);
+    low.setInitiative(TEST_INITIATIVE_LOW);
+    model.appendCombatant(&high, layer);
+    model.appendCombatant(&mid, layer);
+    model.appendCombatant(&low, layer);
+
+    const auto orderIs = [&model](const BattleDialogModelCombatant* first, const BattleDialogModelCombatant* second, const BattleDialogModelCombatant* third) {
+        return (model.getCombatantCount() == TEST_SORT_COMBATANT_COUNT) &&
+               (model.getCombatant(0) == first) && (model.getCombatant(1) == second) && (model.getCombatant(2) == third);
+    };
+
+    model.sortCombatants();
+    addResult(QStringLiteral("combat_2e_initiative_lower_first"), orderIs(&low, &mid, &high));
+
+    campaign.getRuleset().setRuleInitiative(RuleInitiative5e::InitiativeType);
+    model.sortCombatants();
+    addResult(QStringLiteral("combat_5e_initiative_higher_first"), orderIs(&high, &mid, &low));
+
+    const bool freshFull = (!high.hasResourceCounter(resourceName)) && (high.getResourceCount(resourceName) == TEST_RESOURCE_MAX);
+    high.setResourceCount(resourceName, high.getResourceCount(resourceName) - 1);
+    addResult(QStringLiteral("combat_fresh_resource_spendable"),
+              freshFull && (high.getResourceCount(resourceName) == TEST_RESOURCE_MAX - 1) && (mid.getResourceCount(resourceName) == TEST_RESOURCE_MAX));
+
+    layer->removeCombatant(&high);
+    layer->removeCombatant(&mid);
+    layer->removeCombatant(&low);
+
+    // Active initiative event round-trip, in a battle of its own.
+    BattleDialogModel eventModel(&encounter);
+    BattleDialogModelInitiativeEvent* event = new BattleDialogModelInitiativeEvent(QStringLiteral("Lair"), TEST_EVENT_INITIATIVE);
+    eventModel.appendInitiativeEvent(event);
+    eventModel.setActiveCombatant(event);
+
+    QDomDocument savedDoc;
+    QDomElement root = savedDoc.createElement(QStringLiteral("battles"));
+    QDir target;
+    QDomElement saved = eventModel.outputXML(savedDoc, root, target, false);
+
+    BattleDialogModel reloaded(&encounter);
+    reloaded.inputXML(saved, false);
+    const BattleDialogModelCombatant* active = reloaded.getActiveCombatant();
+    addResult(QStringLiteral("combat_active_event_restored"),
+              (!event->getID().isNull()) && (active != nullptr) &&
+              (dynamic_cast<const BattleDialogModelInitiativeEvent*>(active) != nullptr) && (active->getID() == event->getID()));
 }
 
 void SmokeTestRunner::checkEmbeddedResources()
