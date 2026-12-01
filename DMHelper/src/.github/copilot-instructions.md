@@ -5,6 +5,10 @@ Desktop VTT for DMs. C++17/Qt 6. Dual-window: DM view + OpenGL player screen.
 All active code is in `DMHelper/src/`. Folders `DMHelper-Backend/`, `DMHelperClient/`,
 `DMHelperShared/`, and `DMHelperTest/` are archived — never touch them.
 
+Architecture decisions live in `dev/architecture/` (index: `README.md`). Read the relevant file before changing the
+behaviour it covers, and update it in the same change. Data file ownership and update rules:
+`dev/architecture/data-files.md`. Every new shipped data file must be classified there.
+
 ## Build
 Use the CMake Tools extension directly for configure/build/test tasks.
 - Build with `Build_CMakeTools`

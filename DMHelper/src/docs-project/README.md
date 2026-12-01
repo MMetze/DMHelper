@@ -26,6 +26,7 @@ here. Only finished guides go into `src/doc/`.
 |---|---|---|
 | [PLAN.md](PLAN.md) | Ordered work packages, open decisions, status log | **Yes, the driver** |
 | [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | Source-found defects/limits that constrain what docs may promise | Yes |
+| [../dev/architecture/](../dev/architecture/README.md) | Architecture decisions shared by code and docs. Guide text about this behaviour takes its wording from each file's "User-facing summary" | No (lives in `dev/`) |
 | [feature-coverage.csv](feature-coverage.csv) | One row per feature ID (294), with doc/smoke tracking columns | Yes, the tracker |
 | [smoke-spec.md](smoke-spec.md) | S01–S28 scenarios, fixture pack, tiers, existing automation contract | Yes |
 | [existing-docs-assessment.md](existing-docs-assessment.md) | State of current PDFs/MD/in-app help + proposed guide TOC; **full-text review of the 2020 PDFs with reuse verdicts** (end of file) | Reference |

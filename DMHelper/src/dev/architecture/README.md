@@ -1,0 +1,14 @@
+# Architecture decisions
+
+The central place for decisions that shape how DMHelper behaves and that both the source code and the user
+documentation must follow. Each file states its status and decision date, the code that implements it, and a
+user-facing summary that the user guide and release notes take their wording from.
+
+`dev/` is not shipped with the app (unlike `doc/`, which is copied into every install).
+
+| Topic | File |
+|---|---|
+| Data files: which shipped files are app-owned or user data, and when an update may replace them | [data-files.md](data-files.md) |
+
+Related: feature specs in [../specs/](../specs/), implementation plans in [../plans/](../plans/). The user-docs
+rebuild is tracked in [../../docs-project/](../../docs-project/README.md).

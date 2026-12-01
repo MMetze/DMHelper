@@ -26,6 +26,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -61,6 +62,25 @@ namespace
     static constexpr int TEST_35E_ARMOR_CLASS = 37;
     static constexpr int TEST_35E_HIT_POINTS = 420;
     static constexpr int TEST_35E_INITIATIVE = 7;
+
+    // Data file install rules (dev/architecture/data-files.md)
+    static const char* const TEST_INSTALL_FILE = "template.xml";
+    static const char* const TEST_INSTALL_SHIPPED = "<shipped/>";
+    static const char* const TEST_INSTALL_USER = "<user-edited/>";
+    static const char* const TEST_INSTALL_TAG = "v0.0.0";
+    static const char* const TEST_INSTALL_BACKUP_DIR = "backup";
+
+    bool writeTestFile(const QString& path, const char* content)
+    {
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && (file.write(content) >= 0);
+    }
+
+    QByteArray readTestFile(const QString& path)
+    {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    }
 
     // Reads an XML file the way the app's loaders do (UTF-8 text stream).
     // Returns an empty string on success, otherwise the reason it failed.
@@ -133,6 +153,7 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkHealthResources();
     checkCombatModel();
     checkRulesetData();
+    checkDataFileInstall();
 
     int total = _passed + _failed + _skipped;
     bool allPassed = (_failed == 0);
@@ -513,6 +534,48 @@ void SmokeTestRunner::checkRulesetData()
 
         rulesetElement = rulesetElement.nextSiblingElement(QStringLiteral("ruleset"));
     }
+}
+
+// Data file install rules (dev/architecture/data-files.md): copy when missing,
+// leave user data alone, and on a version refresh replace an app-owned file
+// only after moving a differing user copy to backup.
+void SmokeTestRunner::checkDataFileInstall()
+{
+    QTemporaryDir tempDir;
+    if(!tempDir.isValid())
+    {
+        addResult(QStringLiteral("data_install_tempdir"), false, tempDir.errorString());
+        return;
+    }
+
+    const QDir root(tempDir.path());
+    root.mkpath(QStringLiteral("app"));
+    root.mkpath(QStringLiteral("user"));
+    const QString fileName = QString::fromLatin1(TEST_INSTALL_FILE);
+    const QString source = root.filePath(QStringLiteral("app/") + fileName);
+    const QString destination = root.filePath(QStringLiteral("user/") + fileName);
+    const QString backupDir = root.filePath(QString::fromLatin1(TEST_INSTALL_BACKUP_DIR));
+    const QString tag = QString::fromLatin1(TEST_INSTALL_TAG);
+    const QByteArray shipped(TEST_INSTALL_SHIPPED);
+    const QByteArray user(TEST_INSTALL_USER);
+    const auto backupCount = [&backupDir]() { return QDir(backupDir).entryList(QDir::Files).count(); };
+
+    writeTestFile(source, TEST_INSTALL_SHIPPED);
+    const bool copied = OptionsContainer::installAppFile(source, destination, false, backupDir, tag);
+    addResult(QStringLiteral("data_install_copy_if_missing"), copied && (readTestFile(destination) == shipped));
+
+    writeTestFile(destination, TEST_INSTALL_USER);
+    OptionsContainer::installAppFile(source, destination, false, backupDir, tag);
+    addResult(QStringLiteral("data_install_user_data_kept"), (readTestFile(destination) == user) && (backupCount() == 0));
+
+    OptionsContainer::installAppFile(source, destination, true, backupDir, tag);
+    const QStringList backups = QDir(backupDir).entryList(QDir::Files);
+    addResult(QStringLiteral("data_install_refresh_backs_up"),
+              (readTestFile(destination) == shipped) && (backups.count() == 1) &&
+              backups.first().contains(tag) && (readTestFile(QDir(backupDir).filePath(backups.first())) == user));
+
+    OptionsContainer::installAppFile(source, destination, true, backupDir, tag);
+    addResult(QStringLiteral("data_install_identical_no_backup"), (readTestFile(destination) == shipped) && (backupCount() == 1));
 }
 
 void SmokeTestRunner::checkEmbeddedResources()

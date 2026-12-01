@@ -184,16 +184,17 @@ Check in WP0.4 whether any visible button is wired to them. If so, recommend hid
 - **For the user:**
   - *Designer (optional):* add QLineEdits named `armor_class_detail` and `hit_dice_detail` to
     `resources/ui/monster3-5e.ui` to show the full AC and HD text.
-  - *Existing installs:* release builds read ruleset data from AppData, and `copyCoreData` never overwrites.
-    **Decided and done:** at startup, `OptionsContainer::retireUnloadableCoreData` checks the AppData copies of
-    `DMHelperBestiary3-5e.xml` and `character3-5e.xml`, just before `copyCoreData`. It reads each one the way the
-    loaders do. A copy that doesn't parse, or has the wrong root, is moved to `<AppData>/backup/<name>_unloadable_<timestamp>.xml`,
-    and `copyCoreData` then installs the shipped fix. Files that load are never touched, and nothing moves unless a
-    shipped replacement exists.
-    - Not migrated: an old AppData `monster3-5e.xml` (it loads fine) lacks the two new `*_detail` fields. Those values
-      are then ignored and dropped if that user saves the 3.5e bestiary. This only affects the extra AC/HD text.
-  - *Runtime check (migration):* put the old files from the scratchpad backup into AppData, start the app, and check
-    that they move to `backup/` and the 3.5e bestiary loads.
+  - *Existing installs:* release builds read ruleset data from AppData. **Superseded by the general data-file rules
+    (2026-12-01)** in [`dev/architecture/data-files.md`](../dev/architecture/data-files.md).
+    - `character3-5e.xml` and `monster3-5e.xml` are app-owned templates, so the first start of the new version
+      replaces them (any differing copy goes to `backup/`). This closes the earlier gap where an old
+      `monster3-5e.xml` lacked the `*_detail` fields.
+    - `DMHelperBestiary3-5e.xml` is user data, so it is replaced only if it can't be loaded
+      (`retireUnloadableCoreData`; backup as `backup/<name>_unloadable_<timestamp>.xml`).
+  - *Runtime check (migration):* with a release-style setup, put the original bestiary
+    (`C:\Users\turne\AppData\Local\Temp\claude\f7da112c900cb118\10dd7abb-dff9-4d3d-b63e-cf4376670977\scratchpad\DMHelperBestiary3-5e.original.xml`)
+    into `%APPDATA%\DMHelper` as `DMHelperBestiary3-5e.xml`, start the app, and check that it moves to `backup\` and
+    the 3.5e bestiary loads.
   - *Runtime check:* new 3.5e campaign → Bestiary shows 681 monsters; Anaxim shows AC 37, HD 38d10; adding one to a
     battle gives rolled HP and initiative +7; a Diminutive creature's token is tiny; a 3.5e character sheet opens.
 - **Decided:** 3.5e ships without conditions or a spellbook, the same as 2e. The docs must say so. The Ruleset &

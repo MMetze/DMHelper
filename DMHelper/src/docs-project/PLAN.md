@@ -77,8 +77,9 @@ original plan still apply.
   - [x] Size mapping for Fine/Diminutive/Colossal+.
   - [x] `ruleset_data_*` CTest checks for every ruleset.
   - [ ] **User:** runtime check (K11 note); optionally add `armor_class_detail` / `hit_dice_detail` widgets in Designer.
-  - [x] Startup migration: unloadable AppData copies of the two 3.5e files move to `backup/` and the fix is installed
-    (`OptionsContainer::retireUnloadableCoreData`; the user decided 2026-12-01).
+  - [x] Existing installs: generalised into the data-file rules in `dev/architecture/data-files.md` (the user decided
+    2026-12-01). App-owned files are refreshed on a new version with a backup; the user-data 3.5e bestiary is
+    replaced only if unloadable. CTest `data_install_*` (41/41).
   - [x] 3.5e has no conditions or spellbook, like 2e (the user decided 2026-12-01). The docs must state it.
   - [ ] Add 3.5e to the Ruleset & Templates guide (moved to WP4).
 - [ ] **F3 (user) D10 Designer checklist** above.
@@ -111,9 +112,15 @@ Chapter numbers refer to the target TOC in `original-copilot-plan.md`.
 Each chapter follows the "standard feature-page recipe" in `original-copilot-plan.md`: goal and UI path,
 steps, DM vs player result, what persists, limits, related links.
 
+**Architecture sources.** Where a chapter describes behaviour covered by a decision in `dev/architecture/`, it takes
+its wording from that file's "User-facing summary" and links back to it in the source. Don't restate the rules
+independently. Currently: Ch13 (Preferences & troubleshooting) has a "Your data folder and updates" section from
+`data-files.md`, and Ch1 (Install) mentions where data lives.
+
 ### WP4 Ruleset & Templates guide refresh (P1)
 - [ ] Update `doc/DM Helper Ruleset and Templates.md` for resources, current initiative/health strategies,
-  and K11/K14. Regenerate the HTML. Retire or regenerate the stale PDF/DOCX per D1.
+  and K11/K14. Add 3.5e (no conditions or spellbook, like 2e). Explain that shipped templates are replaced on update
+  and that customisation goes through a user ruleset file (from `dev/architecture/data-files.md`). Regenerate the HTML. Retire or regenerate the stale PDF/DOCX per D1.
 
 ### WP5 Smoke tests
 - [ ] **5a Manual tester script.** Turn S01–S28 into a fill-in checklist (`smoke/manual-checklist.md`):
@@ -130,6 +137,9 @@ steps, DM vs player result, what persists, limits, related links.
 ### WP6 Publish and package (P0 before release)
 - [ ] Render final outputs into `src/doc/` under the existing filenames (or per D1).
 - [ ] Have the user verify that the Welcome, File and Help links open the right files from an installed build on Windows and macOS.
+- [ ] Release notes for this version: say that rulesets, templates, conditions and UI files are now refreshed on
+  update (with backups), and that bestiaries, the spellbook, tables and images are never overwritten (wording from
+  `dev/architecture/data-files.md`). Verify the macOS data folder path stated there.
 - [ ] Update `data/whatsnew.txt` to link to guide sections, not duplicate them. Suggest a Help-dialog link to the
   Ruleset guide (Qt Designer change, by the user).
 
@@ -158,3 +168,7 @@ steps, DM vs player result, what persists, limits, related links.
   - `checkRulesetData` CTest checks added (37/37).
   - Found **K18**: 2e and Daggerheart have non-numeric values in integer/dice fields.
   - R10, R32 and R55 are unblocked.
+- 2026-12-01: **Data-file update rules decided and implemented.**
+  - App-owned files are refreshed on a version change with backups. Tables and images are now copy-if-missing.
+  - Rules recorded centrally in the new `dev/architecture/` (linked from CLAUDE.md and the Copilot instructions).
+  - CTest 41/41.

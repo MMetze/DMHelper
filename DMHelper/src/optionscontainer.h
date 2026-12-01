@@ -62,6 +62,11 @@ public:
 
     // Data settings
     QString getLastAppVersion() const;
+    static QString getCurrentAppVersion();
+
+    // Installs one shipped data file into the user's data folder. See
+    // dev/architecture/data-files.md for which files are app-owned.
+    static bool installAppFile(const QString& sourceFile, const QString& destinationFile, bool replace, const QString& backupDirectory, const QString& backupTag);
     bool doDataSettingsExist() const;
     bool isUpdatesEnabled() const;
     bool isStatisticsAccepted() const;
@@ -186,6 +191,7 @@ public slots:
     QString getDataDirectory(const QString& defaultDir, bool overwrite = false);
     void copyCoreData(const QString& fileRoot, bool overwrite = false);
     void retireUnloadableCoreData(const QString& filename, const QString& expectedRootTag);
+    void refreshAppOwnedData(bool versionChanged);
     QString getStandardDirectory(const QString& defaultDir, bool* created = nullptr);
     void backupFile(const QString& filename, const QString& overrideFilename = QString());
     void resetFileSettings();

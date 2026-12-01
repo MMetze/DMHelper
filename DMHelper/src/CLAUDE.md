@@ -101,6 +101,14 @@ of playerGLPaint():
   if(_shaderProgramRGBA == 0) createShaders();
 This guard is intentional — do not remove it.
 
+## Architecture decisions
+Recorded in `dev/architecture/` (index: `dev/architecture/README.md`). Read the relevant file before changing
+the behaviour it covers, and update it in the same change.
+- **Data files** (`dev/architecture/data-files.md`): which shipped files are app-owned (refreshed on a new version,
+  with a backup) or user data (copy if missing only). Any new shipped data file must be classified there, and
+  app-owned names not matching an existing pattern must be added to `APP_OWNED_CORE_DATA_PATTERNS` in
+  `optionscontainer.cpp`.
+
 ## Legacy classes — always use v2
 
 | Wrong | Right |

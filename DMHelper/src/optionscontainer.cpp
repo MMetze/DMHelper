@@ -15,15 +15,26 @@
 #include <QTextStream>
 #include "dmhmessagebox.h"
 
-// Core data files shipped broken before v3.11.1 (K11). An AppData copy that
-// can't be loaded is retired so copyCoreData installs the fixed version.
+// Data file ownership and update rules: see dev/architecture/data-files.md.
+//
+// App-owned files are replaced from the shipped copy whenever the app version
+// changes (a differing user copy is moved to backup/ first). Every other
+// shipped data file is user data and is only ever copied when missing.
+static const char* const APP_OWNED_CORE_DATA_PATTERNS[] = { "ruleset.xml", "monster*.xml", "character*.xml", "conditions*.xml", "spell5e.xml" };
+static const char* const APP_OWNED_UI_DIR = "ui";
+static const char* const APP_OWNED_UI_PATTERNS[] = { "*.xml", "*.png", "*.jpg", "*.ui" };
+static const char* const BACKUP_DIR = "backup";
+static const char* const BACKUP_NAME_FORMAT = "%1_%2_%3.%4"; // base name, tag, timestamp, suffix
+static const char* const BACKUP_TIMESTAMP = "yyyyMMddhhmmss";
+static const char* const BACKUP_TAG_UNKNOWN_VERSION = "unknown";
+static const char* const BACKUP_TAG_VERSION_PREFIX = "v";
+static const char* const BACKUP_TAG_UNLOADABLE = "unloadable";
+
+// The 3.5e bestiary shipped in an unloadable format before v3.11.1 (K11).
+// Bestiaries are user data, so instead of a version refresh an AppData copy
+// is retired only if it can't be loaded at all.
 static const char* const LEGACY_35E_BESTIARY_FILE = "DMHelperBestiary3-5e.xml";
 static const char* const LEGACY_35E_BESTIARY_ROOT = "root";
-static const char* const LEGACY_35E_CHARACTER_FILE = "character3-5e.xml";
-static const char* const LEGACY_35E_CHARACTER_ROOT = "dmh:template";
-static const char* const UNLOADABLE_BACKUP_DIR = "backup";
-static const char* const UNLOADABLE_BACKUP_SUFFIX = "_unloadable_%1";
-static const char* const UNLOADABLE_BACKUP_TIMESTAMP = "yyyyMMddhhmmss";
 
 // TODO: consider copy of MRU functionality
 
@@ -455,6 +466,10 @@ void OptionsContainer::readSettings()
 
     setLoading(settings.value("loading", false).toBool());
 
+    // Read first: refreshing app-owned data files below depends on it
+    _lastAppVersion = settings.value("lastAppVersion").toString();
+    const bool versionChanged = (_lastAppVersion != getCurrentAppVersion());
+
     QMainWindow* mainWindow = getMainWindow();
     if(mainWindow)
     {
@@ -467,12 +482,12 @@ void OptionsContainer::readSettings()
     bool bestiaryExists = true;
     setBestiaryFileName(getSettingsFile(settings, QString("bestiary"), QString("DMHelperBestiary.xml"), &bestiaryExists));
     if((!settings.contains(QString("bestiary"))) || (!bestiaryExists))
-        getDataDirectory(QString("Images"), true);
+        getDataDirectory(QString("Images"));
 
     bool spellbookExists = true;
     setSpellbookFileName(getSettingsFile(settings, QString("spellbook"), QString("spellbook.xml"), &spellbookExists));
     if((!settings.contains(QString("spellbook"))) || (!spellbookExists))
-        getDataDirectory(QString("Images"), true);
+        getDataDirectory(QString("Images"));
     setLastSpell(settings.value("lastSpell", "").toString());
 
     setLastRuleset(settings.value("lastRuleset", "").toString());
@@ -485,24 +500,14 @@ void OptionsContainer::readSettings()
     //setTablesDirectory(settings.value("tables", getTablesDirectory()).toString());
     setTablesDirectory(getSettingsDirectory(settings, QString("tables"), QString("tables")));
 
-    QString appRulesetFile = getAppFile(QString("ruleset.xml"));
-    QString defaultRulesetFile = getDefaultRulesetFileName();
-    if((QFile::exists(appRulesetFile)) && (QFile::exists(defaultRulesetFile)) && (QFileInfo(appRulesetFile).lastModified() > QFileInfo(defaultRulesetFile).lastModified()))
-    {
-        QFile::remove(defaultRulesetFile);
-        QFile::copy(appRulesetFile, defaultRulesetFile);
-    }
+    // App-owned: ruleset.xml, templates, conditions and ui/ (refreshed on a new version)
+    refreshAppOwnedData(versionChanged);
     QString settingsRulesetFile = settings.value(QString("ruleset"), QVariant()).toString();
     setRulesetFileName(settingsRulesetFile);
 
-    getDataDirectory(QString("ui"));
+    // User data: bestiaries are only copied when missing
     retireUnloadableCoreData(QString::fromLatin1(LEGACY_35E_BESTIARY_FILE), QString::fromLatin1(LEGACY_35E_BESTIARY_ROOT));
-    retireUnloadableCoreData(QString::fromLatin1(LEGACY_35E_CHARACTER_FILE), QString::fromLatin1(LEGACY_35E_CHARACTER_ROOT));
     copyCoreData(QString("DMHelperBestiary"));
-    copyCoreData(QString("monster"));
-    copyCoreData(QString("character"));
-    copyCoreData(QString("conditions"));
-    copyCoreData(QString("spell"));
 
     setShowAnimations(settings.value("showAnimations", QVariant(false)).toBool());
     setAutoSave(settings.value("autoSave", QVariant(true)).toBool());
@@ -533,8 +538,6 @@ void OptionsContainer::readSettings()
     setRatioLocked(settings.value("ratioLocked", QVariant(false)).toBool());
     setGridLocked(settings.value("gridLocked", QVariant(false)).toBool());
     setGridLockScale(settings.value("gridLockScale", QVariant(0.0)).toReal());
-
-    _lastAppVersion = settings.value("lastAppVersion").toString();
 
     _dataSettingsExist = (settings.contains("updatesEnabled") || settings.contains("statisticsAccepted"));
     if(_dataSettingsExist)
@@ -620,10 +623,7 @@ void OptionsContainer::writeSettings()
     settings.setValue("gridLocked", getGridLocked());
     settings.setValue("gridLockScale", getGridLockScale());
 
-    QString versionString = QString("%1.%2.%3").arg(DMHelper::DMHELPER_MAJOR_VERSION)
-                                               .arg(DMHelper::DMHELPER_MINOR_VERSION)
-                                               .arg(DMHelper::DMHELPER_ENGINEERING_VERSION);
-    settings.setValue("lastAppVersion", versionString);
+    settings.setValue("lastAppVersion", getCurrentAppVersion());
 
     if(_dataSettingsExist)
     {
@@ -897,11 +897,12 @@ QString OptionsContainer::getDataDirectory(const QString& defaultDir, bool overw
         QString sourceFile = fileDirPath.filePath(fileEntries.at(i));
         QString destinationFile = standardDir.filePath(fileEntries.at(i));
 
+        // Copy-if-missing (user data: tables, Images). Only an explicit reset overwrites.
+        // App-owned ui/ files are refreshed by refreshAppOwnedData instead.
         QFileInfo destinationInfo(destinationFile);
         if(destinationInfo.exists())
         {
-            QFileInfo sourceInfo(sourceFile);
-            if((overwrite) || (sourceInfo.lastModified() > destinationInfo.lastModified()))
+            if(overwrite)
                 QFile::remove(destinationFile);
             else
                 continue;
@@ -984,22 +985,117 @@ void OptionsContainer::retireUnloadableCoreData(const QString& filename, const Q
     if((parseResult) && (doc.documentElement().tagName() == expectedRootTag))
         return;
 
-    const QString backupPath = getStandardDirectory(QString::fromLatin1(UNLOADABLE_BACKUP_DIR));
+    const QString backupPath = getStandardDirectory(QString::fromLatin1(BACKUP_DIR));
     if(backupPath.isEmpty())
     {
         qDebug() << "[OptionsContainer] ERROR: No backup directory, unloadable core data file left in place: " << userFile;
         return;
     }
 
-    const QFileInfo userFileInfo(userFile);
-    const QString backupName = userFileInfo.completeBaseName() +
-                               QString::fromLatin1(UNLOADABLE_BACKUP_SUFFIX).arg(QDateTime::currentDateTime().toString(QString::fromLatin1(UNLOADABLE_BACKUP_TIMESTAMP))) +
-                               QString(".") + userFileInfo.suffix();
-    const QString backupFile = QDir(backupPath).filePath(backupName);
-    if(QFile::rename(userFile, backupFile))
-        qDebug() << "[OptionsContainer] Unloadable core data file moved to backup, the shipped version will be installed: " << userFile << " -> " << backupFile;
+    // Replace (with backup) rather than remove, so copyCoreData can't be blocked by a failed move
+    installAppFile(getAppFile(filename), userFile, true, backupPath, QString::fromLatin1(BACKUP_TAG_UNLOADABLE));
+}
+
+QString OptionsContainer::getCurrentAppVersion()
+{
+    return QString("%1.%2.%3").arg(DMHelper::DMHELPER_MAJOR_VERSION)
+                              .arg(DMHelper::DMHELPER_MINOR_VERSION)
+                              .arg(DMHelper::DMHELPER_ENGINEERING_VERSION);
+}
+
+bool OptionsContainer::installAppFile(const QString& sourceFile, const QString& destinationFile, bool replace, const QString& backupDirectory, const QString& backupTag)
+{
+    if(!QFile::exists(sourceFile))
+        return false;
+
+    if(QFile::exists(destinationFile))
+    {
+        if(!replace)
+            return true;
+
+        QFile source(sourceFile);
+        QFile destination(destinationFile);
+        if((!source.open(QIODevice::ReadOnly)) || (!destination.open(QIODevice::ReadOnly)))
+        {
+            qDebug() << "[OptionsContainer] ERROR: Unable to compare app file with the user copy, left in place: " << destinationFile;
+            return false;
+        }
+        const bool identical = (source.readAll() == destination.readAll());
+        source.close();
+        destination.close();
+        if(identical)
+            return true;
+
+        // Never discard a user copy: if it can't be backed up, leave it in place
+        if((backupDirectory.isEmpty()) || (!QDir().mkpath(backupDirectory)))
+        {
+            qDebug() << "[OptionsContainer] ERROR: No backup directory, user copy left in place: " << destinationFile;
+            return false;
+        }
+
+        const QFileInfo destinationInfo(destinationFile);
+        const QString backupName = QString::fromLatin1(BACKUP_NAME_FORMAT).arg(destinationInfo.completeBaseName(),
+                                                                               backupTag,
+                                                                               QDateTime::currentDateTime().toString(QString::fromLatin1(BACKUP_TIMESTAMP)),
+                                                                               destinationInfo.suffix());
+        const QString backupFile = QDir(backupDirectory).filePath(backupName);
+        if(!QFile::rename(destinationFile, backupFile))
+        {
+            qDebug() << "[OptionsContainer] ERROR: Unable to move the user copy to backup, left in place: " << destinationFile;
+            return false;
+        }
+        qDebug() << "[OptionsContainer] User copy moved to backup before replacing with the app version: " << destinationFile << " -> " << backupFile;
+    }
     else
-        qDebug() << "[OptionsContainer] ERROR: Unable to move unloadable core data file to backup: " << userFile;
+    {
+        QDir().mkpath(QFileInfo(destinationFile).absolutePath());
+    }
+
+    if(!QFile::copy(sourceFile, destinationFile))
+    {
+        qDebug() << "[OptionsContainer] ERROR: Unable to install app file: " << sourceFile << " -> " << destinationFile;
+        return false;
+    }
+
+    // Shipped files can be read-only (e.g. inside a macOS bundle); the user copy must stay writable
+    QFile::setPermissions(destinationFile, QFile::permissions(destinationFile) | QFileDevice::WriteOwner);
+    qDebug() << "[OptionsContainer] App file installed: " << sourceFile << " -> " << destinationFile;
+    return true;
+}
+
+void OptionsContainer::refreshAppOwnedData(bool versionChanged)
+{
+    const QString standardPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QDir standardDir(standardPath);
+    const QDir appDir(QFileInfo(getAppFile(QString::fromLatin1(APP_OWNED_CORE_DATA_PATTERNS[0]))).absolutePath());
+    const QString backupPath = QDir(standardPath).filePath(QString::fromLatin1(BACKUP_DIR));
+    const QString backupTag = QString::fromLatin1(BACKUP_TAG_VERSION_PREFIX) +
+                              (_lastAppVersion.isEmpty() ? QString::fromLatin1(BACKUP_TAG_UNKNOWN_VERSION) : _lastAppVersion);
+
+    if(versionChanged)
+        qDebug() << "[OptionsContainer] App version changed from " << _lastAppVersion << " to " << getCurrentAppVersion() << ", refreshing app-owned data files";
+
+    QStringList corePatterns;
+    for(const char* pattern : APP_OWNED_CORE_DATA_PATTERNS)
+        corePatterns << QString::fromLatin1(pattern);
+    const QStringList coreFiles = appDir.entryList(corePatterns, QDir::Files);
+    for(const QString& fileName : coreFiles)
+        installAppFile(appDir.filePath(fileName), standardDir.filePath(fileName), versionChanged, backupPath, backupTag);
+
+    // Only files shipped in ui/ are refreshed; anything the user added there is untouched
+    const QString uiDirName = QString::fromLatin1(APP_OWNED_UI_DIR);
+    const QDir appUiDir(appDir.filePath(uiDirName));
+    if(!appUiDir.exists())
+        return;
+
+    QStringList uiPatterns;
+    for(const char* pattern : APP_OWNED_UI_PATTERNS)
+        uiPatterns << QString::fromLatin1(pattern);
+    const QDir standardUiDir(standardDir.filePath(uiDirName));
+    const QString uiBackupPath = QDir(backupPath).filePath(uiDirName);
+    const QStringList uiFiles = appUiDir.entryList(uiPatterns, QDir::Files);
+    for(const QString& fileName : uiFiles)
+        installAppFile(appUiDir.filePath(fileName), standardUiDir.filePath(fileName), versionChanged, uiBackupPath, backupTag);
 }
 
 QString OptionsContainer::getStandardDirectory(const QString& defaultDir, bool* created)

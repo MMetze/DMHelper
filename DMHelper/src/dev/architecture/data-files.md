@@ -1,0 +1,124 @@
+# Data files: ownership and updates
+
+**Status:** decided 2026-12-01 (user). Implemented in `OptionsContainer`
+([optionscontainer.cpp](../../optionscontainer.cpp)). Covered by CTest `data_install_*` and `ruleset_data_*`
+checks in [smoketestrunner.cpp](../../smoketestrunner.cpp).
+
+This is the single source of truth for which shipped data files DMHelper may overwrite in a user's data folder,
+and when. The user guide (Preferences & troubleshooting chapter), the Ruleset & Templates guide and the release
+notes take their wording from the [user-facing summary](#user-facing-summary) below. Change this file first if the
+rules change.
+
+## Two copies of every data file
+
+DMHelper ships its data files in the application's `resources` folder (`Resources` inside the macOS bundle). On
+startup it copies them into the user's data folder (`QStandardPaths::AppDataLocation`):
+
+| OS | User data folder |
+|---|---|
+| Windows | `%APPDATA%\DMHelper` (e.g. `C:\Users\<you>\AppData\Roaming\DMHelper`) |
+| macOS | `~/Library/Application Support/DMHelper` *(no organization name is set; verify on a Mac in WP6)* |
+
+Release builds read rulesets, templates, conditions and UI files from the **user data folder**, because `ruleset.xml`
+is loaded from there and every path in it is relative to it. Debug builds read `ruleset.xml` from the application
+folder (`OptionsContainer::getDefaultRulesetFileName`), so the user-data copies matter only for release builds.
+
+## Ownership
+
+Every shipped data file is either **app-owned** or **user data**.
+
+- **App-owned:** defines how DMHelper works. Users aren't expected to edit it in place; customisation goes through
+  a user ruleset file (Preferences) that points at the user's own copies.
+- **User data:** holds content the user creates or edits, often from inside the app.
+
+| Shipped file(s) | Owner | Rule |
+|---|---|---|
+| `ruleset.xml` | App | Refresh on new version |
+| `monster*.xml`, `character*.xml` (templates) | App | Refresh on new version |
+| `conditions*.xml` | App | Refresh on new version |
+| `spell5e.xml` (spell template) | App | Refresh on new version |
+| `ui/*` (`.ui`, `.xml`, `.png`, `.jpg` shipped in `ui/`) | App | Refresh on new version, shipped files only |
+| `DMHelperBestiary*.xml` (all bestiaries) | User | Copy if missing |
+| `spellbook.xml` | User | Copy if missing |
+| `quickref_data.xml`, `calendar.xml`, `equipment.xml`, `shops.xml` | User | Copy if missing |
+| `tables/*` | User | Copy if missing |
+| `Images/*` (bestiary/spellbook artwork) | User | Copy if missing |
+
+Files the user adds to the data folder themselves (a homebrew template, an extra `.ui` file, extra tables) are never
+touched. Only files that ship with the app are installed or refreshed.
+
+## Rules
+
+**Copy if missing.** If the user data folder has no copy, the shipped file is copied in. An existing copy is never
+changed, whatever its age or content.
+
+**Refresh on new version.** At startup, `readSettings` compares the version stored as `lastAppVersion` with the
+running version (`OptionsContainer::getCurrentAppVersion`). If they differ, including on first run, each app-owned
+file is installed by `OptionsContainer::installAppFile` with `replace = true`:
+1. If the user copy is byte-identical to the shipped file, nothing happens.
+2. Otherwise the user copy is **moved** to `backup/` (or `backup/ui/` for UI files) as
+   `<name>_v<previous version>_<yyyyMMddhhmmss>.<ext>`, then the shipped file is copied in. The app can't tell an
+   older shipped copy from a user edit, so every changed file gets a backup. `backup/` therefore grows by one copy
+   of each changed app-owned file per update. *(Not yet decided: whether to prune old backups.)*
+3. If the backup can't be made, the user copy is left in place and the refresh of that file is skipped. A user copy
+   is never discarded.
+4. The new copy is made writable (shipped files can be read-only, e.g. inside a macOS bundle).
+
+If the version hasn't changed, app-owned files follow "copy if missing". `lastAppVersion` is written on normal exit
+(`writeSettings`). After a crash, the next start refreshes again, which is harmless because identical files are
+skipped.
+
+**Unloadable legacy file (one-off).** Bestiaries are user data, but `DMHelperBestiary3-5e.xml` shipped in a format
+no version could load (K11, fixed in v3.11.1). At startup, `retireUnloadableCoreData` reads the user copy the way the
+loader does. Only if it fails to parse or has the wrong root is it moved to
+`backup/<name>_unloadable_<timestamp>.xml` and replaced. A copy that loads is never touched.
+
+**Explicit reset.** Preferences › **Reset File Locations** (`resetFileSettings`) overwrites *all* shipped data files,
+including user data (default bestiary, spellbook, tables, images), **without a backup**. This is existing behaviour
+and is intentional for a full reset. It is the only path that overwrites user data. *(Under review: it should
+probably back up user data first, or warn. Not yet decided.)*
+
+## Rules for developers
+
+- **Adding a new shipped data file:** decide its owner first.
+  - App-owned and matching an existing pattern (e.g. a new `monster4e.xml`): nothing to do.
+  - App-owned with a new name: add it to `APP_OWNED_CORE_DATA_PATTERNS` in `optionscontainer.cpp`.
+  - User data: make sure it's copied only if missing (`getStandardFile`, `copyCoreData` without `overwrite`, or
+    `getDataDirectory`).
+  - Update the ownership table above.
+- **A new spell template** (e.g. `spell2e.xml`) must be added to `APP_OWNED_CORE_DATA_PATTERNS` by name. A
+  `spell*.xml` pattern would also match `spellbook.xml`, which is user data.
+- **Changing an app-owned file's format:** no migration code is needed. Users get the new file on their first start
+  of the new version, and their old copy is in `backup/`. Template changes must stay readable by older data (add
+  fields; don't rename or retype existing ones), because bestiaries and campaigns aren't migrated.
+- **Changing a user-data file's format:** the app must read the old format (as `Bestiary` does with its version
+  attributes). Never fix user data by replacing the user's file.
+- **Never** use file timestamps to decide whether to replace a file. Build and install timestamps aren't reliable.
+  This replaced the previous timestamp rule for `ruleset.xml`, `ui/`, `tables/` and `Images/`.
+
+## User-facing summary
+
+*For the user guide (Preferences & troubleshooting) and release notes. Plain language, per D9.*
+
+DMHelper keeps a copy of its data files in your user data folder. It treats them in two ways:
+
+- **Files that make DMHelper work:** rulesets, character and monster sheet layouts, conditions and the spell sheet
+  layout. These are updated automatically the first time you start a new version. If you had changed one of them,
+  your version is saved in the `backup` folder first, so nothing is lost. To customise these safely, set up your own
+  ruleset file in Preferences instead of editing the originals.
+- **Your content:** bestiaries, the spellbook, quick reference, calendar, equipment, shops, random tables and
+  images. DMHelper never overwrites these during an update. New versions may ship updated copies, but you keep yours.
+
+**Reset File Locations** in Preferences puts *every* file back to the shipped version, including your bestiary and
+spellbook, and doesn't keep a backup. Copy your user data folder somewhere safe before using it.
+
+## Decision log
+
+| Date | Decision |
+|---|---|
+| 2026-12-01 | Split shipped data files into app-owned and user data, as in the ownership table. |
+| 2026-12-01 | App-owned files (`ruleset.xml`, `monster*`, `character*`, `conditions*`, `spell5e.xml`, and shipped `ui/` files) are refreshed when the app version changes, with a backup of any differing user copy. |
+| 2026-12-01 | `tables/` and `Images/` become copy-if-missing (previously replaced when the shipped file was newer). |
+| 2026-12-01 | Bestiaries, the spellbook and reference data stay copy-if-missing. |
+| 2026-12-01 | One-off: an unloadable AppData `DMHelperBestiary3-5e.xml` is backed up and replaced (K11). |
+| 2026-12-01 | 3.5e ships without conditions or a spellbook, the same as 2e. |
