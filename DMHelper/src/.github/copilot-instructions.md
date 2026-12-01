@@ -9,6 +9,9 @@ Architecture decisions live in `dev/architecture/` (index: `README.md`). Read th
 behaviour it covers, and update it in the same change. Data file ownership and update rules:
 `dev/architecture/data-files.md`. Every new shipped data file must be classified there.
 
+User guides in `doc/` (HTML/PDF) are generated from Markdown in `doc-src/` (see `doc-src/README.md`). Never
+hand-edit them, and never put sources in `doc/`, which is copied whole into every install.
+
 ## Build
 Use the CMake Tools extension directly for configure/build/test tasks.
 - Build with `Build_CMakeTools`

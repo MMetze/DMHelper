@@ -59,7 +59,8 @@ file is installed by `OptionsContainer::installAppFile` with `replace = true`:
 2. Otherwise the user copy is **moved** to `backup/` (or `backup/ui/` for UI files) as
    `<name>_v<previous version>_<yyyyMMddhhmmss>.<ext>`, then the shipped file is copied in. The app can't tell an
    older shipped copy from a user edit, so every changed file gets a backup. `backup/` therefore grows by one copy
-   of each changed app-owned file per update. *(Not yet decided: whether to prune old backups.)*
+   of each changed app-owned file per update. This is accepted: shipped files change rarely, and files that didn't
+   change are skipped by the comparison in step 1. *(Not yet decided: whether to prune old backups.)*
 3. If the backup can't be made, the user copy is left in place and the refresh of that file is skipped. A user copy
    is never discarded.
 4. The new copy is made writable (shipped files can be read-only, e.g. inside a macOS bundle).
@@ -122,3 +123,4 @@ spellbook, and doesn't keep a backup. Copy your user data folder somewhere safe 
 | 2026-12-01 | Bestiaries, the spellbook and reference data stay copy-if-missing. |
 | 2026-12-01 | One-off: an unloadable AppData `DMHelperBestiary3-5e.xml` is backed up and replaced (K11). |
 | 2026-12-01 | 3.5e ships without conditions or a spellbook, the same as 2e. |
+| 2026-12-01 | No install-hash tracking. Recording each installed file's hash would let an unedited old shipped copy be replaced without a backup, but the extra backups are rare and harmless, so it isn't worth the added state. The byte comparison already skips unchanged files. |

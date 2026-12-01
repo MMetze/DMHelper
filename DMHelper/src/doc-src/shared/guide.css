@@ -1,0 +1,104 @@
+/* DMHelper guides: one stylesheet for the HTML and the printed PDF.
+   Screen rules first, then @media print. Embedded into each guide by pandoc. */
+
+:root {
+  --text: #1f1f1f;
+  --muted: #5a5a5a;
+  --accent: #7a1f1f;          /* DMHelper red-brown */
+  --rule: #c9c2b4;
+  --panel: #f6f3ec;           /* parchment tint */
+  --code-bg: #f2f2f2;
+  --note: #2f5d8a;
+  --warn: #9a5b00;
+}
+
+html { font-size: 11pt; }
+
+/* Trebuchet MS is DMHelper's UI font. It also matters for the PDF: with Calibri,
+   Segoe UI or Verdana, Chrome 158 writes each PDF bookmark title twice. Check the
+   bookmarks (docs-project/tools/check_docs.py) before changing the font. */
+body {
+  font-family: "Trebuchet MS", Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: #ffffff;
+  line-height: 1.45;
+  max-width: 46em;
+  margin: 0 auto;
+  padding: 2em 1.5em 4em;
+}
+
+/* Title block and contents */
+#title-block-header { border-bottom: 2px solid var(--accent); margin-bottom: 1.5em; padding-bottom: 0.75em; }
+#title-block-header .title { font-size: 2.2em; color: var(--accent); margin: 0; border-bottom: none; }
+#title-block-header .subtitle { font-size: 1.2em; color: var(--muted); margin: 0.2em 0 0; }
+#title-block-header .date { color: var(--muted); margin: 0.2em 0 0; }
+
+nav#TOC { background: var(--panel); border: 1px solid var(--rule); padding: 0.75em 1.25em; margin-bottom: 2em; }
+nav#TOC > ul { padding-left: 0; }
+nav#TOC ul { list-style: none; }
+nav#TOC li { margin: 0.15em 0; }
+nav#TOC a { color: var(--text); text-decoration: none; }
+nav#TOC a:hover { text-decoration: underline; }
+nav#TOC > ul > li > a { font-weight: bold; }
+
+/* Headings */
+h1, h2, h3, h4 { color: var(--accent); line-height: 1.2; }
+h1 { font-size: 1.9em; border-bottom: 1px solid var(--rule); padding-bottom: 0.2em; margin-top: 2em; }
+h2 { font-size: 1.4em; margin-top: 1.6em; }
+h3 { font-size: 1.15em; margin-top: 1.3em; }
+h4 { font-size: 1em; margin-top: 1em; }
+.header-section-number { margin-right: 0.4em; }
+
+a { color: var(--note); }
+
+/* Text elements */
+code, pre, kbd { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 0.92em; }
+code { background: var(--code-bg); padding: 0 0.2em; border-radius: 2px; }
+pre { background: var(--code-bg); border: 1px solid var(--rule); padding: 0.6em 0.8em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 3px; padding: 0 0.3em; background: #fafafa; }
+
+table { border-collapse: collapse; margin: 1em 0; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 0.3em 0.6em; vertical-align: top; text-align: left; }
+th { background: var(--panel); }
+
+figure { margin: 1.2em 0; text-align: center; }
+figure img, p > img { max-width: 100%; height: auto; border: 1px solid var(--rule); }
+figcaption { color: var(--muted); font-size: 0.9em; margin-top: 0.3em; }
+
+blockquote { border-left: 3px solid var(--rule); margin-left: 0; padding-left: 1em; color: var(--muted); }
+
+/* Callouts: ::: note / ::: tip / ::: warning fenced divs in the Markdown */
+div.note, div.tip, div.warning {
+  border-left: 4px solid var(--note);
+  background: var(--panel);
+  padding: 0.5em 1em;
+  margin: 1em 0;
+}
+div.tip { border-left-color: #3c7a3c; }
+div.warning { border-left-color: var(--warn); }
+div.note > :first-child, div.tip > :first-child, div.warning > :first-child { margin-top: 0; }
+div.note > :last-child, div.tip > :last-child, div.warning > :last-child { margin-bottom: 0; }
+
+/* Placeholder text in chapters not written yet */
+.draft { color: var(--muted); font-style: italic; }
+
+/* Print / PDF */
+@page {
+  size: letter;
+  margin: 18mm 18mm 20mm;
+  @bottom-center { content: counter(page); font-family: "Trebuchet MS", Helvetica, sans-serif; font-size: 9pt; color: #5a5a5a; }
+}
+@page :first { @bottom-center { content: none; } }
+
+@media print {
+  html { font-size: 10.5pt; }
+  body { max-width: none; margin: 0; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  nav#TOC { background: none; border: none; padding: 0; break-after: page; }
+  h1 { break-before: page; margin-top: 0; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, div.note, div.tip, div.warning { break-inside: avoid; }
+  #title-block-header { margin-top: 30%; border-bottom: none; break-after: page; }
+  #title-block-header .title { font-size: 2.8em; }
+}

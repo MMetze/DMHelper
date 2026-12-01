@@ -19,7 +19,7 @@ original plan still apply.
 | # | Decision | Consequence |
 |---|---|---|
 | D1 | **Markdown → HTML + PDF.** The PDF comes from one pinned, reproducible renderer. **Keep the existing PDF filenames** so no in-app link code changes. | WP1 picks and pins the renderer (candidates: Pandoc, or headless Chrome/Edge printing the HTML). Installing a tool is a user-approved step. |
-| D2 | **Chapter files** merged at render time. | `doc/userguide/NN-*.md` source → `DM Helper Users Guide.pdf`. Getting Started is a single file. *(WP1 must make sure `doc/userguide/` sources either ship harmlessly or are excluded from staging.)* |
+| D2 | **Chapter files** merged at render time. | `doc-src/users-guide/NN-*.md` source → `DM Helper Users Guide.html/.pdf`. Getting Started is a single file. *(WP1 moved the sources from the planned `doc/userguide/` to `doc-src/`, so they aren't shipped.)* |
 | D3 | **Fix the combat defects first**, as separate battle-subsystem tasks (WP-F1), before the combat chapter. | K1, K3, K4, K5, K6 and K17 are fixed in code, then the docs describe the corrected behaviour. |
 | D4 | Fixtures go in a **new test directory: `DMHelper/src/testdata/smoke/`**. | Not shipped. Confirm staging scripts don't copy it. |
 | D5 | **Terminal cmake allowed**: `cmake --build --preset windows-debug` and `ctest --preset …`. | CLAUDE.md build section updated to match. |
@@ -52,11 +52,27 @@ original plan still apply.
   `ui-labels.md`, so guides use real labels rather than names inferred from methods. Also record the verified
   keyboard shortcuts for the appendix.
 
-### WP1 Toolchain and skeleton (needs D1, D2)
-- [ ] Decide the renderer. Evaluate `_md2html.py` for TOC, anchors, images and styling.
-- [ ] Create guide skeletons with version/date headers and a heading per chapter. Map chapters in the
-  `guide_section` column.
-- [ ] Create a link/crosswalk check script (in `docs-project/`, not shipped).
+### WP1 Toolchain and skeleton (needs D1, D2): ✅ done 2026-12-01
+- [x] **Renderer:** pandoc 3.11 (already installed, version pinned in the build script) → self-contained HTML, then
+  headless Chrome (131+) prints the same HTML to PDF. No new tool installs. One stylesheet covers screen and print.
+  - Output: US Letter like the old PDFs; page numbers; a page per chapter; bookmarks; clickable contents; version
+    from `dmversion.h` and the date in the title block.
+  - `_md2html.py` (Python-Markdown) was rejected: it has no TOC page, numbering, PDF or image embedding, and needs a
+    pip install. It stays only for the Ruleset guide until WP4.
+  - Typst/LaTeX PDF engines were rejected: they need new installs and a second styling system.
+  - Chrome can't be pinned. `build-info.json` records the browser version, and `check_docs.py` guards the one Chrome
+    quirk found (font-dependent duplicated bookmark titles, avoided by using Trebuchet MS).
+- [x] **Source location (D2 adjusted):** `doc-src/` instead of `doc/userguide/`, because `doc/` is copied whole into
+  every install. Builds go to `../out/docs` and reach `doc/` only with `--publish` (WP6).
+- [x] **Skeletons:** `doc-src/users-guide/00-front-matter.md`, `01`–`13` chapters, `90-appendices.md`, and
+  `doc-src/getting-started/getting-started.md`. Each has a stable anchor and a writer brief in a comment (from the
+  target TOC, this plan and KNOWN-ISSUES).
+- [x] **Crosswalk:** `guide_section` filled for all 280 included rows (`users-guide#ch-…`, from the first
+  `proposed_chapter`). Excluded rows are blank.
+- [x] **Checker:** `docs-project/tools/check_docs.py` checks links, anchors, image embedding, PDF bookmarks and the
+  crosswalk. Clean on the skeleton build; fault-injection tested.
+- Follow-ups: WP4 moves the Ruleset guide into `doc-src/ruleset/` and retires `_md2html.py` and the `.docx`. WP6 checks
+  how `doc/` gets into the macOS bundle (no CMake rule stages it today).
 
 ### WP-F Product fixes (from D3, D7): code tasks, one subsystem each, build-verified
 - [x] **F1 Combat (battle subsystem).** ✅ 2026-11-30. Code done, built, and CTest 30/30. The user's runtime checks (KNOWN-ISSUES ›
@@ -172,3 +188,7 @@ independently. Currently: Ch13 (Preferences & troubleshooting) has a "Your data 
   - App-owned files are refreshed on a version change with backups. Tables and images are now copy-if-missing.
   - Rules recorded centrally in the new `dev/architecture/` (linked from CLAUDE.md and the Copilot instructions).
   - CTest 41/41.
+- 2026-12-01: **WP1 complete.**
+  - Pipeline: pandoc 3.11 → HTML → headless Chrome → PDF. Sources are in `doc-src/`; builds go to `../out/docs`.
+  - 15 User Guide files and 1 Getting Started file as skeletons. `guide_section` filled.
+  - `check_docs.py` passes with 0 errors.

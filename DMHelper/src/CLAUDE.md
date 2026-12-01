@@ -109,6 +109,11 @@ the behaviour it covers, and update it in the same change.
   app-owned names not matching an existing pattern must be added to `APP_OWNED_CORE_DATA_PATTERNS` in
   `optionscontainer.cpp`.
 
+## User guides
+The HTML/PDF guides in `doc/` are generated. Edit the Markdown in `doc-src/` (see `doc-src/README.md`), build
+with `python doc-src/build_docs.py` and check with `python docs-project/tools/check_docs.py`. Never hand-edit the
+generated files in `doc/`, and don't put sources there: `doc/` is copied whole into every install.
+
 ## Legacy classes — always use v2
 
 | Wrong | Right |

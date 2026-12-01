@@ -58,6 +58,16 @@ excluded or appear only as compatibility notes.
 - `doc_status`: `todo` → `drafted` → `needs-app-verify` (has `<!-- VERIFY: -->` markers the user must
   check in the running app) → `verified`; or `excluded` (reason in `notes`); or `blocked` (waiting on a decision, named in `notes`).
 - `smoke_status`: `not-run` / `automated` / `manual-script` / `pass` / `fail` / `blocked` / `regression-only` / `excluded`.
+- `guide_section`: where the feature is documented, as `guide#anchor` (e.g. `users-guide#ch-maps`). Guides are
+  `users-guide`, `getting-started` and `ruleset` (until WP4 builds it, the checker treats it as pending). Every row that
+  isn't excluded must have one. WP1 set each row to its chapter; WP3 narrows rows to section anchors as chapters are
+  written. `tools/check_docs.py` checks that every target exists.
+
+## Guide sources and tools
+
+- Sources, build script and writing conventions: [../doc-src/README.md](../doc-src/README.md).
+- [tools/check_docs.py](tools/check_docs.py): after a build, checks links, anchors, embedded images, PDF bookmarks and
+  the `guide_section` crosswalk. Run it at the end of every docs session.
 
 ## Hard rules (from CLAUDE.md, restated for this project)
 

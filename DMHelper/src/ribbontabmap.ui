@@ -697,7 +697,7 @@
         </size>
        </property>
        <property name="toolTip">
-        <string>Fill the Fog of War</string>
+        <string>Colorize the map image</string>
        </property>
        <property name="text">
         <string/>
