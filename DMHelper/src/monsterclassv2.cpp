@@ -168,7 +168,10 @@ void MonsterClassv2::appendPerRoundResource(const PerRoundResource& resource)
 
 int MonsterClassv2::convertSizeToCategory(const QString& monsterSize)
 {
-    if(QString::compare(monsterSize, QString("Tiny"), Qt::CaseInsensitive) == 0)
+    // 3.5e sizes beyond the supported range map to the nearest category
+    if((QString::compare(monsterSize, QString("Tiny"), Qt::CaseInsensitive) == 0) ||
+       (QString::compare(monsterSize, QString("Diminutive"), Qt::CaseInsensitive) == 0) ||
+       (QString::compare(monsterSize, QString("Fine"), Qt::CaseInsensitive) == 0))
         return DMHelper::CombatantSize_Tiny;
     else if(QString::compare(monsterSize, QString("Small"), Qt::CaseInsensitive) == 0)
         return DMHelper::CombatantSize_Small;
@@ -180,7 +183,8 @@ int MonsterClassv2::convertSizeToCategory(const QString& monsterSize)
         return DMHelper::CombatantSize_Huge;
     else if(QString::compare(monsterSize, QString("Gargantuan"), Qt::CaseInsensitive) == 0)
         return DMHelper::CombatantSize_Gargantuan;
-    else if(QString::compare(monsterSize, QString("Colossal"), Qt::CaseInsensitive) == 0)
+    else if((QString::compare(monsterSize, QString("Colossal"), Qt::CaseInsensitive) == 0) ||
+            (QString::compare(monsterSize, QString("Colossal+"), Qt::CaseInsensitive) == 0))
         return DMHelper::CombatantSize_Colossal;
     else
         return DMHelper::CombatantSize_Unknown;

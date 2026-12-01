@@ -11,7 +11,19 @@
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QDebug>
+#include <QDomDocument>
+#include <QTextStream>
 #include "dmhmessagebox.h"
+
+// Core data files shipped broken before v3.11.1 (K11). An AppData copy that
+// can't be loaded is retired so copyCoreData installs the fixed version.
+static const char* const LEGACY_35E_BESTIARY_FILE = "DMHelperBestiary3-5e.xml";
+static const char* const LEGACY_35E_BESTIARY_ROOT = "root";
+static const char* const LEGACY_35E_CHARACTER_FILE = "character3-5e.xml";
+static const char* const LEGACY_35E_CHARACTER_ROOT = "dmh:template";
+static const char* const UNLOADABLE_BACKUP_DIR = "backup";
+static const char* const UNLOADABLE_BACKUP_SUFFIX = "_unloadable_%1";
+static const char* const UNLOADABLE_BACKUP_TIMESTAMP = "yyyyMMddhhmmss";
 
 // TODO: consider copy of MRU functionality
 
@@ -484,6 +496,8 @@ void OptionsContainer::readSettings()
     setRulesetFileName(settingsRulesetFile);
 
     getDataDirectory(QString("ui"));
+    retireUnloadableCoreData(QString::fromLatin1(LEGACY_35E_BESTIARY_FILE), QString::fromLatin1(LEGACY_35E_BESTIARY_ROOT));
+    retireUnloadableCoreData(QString::fromLatin1(LEGACY_35E_CHARACTER_FILE), QString::fromLatin1(LEGACY_35E_CHARACTER_ROOT));
     copyCoreData(QString("DMHelperBestiary"));
     copyCoreData(QString("monster"));
     copyCoreData(QString("character"));
@@ -945,6 +959,47 @@ void OptionsContainer::copyCoreData(const QString& fileRoot, bool overwrite)
             QFile::remove(standardDir.filePath(fileEntries.at(i)));
         QFile::copy(fileDirPath.filePath(fileEntries.at(i)), standardDir.filePath(fileEntries.at(i)));
     }
+}
+
+void OptionsContainer::retireUnloadableCoreData(const QString& filename, const QString& expectedRootTag)
+{
+    const QString standardPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString userFile = QDir(standardPath).filePath(filename);
+    if(!QFile::exists(userFile))
+        return;
+
+    // Only retire the user's copy if a shipped replacement is there to take its place
+    if(!QFile::exists(getAppFile(filename)))
+        return;
+
+    // Read it the way the loaders do (UTF-8 text stream); any file that loads is left alone
+    QFile file(userFile);
+    if(!file.open(QIODevice::ReadOnly))
+        return;
+    QTextStream in(&file);
+    in.setEncoding(QStringConverter::Utf8);
+    QDomDocument doc;
+    const QDomDocument::ParseResult parseResult = doc.setContent(in.readAll());
+    file.close();
+    if((parseResult) && (doc.documentElement().tagName() == expectedRootTag))
+        return;
+
+    const QString backupPath = getStandardDirectory(QString::fromLatin1(UNLOADABLE_BACKUP_DIR));
+    if(backupPath.isEmpty())
+    {
+        qDebug() << "[OptionsContainer] ERROR: No backup directory, unloadable core data file left in place: " << userFile;
+        return;
+    }
+
+    const QFileInfo userFileInfo(userFile);
+    const QString backupName = userFileInfo.completeBaseName() +
+                               QString::fromLatin1(UNLOADABLE_BACKUP_SUFFIX).arg(QDateTime::currentDateTime().toString(QString::fromLatin1(UNLOADABLE_BACKUP_TIMESTAMP))) +
+                               QString(".") + userFileInfo.suffix();
+    const QString backupFile = QDir(backupPath).filePath(backupName);
+    if(QFile::rename(userFile, backupFile))
+        qDebug() << "[OptionsContainer] Unloadable core data file moved to backup, the shipped version will be installed: " << userFile << " -> " << backupFile;
+    else
+        qDebug() << "[OptionsContainer] ERROR: Unable to move unloadable core data file to backup: " << userFile;
 }
 
 QString OptionsContainer::getStandardDirectory(const QString& defaultDir, bool* created)

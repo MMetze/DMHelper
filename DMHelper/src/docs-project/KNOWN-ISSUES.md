@@ -13,23 +13,24 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 
 | ID | Sev | Area | Status | One line |
 |---|---|---|---|---|
-| K1 | **High** | Combat stats | **fixed (WP-F1)**, runtime check pending | Live statistics are never saved and are lost on battle switch |
+| K1 | **High** | Combat stats | **fixed (WP-F1)**, user-verified in app 2026-11-30 | Live statistics are never saved and are lost on battle switch |
 | K2 | — | Combat ribbon | **dismissed** | Ribbon actions are *not* disconnected (audit misread the `disconnect` overload) |
-| K17 | Med | Combat ribbon | **fixed (WP-F1)**, runtime check pending | Show Living/Dead/Effects/Movement toggles leak into previously visited battles |
+| K17 | Med | Combat ribbon | **fixed (WP-F1)**, user-verified in app 2026-11-30 | Show Living/Dead/Effects/Movement toggles leak into previously visited battles |
 | K3 | Med | 2e initiative | **fixed (WP-F1)**, CTest-covered | Model sort is always higher-first, so 2e order is wrong |
-| K4 | Med | Combat stats | **fixed (WP-F1)**, runtime check pending | Damage logged with conflicting signs; totals cancel or invert (the "/0 per-round" part was wrong: rounds starts at 1) |
+| K4 | Med | Combat stats | **fixed (WP-F1)**, user-verified in app 2026-11-30 | Damage logged with conflicting signs; totals cancel or invert (the "/0 per-round" part was wrong: rounds starts at 1) |
 | K5 | Med | Resources | **fixed (WP-F1)**, CTest-covered | Fresh resource shows max but can't be decremented until Reset |
 | K6 | Med | Events | **fixed (WP-F1)**, CTest-covered | Active initiative event is not restored on reopen |
 | K7 | Info | Resources/5e | confirmed | No auto-recharge, no death-save UI |
 | K8 | Med | Export | confirmed, wider | Linked text, extra layer files and battle map layers aren't exported |
 | K9 | Info | Audio | doc task | Per-adapter capability differences need a table |
 | K10 | Med | Spellbook | confirmed | Spellbook import/export are empty stubs |
-| K11 | Med | 3.5e ruleset | confirmed | Malformed 3.5e character template; bestiary in an incompatible format |
+| K11 | Med | 3.5e ruleset | **fixed (WP-F2)**, CTest-covered | Malformed 3.5e character template; bestiary in an incompatible format |
 | K12 | Low | Dice | confirmed | Roll Dice text mode silently drops negative modifiers |
 | K13 | Low | Search | confirmed | Double-clicking a campaign result also fires a bestiary lookup |
 | K14 | Low | Conditions | confirmed | No in-app editor for condition definitions (XML only) |
 | K15 | Info | Player window | reframed | Unpublishing leaves a still of the last frame (not a "freeze" control) |
 | K16 | Info | Player window | confirmed | No in-app screenshot save |
+| K18 | Low | 2e / Daggerheart data | confirmed (found in WP-F2) | Some bestiary values in integer/dice fields aren't numbers, so they load as 0 |
 
 ## Combat
 
@@ -47,8 +48,8 @@ against the old K3/K5/K6 behaviour.
 | K4 | One producer: `registerCombatantDamage` ignores the caller's number and logs the **actually applied** change, measured from HP against a per-combatant last-seen value (`_loggedHitPoints`), so duplicate reports log once. Only damage is logged; heals are no longer counted as negative "dealt". The stored sign is negative, which is the convention `BattleDialogLogView` and older saves use | `battleframe.h/.cpp` |
 | K1 | The frame uses the model-owned logger (`BattleDialogModel::getLogger()` non-const) and no longer creates or deletes one. The logger emits `eventLogged`, which the model forwards as `dirty()` | `battledialoglogger.h/.cpp`, `battledialogmodel.h/.cpp`, `battleframe.cpp` |
 
-**User runtime checks** (K1, K4, K17 are frame/UI behaviour and not covered by the headless tests). Use the repro
-steps below, which should now show the *fixed* behaviour:
+**User runtime checks: all passed (user, in app, 2026-11-30).** K1, K4 and K17 are frame/UI behaviour and not covered by
+the headless tests. The checks were:
 1. **K1:** statistics and round count survive leaving and returning to a battle, and save/reopen.
 2. **K4:** damage via the context menu, the template sheet, and the effect save-roller each count once, and as a positive
    "taken". Healing doesn't reduce anyone's "dealt".
@@ -150,7 +151,66 @@ Check in WP0.4 whether any visible button is wired to them. If so, recommend hid
 - `bestiary/DMHelperBestiary3-5e.xml` is ISO-8859-1 with a `<monsters><monster><family>…` structure. Every other
   bestiary is `<root><bestiary majorversion="2" minorversion="3"><monster …>`.
 - The 3.5e entry has no conditions or spellbook, and the Ruleset & Templates guide doesn't list 3.5e at all.
-- **Decision needed:** hide 3.5e, fix its data, or document it as experimental.
+- **Decision (D7):** fix the data.
+
+**WP-F2 fix (2026-11-30).** Build clean; CTest 37/37.
+- `resources/character3-5e.xml`: removed the 60 lines after `</dmh:template>` (an unused scratch list of skill display
+  names; the `.ui` uses the lowercase keys). Before the fix, Qt rejected the file ("Extra content at end of document"),
+  so the 3.5e character sheet could not load its template.
+- `bestiary/DMHelperBestiary3-5e.xml`: converted by script to `<root><bestiary majorversion="2" minorversion="3">`
+  with one attribute per template field (UTF-8; same version as the other shipped bestiaries). The original is
+  ASCII-only, so no characters changed. All 681 monsters were verified field by field against the source.
+  - Copied verbatim: name, size, speed, family, altname, type, descriptor, `dmh:initiativeMod`, base_attack, grapple,
+    attack, full_attack, space, reach, special_attacks/qualities/abilities, saves, skills, feats, bonus/epic feats,
+    environment, organization, challenge_rating, treasure, alignment, advancement, level_adjustment.
+  - `armor_class`: the leading number (the template field is an integer; `"37 (+7 Dex…)"` would load as 0). The full
+    text, including touch and flat-footed AC, goes in the new string field `armor_class_detail`.
+  - `hit_dice`: the dice part (`38d10`). `hit_points`: the "(N hp)" average. The full text goes in the new
+    `hit_dice_detail`. Fractional HD (16 tiny creatures, e.g. Bat `1/4 d8 (1 hp)`) become `Nd1` so they roll exactly
+    the listed hp. Psicrystal ("as master's HD") keeps the template default 1d8.
+  - Str…Cha are combined into the existing `abilities` field as `Str 35, Dex 25, Con -, …`.
+  - Dropped: the `initiative` text (`+7 (Dex)`), which `dmh:initiativeMod` already carries.
+  - Source error fixed: Ettercap's full attack was tagged as a second `<attack>`; it is now `full_attack`.
+- `resources/monster3-5e.xml`: added string fields `armor_class_detail` and `hit_dice_detail`. **They have no widget
+  yet**, so they're stored but not shown (see the Designer note below).
+- `MonsterClassv2::convertSizeToCategory`: Fine and Diminutive map to Tiny, and Colossal+ to Colossal (15 monsters).
+  These sizes previously fell to "Unknown", which draws as a Medium token.
+- New CTest checks in `SmokeTestRunner::checkRulesetData`:
+  - `ruleset_data_<name>` for every ruleset in `ruleset.xml`: its template, UI, spellbook, conditions and bestiary
+    files exist and parse the way the app reads them, the bestiary is `<root><bestiary>` with a compatible major
+    version, and it contains named monsters.
+  - `ruleset_data_3_5e_monster_fields`: pins Anaxim's AC, HP, HD and initiative.
+  - Mutation-checked: with the old files in the build output, `ruleset_data_DnD_3_5e` fails on both defects.
+- **For the user:**
+  - *Designer (optional):* add QLineEdits named `armor_class_detail` and `hit_dice_detail` to
+    `resources/ui/monster3-5e.ui` to show the full AC and HD text.
+  - *Existing installs:* release builds read ruleset data from AppData, and `copyCoreData` never overwrites.
+    **Decided and done:** at startup, `OptionsContainer::retireUnloadableCoreData` checks the AppData copies of
+    `DMHelperBestiary3-5e.xml` and `character3-5e.xml`, just before `copyCoreData`. It reads each one the way the
+    loaders do. A copy that doesn't parse, or has the wrong root, is moved to `<AppData>/backup/<name>_unloadable_<timestamp>.xml`,
+    and `copyCoreData` then installs the shipped fix. Files that load are never touched, and nothing moves unless a
+    shipped replacement exists.
+    - Not migrated: an old AppData `monster3-5e.xml` (it loads fine) lacks the two new `*_detail` fields. Those values
+      are then ignored and dropped if that user saves the 3.5e bestiary. This only affects the extra AC/HD text.
+  - *Runtime check (migration):* put the old files from the scratchpad backup into AppData, start the app, and check
+    that they move to `backup/` and the 3.5e bestiary loads.
+  - *Runtime check:* new 3.5e campaign → Bestiary shows 681 monsters; Anaxim shows AC 37, HD 38d10; adding one to a
+    battle gives rolled HP and initiative +7; a Diminutive creature's token is tiny; a 3.5e character sheet opens.
+- **Decided:** 3.5e ships without conditions or a spellbook, the same as 2e. The docs must say so. The Ruleset &
+  Templates guide entry for 3.5e is WP4.
+
+**K18 — Low — Non-numeric values in typed bestiary fields (2e, Daggerheart).** *confirmed (found during WP-F2)*
+- `QString::toInt` turns any value that isn't a whole number into 0, even `5 (10)`. `Dice` takes the first `NdX` it
+  finds anywhere in the text (Ant rolls the warrior's 3d8). With no `NdX`, a plain integer becomes a fixed value and
+  anything else becomes `---`, which rolls 0.
+- DnD 2e (`DMHelperBestiary2e.xml`): 20 `armor_class` (e.g. Bugbear `5 (10)`), 21 `thac0` (e.g.
+  `1-2 HD: 19<br>3 HD: 17`), 15 `hit_dice` (e.g. Ant `Worker: 2<br>Warrior: 3d8`). These are mostly multi-variant
+  monsters.
+- Daggerheart: 2 `attack` values (e.g. `+2d4`).
+- Effect: those monsters show AC 0 / THAC0 0 in battle, and some roll the wrong variant's HP or 0.
+- **Options:** split the variants into separate monsters, keep a numeric value plus a `*_detail` string (as done for
+  3.5e), or change those template fields to strings. **Doc while open:** mention that multi-variant 2e entries need
+  their numbers entered by hand.
 
 **K12 — Low — Roll Dice drops negative modifiers.** *confirmed*
 - `Dice` itself parses and prints `NdX-b` correctly (`dice.cpp:191–210`, `:80–98`).

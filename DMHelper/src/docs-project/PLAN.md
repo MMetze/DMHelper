@@ -59,8 +59,8 @@ original plan still apply.
 - [ ] Create a link/crosswalk check script (in `docs-project/`, not shipped).
 
 ### WP-F Product fixes (from D3, D7): code tasks, one subsystem each, build-verified
-- [x] **F1 Combat (battle subsystem).** ✅ 2026-11-30. Code done, built, and CTest 30/30. **The user still needs to run the
-  runtime checks** listed in KNOWN-ISSUES › "WP-F1 fixes". In this order (each is small):
+- [x] **F1 Combat (battle subsystem).** ✅ 2026-11-30. Code done, built, and CTest 30/30. The user's runtime checks (KNOWN-ISSUES ›
+  "WP-F1 fixes") all passed in the app on 2026-11-30. Done in this order:
   - K5: `getResourceCount` default matches the displayed max.
   - K17: track and disconnect the per-model filter connections in `battleModelChanged`.
   - K6: resolve `activeId` against the full combatant + event list.
@@ -69,12 +69,18 @@ original plan still apply.
   - K1: the frame displays and writes the model-owned logger.
   Build after each change; add model-level CTest checks where feasible (feeds WP5c). The user runs the KNOWN-ISSUES
   repro steps afterwards.
-- [ ] **F2 3.5e ruleset data (rules subsystem).**
-  - Remove the 57 stray lines from `resources/character3-5e.xml`, checking them against `character3-5e.ui` in case they were meant to be a list.
-  - Convert `bestiary/DMHelperBestiary3-5e.xml` to the v2 `<root><bestiary majorversion="2" minorversion="3">` format
-    (a scripted conversion, reviewed by the user). Mapping its fields to `monster3-5e.xml` needs a field audit first.
-  - Decide with the user on conditions and spellbook for 3.5e.
-  - Add 3.5e to the Ruleset & Templates guide.
+- [x] **F2 3.5e ruleset data (rules subsystem).** ✅ 2026-11-30. Build clean, CTest 37/37 (mutation-checked). Details
+  are in KNOWN-ISSUES › K11.
+  - [x] Removed the stray lines from `resources/character3-5e.xml` (an unused scratch list of display names).
+  - [x] Converted `bestiary/DMHelperBestiary3-5e.xml` to v2.3 after a field audit. All 681 monsters were verified
+    field by field. AC/HD full text is kept in new `*_detail` template fields.
+  - [x] Size mapping for Fine/Diminutive/Colossal+.
+  - [x] `ruleset_data_*` CTest checks for every ruleset.
+  - [ ] **User:** runtime check (K11 note); optionally add `armor_class_detail` / `hit_dice_detail` widgets in Designer.
+  - [x] Startup migration: unloadable AppData copies of the two 3.5e files move to `backup/` and the fix is installed
+    (`OptionsContainer::retireUnloadableCoreData`; the user decided 2026-12-01).
+  - [x] 3.5e has no conditions or spellbook, like 2e (the user decided 2026-12-01). The docs must state it.
+  - [ ] Add 3.5e to the Ruleset & Templates guide (moved to WP4).
 - [ ] **F3 (user) D10 Designer checklist** above.
 
 ### WP2 Getting Started rewrite (P0)
@@ -146,4 +152,9 @@ steps, DM vs player result, what persists, limits, related links.
 - 2026-11-30: **WP-F1 complete** (K5, K17, K6, K3, K4, K1).
   - 4 headless `combat_*` CTest checks added to `SmokeTestRunner` (seeds WP5c); mutation-checked.
   - Build quirk recorded in CLAUDE.md: windows-debug is ARM64 and needs an ARM64 VS dev shell.
-  - Runtime checks pending (user).
+  - Runtime checks K1, K3 (2e), K4 and K17 passed (user, in app).
+- 2026-11-30: **WP-F2 complete** (K11).
+  - 3.5e character template trimmed. 3.5e bestiary converted to v2.3 (681 monsters, verified). Size mapping extended.
+  - `checkRulesetData` CTest checks added (37/37).
+  - Found **K18**: 2e and Daggerheart have non-numeric values in integer/dice fields.
+  - R10, R32 and R55 are unblocked.

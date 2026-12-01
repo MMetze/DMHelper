@@ -17,10 +17,15 @@
 #include "ruleinitiative5e.h"
 #include "battledialogmodelinitiativeevent.h"
 #include "perroundresource.h"
+#include "templatefactory.h"
+#include "dmversion.h"
+#include "dice.h"
 #include <QDomDocument>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QRegularExpression>
 #include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -47,6 +52,35 @@ namespace
     static constexpr int TEST_EVENT_INITIATIVE = 20;
     static constexpr int TEST_RESOURCE_MAX = 3;
     static constexpr int TEST_SORT_COMBATANT_COUNT = 3;
+
+    // Ruleset data (WP-F2): one converted 3.5e monster, pinned to its source stat block
+    static const char* const TEST_RULESET_FILE = "ruleset.xml";
+    static const char* const TEST_35E_RULESET = "DnD 3.5e";
+    static const char* const TEST_35E_MONSTER = "Anaxim";
+    static const char* const TEST_35E_HIT_DICE = "38d10";
+    static constexpr int TEST_35E_ARMOR_CLASS = 37;
+    static constexpr int TEST_35E_HIT_POINTS = 420;
+    static constexpr int TEST_35E_INITIATIVE = 7;
+
+    // Reads an XML file the way the app's loaders do (UTF-8 text stream).
+    // Returns an empty string on success, otherwise the reason it failed.
+    QString readXmlFile(const QString& path, QDomDocument& doc)
+    {
+        if(path.isEmpty() || !QFile::exists(path))
+            return QStringLiteral("missing: ") + path;
+
+        QFile file(path);
+        if(!file.open(QIODevice::ReadOnly))
+            return QStringLiteral("cannot open: ") + path;
+
+        QTextStream in(&file);
+        in.setEncoding(QStringConverter::Utf8);
+        QDomDocument::ParseResult result = doc.setContent(in.readAll());
+        if(!result)
+            return QStringLiteral("invalid XML in %1 at line %2: %3").arg(QFileInfo(path).fileName()).arg(result.errorLine).arg(result.errorMessage);
+
+        return QString();
+    }
 
     class HealthTestCharacterCombatant : public BattleDialogModelCharacter
     {
@@ -98,6 +132,7 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     }
     checkHealthResources();
     checkCombatModel();
+    checkRulesetData();
 
     int total = _passed + _failed + _skipped;
     bool allPassed = (_failed == 0);
@@ -371,6 +406,113 @@ void SmokeTestRunner::checkCombatModel()
     addResult(QStringLiteral("combat_active_event_restored"),
               (!event->getID().isNull()) && (active != nullptr) &&
               (dynamic_cast<const BattleDialogModelInitiativeEvent*>(active) != nullptr) && (active->getID() == event->getID()));
+}
+
+// Shipped ruleset data (WP-F2, K11): every ruleset's data files exist and load
+// the way the app reads them, and the converted 3.5e bestiary carries clean
+// numeric fields. Parses files directly: the template/bestiary loaders show
+// modal message boxes on failure, which would hang a headless run.
+void SmokeTestRunner::checkRulesetData()
+{
+    const QString rulesetPath = TemplateFactory::getAbsoluteTemplateFile(QString::fromLatin1(TEST_RULESET_FILE));
+    QDomDocument rulesetDoc;
+    const QString rulesetError = readXmlFile(rulesetPath, rulesetDoc);
+    addResult(QStringLiteral("ruleset_list"), rulesetError.isEmpty(), rulesetError);
+    if(!rulesetError.isEmpty())
+        return;
+
+    const QDir rulesetDir = QFileInfo(rulesetPath).absoluteDir();
+    const QStringList templateKeys = { QStringLiteral("characterdata"), QStringLiteral("monsterdata"), QStringLiteral("spelldata") };
+    const QStringList uiKeys = { QStringLiteral("characterui"), QStringLiteral("monsterui"), QStringLiteral("combatantui"), QStringLiteral("spellui") };
+    const QStringList dataKeys = { QStringLiteral("spellbook"), QStringLiteral("conditions") };
+    static const QRegularExpression nonWordChars(QStringLiteral("[^A-Za-z0-9]+"));
+
+    QDomElement rulesetElement = rulesetDoc.documentElement().firstChildElement(QStringLiteral("ruleset"));
+    while(!rulesetElement.isNull())
+    {
+        const QString rulesetName = rulesetElement.attribute(QStringLiteral("name"));
+        QStringList problems;
+        const auto pathFor = [&rulesetElement, &rulesetDir](const QString& key) {
+            const QString value = rulesetElement.attribute(key);
+            return value.isEmpty() ? QString() : rulesetDir.absoluteFilePath(value);
+        };
+
+        for(const QString& key : templateKeys)
+        {
+            const QString path = pathFor(key);
+            if(path.isEmpty())
+                continue;
+            QDomDocument doc;
+            QString error = readXmlFile(path, doc);
+            if(error.isEmpty() && (doc.documentElement().tagName() != QString::fromLatin1(TemplateFactory::TEMPLATEVALUES[TemplateFactory::TemplateType_template])))
+                error = QStringLiteral("unexpected template root in ") + QFileInfo(path).fileName();
+            if(!error.isEmpty())
+                problems.append(error);
+        }
+
+        for(const QString& key : uiKeys)
+        {
+            const QString path = pathFor(key);
+            if(!path.isEmpty() && !QFile::exists(path))
+                problems.append(QStringLiteral("missing: ") + path);
+        }
+
+        for(const QString& key : dataKeys)
+        {
+            const QString path = pathFor(key);
+            if(path.isEmpty())
+                continue;
+            QDomDocument doc;
+            const QString error = readXmlFile(path, doc);
+            if(!error.isEmpty())
+                problems.append(error);
+        }
+
+        QDomDocument bestiaryDoc;
+        const QString bestiaryError = readXmlFile(pathFor(QStringLiteral("bestiary")), bestiaryDoc);
+        QDomElement bestiaryElement;
+        if(!bestiaryError.isEmpty())
+        {
+            problems.append(bestiaryError);
+        }
+        else
+        {
+            bestiaryElement = bestiaryDoc.documentElement().firstChildElement(QStringLiteral("bestiary"));
+            if((bestiaryDoc.documentElement().tagName() != QStringLiteral("root")) || bestiaryElement.isNull())
+                problems.append(QStringLiteral("bestiary is not <root><bestiary>"));
+            else if(bestiaryElement.attribute(QStringLiteral("majorversion")).toInt() != DMHelper::BESTIARY_MAJOR_VERSION)
+                problems.append(QStringLiteral("incompatible bestiary major version ") + bestiaryElement.attribute(QStringLiteral("majorversion")));
+            else if(bestiaryElement.firstChildElement(QStringLiteral("monster")).attribute(QStringLiteral("name")).isEmpty())
+                problems.append(QStringLiteral("bestiary has no named monsters"));
+        }
+
+        const QString checkName = QStringLiteral("ruleset_data_") + QString(rulesetName).replace(nonWordChars, QStringLiteral("_"));
+        addResult(checkName, problems.isEmpty(), problems.join(QStringLiteral("; ")));
+
+        if((rulesetName == QString::fromLatin1(TEST_35E_RULESET)) && (!bestiaryElement.isNull()))
+        {
+            QDomElement monster = bestiaryElement.firstChildElement(QStringLiteral("monster"));
+            while((!monster.isNull()) && (monster.attribute(QStringLiteral("name")) != QString::fromLatin1(TEST_35E_MONSTER)))
+                monster = monster.nextSiblingElement(QStringLiteral("monster"));
+
+            bool armorOk = false;
+            bool hitPointsOk = false;
+            bool initiativeOk = false;
+            const bool found = !monster.isNull();
+            const int armorClass = monster.attribute(QStringLiteral("armor_class")).toInt(&armorOk);
+            const int hitPoints = monster.attribute(QStringLiteral("hit_points")).toInt(&hitPointsOk);
+            const int initiative = monster.attribute(QStringLiteral("dmh:initiativeMod")).toInt(&initiativeOk);
+            const Dice hitDice(monster.attribute(QStringLiteral("hit_dice")));
+            addResult(QStringLiteral("ruleset_data_3_5e_monster_fields"),
+                      found && armorOk && (armorClass == TEST_35E_ARMOR_CLASS) &&
+                      hitPointsOk && (hitPoints == TEST_35E_HIT_POINTS) &&
+                      initiativeOk && (initiative == TEST_35E_INITIATIVE) &&
+                      (hitDice.toString() == QString::fromLatin1(TEST_35E_HIT_DICE)),
+                      found ? QString() : QStringLiteral("monster not found: ") + QString::fromLatin1(TEST_35E_MONSTER));
+        }
+
+        rulesetElement = rulesetElement.nextSiblingElement(QStringLiteral("ruleset"));
+    }
 }
 
 void SmokeTestRunner::checkEmbeddedResources()

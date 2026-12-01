@@ -25,6 +25,7 @@ private:
     void checkOpenGL();
     void checkHealthResources();
     void checkCombatModel();
+    void checkRulesetData();
 
     bool _skipOpenGL;
     QJsonArray _checks;

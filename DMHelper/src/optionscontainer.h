@@ -185,6 +185,7 @@ public slots:
     QString getSettingsDirectory(OptionsAccessor& settings, const QString& key, const QString& defaultDir);
     QString getDataDirectory(const QString& defaultDir, bool overwrite = false);
     void copyCoreData(const QString& fileRoot, bool overwrite = false);
+    void retireUnloadableCoreData(const QString& filename, const QString& expectedRootTag);
     QString getStandardDirectory(const QString& defaultDir, bool* created = nullptr);
     void backupFile(const QString& filename, const QString& overrideFilename = QString());
     void resetFileSettings();
