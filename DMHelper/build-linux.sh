@@ -2,7 +2,12 @@
 set -e
 
 REPO_ROOT="$(cd "$(dirname "$0")" && git rev-parse --show-toplevel)"
-VLC_SNAP_URL="https://artifacts.videolan.org/vlc/nightly-snap/20260420-0440/vlc_4.0.0-dev-36688-g3462acc0a9_amd64.snap"
+# Same VLC build as src/vlclinux (4.0.0-dev-38629-gb5757a20da); see K24 in docs-project/KNOWN-ISSUES.md
+VLC_SNAP_BUILD="4.0.0-dev-38629-gb5757a20da"
+VLC_SNAP_FILE="vlc_${VLC_SNAP_BUILD}_amd64.snap"
+VLC_SNAP_URL="https://artifacts.videolan.org/vlc/nightly-snap/20260820-0422/${VLC_SNAP_FILE}"
+VLC_SNAP_SHA256="91703895f663a915469e45c11462032e7b14962a768dcb21afaed20a98cc44cc"
+VLC_SNAP_DIR="$HOME/.cache/dmhelper/vlc-snap-${VLC_SNAP_BUILD}"
 
 echo "=== Installing dependencies ==="
 sudo apt-get update
@@ -47,16 +52,24 @@ ln -sf libvlccore.so.9.0.0 libvlccore.so
 cd ..
 
 echo "=== Deploying VLC 4 plugins ==="
-if [ ! -d "$HOME/squashfs-root/usr/lib/vlc/plugins" ]; then
-    echo "Downloading VLC 4 snap (one-time download)..."
-    cd "$HOME"
+# Cached per VLC build, so a new pin downloads again instead of reusing stale plugins.
+if [ ! -d "$VLC_SNAP_DIR/squashfs-root/usr/lib/vlc/plugins" ]; then
+    echo "Downloading VLC 4 snap ${VLC_SNAP_BUILD} (one-time download)..."
+    mkdir -p "$VLC_SNAP_DIR"
+    cd "$VLC_SNAP_DIR"
     wget -q "$VLC_SNAP_URL"
-    unsquashfs -q *.snap
-    rm -f *.snap
+    echo "${VLC_SNAP_SHA256}  ${VLC_SNAP_FILE}" | sha256sum -c -
+    rm -rf squashfs-root
+    unsquashfs -q "$VLC_SNAP_FILE"
+    rm -f "$VLC_SNAP_FILE"
     cd "$REPO_ROOT/build-release"
 fi
 mkdir -p lib/vlc/plugins
-cp -r "$HOME/squashfs-root/usr/lib/vlc/plugins/"* lib/vlc/plugins/
+cp -r "$VLC_SNAP_DIR/squashfs-root/usr/lib/vlc/plugins/"* lib/vlc/plugins/
+
+echo "=== Checking the MediaMTX sidecar (Share on network) ==="
+# Placed in build-release/mediamtx/ by the CMake build (cmake/MediaMTX.cmake)
+test -x mediamtx/mediamtx || { echo "ERROR: mediamtx/mediamtx missing from the build"; exit 1; }
 
 echo "=== Creating launcher script ==="
 cat > DMHelper.sh << 'LAUNCHER'

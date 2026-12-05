@@ -32,7 +32,7 @@ frame rate, starts and stops cleanly, and leaves no stray MediaMTX process.
 | B1 | Stream output plugins missing from the shipped libvlc | **Done 2026-12-05.** See [libvlc modules](#libvlc-modules-added-2026-12-05). |
 | B2 | MediaMTX has no Windows ARM64 binary | Ship the `windows_amd64` binary on ARM64 and let Windows 11 run it under x64 emulation. Revisit later. |
 | B3 | macOS signing | Ad-hoc signing, the same as the app today. Developer ID signing and notarization are postponed. |
-| B4 | Linux VLC plugins don't match the Linux core | **Not touched by this work.** Logged as **K24** in `docs-project/KNOWN-ISSUES.md`. Linux VLC files and Linux packaging changes wait for the K24 fix. The C++ code must still build on Linux. |
+| B4 | Linux VLC plugins don't match the Linux core | Logged as **K24**. Later the same day the user asked for it to be fixed here: the Linux scripts now use the snap of the same VLC build as `vlclinux/`, and MediaMTX is enabled on Linux. Linux CI and runtime tests are pending. |
 | B5 | Brief vs MediaMTX v1.22.1 naming | Use the verified names: `udp+mpegts://`, `/v3/webrtc/sessions/list`, `POST /v3/webrtc/sessions/kick/{id}`; turn off `rtsp`, `rtmp`, `hls`, `srt`, `moq`; replace the default users. |
 | — | Design choices | Approved. Performance is measured and tuned once it works. |
 | — | Workflows | Only `.github/workflows/dmh-build-windows.yml` (x64 + ARM64 matrix), `dmh-build-mac.yml` and `dmh-build-linux.yml` are used. `dmh-build-windows-x64.yml`, `dmh-build-windows-arm64.yml` and `populate-vlc-macos.yml` are not in use and are not changed. |
@@ -312,7 +312,8 @@ picks one, and the choice is stored by interface name. URL: `http://<ip>:<HTTP p
   `lblViewerCount`, `listViewers`, `btnRemoveViewer`, `btnRestart`, `frameFirewallNote` with `btnFirewallNoteOk`.
 - `shareqrdialog.ui` (new): `lblQrCode` (large), `lblAddress`, button box.
 - `optionsdialog.ui`: a group "Network sharing" with `spinShareHttpPort`, `spinShareIcePort`, `cmbShareAdapter`,
-  `cmbShareQuality`, `spinShareBitrate`, `chkShareDebugClock`.
+  `cmbShareQuality`, `cmbShareFrameRate` (30/60, added 2026-12-05), `spinShareBitrate`, `chkShareDebugClock`.
+  Defaults (user decision 2026-12-05): 1080p, 60 fps, 10 Mbps. The full checklist is in `todos`.
 
 States: Off, Starting, Live, Error. Viewers: `GET /v3/webrtc/sessions/list` every 2 s, filtered to `state == read` and
 `path == table`; Remove → `POST /v3/webrtc/sessions/kick/{id}`. A closed tab can stay listed for about 20 s, which is

@@ -12,7 +12,7 @@
 #   gh attestation verify <archive> --repo bluenviron/mediamtx
 #
 # Windows ARM64 uses the windows_amd64 binary under x64 emulation (no arm64 build is published).
-# Linux is not enabled yet: it waits for the Linux VLC plugin fix (K24, docs-project/KNOWN-ISSUES.md).
+# Linux: linux_amd64 or linux_arm64 (enabled 2026-12-05 with the K24 VLC snap fix).
 #
 # Offline builds: -DDMH_MEDIAMTX_ARCHIVE=<path to the release archive>. Its hash is still verified.
 #
@@ -31,6 +31,7 @@ set(_dmh_mtx_sha_windows_amd64 "6e089bab90e6bc95ac1493665935c27c6f0c317df085785f
 set(_dmh_mtx_sha_darwin_amd64  "f6b1df4e97b18c1e0ca1a76e4f687c2afcb78b4c49521680565b28262204ad51")
 set(_dmh_mtx_sha_darwin_arm64  "eb73011e3fc8ad2e709bf962e7101417cfcf700d465125d55686bbe6a50e85ce")
 set(_dmh_mtx_sha_linux_amd64   "654fefeaefacec7af6b439ab918cddef24189111a50a6df23ee29aa0c0c31d13")
+set(_dmh_mtx_sha_linux_arm64   "8e87db9faa4f875a1edbae708cfc817ded30ea24a0a249a7f30ae46015d53bf7")
 
 set(DMH_MEDIAMTX_ENABLED OFF)
 set(DMH_MEDIAMTX_BINARY "")
@@ -49,8 +50,16 @@ elseif (APPLE)
     endif()
     set(_dmh_mtx_ext "tar.gz")
     set(_dmh_mtx_exe "mediamtx")
+elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+        set(_dmh_mtx_platform "linux_arm64")
+    else()
+        set(_dmh_mtx_platform "linux_amd64")
+    endif()
+    set(_dmh_mtx_ext "tar.gz")
+    set(_dmh_mtx_exe "mediamtx")
 else()
-    message(STATUS "MediaMTX: not enabled on this platform yet (see K24)")
+    message(STATUS "MediaMTX: not available for ${CMAKE_SYSTEM_NAME}")
     return()
 endif()
 

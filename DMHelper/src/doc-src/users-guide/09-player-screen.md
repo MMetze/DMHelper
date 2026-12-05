@@ -39,6 +39,8 @@ Some set-ups that work well:
 - **A TV lying flat on the table**, with miniatures on top. Use the rotate buttons so the map faces the right way,
   and see [Real-size grids for table screens](#player-grid-lock).
 - **A projector** pointing at the table or a wall.
+- **Phones and tablets at the table**: players can watch the Player's Window in their web browser over your Wi-Fi.
+  See [Share on network](#ch-share).
 - **Online play**: share the Player's Window in your video call or streaming software (for example OBS) instead of
   sharing your whole screen.
 

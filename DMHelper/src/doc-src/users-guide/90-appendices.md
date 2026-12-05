@@ -159,6 +159,7 @@ More in [Audio and soundboard](#ch-audio).
 | Online token search for the bestiary | An internet connection |
 | Update check | An internet connection, and your consent |
 | **Auto-Fit** for the grid lock | A screen that reports its physical size |
+| Share on network | Players on the same network as your computer, a firewall that allows MediaMTX, Windows or macOS (see [Share on network](#ch-share)) |
 
 **Not available**
 
@@ -170,7 +171,7 @@ More in [Audio and soundboard](#ch-audio).
 | Saving a picture of the Player's Window | Use your computer's screenshot tool. |
 | Choosing the Player's Window's screen from DMHelper | Move the window yourself, then press <kbd>F</kbd>. |
 | Drawing on ordinary maps | Drawing works on battles. |
-| Network or remote play | Not part of this version. Use your video call's screen sharing to share the Player's Window. |
+| Watching over the internet | [Share on network](#ch-share) works on your own network only. For online play, use your video call's screen sharing to share the Player's Window. |
 | Editing the list of conditions in DMHelper | See the *Ruleset & Templates* guide. |
 
 **Known limitations**

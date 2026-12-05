@@ -8,10 +8,25 @@ arch_review_model: opus
 arch_review_reason: New streaming subsystem that adds GL readback inside PublishGLFrame::paintGL, a second libvlc instance with callbacks on VLC threads, a worker thread, and a sidecar process.
 pre_impl_arch_review_requested: true
 supersedes: null
-status: in-progress
+status: in-progress   # ~90 % done 2026-12-05; open items in the Summary table
 ---
 
 # Summary
+
+**Status (2026-12-05): about 90 % done.** The streaming pipeline works end to end on Windows (device-tested by the
+user: PC browser and iPhone, 0.5–1 s delay, 3 viewers, smooth player window). Milestone 1 closed with a **go** for
+libvlc (see Cycle Log). Defaults: 1080p, 60 fps, 10 Mbps, x264 `faster`. Remaining:
+
+| Open item | Waiting on |
+|---|---|
+| Share UI: ribbon toggle, share panel, QR dialog, viewer list, adapter picker, Options page; then remove the Ctrl+Shift+F9 spike trigger and update the guide's VERIFY markers | Qt Designer work (`todos`: "Share on network - Qt Designer work") |
+| macOS: build, `Contents/Helpers/mediamtx`, ad-hoc signing, firewall prompt, streaming and smoke checks | A Mac run (CI + manual) |
+| Linux: build with the matching VLC snap (K24 fixed in the scripts) and MediaMTX, streaming and smoke checks | A Linux CI run + manual test |
+| Windows x64 and Release builds | CI + a Release test (all tests so far: Windows ARM64 Debug) |
+| User re-tests: real 1080p60, resize reconnect in browsers, K25 battle zoom fix | User |
+| Deferred performance work: GPU colour conversion, per-frame timestamps, hardware encoders | Only if measurements call for them |
+| Architecture review (required by this plan) | Not yet held |
+| Later milestones (not this plan): internet relay (self-hosted MediaMTX), audio, optional room PIN, port test button | Roadmap |
 
 Share on network streams the published player window to browsers on the local network. A bundled MediaMTX sidecar
 (v1.22.1) serves WebRTC. A separate libvlc instance encodes H.264 from captured player window frames and sends MPEG-TS
@@ -515,11 +530,25 @@ independent review; the pre-implementation architecture review was not held.
 - **fix (resize)**: after a restart reaches Live, `NetworkShareController::reconnectViewers()` disconnects the `read` sessions on the path (`POST /v3/webrtc/sessions/kick/{id}`). The built-in MediaMTX player (v1.22.1) handles a closed peer connection by reconnecting after 2 s (`#RETRY_PAUSE = 2000`, `#onConnectionState` → `#handleError` → `#restart`), so viewers get a 2–3 s blip instead of a frozen picture. Not yet verified with a real browser.
 - **next_action**: user re-test: smoothness with the video map, and a player window resize while viewers watch.
 
+### Cycle 4 — 2026-12-05
+- **trigger**: user: video "much better" after the RGBA fix but felt slightly lower than full frame rate.
+- **analysis**: the pacer samples the player window on its own 30 fps clock, which drifts against the window's frame clock, so a frame is occasionally repeated and the next skipped. A higher output rate halves the effect.
+- **change**: frame rate is a setting (`shareFramesPerSecond`, 30 or 60) through capture, pacer and encoder, with the keyframe interval kept at 2 s. **User decision: default 1080p at 60 fps**; 720p and 30 fps stay as settings for weaker PCs or busy Wi-Fi. `stream_vlc_rgba_input` now runs at 60 fps.
+- **bug found and fixed**: `shareFramesPerSecond` had a setter but no read, write or copy in `OptionsContainer`, so the user's registry value (60) was ignored and their "1080p60" test actually ran at 1080p30. Debug builds keep settings under `HKCU\Software\Glacial Software\DMHelper\DEBUG`.
+- **not pursued for now** (user agreed): per-frame timestamps (would remove the remaining judder; needs a different libvlc input with known stop-hang risk) and GPU colour conversion (CPU/GUI-thread saving; only if a weaker PC struggles at 1080p60).
+- **next_action**: user re-test at real 1080p60.
+
 ## Milestone 1 gate
 
-Not closed: the go / no-go needs device measurements (phones, iOS Safari, macOS). Continued past it on the user's
-instruction ("only stop for critical issues") with the functional chunks; performance chunks wait for the
-measurements.
+**Closed 2026-12-05: GO for libvlc** (user decision). Measured against the brief's stop conditions on Windows ARM64:
+- Delay: 0.5–1 s on a PC browser and an iPhone (target under 1 s): pass.
+- Player window frame rate: no visible drop with sharing on, including the video map: pass.
+- Start/stop: 5 × 50 automated cycles without hang, crash or leftover process (after the shared-instance fix): pass.
+- Modules: all needed plugins added from the matching VLC builds on every platform: pass.
+- Licences: no conflict (DMHelper GPLv3+, x264 GPLv2+, MediaMTX and qrcodegen MIT): pass.
+- iOS Safari plays over plain `http://`: pass.
+macOS and Linux measurements are still to be done (see the Summary table); they confirm the go on those platforms
+rather than reopen the decision.
 
 ## capture-gpu-i420
 
@@ -573,7 +602,18 @@ measurements.
 
 ## linux-share-enable
 
-- Blocked on K24.
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success on Windows (Linux not compiled locally: no Linux toolchain on this ARM64 PC; the
+  Linux CI run is the check)
+- **executor_handoff_summary**: K24 fixed by pinning the VLC snap of the same build as `vlclinux/`
+  (`nightly-snap/20260820-0422/vlc_4.0.0-dev-38629-gb5757a20da_amd64.snap`, SHA-256 checked in CI and in
+  `build-linux.sh`; its `libvlc`/`libvlccore` are byte-identical to the committed ones and it contains the streaming
+  plugins). `build-linux.sh` caches the snap per VLC build. `cmake/MediaMTX.cmake` enables `linux_amd64` and
+  `linux_arm64`; the binary goes to `<app>/mediamtx/mediamtx` (same layout as Windows; AppImage `usr/bin/mediamtx/`),
+  copied after linuxdeploy with `THIRD-PARTY-NOTICES.txt`. The Linux skips in the VLC stream smoke checks are
+  removed. Line endings: the shell scripts keep the working copy's existing CRLF convention, which git normalises
+  on commit like the scripts that already run on macOS CI.
+- **next_action**: Linux CI run, then a manual Linux test (smoke test with `--health-resource-test`, then sharing).
 
 # Architecture Review
 

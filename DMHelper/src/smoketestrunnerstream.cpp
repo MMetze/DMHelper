@@ -484,11 +484,6 @@ void SmokeTestRunner::checkStreamSidecar()
 
 void SmokeTestRunner::checkStreamEncoder()
 {
-#if defined(Q_OS_LINUX)
-    // The Linux VLC plugins do not match the bundled core yet (K24, docs-project/KNOWN-ISSUES.md).
-    addSkipped(QStringLiteral("stream_vlc_modules"), QStringLiteral("Linux VLC plugins pending K24"));
-    return;
-#endif
     const StreamEncoderSettings settings = testEncoderSettings();
 
     // libvlc loads transcode + x264 + udp + ts and sends H.264 in MPEG-TS
@@ -1381,10 +1376,6 @@ void SmokeTestRunner::checkStreamPacerLoad()
 // The production input path: raw RGBA frames, converted to I420 by libvlc's swscale.
 void SmokeTestRunner::checkStreamRgbaInput()
 {
-#if defined(Q_OS_LINUX)
-    addSkipped(QStringLiteral("stream_vlc_rgba_input"), QStringLiteral("Linux VLC plugins pending K24"));
-    return;
-#endif
     QUdpSocket receiver;
     receiver.bind(QHostAddress(QString::fromLatin1(MediaMtxConfig::LOCALHOST_ADDRESS)), 0);
     StreamPublishTarget target;
@@ -1395,6 +1386,8 @@ void SmokeTestRunner::checkStreamRgbaInput()
     settings.frameSize = QSize(TEST_FRAME_WIDTH, TEST_FRAME_HEIGHT);
     settings.bitrateKbps = TEST_BITRATE_KBPS;
     settings.inputFormat = StreamPixelFormat_RGBA8;
+    settings.framesPerSecond = StreamEncoderSettings::HIGH_FRAMES_PER_SECOND;     // production default
+    settings.keyframeIntervalFrames = settings.framesPerSecond * StreamEncoderSettings::DEFAULT_KEYFRAME_SECONDS;
 
     StreamEncoderVlc encoder;
     encoder.start(settings, target);

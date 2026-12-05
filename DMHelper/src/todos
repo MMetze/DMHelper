@@ -10,6 +10,44 @@ DONE Add click to open details of the rolled over feature
 DONE Release handling in the initiative row is currently duplicated because the event filter is installed recursively across child widgets, and cleanup should dedupe click actions without breaking drag bookkeeping.
 
 ==============================================================================
+Share on network - Qt Designer work (added 2026-12-05)
+==============================================================================
+Blocks the Share UI (plan dev/plans/mediamtx-network-share.md, chunks
+share-settings, share-ui-ribbon-panel, share-ui-viewers-qr, share-ui-adapter-errors).
+Widget names must match exactly; the code is written against them. Details in
+dev/specs/mediamtx-network-share.md, section "UI (milestone 3)".
+
+- publishbuttonribbon.ui: next to "Player's Window", add
+    - btnShareNetwork   QPushButton/QToolButton, checkable ("Share")
+    - lblShareState     QLabel (shows Off / Starting / Live / Error)
+- NEW networkshareframe.ui (QFrame, shown as a popup from the Share button):
+    - lblStatus         QLabel (state and error text)
+    - editAddress       QLineEdit, read-only (viewer address)
+    - btnCopy           QPushButton ("Copy")
+    - btnQrCode         QPushButton ("QR code")
+    - lblViewerCount    QLabel
+    - listViewers       QListWidget (one row per viewer)
+    - btnRemoveViewer   QPushButton ("Remove")
+    - btnRestart        QPushButton ("Restart", shown in the Error state)
+    - frameFirewallNote QFrame (first-use note about the firewall prompt and ports)
+    - btnFirewallNoteOk QPushButton inside frameFirewallNote ("OK")
+- NEW shareqrdialog.ui (QDialog):
+    - lblQrCode         QLabel (large, the QR image)
+    - lblAddress        QLabel (the address as text)
+    - a QDialogButtonBox (Close)
+- optionsdialog.ui: new group "Network sharing" with
+    - spinShareHttpPort   QSpinBox 1-65535 (default 8889)
+    - spinShareIcePort    QSpinBox 1-65535 (default 8189)
+    - cmbShareAdapter     QComboBox ("Automatic" + adapters, filled from code)
+    - cmbShareQuality     QComboBox (720p, 1080p; default 1080p)
+    - cmbShareFrameRate   QComboBox (30, 60; default 60)
+    - spinShareBitrate    QSpinBox in kbps, 0 = automatic (10000 at 1080p, 6000 at 720p)
+    - chkShareDebugClock  QCheckBox ("Show a millisecond clock on the Player's Window while sharing")
+- After the Designer work, tell Claude: it wires the widgets, removes the temporary
+  Ctrl+Shift+F9 shortcut and the "live" message box, and updates the user guide chapter
+  "Share on network" (its VERIFY markers).
+
+==============================================================================
 v3.7 BUGS (Highest Priority)
 ==============================================================================
 

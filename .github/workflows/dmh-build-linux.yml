@@ -45,11 +45,21 @@ jobs:
     - name: Check out the DMHelper source tree
       uses: actions/checkout@v4
 
-    - name: Download and extract VLC 4 snap
+    # The snap must be the same VLC build as DMHelper/src/vlclinux (4.0.0-dev-38629-gb5757a20da):
+    # its libvlc/libvlccore are byte-identical to the committed ones, and its plugins (including
+    # stream_out/transcode, stream_out/udp and mux/ts for Share on network) match that core (K24).
+    - name: Download, verify and extract VLC 4 snap
+      env:
+        VLC_SNAP: vlc_4.0.0-dev-38629-gb5757a20da_amd64.snap
+        VLC_SNAP_SHA256: 91703895f663a915469e45c11462032e7b14962a768dcb21afaed20a98cc44cc
       run: |
-        wget -q https://artifacts.videolan.org/vlc/nightly-snap/20260420-0440/vlc_4.0.0-dev-36688-g3462acc0a9_amd64.snap
-        unsquashfs -q vlc_4.0.0-dev-36688-g3462acc0a9_amd64.snap
-        rm vlc_4.0.0-dev-36688-g3462acc0a9_amd64.snap
+        wget -q "https://artifacts.videolan.org/vlc/nightly-snap/20260820-0422/${VLC_SNAP}"
+        echo "${VLC_SNAP_SHA256}  ${VLC_SNAP}" | sha256sum -c -
+        unsquashfs -q "${VLC_SNAP}"
+        rm "${VLC_SNAP}"
+        ls squashfs-root/usr/lib/vlc/plugins/stream_out/libstream_out_transcode_plugin.so \
+           squashfs-root/usr/lib/vlc/plugins/stream_out/libstream_out_udp_plugin.so \
+           squashfs-root/usr/lib/vlc/plugins/mux/libmux_ts_plugin.so
 
     - name: Fix VLC symlinks (git stores them as text files on Windows)
       run: |
@@ -119,6 +129,12 @@ jobs:
         # Copy VLC 4 plugins from snap AFTER linuxdeploy to avoid dependency scanning
         mkdir -p AppDir/usr/lib/vlc/plugins
         cp -r squashfs-root/usr/lib/vlc/plugins/* AppDir/usr/lib/vlc/plugins/
+
+        # MediaMTX sidecar for Share on network (downloaded and hash-checked by cmake/MediaMTX.cmake),
+        # also after linuxdeploy: it is a static Go binary with nothing to bundle
+        test -x DMHelper/build-release/mediamtx/mediamtx
+        cp -r DMHelper/build-release/mediamtx AppDir/usr/bin/
+        cp DMHelper/src/THIRD-PARTY-NOTICES.txt AppDir/usr/bin/
 
         # Build the final AppImage using appimagetool (avoids linuxdeploy re-scanning)
         wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage

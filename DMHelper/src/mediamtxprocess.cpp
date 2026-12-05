@@ -205,7 +205,8 @@ QString MediaMtxProcess::defaultBinaryPath()
 #elif defined(Q_OS_MAC)
     return QDir::cleanPath(appDir + QStringLiteral("/../Helpers/mediamtx"));
 #else
-    return appDir + QStringLiteral("/mediamtx");
+    // Same layout as Windows: <app>/mediamtx/mediamtx (AppImage: usr/bin/mediamtx/mediamtx)
+    return appDir + QStringLiteral("/mediamtx/mediamtx");
 #endif
 }
 

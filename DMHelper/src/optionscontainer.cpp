@@ -71,9 +71,9 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _shareHttpPort(MediaMtxConfig::DEFAULT_HTTP_PORT),
     _shareIcePort(MediaMtxConfig::DEFAULT_ICE_PORT),
     _shareInterfaceName(),
-    _shareQualityPreset(StreamQualityPreset_720p),
+    _shareQualityPreset(StreamQualityPreset_1080p),
     _shareBitrateKbps(0),
-    _shareFramesPerSecond(StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND),
+    _shareFramesPerSecond(StreamEncoderSettings::HIGH_FRAMES_PER_SECOND),
     _shareFirstUseShown(false),
     _shareDebugClock(false),
     _pointerFile(),
@@ -586,8 +586,9 @@ void OptionsContainer::readSettings()
     setShareHttpPort(settings.value("shareHttpPort", QVariant(MediaMtxConfig::DEFAULT_HTTP_PORT)).toInt());
     setShareIcePort(settings.value("shareIcePort", QVariant(MediaMtxConfig::DEFAULT_ICE_PORT)).toInt());
     setShareInterfaceName(settings.value("shareInterfaceName", QString()).toString());
-    setShareQualityPreset(settings.value("shareQualityPreset", QVariant(StreamQualityPreset_720p)).toInt());
+    setShareQualityPreset(settings.value("shareQualityPreset", QVariant(StreamQualityPreset_1080p)).toInt());
     setShareBitrateKbps(settings.value("shareBitrateKbps", QVariant(0)).toInt());
+    setShareFramesPerSecond(settings.value("shareFramesPerSecond", QVariant(StreamEncoderSettings::HIGH_FRAMES_PER_SECOND)).toInt());
     setShareFirstUseShown(settings.value("shareFirstUseShown", QVariant(false)).toBool());
     setShareDebugClock(settings.value("shareDebugClock", QVariant(false)).toBool());
     setPointerFileName(settings.value("pointerFile").toString());
@@ -679,6 +680,7 @@ void OptionsContainer::writeSettings()
     settings.setValue("shareInterfaceName", getShareInterfaceName());
     settings.setValue("shareQualityPreset", getShareQualityPreset());
     settings.setValue("shareBitrateKbps", getShareBitrateKbps());
+    settings.setValue("shareFramesPerSecond", getShareFramesPerSecond());
     settings.setValue("shareFirstUseShown", getShareFirstUseShown());
     settings.setValue("shareDebugClock", getShareDebugClock());
     settings.setValue("pointerFile", getPointerFile());
@@ -1825,6 +1827,7 @@ void OptionsContainer::copy(OptionsContainer* other)
         setShareInterfaceName(other->_shareInterfaceName);
         setShareQualityPreset(other->_shareQualityPreset);
         setShareBitrateKbps(other->_shareBitrateKbps);
+        setShareFramesPerSecond(other->_shareFramesPerSecond);
         setShareFirstUseShown(other->_shareFirstUseShown);
         setShareDebugClock(other->_shareDebugClock);
         setPointerFileName(other->_pointerFile);
