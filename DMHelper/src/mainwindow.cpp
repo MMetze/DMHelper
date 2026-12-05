@@ -768,6 +768,7 @@ MainWindow::MainWindow(QWidget *parent) :
         shareSettings.interfaceName = _options->getShareInterfaceName();
         shareSettings.preset = static_cast<StreamQualityPreset>(_options->getShareQualityPreset());
         shareSettings.bitrateKbps = _options->getShareBitrateKbps();
+        shareSettings.framesPerSecond = _options->getShareFramesPerSecond();
         _networkShare->setSettings(shareSettings);
     };
     applyShareSettings();

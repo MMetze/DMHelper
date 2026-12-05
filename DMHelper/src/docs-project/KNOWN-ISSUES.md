@@ -36,6 +36,7 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 | K21 | Low | Party page | **fixed 2026-12-05** (code; Designer removal of the box pending) | **Challenge Thresholds** always showed 0, and **Update All** did nothing |
 | K22 | **Med** | Options | **fixed 2026-12-05**, CTest-covered | **Reset File Locations** said "None of your current files will be deleted" but overwrote user data without a backup |
 | K23 | Low | Ruleset registry | **fixed 2026-12-05**, CTest-covered | `combatantDone` in `ruleset.xml` was ignored: the reader looked for `combatantdone` |
+| K25 | **Med** | Battle view | **fixed 2026-12-05** (build-checked; user re-test pending) | Opening a battle before its map image loaded set an infinite zoom: Qt assertion in Debug builds, a garbage map rect in Release |
 | K24 | **Med** | Linux packaging | confirmed (found 2026-12-05, network-share planning) | Linux ships libvlc core build 38629 with plugins from snap build 36688; libvlc rejects plugins built for another core |
 
 ## Combat
@@ -319,6 +320,17 @@ screenshot tools.
   ignored.
 - **Fixed 2026-12-05:** `readRuleset` reads `combatantDone`, falling back to `combatantdone`. Shipped behaviour is
   unchanged (all entries are `0`). CTest `ruleset_registry_combatant_done`; the Ruleset guide is updated.
+
+**K25 — Med — Infinite zoom when a battle opens before its map image.** *confirmed from a crash dump, fixed 2026-12-05*
+- Repro (Debug build): open the user's `video test.xml`; the first combat (video map) is selected on load. The log shows
+  "invalid map rect … zooming the map to fit all content" before "Initializing battle map image", then
+  `ASSERT: "value - FP(minimal) > FP(-1)"` in `qnumeric.h` (stack: `BattleDialogGraphicsView` paint →
+  `QGraphicsScenePrivate::drawSubtreeRecursive` → `QRectF::toAlignedRect`).
+- Cause: `BattleFrame::zoomFit` divided the viewport size by `_scene->width()/height()`, which are 0 while the scene is
+  still empty, and `setScale` put the infinite scale into the view transform and, via `storeViewRect`, into the
+  model's map rect (so a Release build could save a garbage map rect).
+- Fix: `zoomFit` returns while the scene or viewport has no size (the fit after the image loads does the zoom);
+  `setScale` ignores non-finite or non-positive scales. Not covered by a headless test (needs the battle view).
 
 ## Build / packaging
 

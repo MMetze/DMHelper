@@ -19,7 +19,7 @@ public:
     explicit PlayerWindowFrameSource(PublishGLFrame* frame, QObject* parent = nullptr);
     virtual ~PlayerWindowFrameSource() override;
 
-    virtual bool startCapture(const QSize& maxStreamSize) override;
+    virtual bool startCapture(const QSize& maxStreamSize, int framesPerSecond) override;
     virtual void stopCapture() override;
     virtual bool isCapturing() const override;
     virtual QSize streamSize() const override;
@@ -50,6 +50,7 @@ private:
     IStreamFrameSink* _sink;
     QSize _maxStreamSize;
     QSize _streamSize;
+    int _framesPerSecond;
     bool _capturing;
     bool _windowVisible;
 };

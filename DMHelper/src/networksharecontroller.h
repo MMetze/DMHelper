@@ -27,7 +27,8 @@ struct NetworkShareSettings
     quint16 httpPort = MediaMtxConfig::DEFAULT_HTTP_PORT;
     quint16 icePort = MediaMtxConfig::DEFAULT_ICE_PORT;
     QString interfaceName;                  // remembered adapter; empty = automatic
-    StreamQualityPreset preset = StreamQualityPreset_1080p;
+    StreamQualityPreset preset = StreamQualityPreset_720p;
+    int framesPerSecond = StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND;   // 30 or 60
     int bitrateKbps = 0;                    // 0 = the preset's default
     bool testPattern = false;               // stream a test pattern instead of the frame source
 };

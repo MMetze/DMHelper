@@ -39,8 +39,9 @@ class IStreamFrameSource
 public:
     virtual ~IStreamFrameSource() = default;
 
-    // Starts capturing frames that fit in maxStreamSize; returns false if capture is impossible.
-    virtual bool startCapture(const QSize& maxStreamSize) = 0;
+    // Starts capturing frames that fit in maxStreamSize, at up to framesPerSecond; returns
+    // false if capture is impossible.
+    virtual bool startCapture(const QSize& maxStreamSize, int framesPerSecond) = 0;
     virtual void stopCapture() = 0;
     virtual bool isCapturing() const = 0;
     // Size of the frames delivered (even width and height).

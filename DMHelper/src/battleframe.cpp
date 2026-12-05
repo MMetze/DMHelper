@@ -1127,6 +1127,13 @@ void BattleFrame::zoomFit()
     if((!ui->graphicsView->viewport()) || (!_scene))
         return;
 
+    // Before the map image is loaded the scene is empty: dividing by its zero size gave an
+    // infinite scale (a Qt assertion in Debug builds, a garbage zoom stored in the map rect in Release).
+    // The fit after the image arrives does the real zoom.
+    if((_scene->width() <= 0.0) || (_scene->height() <= 0.0) ||
+       (ui->graphicsView->viewport()->width() <= 0) || (ui->graphicsView->viewport()->height() <= 0))
+        return;
+
     qreal widthFactor = static_cast<qreal>(ui->graphicsView->viewport()->width()) / _scene->width();
     qreal heightFactor = static_cast<qreal>(ui->graphicsView->viewport()->height()) / _scene->height();
     setScale(qMin(widthFactor, heightFactor));
@@ -4341,6 +4348,12 @@ void BattleFrame::setCameraSelectable(bool selectable)
 
 void BattleFrame::setScale(qreal s)
 {
+    if((!qIsFinite(s)) || (s <= 0.0))
+    {
+        qDebug() << "[Battle Frame] ERROR: Ignoring invalid zoom scale" << s;
+        return;
+    }
+
     _scale = s;
     ui->graphicsView->setTransform(QTransform::fromScale(_scale, _scale));
     setMapCursor();

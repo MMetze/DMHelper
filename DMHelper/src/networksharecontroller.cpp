@@ -143,11 +143,13 @@ void NetworkShareController::handleMediaMtxReady()
 
     // Size the stream from the source (fits the preset box, keeps the aspect).
     const QSize box = StreamEncoderSettings::presetBox(_settings.preset);
+    const int framesPerSecond = (_settings.framesPerSecond == StreamEncoderSettings::HIGH_FRAMES_PER_SECOND)
+                                    ? StreamEncoderSettings::HIGH_FRAMES_PER_SECOND : StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND;
     const bool useSource = (_source) && (!_settings.testPattern);
     _streamSize = StreamEncoderSettings::fitStreamSize(QSize(), box);
     if(useSource)
     {
-        if(!_source->startCapture(box))
+        if(!_source->startCapture(box, framesPerSecond))
         {
             fail(QStringLiteral("The player window cannot be captured (it needs OpenGL 3.2 or later)."));
             return;
@@ -157,6 +159,8 @@ void NetworkShareController::handleMediaMtxReady()
 
     StreamEncoderSettings encoderSettings;
     encoderSettings.frameSize = _streamSize;
+    encoderSettings.framesPerSecond = framesPerSecond;
+    encoderSettings.keyframeIntervalFrames = framesPerSecond * StreamEncoderSettings::DEFAULT_KEYFRAME_SECONDS;
     encoderSettings.bitrateKbps = (_settings.bitrateKbps > 0) ? _settings.bitrateKbps : StreamEncoderSettings::presetBitrateKbps(_settings.preset);
 
     if(!_encoder->start(encoderSettings, _publisher->target()))

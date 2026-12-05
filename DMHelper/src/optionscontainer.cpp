@@ -71,8 +71,9 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _shareHttpPort(MediaMtxConfig::DEFAULT_HTTP_PORT),
     _shareIcePort(MediaMtxConfig::DEFAULT_ICE_PORT),
     _shareInterfaceName(),
-    _shareQualityPreset(StreamQualityPreset_1080p),
+    _shareQualityPreset(StreamQualityPreset_720p),
     _shareBitrateKbps(0),
+    _shareFramesPerSecond(StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND),
     _shareFirstUseShown(false),
     _shareDebugClock(false),
     _pointerFile(),
@@ -268,6 +269,11 @@ int OptionsContainer::getShareQualityPreset() const
 int OptionsContainer::getShareBitrateKbps() const
 {
     return _shareBitrateKbps;
+}
+
+int OptionsContainer::getShareFramesPerSecond() const
+{
+    return _shareFramesPerSecond;
 }
 
 bool OptionsContainer::getShareFirstUseShown() const
@@ -580,7 +586,7 @@ void OptionsContainer::readSettings()
     setShareHttpPort(settings.value("shareHttpPort", QVariant(MediaMtxConfig::DEFAULT_HTTP_PORT)).toInt());
     setShareIcePort(settings.value("shareIcePort", QVariant(MediaMtxConfig::DEFAULT_ICE_PORT)).toInt());
     setShareInterfaceName(settings.value("shareInterfaceName", QString()).toString());
-    setShareQualityPreset(settings.value("shareQualityPreset", QVariant(StreamQualityPreset_1080p)).toInt());
+    setShareQualityPreset(settings.value("shareQualityPreset", QVariant(StreamQualityPreset_720p)).toInt());
     setShareBitrateKbps(settings.value("shareBitrateKbps", QVariant(0)).toInt());
     setShareFirstUseShown(settings.value("shareFirstUseShown", QVariant(false)).toBool());
     setShareDebugClock(settings.value("shareDebugClock", QVariant(false)).toBool());
@@ -1432,6 +1438,15 @@ void OptionsContainer::setShareBitrateKbps(int bitrateKbps)
     if((bitrateKbps < 0) || (_shareBitrateKbps == bitrateKbps))
         return;
     _shareBitrateKbps = bitrateKbps;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareFramesPerSecond(int framesPerSecond)
+{
+    if(((framesPerSecond != StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND) && (framesPerSecond != StreamEncoderSettings::HIGH_FRAMES_PER_SECOND)) ||
+       (_shareFramesPerSecond == framesPerSecond))
+        return;
+    _shareFramesPerSecond = framesPerSecond;
     emit shareSettingsChanged();
 }
 

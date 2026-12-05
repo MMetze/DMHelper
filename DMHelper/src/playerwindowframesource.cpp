@@ -27,6 +27,7 @@ PlayerWindowFrameSource::PlayerWindowFrameSource(PublishGLFrame* frame, QObject*
     _sink(nullptr),
     _maxStreamSize(),
     _streamSize(),
+    _framesPerSecond(StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND),
     _capturing(false),
     _windowVisible(true)
 {
@@ -60,7 +61,7 @@ PlayerWindowFrameSource::~PlayerWindowFrameSource()
     stopCapture();
 }
 
-bool PlayerWindowFrameSource::startCapture(const QSize& maxStreamSize)
+bool PlayerWindowFrameSource::startCapture(const QSize& maxStreamSize, int framesPerSecond)
 {
     if(!_frame)
         return false;
@@ -71,8 +72,9 @@ bool PlayerWindowFrameSource::startCapture(const QSize& maxStreamSize)
     // A hidden window has no meaningful size yet; size the stream from the preset.
     const QSize windowSize = _frame->isVisible() ? _frame->deviceFrameSize() : maxStreamSize;
     _maxStreamSize = maxStreamSize;
+    _framesPerSecond = (framesPerSecond > 0) ? framesPerSecond : StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND;
     _streamSize = StreamEncoderSettings::fitStreamSize(windowSize, maxStreamSize);
-    _capture->configure(_streamSize, StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND, _sink);
+    _capture->configure(_streamSize, _framesPerSecond, _sink);
     _capture->setActive(true);
     _frame->setStreamCapture(_capture.get());
     _capturing = true;
@@ -112,7 +114,7 @@ QSize PlayerWindowFrameSource::streamSize() const
 void PlayerWindowFrameSource::setFrameSink(IStreamFrameSink* sink)
 {
     _sink = sink;
-    _capture->configure(_streamSize, StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND, _sink);
+    _capture->configure(_streamSize, _framesPerSecond, _sink);
 }
 
 QString PlayerWindowFrameSource::lastError() const

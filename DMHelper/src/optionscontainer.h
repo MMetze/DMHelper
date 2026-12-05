@@ -59,6 +59,7 @@ public:
     QString getShareInterfaceName() const;
     int getShareQualityPreset() const;      // StreamQualityPreset
     int getShareBitrateKbps() const;        // 0 = the preset's default
+    int getShareFramesPerSecond() const;    // 30 or 60
     bool getShareFirstUseShown() const;
     bool getShareDebugClock() const;
     QString getPointerFile() const;
@@ -244,6 +245,7 @@ public slots:
     void setShareInterfaceName(const QString& interfaceName);
     void setShareQualityPreset(int preset);
     void setShareBitrateKbps(int bitrateKbps);
+    void setShareFramesPerSecond(int framesPerSecond);
     void setShareFirstUseShown(bool shown);
     void setShareDebugClock(bool visible);
     void setPointerFileName(const QString& filename);
@@ -335,6 +337,7 @@ private:
     QString _shareInterfaceName;
     int _shareQualityPreset;
     int _shareBitrateKbps;
+    int _shareFramesPerSecond;
     bool _shareFirstUseShown;
     bool _shareDebugClock;
     QString _pointerFile;

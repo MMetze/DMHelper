@@ -22,6 +22,7 @@ enum StreamAudioCodec
 struct StreamEncoderSettings
 {
     static constexpr int DEFAULT_FRAMES_PER_SECOND = 30;
+    static constexpr int HIGH_FRAMES_PER_SECOND = 60;   // smoother motion; about the encoder cost of 1080p30 at 720p
     static constexpr int DEFAULT_KEYFRAME_SECONDS = 2;
     // LAN defaults, raised after device tests (4 Mbps at 1080p was blocky with moving tokens
     // and animated maps). Every viewer receives the full rate: 4 viewers at 10 Mbps = 40 Mbit/s.
