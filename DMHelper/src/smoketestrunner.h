@@ -27,6 +27,9 @@ private:
     void checkCombatModel();
     void checkRulesetData();
     void checkDataFileInstall();
+    void checkDice();
+    void checkCalendar();
+    void checkSmokeFixtures();
 
     bool _skipOpenGL;
     QJsonArray _checks;

@@ -31,6 +31,11 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 | K15 | Info | Player window | reframed | Unpublishing leaves a still of the last frame (not a "freeze" control) |
 | K16 | Info | Player window | confirmed | No in-app screenshot save |
 | K18 | Low | 2e / Daggerheart data | confirmed (found in WP-F2) | Some bestiary values in integer/dice fields aren't numbers, so they load as 0 |
+| K19 | Low | New battle | confirmed (found in WP2, from code) | The Combat page's **Grid Size** is ignored when the battle uses an existing map |
+| K20 | Info | Undo | confirmed (found in WP3, from code) | No user-reachable undo: Campaign tab Undo/Redo are hidden, and nothing calls the fog undo stack |
+| K21 | Low | Party page | confirmed (from code; the Copilot audit's C15) | **Challenge Thresholds** always show 0, and **Update All** does nothing |
+| K23 | Low | Ruleset registry | confirmed (found in WP4, from code) | `combatantDone` in `ruleset.xml` is ignored: the reader looks for `combatantdone` |
+| K22 | **Med** | Options | confirmed (found in WP3, from code) | **Reset File Locations** says "None of your current files will be deleted" but overwrites the bestiaries, spellbook, tables and images without a backup |
 
 ## Combat
 
@@ -213,6 +218,19 @@ Check in WP0.4 whether any visible button is wired to them. If so, recommend hid
   3.5e), or change those template fields to strings. **Doc while open:** mention that multi-variant 2e entries need
   their numbers entered by hand.
 
+**K19 — Low — Combat page Grid Size ignored for battles on an existing map.** *confirmed from code (found during WP2)*
+- `NewEntryDialog::createBattleEntry` (`newentrydialog.cpp:535–537`) uses the typed **Grid Size** only when the size
+  guess is unset or exactly `STARTING_GRID_SCALE` (100). With **Select Source...** the guess is the map's scale
+  (`:481`), and a new map's scale comes from the image DPI (`:1156`): 96 for a 96 DPI image. So the typed value is
+  silently dropped, and the grid layer (and the tokens, which follow the nearest grid) are 96 px.
+- Example: the Getting Started map (`LairoftheNecromancer.jpg`, 14 px squares) gets a 96 px grid.
+- **Workaround (used in Getting Started):** after creating the battle, set **Size** on the battle's **Map** tab, or fit
+  the grid with the grid sizer.
+- **Fix options:** always honour the field when **Add Grid Layer** is ticked, or pre-fill the field from the map's
+  scale and honour whatever the user leaves in it.
+- Related: the map fog brush is `map scale × Size / 10` pixels (`mapframe.cpp:1545`), so on a 96-scale map the default
+  brush is about 192 px. That's by design, but large on small maps.
+
 **K12 — Low — Roll Dice drops negative modifiers.** *confirmed*
 - `Dice` itself parses and prints `NdX-b` correctly (`dice.cpp:191–210`, `:80–98`).
 - `DiceRollDialog::rollOnce` adds the bonus only when it is `> 0` (`dicerolldialog.cpp:158`). Text-mode `1d20-2`
@@ -239,6 +257,48 @@ to clear it." *(Verify in the app.)*
 
 **K16 — Info — No in-app screenshot save.** *confirmed*: there's no save path for `grabFramebuffer`. Point users to OS
 screenshot tools.
+
+**K20 — Info — No user-reachable undo.** *confirmed from code (found during WP3)*
+- `RibbonTabCampaign` hides **Undo**/**Redo** ("Todo: add a proper undo/redo behavior", `ribbontabcampaign.cpp:34–38`),
+  and nothing connects `undoClicked`/`redoClicked`.
+- `LayerFow` and `LayerDraw` keep `QUndoStack`s (used to replay fog on load), but no UI calls `undo()`/`redo()`.
+  `MapFrame::undoPaint` is a stub, and `getUndoAction`/`getRedoAction` are commented out (`mapframe.cpp:220–288`).
+- Removing a tree entry, a layer or a marker can't be undone either (each asks for confirmation).
+- **Doc:** "There's no undo." For fog, turn **Draw/Erase** off and paint the fog back. For deletions, close without
+  saving, or use the backup folder. The 2026-12-01 Getting Started draft said "Campaign › Undo"; corrected in WP3.
+- **Fix options:** wire the Campaign tab buttons to the selected FoW/draw layer's stack (most of the machinery
+  exists), or remove the hidden buttons from the `.ui`.
+
+**K21 — Low — Party page stubs.** *confirmed from code*
+- `PartyFrame::calculateThresholds` has the summing loop commented out ("HACK", `partyframe.cpp:304–318`), so
+  **Easy / Medium / Hard / Deadly** always show 0. The per-character `getXPThreshold` only exists on the legacy
+  `Character` class.
+- The **Update All** (D&D Beyond bulk sync) handler body is commented out (Copilot C15).
+- **Doc:** the Ch3 party section says both don't work yet. **Fix options:** compute thresholds from the ruleset
+  (5e only) or hide the box and the Update All link in Designer.
+
+**K22 — Med — Reset File Locations overwrites user data despite its warning.** *confirmed from code (found during WP3)*
+- The confirmation (`OptionsDialog::resetFileLocations`, `optionsdialog.cpp:665–668`) says: "All file paths will be
+  reset to their default locations. None of your current files will be deleted, but if default files do not exist,
+  they will be created."
+- `OptionsContainer::resetFileSettings` (`optionscontainer.cpp:1183–1200`) then calls `getDataDirectory(..., true)` for
+  `tables`, `ui` and `Images`, and `copyCoreData(..., true)` for `DMHelperBestiary*`, `monster*`, `character*`,
+  `conditions*` and `spell*`. `spell*` matches `spellbook.xml` too. With `overwrite = true` the user copies are
+  removed and replaced, with no backup.
+- So a user who edited the default bestiary, spellbook or tables loses those edits, after being told nothing would be
+  deleted. The behaviour itself is recorded as intentional-but-under-review in `dev/architecture/data-files.md`; the
+  misleading message is the defect.
+- **Doc:** Ch13 warns plainly and tells users to copy the data folder first.
+- **Fix options (user decision):** (a) route the reset through `installAppFile` with a backup tag (`_reset_`), like the
+  version refresh; (b) at least correct the message; (c) only reset the *paths* and leave files alone.
+
+**K23 — Low — `combatantDone` in ruleset.xml is never read.** *confirmed from code (found during WP4)*
+- `RuleFactory::readRuleset` reads `attribute("combatantdone")` (`rulefactory.cpp:237`); `ruleset.xml` and
+  `Ruleset::outputXML` use `combatantDone` (`ruleset.cpp:162`, `:819`). XML attribute names are case-sensitive, so the
+  registry value is always false.
+- No visible effect today (every shipped entry is `0`), but a custom ruleset with `combatantDone="1"` silently doesn't
+  work. **Fix:** read `combatantDone` (optionally fall back to the lower-case name). Doc: the Ruleset guide says it's
+  ignored.
 
 ## Source-tree notes (not doc-blocking)
 - `characterframe.cpp` and `mapvideothumbnailgrabber.cpp` are on disk but not registered in CMake. Treat them as inactive.

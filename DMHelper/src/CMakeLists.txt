@@ -922,6 +922,10 @@ add_executable(DMHelper
 include(CTest)
 if(BUILD_TESTING)
     add_test(NAME health-resources COMMAND DMHelper --health-resource-test --test-report "${CMAKE_CURRENT_BINARY_DIR}/health-resources.json")
+    # Smoke fixture pack (testdata/smoke, not shipped); a timeout so a modal dialog can't hang the run
+    set_tests_properties(health-resources PROPERTIES
+        ENVIRONMENT "DMH_SMOKE_DATA=${CMAKE_CURRENT_SOURCE_DIR}/testdata/smoke"
+        TIMEOUT 300)
 endif()
 
 # -------------------------------------------------

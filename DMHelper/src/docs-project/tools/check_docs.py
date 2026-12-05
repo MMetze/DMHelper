@@ -27,7 +27,7 @@ SRC_ROOT = Path(__file__).resolve().parents[2]                # DMHelper/src
 DEFAULT_BUILT = SRC_ROOT.parent / "out" / "docs"
 DEFAULT_CSV = SRC_ROOT / "docs-project" / "feature-coverage.csv"
 # Guides that features may point at before they are built by build_docs.py
-PENDING_GUIDES = {"ruleset": "WP4 (Ruleset & Templates guide)"}
+PENDING_GUIDES = {}  # e.g. {"ruleset": "WP4 (Ruleset & Templates guide)"} while a guide is being written
 SECTION_PATTERN = re.compile(r"^([a-z0-9-]+)(?:#([A-Za-z0-9_-]+))?$")
 
 

@@ -26,6 +26,8 @@ here. Only finished guides go into `src/doc/`.
 |---|---|---|
 | [PLAN.md](PLAN.md) | Ordered work packages, open decisions, status log | **Yes, the driver** |
 | [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | Source-found defects/limits that constrain what docs may promise | Yes |
+| [OFFLINE-REVIEW.md](OFFLINE-REVIEW.md) | The maintainer's review list after the unattended WP3–WP7 run: decisions, assumptions, in-app checks, screenshots | Yes, until worked through |
+| [smoke/manual-checklist.md](smoke/manual-checklist.md) | Fill-in manual smoke checklist S01–S28 (fixtures in `../testdata/smoke/`) | Yes |
 | [../dev/architecture/](../dev/architecture/README.md) | Architecture decisions shared by code and docs. Guide text about this behaviour takes its wording from each file's "User-facing summary" | No (lives in `dev/`) |
 | [feature-coverage.csv](feature-coverage.csv) | One row per feature ID (294), with doc/smoke tracking columns | Yes, the tracker |
 | [smoke-spec.md](smoke-spec.md) | S01–S28 scenarios, fixture pack, tiers, existing automation contract | Yes |

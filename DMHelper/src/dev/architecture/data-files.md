@@ -43,6 +43,7 @@ Every shipped data file is either **app-owned** or **user data**.
 | `quickref_data.xml`, `calendar.xml`, `equipment.xml`, `shops.xml` | User | Copy if missing |
 | `tables/*` | User | Copy if missing |
 | `Images/*` (bestiary/spellbook artwork) | User | Copy if missing |
+| `dmh_default_frame.png`, `dmh_default_mask.png` (token editor defaults) | User | Copy if missing (`getStandardFile` via `getSettingsFile`, only when the setting is empty). Classified in WP4 (2026-12-05); behaviour unchanged. |
 
 Files the user adds to the data folder themselves (a homebrew template, an extra `.ui` file, extra tables) are never
 touched. Only files that ship with the app are installed or refreshed.
@@ -106,12 +107,15 @@ DMHelper keeps a copy of its data files in your user data folder. It treats them
 - **Files that make DMHelper work:** rulesets, character and monster sheet layouts, conditions and the spell sheet
   layout. These are updated automatically the first time you start a new version. If you had changed one of them,
   your version is saved in the `backup` folder first, so nothing is lost. To customise these safely, set up your own
-  ruleset file in Preferences instead of editing the originals.
+  ruleset file in **Options** instead of editing the originals.
 - **Your content:** bestiaries, the spellbook, quick reference, calendar, equipment, shops, random tables and
   images. DMHelper never overwrites these during an update. New versions may ship updated copies, but you keep yours.
 
-**Reset File Locations** in Preferences puts *every* file back to the shipped version, including your bestiary and
+**Reset File Locations** in **Options** puts *every* file back to the shipped version, including your bestiary and
 spellbook, and doesn't keep a backup. Copy your user data folder somewhere safe before using it.
+
+*(The UI calls the preferences dialog **Options**. Its Reset confirmation currently says no files will be deleted,
+which is wrong: see KNOWN-ISSUES K22 in `docs-project/`.)*
 
 ## Decision log
 

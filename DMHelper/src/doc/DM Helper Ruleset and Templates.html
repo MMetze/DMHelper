@@ -1,395 +1,683 @@
-<!doctype html>
-<html><head><meta charset="utf-8"><title>DMHelper Ruleset and Template System</title>
-<style>
- body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
- h1 { font-size: 22pt; }
- h2 { font-size: 16pt; margin-top: 18pt; }
- h3 { font-size: 13pt; margin-top: 14pt; }
- h4 { font-size: 11pt; margin-top: 10pt; }
- code, pre { font-family: Consolas, "Courier New", monospace; font-size: 10pt; }
- pre { background: #f4f4f4; border: 1px solid #ddd; padding: 8pt; }
- table { border-collapse: collapse; }
- th, td { border: 1px solid #888; padding: 4pt 8pt; vertical-align: top; }
- th { background: #eee; }
- blockquote { border-left: 3pt solid #888; padding-left: 8pt; color: #555; }
-</style></head><body>
-<h1 id="dmhelper-ruleset-template-system">DMHelper — Ruleset &amp; Template System</h1>
-<p>A guide for users, campaign authors, and developers who want to understand,
-configure, modify, or extend the rules systems shipped with DMHelper.</p>
-<hr />
-<h2 id="table-of-contents">Table of Contents</h2>
-<ol>
-<li><a href="#1-overview">Overview</a></li>
-<li><a href="#2-core-concepts">Core Concepts</a></li>
-<li><a href="#3-architecture-classes-and-responsibilities">Architecture: Classes and Responsibilities</a></li>
-<li><a href="#4-how-a-ruleset-is-loaded">How a Ruleset is Loaded</a></li>
-<li><a href="#5-modifying-the-campaign-ruleset">Modifying the Campaign Ruleset</a></li>
-<li><a href="#6-creating-a-new-ruleset">Creating a New Ruleset</a></li>
-<li><a href="#7-modifying-an-existing-ruleset">Modifying an Existing Ruleset</a></li>
-<li><a href="#8-reference-resource-xml-files">Reference: Resource XML Files</a></li>
-<li><a href="#9-reference-resource-ui-files">Reference: Resource UI Files</a></li>
-<li><a href="#10-property-reference-for-ui-files">Property Reference for <code>.ui</code> Files</a></li>
-</ol>
-<hr />
-<h2 id="1-overview">1. Overview</h2>
-<p>DMHelper is a virtual tabletop (VTT) for Dungeon Masters that supports more
-than one role-playing system. The differences between systems — how
-initiative is rolled, how hit points and damage are tracked, what stats a
-character has, what a monster's stat block looks like, which conditions
-exist — are isolated behind a small set of pluggable abstractions
-collectively referred to as the <strong>ruleset and template system</strong>.</p>
-<p>A <em>ruleset</em> is the combination of:</p>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="dcterms.date" content="2026-12-05" />
+  <title>DM Helper Ruleset and Templates</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style type="text/css">
+:root {
+--text: #1f1f1f;
+--muted: #5a5a5a;
+--accent: #7a1f1f; 
+--rule: #c9c2b4;
+--panel: #f6f3ec; 
+--code-bg: #f2f2f2;
+--note: #2f5d8a;
+--warn: #9a5b00;
+}
+html { font-size: 11pt; }
+
+body {
+font-family: "Trebuchet MS", Helvetica, Arial, sans-serif;
+color: var(--text);
+background: #ffffff;
+line-height: 1.45;
+max-width: 46em;
+margin: 0 auto;
+padding: 2em 1.5em 4em;
+}
+
+#title-block-header { border-bottom: 2px solid var(--accent); margin-bottom: 1.5em; padding-bottom: 0.75em; }
+#title-block-header .title { font-size: 2.2em; color: var(--accent); margin: 0; border-bottom: none; }
+#title-block-header .subtitle { font-size: 1.2em; color: var(--muted); margin: 0.2em 0 0; }
+#title-block-header .date { color: var(--muted); margin: 0.2em 0 0; }
+nav#TOC { background: var(--panel); border: 1px solid var(--rule); padding: 0.75em 1.25em; margin-bottom: 2em; }
+nav#TOC > ul { padding-left: 0; }
+nav#TOC ul { list-style: none; }
+nav#TOC li { margin: 0.15em 0; }
+nav#TOC a { color: var(--text); text-decoration: none; }
+nav#TOC a:hover { text-decoration: underline; }
+nav#TOC > ul > li > a { font-weight: bold; }
+
+h1, h2, h3, h4 { color: var(--accent); line-height: 1.2; }
+h1 { font-size: 1.9em; border-bottom: 1px solid var(--rule); padding-bottom: 0.2em; margin-top: 2em; }
+h2 { font-size: 1.4em; margin-top: 1.6em; }
+h3 { font-size: 1.15em; margin-top: 1.3em; }
+h4 { font-size: 1em; margin-top: 1em; }
+.header-section-number { margin-right: 0.4em; }
+a { color: var(--note); }
+
+code, pre, kbd { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 0.92em; }
+code { background: var(--code-bg); padding: 0 0.2em; border-radius: 2px; }
+pre { background: var(--code-bg); border: 1px solid var(--rule); padding: 0.6em 0.8em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 3px; padding: 0 0.3em; background: #fafafa; }
+table { border-collapse: collapse; margin: 1em 0; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 0.3em 0.6em; vertical-align: top; text-align: left; }
+th { background: var(--panel); }
+figure { margin: 1.2em 0; text-align: center; }
+figure img, p > img { max-width: 100%; height: auto; border: 1px solid var(--rule); }
+figcaption { color: var(--muted); font-size: 0.9em; margin-top: 0.3em; }
+blockquote { border-left: 3px solid var(--rule); margin-left: 0; padding-left: 1em; color: var(--muted); }
+
+div.note, div.tip, div.warning {
+border-left: 4px solid var(--note);
+background: var(--panel);
+padding: 0.5em 1em;
+margin: 1em 0;
+}
+div.tip { border-left-color: #3c7a3c; }
+div.warning { border-left-color: var(--warn); }
+div.note > :first-child, div.tip > :first-child, div.warning > :first-child { margin-top: 0; }
+div.note > :last-child, div.tip > :last-child, div.warning > :last-child { margin-bottom: 0; }
+
+.draft { color: var(--muted); font-style: italic; }
+
+@page {
+size: letter;
+margin: 18mm 18mm 20mm;
+@bottom-center { content: counter(page); font-family: "Trebuchet MS", Helvetica, sans-serif; font-size: 9pt; color: #5a5a5a; }
+}
+@page :first { @bottom-center { content: none; } }
+@media print {
+html { font-size: 10.5pt; }
+body { max-width: none; margin: 0; padding: 0; }
+a { color: inherit; text-decoration: none; }
+nav#TOC { background: none; border: none; padding: 0; break-after: page; }
+h1 { break-before: page; margin-top: 0; }
+h1, h2, h3, h4 { break-after: avoid; }
+figure, table, pre, div.note, div.tip, div.warning { break-inside: avoid; }
+#title-block-header { margin-top: 30%; border-bottom: none; break-after: page; }
+#title-block-header .title { font-size: 2.8em; }
+}
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">DM Helper Ruleset and Templates</h1>
+<p class="subtitle">Version 3.11.1</p>
+<p class="date">2026-12-05</p>
+</header>
+<nav id="TOC" role="doc-toc">
 <ul>
-<li>A pair of <strong>rule strategies</strong> (<code>RuleInitiative</code>, <code>RuleHealth</code>).</li>
-<li>A set of <strong>data templates</strong> that describe the fields a character or
-  monster has (e.g. <code>character5e.xml</code>).</li>
-<li>A set of <strong>UI templates</strong> that describe how to display and edit those
-  fields (e.g. <code>character5e.ui</code>).</li>
-<li>A list of <strong>conditions</strong> for that system (e.g. <code>conditions-5e.xml</code>).</li>
-<li>A set of optional secondary files: spell data, spell UI, lair-action UI,
-  combatant token UI, default bestiary, etc.</li>
+<li><a href="#rs-overview" id="toc-rs-overview"><span class="toc-section-number">1</span> Overview</a></li>
+<li><a href="#rs-concepts" id="toc-rs-concepts"><span class="toc-section-number">2</span> Core concepts</a>
+<ul>
+<li><a href="#rs-ruleset" id="toc-rs-ruleset"><span class="toc-section-number">2.1</span> Ruleset</a></li>
+<li><a href="#rs-template" id="toc-rs-template"><span class="toc-section-number">2.2</span> Ruleset template</a></li>
+<li><a href="#rs-strategies" id="toc-rs-strategies"><span class="toc-section-number">2.3</span> Rule strategies</a></li>
+<li><a href="#rs-template-object" id="toc-rs-template-object"><span class="toc-section-number">2.4</span> Template object</a></li>
+<li><a href="#rs-template-factory" id="toc-rs-template-factory"><span class="toc-section-number">2.5</span> Template factory</a></li>
+<li><a href="#rs-formats" id="toc-rs-formats"><span class="toc-section-number">2.6</span> Field formats and computed
+fields</a></li>
+<li><a href="#rs-resources" id="toc-rs-resources"><span class="toc-section-number">2.7</span> Resources</a></li>
+</ul></li>
+<li><a href="#rs-data-folder" id="toc-rs-data-folder"><span class="toc-section-number">3</span> Rulesets and your data
+folder</a></li>
+<li><a href="#rs-customise" id="toc-rs-customise"><span class="toc-section-number">4</span> Customise a ruleset safely</a>
+<ul>
+<li><a href="#rs-user-file" id="toc-rs-user-file"><span class="toc-section-number">4.1</span> Make your own ruleset
+file</a></li>
+<li><a href="#rs-campaign-files" id="toc-rs-campaign-files"><span class="toc-section-number">4.2</span> Change an existing campaign’s
+files</a></li>
+<li><a href="#rs-conditions" id="toc-rs-conditions"><span class="toc-section-number">4.3</span> Add or remove conditions</a></li>
+<li><a href="#rs-flags" id="toc-rs-flags"><span class="toc-section-number">4.4</span> The “Done” tick box and hit point
+direction</a></li>
+</ul></li>
+<li><a href="#rs-loading" id="toc-rs-loading"><span class="toc-section-number">5</span> How a ruleset is loaded</a>
+<ul>
+<li><a href="#rs-load-startup" id="toc-rs-load-startup"><span class="toc-section-number">5.1</span> At startup</a></li>
+<li><a href="#rs-load-new" id="toc-rs-load-new"><span class="toc-section-number">5.2</span> When you create a
+campaign</a></li>
+<li><a href="#rs-load-open" id="toc-rs-load-open"><span class="toc-section-number">5.3</span> When you open a campaign</a></li>
+<li><a href="#rs-load-sheet" id="toc-rs-load-sheet"><span class="toc-section-number">5.4</span> When a sheet is shown</a></li>
+</ul></li>
+<li><a href="#rs-new" id="toc-rs-new"><span class="toc-section-number">6</span> Create a new ruleset</a>
+<ul>
+<li><a href="#rs-new-strategies" id="toc-rs-new-strategies"><span class="toc-section-number">6.1</span> Add rule strategies (only if
+needed)</a></li>
+<li><a href="#rs-new-data" id="toc-rs-new-data"><span class="toc-section-number">6.2</span> Write the data templates</a></li>
+<li><a href="#rs-new-ui" id="toc-rs-new-ui"><span class="toc-section-number">6.3</span> Lay out the sheets in Qt
+Designer</a></li>
+<li><a href="#rs-new-register" id="toc-rs-new-register"><span class="toc-section-number">6.4</span> Register the ruleset</a></li>
+<li><a href="#rs-new-ship" id="toc-rs-new-ship"><span class="toc-section-number">6.5</span> Ship it</a></li>
+</ul></li>
+<li><a href="#rs-edit" id="toc-rs-edit"><span class="toc-section-number">7</span> Change an existing ruleset</a>
+<ul>
+<li><a href="#rs-edit-field" id="toc-rs-edit-field"><span class="toc-section-number">7.1</span> Add a field</a></li>
+<li><a href="#rs-edit-format" id="toc-rs-edit-format"><span class="toc-section-number">7.2</span> Change a computed value or a
+format</a></li>
+<li><a href="#rs-edit-condition" id="toc-rs-edit-condition"><span class="toc-section-number">7.3</span> Add or remove a condition</a></li>
+<li><a href="#rs-edit-combat" id="toc-rs-edit-combat"><span class="toc-section-number">7.4</span> Tune combat behaviour</a></li>
+</ul></li>
+<li><a href="#rs-ref-xml" id="toc-rs-ref-xml"><span class="toc-section-number">8</span> Reference: data files</a></li>
+<li><a href="#rs-ref-ui" id="toc-rs-ref-ui"><span class="toc-section-number">9</span> Reference: UI files</a></li>
+<li><a href="#rs-ui-properties" id="toc-rs-ui-properties"><span class="toc-section-number">10</span> Properties for UI files</a>
+<ul>
+<li><a href="#rs-prop-value" id="toc-rs-prop-value"><span class="toc-section-number">10.1</span> dmhValue</a></li>
+<li><a href="#rs-prop-widget" id="toc-rs-prop-widget"><span class="toc-section-number">10.2</span> dmhWidget</a></li>
+<li><a href="#rs-prop-format" id="toc-rs-prop-format"><span class="toc-section-number">10.3</span> dmhFormat</a></li>
+<li><a href="#rs-prop-compute" id="toc-rs-prop-compute"><span class="toc-section-number">10.4</span> dmhCompute</a></li>
+<li><a href="#rs-prop-condition" id="toc-rs-prop-condition"><span class="toc-section-number">10.5</span> dmhCondition</a></li>
+</ul></li>
+<li><a href="#rs-dont-edit" id="toc-rs-dont-edit">Appendix: files not to
+edit by hand</a></li>
+<li><a href="#rs-glossary" id="toc-rs-glossary">Appendix:
+glossary</a></li>
 </ul>
-<p>DMHelper currently ships rulesets for D&amp;D 5e (2014), D&amp;D 5e (2024),
-D&amp;D 2e, and Daggerheart, but the system is designed so that new rulesets
-can be added without modifying the core application logic.</p>
-<hr />
-<h2 id="2-core-concepts">2. Core Concepts</h2>
-<h3 id="21-ruleset">2.1 Ruleset</h3>
-<p>A <code>Ruleset</code> is a per-campaign object that wires together the rule
-strategies and the data/UI files used by that campaign. It is created
-when a new campaign is started (from a <em>ruleset template</em>) and then saved
-into the campaign file so the campaign always reopens with the same
-configuration.</p>
-<h3 id="22-ruleset-template">2.2 Ruleset Template</h3>
-<p>A ruleset <em>template</em> is the description of an available ruleset, parsed
-from <a href="../resources/ruleset.xml">resources/ruleset.xml</a> at application
-startup. Templates appear in the dropdown of the <strong>New Campaign</strong> dialog.
-A campaign records the <em>name</em> of the template it was created from, plus
-any per-campaign overrides.</p>
-<h3 id="23-rule-strategies">2.3 Rule Strategies</h3>
-<p>Two pluggable strategies determine system-specific combat behaviour:</p>
+</nav>
+<h1 data-number="1" id="rs-overview"><span class="header-section-number">1</span> Overview</h1>
+<p>DMHelper supports more than one role-playing system. The differences
+between systems (how initiative is rolled, how hit points and damage
+work, what a character sheet and a monster’s stat block look like, which
+conditions exist) are kept in a small set of pluggable parts, together
+called the <strong>ruleset and template system</strong>.</p>
+<p>A <em>ruleset</em> combines:</p>
+<ul>
+<li>two <strong>rule strategies</strong>: one for initiative and one for
+health;</li>
+<li><strong>data templates</strong> that list the fields a character,
+monster or spell has (for example <code>character5e.xml</code>);</li>
+<li><strong>UI templates</strong> that lay those fields out on screen
+(for example <code>character5e.ui</code>);</li>
+<li>a <strong>conditions</strong> list (for example
+<code>conditions-5e.xml</code>);</li>
+<li>optional extras: a default bestiary, a spellbook, the spell template
+and spell sheet, and the in-battle combatant sheet.</li>
+</ul>
+<p>DMHelper 3.11 ships these rulesets:</p>
 <table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
 <thead>
 <tr>
-<th>Strategy</th>
-<th>Responsibility</th>
+<th>Ruleset</th>
+<th>Initiative</th>
+<th>Health</th>
+<th>Character sheet</th>
+<th>Monster sheet</th>
+<th>Bestiary</th>
+<th>Spellbook</th>
+<th>Conditions</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>RuleInitiative</code></td>
-<td>How initiative is rolled and how combatants are sorted into turn order.</td>
+<td><strong>DnD 5e 2014</strong></td>
+<td><code>5e</code></td>
+<td><code>5e</code></td>
+<td><code>character5e</code></td>
+<td><code>monster5e</code></td>
+<td><code>DMHelperBestiary.xml</code></td>
+<td>Yes</td>
+<td><code>conditions-5e.xml</code></td>
 </tr>
 <tr>
-<td><code>RuleHealth</code></td>
-<td>How hit points / damage / death work, and whether HP counts up or down.</td>
+<td><strong>DnD 5e 2024</strong></td>
+<td><code>5e</code></td>
+<td><code>5e</code></td>
+<td><code>character5e-2024</code></td>
+<td><code>monster5e</code></td>
+<td><code>DMHelperBestiary.xml</code></td>
+<td>Yes</td>
+<td><code>conditions-5e.xml</code></td>
+</tr>
+<tr>
+<td><strong>DnD 3.5e</strong></td>
+<td><code>5e</code></td>
+<td><code>5e</code></td>
+<td><code>character3-5e</code></td>
+<td><code>monster3-5e</code></td>
+<td><code>DMHelperBestiary3-5e.xml</code></td>
+<td>No</td>
+<td>None</td>
+</tr>
+<tr>
+<td><strong>DnD 2e</strong></td>
+<td><code>2e</code></td>
+<td><code>5e</code></td>
+<td><code>character2e</code></td>
+<td><code>monster2e</code></td>
+<td><code>DMHelperBestiary2e.xml</code></td>
+<td>No</td>
+<td>None</td>
+</tr>
+<tr>
+<td><strong>Daggerheart</strong></td>
+<td><code>none</code></td>
+<td><code>daggerheart</code></td>
+<td><code>character-daggerheart</code></td>
+<td><code>monster-daggerheart</code></td>
+<td><code>DMHelperBestiary-daggerheart.xml</code></td>
+<td>No</td>
+<td><code>conditions-daggerheart.xml</code></td>
 </tr>
 </tbody>
 </table>
-<p>Each strategy is a small C++ class with a known <em>type string</em> (e.g.
-<code>"5e"</code>, <code>"2e"</code>, <code>"group"</code>, <code>"daggerheart"</code>). The <code>RuleFactory</code> looks up
-the type string and instantiates the correct subclass.</p>
-<h3 id="24-template-object">2.4 Template Object</h3>
-<p>A <code>TemplateObject</code> is the <em>data</em> for a single character, monster, spell,
-or other rule-driven entity. It exposes a generic key / value interface
-(e.g. <code>getStringValue("name")</code>, <code>setIntValue("level", 3)</code>) so that the
-template system can read and write fields without knowing the details of
-each subclass.</p>
-<p><code>Characterv2</code>, <code>MonsterClassv2</code>, <code>Spell</code> and similar classes inherit
-<code>TemplateObject</code>.</p>
-<h3 id="25-template-factory">2.5 Template Factory</h3>
-<p>A <code>TemplateFactory</code> is bound to a single data-template <code>.xml</code> file (such
-as <code>character5e.xml</code>). It knows the schema for that system — which
-fields exist, what their types are, and what their defaults are — and it
-loads the matching <code>.ui</code> file to display them. It also performs the
-binding between widgets and the underlying <code>TemplateObject</code>.</p>
-<h3 id="26-template-frame">2.6 Template Frame</h3>
-<p>A <code>TemplateFrame</code> is the <em>editor</em> — the dialog or widget the user sees
-when they edit a character or monster. The frame owns the loaded UI
-widget tree, listens for user edits, and pushes changes back into its
-<code>TemplateObject</code>.</p>
-<h3 id="27-field-format">2.7 Field Format</h3>
-<p>Fields can carry a <em>display format</em> (<code>dmhFormat</code>) that adds a prefix or
-suffix, applies digit padding, signs the value, and so on. Fields can
-also carry a <em>compute expression</em> (<code>dmhCompute</code>) that derives the value
-from other fields (e.g. ability modifiers from ability scores).
-<code>TemplateFieldFormat</code> parses both kinds of spec.</p>
-<h3 id="28-object-notifier">2.8 Object Notifier</h3>
-<p>Because <code>TemplateObject</code> cannot itself inherit <code>QObject</code> (its concrete
-subclasses already do), each instance owns a small companion object,
-<code>TemplateObjectNotifier</code>, that emits a <code>valueChanged(key)</code> signal when a
-field is mutated. Computed widgets connect to this notifier to refresh
-themselves when one of their input fields changes.</p>
-<h3 id="29-resource-layout">2.9 Resource Layout</h3>
-<p>A <code>TemplateResourceLayout</code> is a horizontal layout that displays a
-"current / maximum" counter — hit points, spell slots, hit dice, bardic
-inspiration uses, and so on. It is generated at runtime from the
-schema's <code>dmh:resource</code> fields and from the optional <code>resource.ui</code> /
-<code>spellSlot.ui</code> widget shells.</p>
-<hr />
-<h2 id="3-architecture-classes-and-responsibilities">3. Architecture: Classes and Responsibilities</h2>
-<h3 id="ruleset-ruleseth"><code>Ruleset</code> — <a href="../ruleset.h">ruleset.h</a></h3>
-<p>The per-campaign ruleset container. Holds:</p>
-<ul>
-<li>The active <code>RuleInitiative</code> and <code>RuleHealth</code> instances.</li>
-<li>Paths to the character data file, character UI file, monster data file,
-  monster UI file, combatant UI file, spell data file, spell UI file,
-  lair-action UI file, default bestiary file, and conditions file.</li>
-<li>The active <code>Conditions</code> set and the original <code>Conditions</code> set
-  (so condition deltas can be calculated on save).</li>
-<li>Combat-related flags: whether the <em>Done</em> checkbox is shown next to each
-  combatant, whether HP counts down, what kind of movement display is in
-  use, and any custom movement ranges.</li>
-</ul>
-<p><code>Ruleset</code> is a <code>CampaignObjectBase</code>, so it is serialised into the campaign
-file as part of the normal save flow. On load it asks <code>RuleFactory</code> for
-the named template and uses it to construct the right strategy objects.</p>
-<h3 id="rulefactory-rulefactoryh"><code>RuleFactory</code> — <a href="../rulefactory.h">rulefactory.h</a></h3>
-<p>Singleton that owns:</p>
-<ul>
-<li>The list of <em>ruleset templates</em> parsed from
-  <a href="../resources/ruleset.xml">resources/ruleset.xml</a> at startup (and from
-  an optional user file).</li>
-<li>The factory methods that map a <em>type string</em> to a concrete
-  <code>RuleInitiative</code> or <code>RuleHealth</code> subclass.</li>
-<li>The list of available initiative and health type names (used to
-  populate dropdowns in the campaign-properties UI).</li>
-</ul>
-<p>To register a new initiative or health strategy you add a <code>case</code> in
-<code>RuleFactory::createRuleInitiative()</code> or <code>createRuleHealth()</code> and a
-matching name in <code>getRuleInitiativeNames()</code> / <code>getRuleHealthNames()</code>.</p>
-<h3 id="conditions-and-condition-files"><code>Conditions</code> and condition files</h3>
-<p><code>Conditions</code> holds the list of status effects (blinded, grappled, on
-fire, in stress, etc.) for a campaign. The base list comes from the
-ruleset template's conditions file
-(<code>conditions-5e.xml</code>, <code>conditions-daggerheart.xml</code>). Per-campaign
-additions and removals are stored as a <em>delta</em> on save and re-applied on
-load, so that user-customised conditions survive without duplicating the
-shipped defaults inside every campaign file.</p>
-<h3 id="templatefactory-templatefactoryh"><code>TemplateFactory</code> — <a href="../templatefactory.h">templatefactory.h</a></h3>
-<p>Each <code>TemplateFactory</code> is bound to a single data-template file (for
-example, the active character template or the active monster template).
-The factory:</p>
-<ul>
-<li>Parses the <code>.xml</code> template into an internal map of field metadata
-  (name, type, default value, list children).</li>
-<li>Loads the matching <code>.ui</code> file via <code>QUiLoader</code>.</li>
-<li>Walks the widget tree and matches widgets to fields using the
-  <code>dmhValue</code> property.</li>
-<li>Reads values from a <code>TemplateObject</code> into widgets, and pushes widget
-  edits back into the object.</li>
-<li>Generates resource widgets at runtime from <code>resource.ui</code> /
-  <code>spellSlot.ui</code> for fields of type <code>dmh:resource</code>.</li>
-</ul>
-<h3 id="templateobject-templateobjecth"><code>TemplateObject</code> — <a href="../templateobject.h">templateobject.h</a></h3>
-<p>The data side of the binding. Provides:</p>
-<ul>
-<li>Typed accessors: <code>getStringValue</code>, <code>getIntValue</code>, <code>getBoolValue</code>,
-  <code>getDiceValue</code>, <code>getResourceValue</code>, <code>getListValue</code>, and matching
-  setters.</li>
-<li>List operations: <code>appendListEntry</code>, <code>insertListEntry</code>,
-  <code>removeListEntry</code>, <code>createListEntry</code>.</li>
-<li>Generic XML I/O via <code>readXMLValues</code> / <code>writeXMLValues</code> that uses the
-  associated <code>TemplateFactory</code> to know which fields exist and how to
-  convert them.</li>
-<li>A virtual hook (<code>isAttributeSpecial</code>, <code>getAttributeSpecial</code>,
-  <code>setAttributeSpecial</code>) so subclasses can intercept reads or writes for
-  computed or non-trivial fields.</li>
-</ul>
-<h3 id="templateframe-templateframeh"><code>TemplateFrame</code> — <a href="../templateframe.h">templateframe.h</a></h3>
-<p>A small bridge object owned by an editor dialog or frame. It exposes:</p>
-<ul>
-<li>The <code>.ui</code> file name to load.</li>
-<li><code>handleEditBoxChange()</code>, <code>handleAddResource()</code>, <code>handleRemoveResource()</code>
-  — entry points called from the templated UI when the user edits a
-  field or adds / removes a resource list entry.</li>
-<li><code>postLoadConfiguration()</code> — called after the UI is loaded so the host
-  can attach buttons, icons, or signal handlers that the <code>.ui</code> file
-  cannot express on its own.</li>
-<li><code>localEventFilter()</code> — for context menus and other event-level work.</li>
-</ul>
-<p>Concrete frames are created for each editor: character editor, bestiary
-(monster) editor, spellbook editor, and the in-battle combatant frame.</p>
-<h3 id="templatefieldformat-templatefieldformath"><code>TemplateFieldFormat</code> — <a href="../templatefieldformat.h">templatefieldformat.h</a></h3>
-<p>Parses two kinds of strings:</p>
-<ul>
-<li><strong>Format specs</strong> (<code>dmhFormat</code>) such as <code>int;0..20;signed;prefix:AC</code>
-  or <code>string;suffix: ft.</code>. The parser produces a <code>FormatSpec</code> and
-  helpers <code>applyFormat</code>, <code>applyFormatInt</code>, <code>stripFormat</code>, and
-  <code>makeValidator</code>.</li>
-<li><strong>Compute expressions</strong> (<code>dmhCompute</code>) such as
-  <code>(dexterity - 10) / 2</code>. The parser produces a <code>ComputeExpr</code> AST that
-  can be evaluated against a <code>TemplateObject</code> and reports the set of
-  field names it references — used to subscribe the widget to the right
-  change notifications.</li>
-</ul>
-<h3 id="templateobjectnotifier-templateobjectnotifierh"><code>TemplateObjectNotifier</code> — <a href="../templateobjectnotifier.h">templateobjectnotifier.h</a></h3>
-<p>A lightweight <code>QObject</code> companion. Each <code>TemplateObject</code> lazily
-constructs one and exposes it via <code>notifier()</code>. Computed widgets
-connect their refresh slot to <code>valueChanged(QString)</code> for each field name
-their compute expression depends on.</p>
-<p>This indirection exists because <code>TemplateObject</code> itself cannot be a
-<code>QObject</code>: its subclasses (e.g. <code>Characterv2</code>, <code>MonsterClassv2</code>) already
-inherit from <code>QObject</code> for their own reasons, and Qt forbids multiple
-inheritance from <code>QObject</code>.</p>
-<h3 id="templateresourcelayout-templateresourcelayouth"><code>TemplateResourceLayout</code> — <a href="../templateresourcelayout.h">templateresourcelayout.h</a></h3>
-<p>A <code>QHBoxLayout</code> subclass that draws a current/maximum counter and emits
-<code>resourceValueChanged</code> (or <code>resourceListValueChanged</code> for list
-resources), <code>addResource</code>, and <code>removeResource</code> signals. The
-<code>TemplateFactory</code> plants one of these layouts wherever the <code>.ui</code> file
-declares a <code>dmhWidget="resource"</code> placeholder.</p>
-<h3 id="rule-strategy-hierarchies">Rule strategy hierarchies</h3>
-<pre><code>RuleInitiative
- ├── RuleInitiative5e               type: &quot;5e&quot;
- ├── RuleInitiative2e               type: &quot;2e&quot;
- ├── RuleInitiativeGroup            type: &quot;group&quot;
- └── RuleInitiativeGroupMonsters    type: &quot;groupmonsters&quot;
-
-RuleHealth
- ├── RuleHealth5e                   type: &quot;5e&quot;
- └── RuleHealthDaggerheart          type: &quot;daggerheart&quot;
-</code></pre>
-<p>Each subclass defines a small number of methods — how to roll, how to
-sort, how to apply damage, whether HP counts up or down, and what
-"dead" / "incapacitated" mean. Adding a new system is largely a matter
-of subclassing one or both of these and registering the subclass with
-the <code>RuleFactory</code>.</p>
-<hr />
-<h2 id="4-how-a-ruleset-is-loaded">4. How a Ruleset is Loaded</h2>
-<h3 id="41-at-application-startup">4.1 At application startup</h3>
-<ol>
-<li><code>RuleFactory::Initialize()</code> runs and parses
-   <a href="../resources/ruleset.xml">resources/ruleset.xml</a> into a list of
-   ruleset templates. If a user-overrides file exists, it is parsed and
-   merged on top.</li>
-<li><code>MonsterFactory</code>, <code>SpellbookFactory</code>, and <code>QuickRef</code> are initialised
-   against the default ruleset, so the bestiary and quick reference are
-   functional even before a campaign is opened.</li>
-</ol>
-<h3 id="42-when-the-user-creates-a-new-campaign">4.2 When the user creates a new campaign</h3>
-<ol>
-<li>The <strong>New Campaign</strong> dialog calls <code>RuleFactory::getRulesetNames()</code>
-   and shows the result in a dropdown.</li>
-<li>When the user picks a ruleset, the dialog reads the matching
-   <code>RulesetTemplate</code> and pre-fills the data file, UI file, and rule type
-   choices. The user can override any of these.</li>
-<li>On <em>OK</em>, a fresh <code>Ruleset</code> is constructed from the template (and any
-   overrides) and attached to the new <code>Campaign</code>. This in turn
-   instantiates the <code>RuleInitiative</code> and <code>RuleHealth</code> objects via
-   <code>RuleFactory</code>.</li>
-</ol>
-<h3 id="43-when-the-user-opens-an-existing-campaign">4.3 When the user opens an existing campaign</h3>
-<ol>
-<li><code>Ruleset::inputXML()</code> is called with the <code>&lt;ruleset&gt;</code> element from the
-   campaign file. It reads the template name and calls
-   <code>RuleFactory::getRulesetTemplate()</code>.</li>
-<li>Any per-campaign overrides on the <code>&lt;ruleset&gt;</code> element (initiative
-   type, health type, file paths, condition deltas) are applied.</li>
-<li>The <code>RuleInitiative</code>, <code>RuleHealth</code>, and <code>Conditions</code> objects are
-   constructed.</li>
-<li>The campaign continues loading, and as characters / monsters are
-   parsed they are bound to the appropriate <code>TemplateFactory</code> so their
-   field values can be read in the right schema.</li>
-</ol>
-<h3 id="44-when-the-user-opens-a-character-or-monster-editor">4.4 When the user opens a character or monster editor</h3>
-<ol>
-<li>The editor instantiates a concrete <code>TemplateFrame</code> (e.g.
-   <code>CharacterTemplateFrame</code>).</li>
-<li>The frame asks <code>TemplateFactory::loadUITemplate()</code> to load the
-   ruleset's <code>.ui</code> file and gets a populated <code>QWidget</code> tree back.</li>
-<li><code>TemplateFactory::populateWidget()</code> walks the tree, reads each
-   widget's <code>dmhValue</code>, fetches the matching value from the
-   <code>TemplateObject</code>, applies any <code>dmhFormat</code> decoration, and writes it
-   into the widget.</li>
-<li>As the user edits, the frame's <code>handleEditBoxChange()</code> (or the
-   resource widget's signals) push values back through the
-   <code>TemplateObject</code>. Any computed widgets refresh themselves via the
-   <code>TemplateObjectNotifier</code>.</li>
-</ol>
-<hr />
-<h2 id="5-modifying-the-campaign-ruleset">5. Modifying the Campaign Ruleset</h2>
-<p>The campaign ruleset can be edited from the campaign properties (or the
-campaign tree). Common operations:</p>
-<h3 id="51-changing-the-initiative-or-health-rule">5.1 Changing the initiative or health rule</h3>
-<p>The dropdowns are populated from
-<code>RuleFactory::getRuleInitiativeNames()</code> and <code>getRuleHealthNames()</code>.
-Selecting a different entry constructs a new strategy object and
-attaches it to the <code>Ruleset</code>. The change is recorded as an attribute on
-the <code>&lt;ruleset&gt;</code> element when the campaign is saved.</p>
-<blockquote>
-<p>Note: changing the health rule mid-campaign does not automatically
-rewrite the existing combatants' hit-point fields. If the new rule
-uses a different attribute (for example, switching between 5e
-<em>count-down</em> HP and Daggerheart's <em>threshold</em> model), existing
-combatants may need their fields adjusted manually.</p>
-</blockquote>
-<h3 id="52-pointing-to-a-different-data-or-ui-file">5.2 Pointing to a different data or UI file</h3>
-<p>Each file path on the <code>Ruleset</code> (character data, character UI, monster
-data, monster UI, combatant UI, spell data, spell UI, lair-action UI,
-bestiary, conditions) can be overridden per-campaign. This is how a
-campaign can pin itself to a customised character sheet without
-modifying the global ruleset definition. Overrides are written into the
-<code>&lt;ruleset&gt;</code> element on save.</p>
-<h3 id="53-adding-or-removing-conditions">5.3 Adding or removing conditions</h3>
-<p>The conditions editor lets the DM add, edit, or hide conditions for the
-current campaign. The base list comes from the ruleset's conditions
-file. Only the <em>delta</em> — additions and per-condition changes — is saved
-inside the campaign. This keeps campaign files small and allows shipped
-conditions to be updated centrally.</p>
-<h3 id="54-combatant-display-flags">5.4 Combatant display flags</h3>
-<p>The campaign can toggle the <em>Done</em> checkbox on combatants and the HP
-count-up/count-down direction. These are stored on the <code>Ruleset</code> and
-respected by the battle UI.</p>
-<hr />
-<h2 id="6-creating-a-new-ruleset">6. Creating a New Ruleset</h2>
-<p>A new ruleset is a combination of new C++ rule strategies (only if your
-system needs initiative or HP behaviour that doesn't already exist),
-new data templates, new UI templates, and a new entry in
-<code>ruleset.xml</code>. The minimum recipe is:</p>
-<h3 id="61-add-rule-strategy-classes-only-if-needed">6.1 Add rule strategy classes (only if needed)</h3>
-<ol>
-<li>Subclass <code>RuleInitiative</code> and / or <code>RuleHealth</code>. Pick a unique type
-   string for each (e.g. <code>"mysystem"</code>).</li>
-<li>Override the pure virtual methods. For initiative this is roll, sort,
-   compare, and <code>newRound</code>. For health this is <code>applyDamage</code>, <code>isDead</code>,
-   <code>isIncapacitated</code>, <code>healthCountsUp</code>, and <code>rollInitial</code>.</li>
-<li>Add the new <code>.cpp</code> and <code>.h</code> files to the explicit source list in
-   <code>CMakeLists.txt</code>. The project does not glob — every file must be
-   listed.</li>
-<li>Register the new types in <code>RuleFactory</code>:
-   - Add a branch to <code>createRuleInitiative()</code> / <code>createRuleHealth()</code>.
-   - Add the type / display-name pair to <code>getRuleInitiativeNames()</code> /
-     <code>getRuleHealthNames()</code>.</li>
-</ol>
-<p>If you can reuse one of the existing strategies (for example, <em>group</em>
-initiative is generic), skip this step and reference the existing type
-string in <code>ruleset.xml</code>.</p>
-<h3 id="62-author-the-data-templates">6.2 Author the data templates</h3>
-<p>Create the system's data templates under <code>resources/</code>:</p>
-<ul>
-<li><code>character-mysystem.xml</code> — character / PC schema.</li>
-<li><code>monster-mysystem.xml</code> — monster / NPC schema.</li>
-<li><code>conditions-mysystem.xml</code> — status effect list.</li>
-<li>Optional: <code>spell-mysystem.xml</code> for spell data.</li>
-</ul>
-<p>Templates use the <code>dmh:</code> element vocabulary:</p>
-<pre><code class="language-xml">&lt;dmh:template&gt;
-    &lt;dmh:attribute type=&quot;dmh:string&quot;   name=&quot;name&quot;/&gt;
-    &lt;dmh:attribute type=&quot;dmh:integer&quot;  name=&quot;level&quot; default=&quot;1&quot;/&gt;
-    &lt;dmh:attribute type=&quot;dmh:boolean&quot;  name=&quot;inspiration&quot;/&gt;
-    &lt;dmh:attribute type=&quot;dmh:resource&quot; name=&quot;hit-points&quot;/&gt;
-    &lt;dmh:attribute type=&quot;dmh:dice&quot;     name=&quot;hit-dice&quot; default=&quot;1d8&quot;/&gt;
-
-    &lt;dmh:element   type=&quot;dmh:html&quot;     name=&quot;notes&quot;/&gt;
-
-    &lt;dmh:element   type=&quot;dmh:list&quot;     name=&quot;spellSlots&quot;&gt;
-        &lt;dmh:attribute type=&quot;dmh:integer&quot;  name=&quot;level&quot;/&gt;
-        &lt;dmh:attribute type=&quot;dmh:resource&quot; name=&quot;slots&quot;/&gt;
-    &lt;/dmh:element&gt;
-&lt;/dmh:template&gt;
-</code></pre>
-<p>Field types:</p>
+<p>New rulesets can be added without changing DMHelper’s code, as long
+as the existing initiative and health strategies fit the system.</p>
+<p><strong>Who this guide is for.</strong> Sections <a href="#rs-overview">1</a> to <a href="#rs-customise">4</a> are for DMs
+who want to adjust a ruleset: a house-ruled character sheet, extra
+conditions, a homebrew monster field. The later sections are a reference
+for authors of complete rulesets and for DMHelper developers.</p>
+<h1 data-number="2" id="rs-concepts"><span class="header-section-number">2</span> Core concepts</h1>
+<h2 data-number="2.1" id="rs-ruleset"><span class="header-section-number">2.1</span> Ruleset</h2>
+<p>A ruleset is stored <em>in each campaign</em>. It’s created from a
+ruleset template when you make a new campaign, and saved in the campaign
+file, so a campaign always reopens with the same rules and files, even
+if the shipped rulesets change.</p>
+<h2 data-number="2.2" id="rs-template"><span class="header-section-number">2.2</span> Ruleset template</h2>
+<p>A ruleset <em>template</em> describes one available ruleset.
+Templates are read from <code>ruleset.xml</code> (and from your own
+ruleset file, if you have one) when DMHelper starts, and they’re what
+the <strong>Rule Template</strong> list in the <strong>New
+Campaign</strong> dialog shows. A campaign remembers the name of the
+template it was created from, plus any changes you made for that
+campaign.</p>
+<h2 data-number="2.3" id="rs-strategies"><span class="header-section-number">2.3</span> Rule strategies</h2>
+<p>Two strategies decide the system-specific parts of combat:</p>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Decides</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initiative</td>
+<td>How initiative is rolled and how combatants are put in turn
+order.</td>
+</tr>
+<tr>
+<td>Health</td>
+<td>How hit points, damage and death work, and whether hit points count
+up or down.</td>
+</tr>
+</tbody>
+</table>
+<p>Each strategy has a <em>type</em> string that rulesets refer to:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Initiative type</th>
+<th>Name in DMHelper</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>5e</code></td>
+<td>D&amp;D 5e Standard Initiative</td>
+<td>d20 + initiative modifier; highest first; ties go to the higher
+modifier.</td>
+</tr>
+<tr>
+<td><code>2e</code></td>
+<td>D&amp;D 2e Standard Initiative</td>
+<td>d10 + weapon speed; <strong>lowest</strong> first.</td>
+</tr>
+<tr>
+<td><code>group</code></td>
+<td>Group Initiative for Players and Monsters</td>
+<td>One roll for the party, one for the monsters.</td>
+</tr>
+<tr>
+<td><code>group-monsters</code></td>
+<td>Group Initiative for Monsters</td>
+<td>Characters roll individually; monsters share one roll.</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>No Initiative</td>
+<td>No rolling or sorting.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Health type</th>
+<th>Name in DMHelper</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>5e</code></td>
+<td>D&amp;D 5e Hit Points</td>
+<td>Counts down; dead or unconscious at 0. Damage stops at 0; healing
+can go above maximum.</td>
+</tr>
+<tr>
+<td><code>daggerheart</code></td>
+<td>Daggerheart Hit Points</td>
+<td>Counts up as damage is marked; dead at the maximum. Stays between 0
+and the maximum.</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="2.4" id="rs-template-object"><span class="header-section-number">2.4</span> Template object</h2>
+<p>A <em>template object</em> is the data of one character, monster or
+spell. Its fields are read and written by name (for example
+<code>name</code>, <code>level</code>, <code>armor_class</code>), so the
+template system can handle any sheet without knowing the game.</p>
+<h2 data-number="2.5" id="rs-template-factory"><span class="header-section-number">2.5</span> Template factory</h2>
+<p>A <em>template factory</em> is bound to one data template file. It
+knows which fields exist, their types and defaults, loads the matching
+UI file, and connects each on-screen widget to its field.</p>
+<h2 data-number="2.6" id="rs-formats"><span class="header-section-number">2.6</span> Field formats and computed
+fields</h2>
+<p>A field can have a <em>display format</em> (<code>dmhFormat</code>)
+that adds a prefix or suffix, pads digits or shows a sign, and a
+<em>compute expression</em> (<code>dmhCompute</code>) that derives it
+from other fields, such as an ability modifier from an ability score.
+See <a href="#rs-ui-properties">Properties for UI files</a>.</p>
+<h2 data-number="2.7" id="rs-resources"><span class="header-section-number">2.7</span> Resources</h2>
+<p>A <em>resource</em> is a “current / maximum” pair: hit points, spell
+slots, hit dice, uses of an ability. On a sheet it’s shown as a counter
+or a row of tick boxes, and players and DMs mark uses by clicking.</p>
+<p>Monster templates also have a list of <strong>limited-use
+abilities</strong>, <code>perRoundResources</code>. Each entry has a
+<code>name</code>, a <code>max</code> and a <code>recharge</code>
+(<code>turn</code>, <code>round</code>, <code>shortRest</code> or
+<code>longRest</code>). In battles, each monster shows these as counters
+with a use button and a reset button. The <code>recharge</code> value is
+shown as a label only: DMHelper doesn’t refill counters automatically.
+Use the reset button.</p>
+<h1 data-number="3" id="rs-data-folder"><span class="header-section-number">3</span> Rulesets and your data
+folder</h1>
+<p>DMHelper keeps a copy of all ruleset files in your user data folder
+(<code>%APPDATA%\DMHelper</code> on Windows,
+<code>~/Library/Application Support/DMHelper</code> on macOS), and
+release builds read them from there.</p>
+<ul>
+<li><strong>Files that make DMHelper work:</strong> rulesets, character
+and monster sheet layouts, conditions and the spell sheet layout. These
+are updated automatically the first time you start a new version. If you
+had changed one of them, your version is saved in the
+<code>backup</code> folder first, so nothing is lost. To customise these
+safely, set up your own ruleset file in <strong>Options</strong> instead
+of editing the originals.</li>
+<li><strong>Your content:</strong> bestiaries, the spellbook, quick
+reference, calendar, equipment, shops, random tables and images.
+DMHelper never overwrites these during an update. New versions may ship
+updated copies, but you keep yours.</li>
+</ul>
+<p>Files you add to the data folder yourself are never touched.
+<strong>Reset File Locations</strong> in <strong>Options</strong> is the
+exception: it puts <em>every</em> shipped file back, including your
+bestiary and spellbook, without a backup.</p>
+<p>In short: <strong>don’t edit the shipped templates in place.</strong>
+Your changes would be replaced by the next update (you’d find them in
+<code>backup</code>). Make your own copies and a ruleset file that
+points at them, as described next.</p>
+<h1 data-number="4" id="rs-customise"><span class="header-section-number">4</span> Customise a ruleset safely</h1>
+<h2 data-number="4.1" id="rs-user-file"><span class="header-section-number">4.1</span> Make your own ruleset file</h2>
+<ol type="1">
+<li><p>Make a folder for your rules, for example
+<code>Documents\DMHelper Rules</code>.</p></li>
+<li><p>Copy the files you want to change from your data folder into it,
+and rename them, for example <code>character5e.xml</code> →
+<code>character5e-house.xml</code>, and <code>ui\character5e.ui</code> →
+<code>ui\character5e-house.ui</code>.</p></li>
+<li><p>In the same folder, create a ruleset file, for example
+<code>my-rulesets.xml</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode xml"><code class="sourceCode xml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">&lt;?xml</span> <span class="ot">version=</span><span class="st">&quot;1.0&quot;</span> <span class="ot">encoding=</span><span class="st">&quot;UTF-8&quot;</span><span class="fu">?&gt;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">root</span>&gt;</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">ruleset</span> <span class="ot">name=</span><span class="st">&quot;DnD 5e 2014 (house rules)&quot;</span> <span class="ot">initiative=</span><span class="st">&quot;5e&quot;</span> <span class="ot">health=</span><span class="st">&quot;5e&quot;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>           <span class="ot">characterdata=</span><span class="st">&quot;./character5e-house.xml&quot;</span> <span class="ot">characterui=</span><span class="st">&quot;./ui/character5e-house.ui&quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>           <span class="ot">monsterdata=</span><span class="st">&quot;./monster5e.xml&quot;</span> <span class="ot">monsterui=</span><span class="st">&quot;./ui/monster5e.ui&quot;</span> <span class="ot">combatantui=</span><span class="st">&quot;./ui/combatant5e.ui&quot;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>           <span class="ot">bestiary=</span><span class="st">&quot;DMHelperBestiary.xml&quot;</span> <span class="ot">spellbook=</span><span class="st">&quot;spellbook.xml&quot;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>           <span class="ot">spelldata=</span><span class="st">&quot;./spell5e.xml&quot;</span> <span class="ot">spellui=</span><span class="st">&quot;./ui/spellbook5e.ui&quot;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>           <span class="ot">conditions=</span><span class="st">&quot;conditions-5e.xml&quot;</span>/&gt;</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">root</span>&gt;</span></code></pre></div>
+<p>Paths are relative to <strong>your</strong> ruleset file. Copy every
+file the entry names into your folder (or write the full path to the
+original).</p></li>
+<li><p>In DMHelper, open <strong>Options</strong> › <strong>File
+Locations</strong> and set <strong>Custom Ruleset File</strong> to
+<code>my-rulesets.xml</code>.</p></li>
+<li><p>Restart DMHelper. Your ruleset now appears in the <strong>New
+Campaign</strong> dialog’s <strong>Rule Template</strong> list.</p></li>
+</ol>
+<p>Give your ruleset a name of its own, so it’s clear which one a
+campaign uses.</p>
+<h2 data-number="4.2" id="rs-campaign-files"><span class="header-section-number">4.2</span> Change an existing campaign’s
+files</h2>
+<p>A campaign stores its own file paths, so you can switch one campaign
+to your files without touching the others: open <strong>Options</strong>
+with the campaign open, and on the <strong>Campaign</strong> tab browse
+for the <strong>Character Data Template:</strong>, <strong>Character UI
+Template:</strong>, <strong>Monster Data Template:</strong>,
+<strong>Monster UI Template:</strong>, <strong>Bestiary File:</strong>
+or <strong>Conditions File:</strong>.</p>
+<div class="warning">
+<p>Changing a <strong>data</strong> template can lose fields that the
+new template doesn’t have. DMHelper warns you first. Back up the
+campaign before you switch.</p>
+</div>
+<p>The <strong>Initiative</strong> rule can also be changed there. The
+health rule can’t be changed for an existing campaign.</p>
+<h2 data-number="4.3" id="rs-conditions"><span class="header-section-number">4.3</span> Add or remove conditions</h2>
+<p>DMHelper has no screen for editing the list of conditions itself
+(K14). To change it, copy the conditions file, edit the copy (see <a href="#rs-edit-condition">Add or remove a condition</a>), and point your
+ruleset (or the campaign’s <strong>Conditions File:</strong>) at it.
+Each campaign can also store additions and changes to its conditions in
+the campaign file, but there’s currently no way to make those from
+inside DMHelper.</p>
+<p>DnD 3.5e and DnD 2e have no conditions file.</p>
+<h2 data-number="4.4" id="rs-flags"><span class="header-section-number">4.4</span> The “Done” tick box and hit
+point direction</h2>
+<p>Each campaign can show a <strong>Done</strong> tick box on
+combatants, and count hit points down or up. You choose both in the
+<strong>New Campaign</strong> dialog and can change them on the
+<strong>Campaign</strong> tab of <strong>Options</strong>.</p>
+<p>In a ruleset entry, <code>hitPointsCountDown=&quot;0&quot;</code> makes new
+campaigns count up. The <code>combatantDone</code> attribute is
+currently ignored when DMHelper reads <code>ruleset.xml</code> (it looks
+for <code>combatantdone</code>, all lower case), so new campaigns start
+with the tick box off whatever the entry says. (K23)</p>
+<h1 data-number="5" id="rs-loading"><span class="header-section-number">5</span> How a ruleset is loaded</h1>
+<h2 data-number="5.1" id="rs-load-startup"><span class="header-section-number">5.1</span> At startup</h2>
+<ol type="1">
+<li>The rule factory reads <code>ruleset.xml</code> from the data folder
+(release builds) or the application folder (debug builds), then your own
+ruleset file, if one is set. Each entry becomes a ruleset template.
+Paths in an entry are relative to the file it came from.</li>
+<li>The monster and spellbook factories and the quick reference are set
+up with the default ruleset, so they work before a campaign is
+opened.</li>
+</ol>
+<h2 data-number="5.2" id="rs-load-new"><span class="header-section-number">5.2</span> When you create a campaign</h2>
+<ol type="1">
+<li>The <strong>New Campaign</strong> dialog lists the ruleset
+templates.</li>
+<li>Picking one fills in its initiative, movement, data and UI files and
+bestiary. You can change any of them.</li>
+<li>On <strong>OK</strong>, a ruleset is made from the template (plus
+your changes) and attached to the new campaign. The initiative and
+health strategies are created from their type strings.</li>
+</ol>
+<h2 data-number="5.3" id="rs-load-open"><span class="header-section-number">5.3</span> When you open a campaign</h2>
+<ol type="1">
+<li>The campaign’s <code>&lt;ruleset&gt;</code> element names its
+template; the template is looked up. If there’s no template with that
+name, <strong>DnD 5e 2014</strong> is used.</li>
+<li>The campaign’s own settings (initiative, file paths, condition
+changes, flags) are applied on top.</li>
+<li>The strategies and conditions are created, and the campaign’s
+characters and monsters are read with the matching templates.</li>
+</ol>
+<h2 data-number="5.4" id="rs-load-sheet"><span class="header-section-number">5.4</span> When a sheet is shown</h2>
+<ol type="1">
+<li>The sheet loads the ruleset’s <code>.ui</code> file.</li>
+<li>Every widget with a <code>dmhValue</code> property is filled from
+the matching field, with its <code>dmhFormat</code> applied.</li>
+<li>Edits are written back to the field. Computed widgets refresh when
+the fields they use change.</li>
+</ol>
+<h1 data-number="6" id="rs-new"><span class="header-section-number">6</span> Create a new ruleset</h1>
+<p>A new ruleset is new data templates, new UI templates and a new
+ruleset entry, plus new C++ strategies if none of the existing
+initiative or health rules fit.</p>
+<h2 data-number="6.1" id="rs-new-strategies"><span class="header-section-number">6.1</span> Add rule strategies (only if
+needed)</h2>
+<p>This needs a DMHelper build:</p>
+<ol type="1">
+<li>Subclass <code>RuleInitiative</code> and/or <code>RuleHealth</code>,
+with a unique type string.</li>
+<li>Implement their methods: rolling, sorting and comparing for
+initiative; applying damage, counting direction and when a combatant is
+dead or incapacitated for health.</li>
+<li>Add the new <code>.cpp</code> and <code>.h</code> files to the
+explicit source list in <code>CMakeLists.txt</code> (the build doesn’t
+glob).</li>
+<li>Register the types in <code>RuleFactory</code>
+(<code>createRuleInitiative()</code> / <code>createRuleHealth()</code>
+and the name lists).</li>
+</ol>
+<p>If an existing strategy fits (group initiative is generic, for
+example), skip this and use its type string.</p>
+<h2 data-number="6.2" id="rs-new-data"><span class="header-section-number">6.2</span> Write the data templates</h2>
+<p>Make the system’s templates, for example:</p>
+<ul>
+<li><code>character-mysystem.xml</code>: the character sheet’s
+fields;</li>
+<li><code>monster-mysystem.xml</code>: the monster sheet’s fields;</li>
+<li><code>conditions-mysystem.xml</code>: the conditions
+(optional);</li>
+<li>a spell template (optional).</li>
+</ul>
+<p>Templates use the <code>dmh:</code> vocabulary:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode xml"><code class="sourceCode xml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">dmh:template</span>&gt;</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">dmh:attribute</span> <span class="ot">type=</span><span class="st">&quot;dmh:string&quot;</span>   <span class="ot">name=</span><span class="st">&quot;name&quot;</span>/&gt;</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">dmh:attribute</span> <span class="ot">type=</span><span class="st">&quot;dmh:integer&quot;</span>  <span class="ot">name=</span><span class="st">&quot;level&quot;</span> <span class="ot">default=</span><span class="st">&quot;1&quot;</span>/&gt;</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">dmh:attribute</span> <span class="ot">type=</span><span class="st">&quot;dmh:boolean&quot;</span>  <span class="ot">name=</span><span class="st">&quot;inspiration&quot;</span>/&gt;</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">dmh:attribute</span> <span class="ot">type=</span><span class="st">&quot;dmh:resource&quot;</span> <span class="ot">name=</span><span class="st">&quot;hit-points&quot;</span>/&gt;</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">dmh:attribute</span> <span class="ot">type=</span><span class="st">&quot;dmh:dice&quot;</span>     <span class="ot">name=</span><span class="st">&quot;hit-dice&quot;</span> <span class="ot">default=</span><span class="st">&quot;1d8&quot;</span>/&gt;</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">dmh:element</span>   <span class="ot">type=</span><span class="st">&quot;dmh:html&quot;</span>     <span class="ot">name=</span><span class="st">&quot;notes&quot;</span>/&gt;</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">dmh:element</span>   <span class="ot">type=</span><span class="st">&quot;dmh:list&quot;</span>     <span class="ot">name=</span><span class="st">&quot;spellSlots&quot;</span>&gt;</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">dmh:attribute</span> <span class="ot">type=</span><span class="st">&quot;dmh:integer&quot;</span>  <span class="ot">name=</span><span class="st">&quot;level&quot;</span>/&gt;</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">dmh:attribute</span> <span class="ot">type=</span><span class="st">&quot;dmh:resource&quot;</span> <span class="ot">name=</span><span class="st">&quot;slots&quot;</span>/&gt;</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">dmh:element</span>&gt;</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">dmh:template</span>&gt;</span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th>Type</th>
@@ -400,367 +688,447 @@ string in <code>ruleset.xml</code>.</p>
 <tbody>
 <tr>
 <td><code>dmh:string</code></td>
-<td>XML attribute / text</td>
-<td>names, freeform short text</td>
+<td>Attribute or text</td>
+<td>Names, short text</td>
 </tr>
 <tr>
 <td><code>dmh:integer</code></td>
-<td>XML attribute</td>
-<td>numeric stats</td>
+<td>Attribute</td>
+<td>Numbers. A value that isn’t a whole number loads as 0.</td>
 </tr>
 <tr>
 <td><code>dmh:boolean</code></td>
-<td>XML attribute (<code>0</code> / <code>1</code>)</td>
-<td>checkboxes</td>
+<td>Attribute (<code>0</code> / <code>1</code>)</td>
+<td>Tick boxes</td>
 </tr>
 <tr>
 <td><code>dmh:resource</code></td>
-<td>XML attribute (<code>current,max</code>)</td>
-<td>HP, slots, uses</td>
+<td>Attribute (<code>current,max</code>)</td>
+<td>Hit points, slots, uses</td>
 </tr>
 <tr>
 <td><code>dmh:dice</code></td>
-<td>XML attribute (<code>"1d8+2"</code>)</td>
-<td>damage, hit dice</td>
+<td>Attribute (<code>1d8+2</code>)</td>
+<td>Damage, hit dice</td>
 </tr>
 <tr>
 <td><code>dmh:html</code></td>
-<td>XML element (escaped HTML)</td>
-<td>rich-text fields</td>
+<td>Element (escaped HTML)</td>
+<td>Rich text</td>
 </tr>
 <tr>
 <td><code>dmh:list</code></td>
-<td>repeated XML elements</td>
-<td>lists of structured sub-records</td>
+<td>Repeated elements</td>
+<td>Lists of sub-records</td>
 </tr>
 </tbody>
 </table>
-<h3 id="63-author-the-ui-templates-in-qt-designer">6.3 Author the UI templates in Qt Designer</h3>
-<p>Open Qt Designer and build the editor UIs:</p>
+<div class="note">
+<p>Keep numbers in <code>dmh:integer</code> and <code>dmh:dice</code>
+fields simple. <code>5 (10)</code> or <code>1-2 HD: 19</code> load as 0;
+put the full text in a separate <code>dmh:string</code> field. The 3.5e
+monster template does this with <code>armor_class_detail</code> and
+<code>hit_dice_detail</code>. Some 2e and Daggerheart bestiary entries
+still have this problem (K18).</p>
+</div>
+<h2 data-number="6.3" id="rs-new-ui"><span class="header-section-number">6.3</span> Lay out the sheets in Qt
+Designer</h2>
+<p>Build the sheets in Qt Designer:</p>
 <ul>
-<li><code>resources/ui/character-mysystem.ui</code></li>
-<li><code>resources/ui/monster-mysystem.ui</code></li>
-<li><code>resources/ui/combatant-mysystem.ui</code> — the in-battle token frame.</li>
+<li><code>ui/character-mysystem.ui</code></li>
+<li><code>ui/monster-mysystem.ui</code></li>
+<li><code>ui/combatant-mysystem.ui</code>: the combatant’s row in the
+battle tracker.</li>
 </ul>
-<p>For every widget that should be bound to a data field, set the
-<code>dmhValue</code> dynamic property to the field name from your data template.
-For computed or formatted fields, also set <code>dmhFormat</code> and / or
-<code>dmhCompute</code> (see <a href="#10-property-reference-for-ui-files">§10</a>).</p>
-<p>The shell of the UI — scroll areas, layouts, tabs, static labels —
-should always come from the <code>.ui</code> file. Programmatic widget creation
-should be reserved for genuinely runtime-driven content.</p>
-<h3 id="64-register-the-ruleset-in-rulesetxml">6.4 Register the ruleset in <code>ruleset.xml</code></h3>
-<p>Add an entry to <a href="../resources/ruleset.xml">resources/ruleset.xml</a>:</p>
-<pre><code class="language-xml">&lt;ruleset name=&quot;My System&quot;
-         initiative=&quot;mysystem&quot;
-         health=&quot;mysystem&quot;
-         characterdata=&quot;./character-mysystem.xml&quot;
-         characterui=&quot;./ui/character-mysystem.ui&quot;
-         monsterdata=&quot;./monster-mysystem.xml&quot;
-         monsterui=&quot;./ui/monster-mysystem.ui&quot;
-         combatantui=&quot;./ui/combatant-mysystem.ui&quot;
-         conditions=&quot;conditions-mysystem.xml&quot;
-         hitPointsCountDown=&quot;0&quot;
-         combatantDone=&quot;0&quot;/&gt;
-</code></pre>
-<p>The <code>name</code> attribute is what appears in the New Campaign dropdown.</p>
-<h3 id="65-update-the-build">6.5 Update the build</h3>
-<p>Add every new <code>.cpp</code>/<code>.h</code> to the explicit source list in
-<code>CMakeLists.txt</code>. Resource <code>.xml</code> and <code>.ui</code> files must also be added to
-the resource list (typically <code>dmhelper.qrc</code>) so they are bundled with
-the application.</p>
-<h3 id="66-optional-ship-a-starter-bestiary">6.6 Optional: ship a starter bestiary</h3>
-<p>Place a starter monster collection at
-<code>resources/DMHelperBestiary-mysystem.xml</code> and reference it from the new
-ruleset entry's <code>bestiary</code> attribute. This gives users an immediate
-selection of pre-built creatures.</p>
-<hr />
-<h2 id="7-modifying-an-existing-ruleset">7. Modifying an Existing Ruleset</h2>
-<p>Most changes do not require a new ruleset entry. Common modifications:</p>
-<h3 id="71-add-or-rename-a-field">7.1 Add or rename a field</h3>
-<ol>
-<li>Edit the matching data template (e.g. <code>character5e.xml</code>) to add the
-   new <code>&lt;dmh:attribute&gt;</code> or <code>&lt;dmh:element&gt;</code>.</li>
-<li>Open the matching <code>.ui</code> file in Qt Designer and add a widget for
-   the new field. Set the widget's <code>dmhValue</code> property to the field
-   name.</li>
-<li>Existing campaigns will read the new field as the <code>default</code> value
-   declared in the template, and will start saving it once the user
-   edits it.</li>
-</ol>
-<h3 id="72-change-a-computed-value">7.2 Change a computed value</h3>
-<p><code>dmhCompute</code> expressions are plain text on the widget. Open the <code>.ui</code>
-file in Qt Designer and edit the <code>dmhCompute</code> property — no code change
-is required. The expression can reference any other field in the same
-<code>TemplateObject</code>.</p>
-<h3 id="73-change-the-display-format">7.3 Change the display format</h3>
-<p>Edit the widget's <code>dmhFormat</code> property in Qt Designer. For example,
-<code>int;0..20;signed;prefix:AC</code> will display the integer with a sign,
-constrain it to 0..20, and prefix the displayed text with "AC ". The
-underlying stored value is unchanged.</p>
-<h3 id="74-add-or-remove-a-condition">7.4 Add or remove a condition</h3>
-<p>Edit the conditions file for the system
-(e.g. <code>conditions-5e.xml</code>). Each condition has <code>id</code>, <code>title</code>, <code>icon</code>,
-<code>description</code>, and an optional <code>group</code> for related conditions such as
-the five 5e exhaustion levels. Existing campaigns will inherit the
-edited list on next load.</p>
-<h3 id="75-tweak-combat-behaviour">7.5 Tweak combat behaviour</h3>
-<p>Set or change attributes on the ruleset entry in <code>ruleset.xml</code>:</p>
+<p>Give every widget that shows a field the dynamic property
+<code>dmhValue</code>, set to the field’s name. Add
+<code>dmhFormat</code>, <code>dmhCompute</code>, <code>dmhWidget</code>
+or <code>dmhCondition</code> where needed (see <a href="#rs-ui-properties">Properties for UI files</a>). Build the whole
+layout in the <code>.ui</code> file; edit <code>.ui</code> files in Qt
+Designer only, never by hand.</p>
+<h2 data-number="6.4" id="rs-new-register"><span class="header-section-number">6.4</span> Register the ruleset</h2>
+<p>Add an entry to your ruleset file (or, for a ruleset that ships with
+DMHelper, to <code>resources/ruleset.xml</code>):</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode xml"><code class="sourceCode xml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">ruleset</span> <span class="ot">name=</span><span class="st">&quot;My System&quot;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>         <span class="ot">initiative=</span><span class="st">&quot;group&quot;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>         <span class="ot">health=</span><span class="st">&quot;5e&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>         <span class="ot">characterdata=</span><span class="st">&quot;./character-mysystem.xml&quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>         <span class="ot">characterui=</span><span class="st">&quot;./ui/character-mysystem.ui&quot;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>         <span class="ot">monsterdata=</span><span class="st">&quot;./monster-mysystem.xml&quot;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>         <span class="ot">monsterui=</span><span class="st">&quot;./ui/monster-mysystem.ui&quot;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>         <span class="ot">combatantui=</span><span class="st">&quot;./ui/combatant-mysystem.ui&quot;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>         <span class="ot">bestiary=</span><span class="st">&quot;DMHelperBestiary-mysystem.xml&quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>         <span class="ot">conditions=</span><span class="st">&quot;conditions-mysystem.xml&quot;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>         <span class="ot">hitPointsCountDown=</span><span class="st">&quot;1&quot;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>         <span class="ot">movement=</span><span class="st">&quot;distance&quot;</span>/&gt;</span></code></pre></div>
+<p>The <code>name</code> is what the <strong>New Campaign</strong>
+dialog shows.</p>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th>Attribute</th>
-<th>Effect</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>combatantDone</code></td>
-<td>Show a "done" checkbox per combatant.</td>
+<td><code>initiative</code>, <code>health</code></td>
+<td>Strategy type strings (see <a href="#rs-strategies">Rule
+strategies</a>).</td>
+</tr>
+<tr>
+<td><code>characterdata</code>, <code>characterui</code></td>
+<td>Character template and sheet.</td>
+</tr>
+<tr>
+<td><code>monsterdata</code>, <code>monsterui</code></td>
+<td>Monster template and sheet.</td>
+</tr>
+<tr>
+<td><code>combatantui</code></td>
+<td>The combatant row in battles.</td>
+</tr>
+<tr>
+<td><code>bestiary</code></td>
+<td>The default bestiary for new campaigns.</td>
+</tr>
+<tr>
+<td><code>spellbook</code>, <code>spelldata</code>,
+<code>spellui</code></td>
+<td>The spell library, spell template and spell sheet. Leave out for no
+spellbook.</td>
+</tr>
+<tr>
+<td><code>conditions</code></td>
+<td>The conditions file. Leave out for no conditions.</td>
 </tr>
 <tr>
 <td><code>hitPointsCountDown</code></td>
-<td><code>1</code> for 5e-style countdown, <code>0</code> for count-up systems.</td>
+<td><code>1</code> (default) counts down; <code>0</code> counts up.</td>
 </tr>
 <tr>
 <td><code>movement</code></td>
-<td><code>distance</code> for a single distance value, or <code>range;short;medium;long</code> for ranged categories.</td>
+<td><code>distance</code> for one speed in feet, or
+<code>range;short;medium;long</code> for range bands (Daggerheart uses
+<code>range;10;30;100</code>).</td>
+</tr>
+<tr>
+<td><code>combatantDone</code></td>
+<td>Meant to turn on the <strong>Done</strong> tick box; currently
+ignored (K23).</td>
 </tr>
 </tbody>
 </table>
-<hr />
-<h2 id="8-reference-resource-xml-files">8. Reference: Resource XML Files</h2>
-<p>All paths are relative to <code>resources/</code>. "Loaded by" lists the principal
-consumer; many of these files are also reachable through the
-<code>Ruleset</code> accessors when a campaign overrides a path.</p>
-<h3 id="rulesetxml"><code>ruleset.xml</code></h3>
-<p>Master registry of available rulesets. Each <code>&lt;ruleset&gt;</code> element
-describes one playable system: its rule strategy types, the paths to
-its data and UI templates, its bestiary, its conditions, its spell
-files, and its combat-display flags.</p>
-<p><em>Loaded by:</em> <code>RuleFactory::Initialize()</code> at application startup. Read
-indirectly by <code>Ruleset::inputXML()</code> when a campaign is opened, via
-<code>RuleFactory::getRulesetTemplate()</code>.</p>
-<h3 id="rulesetxsd"><code>ruleset.xsd</code></h3>
-<p>XML Schema for <code>ruleset.xml</code>. Used as documentation and (where
-available) for validation while editing.</p>
-<h3 id="character5exml"><code>character5e.xml</code></h3>
-<p>Data template for a D&amp;D 5e (2014) player character. Defines the field
-schema used by the 5e character editor.</p>
-<p><em>Loaded by:</em> <code>TemplateFactory</code> bound to characters when the active
-ruleset is <em>DnD 5e 2014</em>. Pointed to from <code>ruleset.xml</code> via
-<code>characterdata</code>.</p>
-<h3 id="character5e-2024xml"><code>character5e-2024.xml</code></h3>
-<p>Data template for a D&amp;D 5e (2024) player character.</p>
-<p><em>Loaded by:</em> the character <code>TemplateFactory</code> when the active ruleset is
-<em>DnD 5e 2024</em>.</p>
-<h3 id="character2exml"><code>character2e.xml</code></h3>
-<p>Data template for an AD&amp;D 2nd Edition character.</p>
-<p><em>Loaded by:</em> the character <code>TemplateFactory</code> when the active ruleset is
-<em>DnD 2e</em>.</p>
-<h3 id="character-daggerheartxml"><code>character-daggerheart.xml</code></h3>
-<p>Data template for a Daggerheart character (hope, stress, evasion,
-domains, ancestries, communities, etc.).</p>
-<p><em>Loaded by:</em> the character <code>TemplateFactory</code> when the active ruleset is
-<em>Daggerheart</em>.</p>
-<h3 id="characterxsd"><code>character.xsd</code></h3>
-<p>Schema describing the <code>dmh:template</code> vocabulary used by all <code>character*</code>
-templates. Reference document for authors.</p>
-<h3 id="monster5exml"><code>monster5e.xml</code></h3>
-<p>Data template for a D&amp;D 5e bestiary entry — armor class, hit points,
-attributes, actions, reactions, legendary actions, etc.</p>
-<p><em>Loaded by:</em> the monster <code>TemplateFactory</code> when the active ruleset is
-<em>DnD 5e 2014</em> or <em>DnD 5e 2024</em> (both reuse the 5e monster schema).</p>
-<h3 id="monster2exml"><code>monster2e.xml</code></h3>
-<p>Data template for a D&amp;D 2e bestiary entry.</p>
-<p><em>Loaded by:</em> the monster <code>TemplateFactory</code> when the active ruleset is
-<em>DnD 2e</em>.</p>
-<h3 id="monster-daggerheartxml"><code>monster-daggerheart.xml</code></h3>
-<p>Data template for a Daggerheart adversary.</p>
-<p><em>Loaded by:</em> the monster <code>TemplateFactory</code> when the active ruleset is
-<em>Daggerheart</em>.</p>
-<h3 id="conditions-5exml"><code>conditions-5e.xml</code></h3>
-<p>The 5e status-effect list (blinded, charmed, deafened, exhaustion 1–5,
-frightened, grappled, incapacitated, invisible, paralysed, petrified,
-poisoned, prone, restrained, stunned, unconscious).</p>
-<p><em>Loaded by:</em> <code>Ruleset::inputXML()</code> via the ruleset template's
-<code>conditions</code> attribute.</p>
-<h3 id="conditions-daggerheartxml"><code>conditions-daggerheart.xml</code></h3>
-<p>The Daggerheart status-effect list.</p>
-<p><em>Loaded by:</em> <code>Ruleset::inputXML()</code> for Daggerheart campaigns.</p>
-<h3 id="equipmentxml-equipmentxsd"><code>equipment.xml</code> / <code>equipment.xsd</code></h3>
-<p>Reference database of magic items used by the shop / loot generator.
-Items declare a category, optional attunement requirement, and
-rarity / probability bands.</p>
-<p><em>Loaded by:</em> the equipment / shop generation subsystem; not tied to any
-specific ruleset.</p>
-<h3 id="shopsxml-shopsxsd"><code>shops.xml</code> / <code>shops.xsd</code></h3>
-<p>Probability tables describing what shops exist in settlements of each
-size (hamlet, village, town, city, metropolis) and what kinds of items
-each shop stocks. Drives random shop generation.</p>
-<p><em>Loaded by:</em> the shop / loot generator.</p>
-<h3 id="spell5exml"><code>spell5e.xml</code></h3>
-<p>Bundled D&amp;D 5e spell reference data (name, school, level, casting time,
-range, components, duration, description). Used as the source pool when
-adding spells to a 5e character.</p>
-<p><em>Loaded by:</em> the spell / spellbook subsystem when a 5e ruleset is
-active.</p>
-<h3 id="spellbookxml"><code>spellbook.xml</code></h3>
-<p>Schema describing the per-character spellbook structure (prepared,
-ritual, list of spells).</p>
-<p><em>Loaded by:</em> the spellbook <code>TemplateFactory</code> when the character editor
-shows the spellbook tab.</p>
-<h3 id="spellbookxsd"><code>spellbook.xsd</code></h3>
-<p>XML Schema for <code>spellbook.xml</code>.</p>
-<h3 id="calendarxml-calendarxsd"><code>calendar.xml</code> / <code>calendar.xsd</code></h3>
-<p>Game-world calendar definitions: weeks, months, leap-year rules, and
-named special days. Drives the in-game date tracker.</p>
-<p><em>Loaded by:</em> the campaign date / calendar subsystem (<code>BasicDate</code>).</p>
-<h3 id="quickref_dataxml-quickref_dataxsd"><code>quickref_data.xml</code> / <code>quickref_data.xsd</code></h3>
-<p>Hierarchical quick-reference content displayed in the in-app reference
-panel — categories such as conditions, actions, common spells, and
-short rules summaries.</p>
-<p><em>Loaded by:</em> <code>QuickRef::Initialize()</code> at application startup.</p>
-<h3 id="tables"><code>tables/</code></h3>
-<p>A directory of additional reference tables used by the random-table
-roller. Each file inside is a self-contained table; new tables can be
-dropped in without code changes.</p>
-<h3 id="dmh_default_framepng-dmh_default_maskpng"><code>dmh_default_frame.png</code>, <code>dmh_default_mask.png</code></h3>
-<p>Default token frame and alpha mask used when no custom frame is set on
-a combatant. Referenced by the combatant rendering path, not by the
-ruleset schema.</p>
-<hr />
-<h2 id="9-reference-resource-ui-files">9. Reference: Resource UI Files</h2>
-<p>All paths are relative to <code>resources/ui/</code>. Each <code>.ui</code> file is a Qt
-Designer XML document loaded with <code>QUiLoader</code>. Widgets in these files
-carry the <code>dmhValue</code>, <code>dmhWidget</code>, <code>dmhFormat</code>, <code>dmhCompute</code>, and
-<code>dmhCondition</code> dynamic properties described in
-<a href="#10-property-reference-for-ui-files">§10</a>.</p>
-<h3 id="character5eui"><code>character5e.ui</code></h3>
-<p>Editor for a D&amp;D 5e (2014) player character. Bound to <code>character5e.xml</code>.</p>
-<p><em>Loaded by:</em> the character editor frame when the active ruleset is
-<em>DnD 5e 2014</em>. Path supplied by <code>Ruleset::getCharacterUIFile()</code>.</p>
-<h3 id="character5e-2024ui"><code>character5e-2024.ui</code></h3>
-<p>Editor for a D&amp;D 5e (2024) player character. Bound to
-<code>character5e-2024.xml</code>.</p>
-<p><em>Loaded by:</em> the character editor when the active ruleset is
-<em>DnD 5e 2024</em>.</p>
-<h3 id="character2eui"><code>character2e.ui</code></h3>
-<p>Editor for an AD&amp;D 2e player character. Bound to <code>character2e.xml</code>.</p>
-<p><em>Loaded by:</em> the character editor when the active ruleset is <em>DnD 2e</em>.</p>
-<h3 id="character-daggerheartui"><code>character-daggerheart.ui</code></h3>
-<p>Editor for a Daggerheart player character. Bound to
-<code>character-daggerheart.xml</code>.</p>
-<p><em>Loaded by:</em> the character editor when the active ruleset is
-<em>Daggerheart</em>.</p>
-<h3 id="monster5eui"><code>monster5e.ui</code></h3>
-<p>Editor for a D&amp;D 5e bestiary entry. Bound to <code>monster5e.xml</code>.</p>
-<p><em>Loaded by:</em> the bestiary editor when the active ruleset is
-<em>DnD 5e 2014</em>. Path supplied by <code>Ruleset::getMonsterUIFile()</code>.</p>
-<h3 id="monster5e-2024ui"><code>monster5e-2024.ui</code></h3>
-<p>Editor for a D&amp;D 5e (2024) bestiary entry. Reuses the 5e monster
-schema.</p>
-<p><em>Loaded by:</em> the bestiary editor when the active ruleset is
-<em>DnD 5e 2024</em>.</p>
-<h3 id="monster2eui"><code>monster2e.ui</code></h3>
-<p>Editor for a D&amp;D 2e bestiary entry. Bound to <code>monster2e.xml</code>.</p>
-<p><em>Loaded by:</em> the bestiary editor when the active ruleset is <em>DnD 2e</em>.</p>
-<h3 id="monster-daggerheartui"><code>monster-daggerheart.ui</code></h3>
-<p>Editor for a Daggerheart adversary. Bound to <code>monster-daggerheart.xml</code>.</p>
-<p><em>Loaded by:</em> the bestiary editor when the active ruleset is
-<em>Daggerheart</em>.</p>
-<h3 id="combatant5eui"><code>combatant5e.ui</code></h3>
-<p>The 5e in-battle combatant frame — the small pop-out shown next to a
-combatant's token during an encounter.</p>
-<p><em>Loaded by:</em> the battle frame's combatant template factory when the
-active ruleset is 5e. Path supplied by <code>Ruleset::getCombatantUIFile()</code>.</p>
-<h3 id="combatant-daggerheartui"><code>combatant-daggerheart.ui</code></h3>
-<p>The Daggerheart in-battle combatant frame.</p>
-<p><em>Loaded by:</em> the battle frame when the active ruleset is <em>Daggerheart</em>.</p>
-<h3 id="conditionui"><code>condition.ui</code></h3>
-<p>Widget for a single condition entry — used inside the conditions
-editor and the condition picker on a combatant.</p>
-<p><em>Loaded by:</em> the conditions editor and combatant condition list.</p>
-<h3 id="actionui"><code>action.ui</code></h3>
-<p>Widget for a single monster action / reaction / legendary action row,
-used inside the bestiary editor's action lists.</p>
-<p><em>Loaded by:</em> the bestiary editor when populating action lists.</p>
-<h3 id="featureui"><code>feature.ui</code></h3>
-<p>Widget for a single character feature / trait / class feature row.</p>
-<p><em>Loaded by:</em> the character editor when populating feature lists.</p>
-<h3 id="experienceui"><code>experience.ui</code></h3>
-<p>Widget for a single experience-point or milestone entry in the
-character XP log.</p>
-<p><em>Loaded by:</em> the character editor's experience tracker.</p>
-<h3 id="resourceui"><code>resource.ui</code></h3>
-<p>Generic shell for a single resource counter (current/maximum). The
-<code>TemplateFactory</code> instantiates this widget once per <code>dmh:resource</code>
-field and wires it up via <code>TemplateResourceLayout</code>.</p>
-<p><em>Loaded by:</em> <code>TemplateFactory::createResourceWidget()</code> whenever a
-resource field is encountered.</p>
-<h3 id="spellslotui"><code>spellSlot.ui</code></h3>
-<p>Specialised resource shell for spell slots, with slot-level decoration
-not present in the generic <code>resource.ui</code>.</p>
-<p><em>Loaded by:</em> <code>TemplateFactory::createResourceWidget()</code> for fields whose
-widget hint is <code>spellSlot</code>.</p>
-<h3 id="spellbook5eui"><code>spellbook5e.ui</code></h3>
-<p>Editor for the 5e spellbook (the per-character list of known and
-prepared spells). Bound to <code>spellbook.xml</code>.</p>
-<p><em>Loaded by:</em> the spellbook editor when the active ruleset has a spell
-UI configured.</p>
-<hr />
-<h2 id="10-property-reference-for-ui-files">10. Property Reference for <code>.ui</code> Files</h2>
-<p>All bindings are expressed as Qt Designer <em>dynamic properties</em> on the
-relevant widget. Add them in Qt Designer's property editor (or, if
-necessary, through the <em>Add Dynamic Property</em> dialog).</p>
-<h3 id="dmhvalue-string"><code>dmhValue</code> <em>(string)</em></h3>
-<p>The data field name in the data template. Required for every widget
-that should be bound. Example: <code>name</code>, <code>armor_class</code>, <code>hit-points</code>.</p>
-<p>For widgets inside a <code>dmh:list</code>, use the field name relative to the
-list entry; the factory resolves the list context automatically based
-on widget parentage.</p>
-<h3 id="dmhwidget-string"><code>dmhWidget</code> <em>(string)</em></h3>
-<p>A widget <em>kind</em> hint. Used when the factory needs to do something
-beyond reading or writing a plain value. The most common value is
-<code>resource</code>, which causes the factory to replace the placeholder with a
-<code>TemplateResourceLayout</code>. <code>spellSlot</code> selects the spell-slot variant of
-the resource shell.</p>
-<h3 id="dmhformat-string"><code>dmhFormat</code> <em>(string)</em></h3>
-<p>A semicolon-separated format spec parsed by <code>TemplateFieldFormat</code>.
-Components include:</p>
+<h2 data-number="6.5" id="rs-new-ship"><span class="header-section-number">6.5</span> Ship it</h2>
+<p>For a ruleset that ships <em>with</em> DMHelper (a developer
+task):</p>
 <ul>
-<li><code>int</code> — treat the value as an integer.</li>
-<li><code>string</code> — treat the value as a string.</li>
-<li><code>min..max</code> — clamp / validate to a numeric range.</li>
-<li><code>signed</code> — always show a leading <code>+</code> for positive integers.</li>
-<li><code>pad:N</code> — left-pad an integer to N digits.</li>
-<li><code>prefix:TEXT</code> — prepend <code>TEXT</code> to the displayed value.</li>
-<li><code>suffix:TEXT</code> — append <code>TEXT</code> to the displayed value.</li>
+<li>add new <code>.cpp</code>/<code>.h</code> files to
+<code>CMakeLists.txt</code>;</li>
+<li>put the data and UI files in <code>resources/</code> and
+<code>resources/ui/</code>. They’re copied to the user’s data folder on
+start;</li>
+<li>classify any new file in
+<code>dev/architecture/data-files.md</code>. Templates matching
+<code>monster*</code>, <code>character*</code> or
+<code>conditions*</code> are refreshed on update automatically; a new
+spell template must be added to
+<code>APP_OWNED_CORE_DATA_PATTERNS</code> by name;</li>
+<li>optionally ship a starter bestiary in <code>bestiary/</code>, named
+in the entry’s <code>bestiary</code> attribute.</li>
 </ul>
-<p>The format is applied when displaying and stripped before writing back
-to the model, so the user sees <code>AC 15</code> while the underlying value
-remains <code>15</code>.</p>
-<h3 id="dmhcompute-string"><code>dmhCompute</code> <em>(string)</em></h3>
-<p>A simple arithmetic expression that derives the widget's value from
-other fields on the same <code>TemplateObject</code>. Identifiers in the
-expression are field names. Computed widgets are read-only and refresh
-themselves whenever any of their referenced fields changes.</p>
-<p>Example: <code>(dexterity - 10) / 2</code> for a 5e ability modifier.</p>
-<h3 id="dmhcondition-string"><code>dmhCondition</code> <em>(string)</em></h3>
-<p>An optional visibility condition. The widget is shown when the
-condition evaluates true and hidden when it evaluates false. This
-allows a single <code>.ui</code> file to host fields that only apply to a subset
-of subclasses or campaign settings.</p>
-<hr />
-<h2 id="appendix-a-files-you-should-not-hand-edit">Appendix A: Files You Should <em>Not</em> Hand-Edit</h2>
-<ul>
-<li><code>*.ui</code> — always edit in Qt Designer; never edit the XML directly.</li>
-<li><code>*.qrc</code> — only modify with care; do not restructure paths.</li>
-<li>Pre-built binary directories (<code>vlc32/</code>, <code>vlc64/</code>, <code>vlcMac64/</code>,
-  <code>vlcMacArm/</code>, <code>bin-win*/</code>, <code>bin-macos64/</code>, <code>bin-macosarm/</code>).</li>
-</ul>
-<h2 id="appendix-b-quick-glossary">Appendix B: Quick Glossary</h2>
+<h1 data-number="7" id="rs-edit"><span class="header-section-number">7</span> Change an existing ruleset</h1>
+<p>Work on your own copies (see <a href="#rs-customise">Customise a
+ruleset safely</a>).</p>
+<h2 data-number="7.1" id="rs-edit-field"><span class="header-section-number">7.1</span> Add a field</h2>
+<ol type="1">
+<li>Add the <code>&lt;dmh:attribute&gt;</code> or
+<code>&lt;dmh:element&gt;</code> to your copy of the data template.</li>
+<li>In Qt Designer, add a widget to your copy of the <code>.ui</code>
+file and set its <code>dmhValue</code> to the field name.</li>
+<li>Existing characters and monsters show the field’s
+<code>default</code> until someone edits it.</li>
+</ol>
+<p>Don’t rename or retype existing fields: campaigns and bestiaries
+aren’t converted, so the old values would be lost.</p>
+<h2 data-number="7.2" id="rs-edit-format"><span class="header-section-number">7.2</span> Change a computed value or a
+format</h2>
+<p>Edit the widget’s <code>dmhCompute</code> or <code>dmhFormat</code>
+property in Qt Designer. No code change is needed. For example,
+<code>int;0..20;signed;prefix:AC</code> shows the number with a sign,
+limits it to 0 to 20, and puts “AC” in front, while the stored value
+stays a plain number.</p>
+<h2 data-number="7.3" id="rs-edit-condition"><span class="header-section-number">7.3</span> Add or remove a condition</h2>
+<p>Edit your copy of the conditions file. Each condition has an
+<code>id</code>, a <code>title</code>, an <code>icon</code>, a
+<code>description</code> and, optionally, a <code>group</code> for
+related conditions (like the levels of exhaustion). Campaigns that use
+the file pick up the changes the next time they’re opened.</p>
+<h2 data-number="7.4" id="rs-edit-combat"><span class="header-section-number">7.4</span> Tune combat behaviour</h2>
+<p>Change <code>initiative</code>, <code>health</code>,
+<code>hitPointsCountDown</code> or <code>movement</code> on your ruleset
+entry (see the table under <a href="#rs-new-register">Register the
+ruleset</a>). New campaigns use the new values; existing campaigns keep
+their own settings.</p>
+<h1 data-number="8" id="rs-ref-xml"><span class="header-section-number">8</span> Reference: data files</h1>
+<p>All in <code>resources/</code> (copied to the data folder).
+“App-owned” files are refreshed on update; “user data” never is (see <a href="#rs-data-folder">Rulesets and your data folder</a>).</p>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Owner</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ruleset.xml</code> (+ <code>ruleset.xsd</code>)</td>
+<td>App</td>
+<td>The list of rulesets. Read at startup.</td>
+</tr>
+<tr>
+<td><code>character5e.xml</code></td>
+<td>App</td>
+<td>D&amp;D 5e (2014) character template.</td>
+</tr>
+<tr>
+<td><code>character5e-2024.xml</code></td>
+<td>App</td>
+<td>D&amp;D 5e (2024) character template, with species.</td>
+</tr>
+<tr>
+<td><code>character3-5e.xml</code></td>
+<td>App</td>
+<td>D&amp;D 3.5e character template.</td>
+</tr>
+<tr>
+<td><code>character2e.xml</code></td>
+<td>App</td>
+<td>AD&amp;D 2nd edition character template.</td>
+</tr>
+<tr>
+<td><code>character-daggerheart.xml</code></td>
+<td>App</td>
+<td>Daggerheart character template (hope, stress, evasion,
+domains…).</td>
+</tr>
+<tr>
+<td><code>character.xsd</code></td>
+<td>App</td>
+<td>Schema for the <code>dmh:template</code> vocabulary.</td>
+</tr>
+<tr>
+<td><code>monster5e.xml</code></td>
+<td>App</td>
+<td>D&amp;D 5e monster template, used by both 5e rulesets. Includes
+<code>perRoundResources</code>.</td>
+</tr>
+<tr>
+<td><code>monster3-5e.xml</code></td>
+<td>App</td>
+<td>D&amp;D 3.5e monster template. <code>armor_class_detail</code> and
+<code>hit_dice_detail</code> hold the full AC and HD text; the shipped
+sheet doesn’t show them yet.</td>
+</tr>
+<tr>
+<td><code>monster2e.xml</code></td>
+<td>App</td>
+<td>AD&amp;D 2e monster template.</td>
+</tr>
+<tr>
+<td><code>monster-daggerheart.xml</code></td>
+<td>App</td>
+<td>Daggerheart adversary template.</td>
+</tr>
+<tr>
+<td><code>conditions-5e.xml</code></td>
+<td>App</td>
+<td>D&amp;D 5e conditions, including the exhaustion group.</td>
+</tr>
+<tr>
+<td><code>conditions-daggerheart.xml</code></td>
+<td>App</td>
+<td>Daggerheart conditions.</td>
+</tr>
+<tr>
+<td><code>spell5e.xml</code></td>
+<td>App</td>
+<td>The spell <strong>template</strong>: the fields a spell has.</td>
+</tr>
+<tr>
+<td><code>spellbook.xml</code> (+ <code>spellbook.xsd</code>)</td>
+<td>User</td>
+<td>The spell <strong>library</strong>: the spells themselves.</td>
+</tr>
+<tr>
+<td><code>DMHelperBestiary*.xml</code></td>
+<td>User</td>
+<td>The bestiaries, one per system.</td>
+</tr>
+<tr>
+<td><code>equipment.xml</code> (+ <code>.xsd</code>)</td>
+<td>User</td>
+<td>Equipment and magic items, for the DM screen and the market
+generator.</td>
+</tr>
+<tr>
+<td><code>shops.xml</code> (+ <code>.xsd</code>)</td>
+<td>User</td>
+<td>Settlement sizes, shops and their odds, for the market
+generator.</td>
+</tr>
+<tr>
+<td><code>calendar.xml</code> (+ <code>.xsd</code>)</td>
+<td>User</td>
+<td>Calendars: months, weekdays, leap years and special days.</td>
+</tr>
+<tr>
+<td><code>quickref_data.xml</code> (+ <code>.xsd</code>)</td>
+<td>User</td>
+<td>The quick reference cards.</td>
+</tr>
+<tr>
+<td><code>tables/</code></td>
+<td>User</td>
+<td>Random tables, one file per table. Add your own.</td>
+</tr>
+<tr>
+<td><code>dmh_default_frame.png</code>,
+<code>dmh_default_mask.png</code></td>
+<td>User</td>
+<td>The default token frame and mask for the token editor.</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="9" id="rs-ref-ui"><span class="header-section-number">9</span> Reference: UI files</h1>
+<p>All in <code>resources/ui/</code>. Each is a Qt Designer file;
+widgets carry the <code>dmh*</code> properties described in <a href="#rs-ui-properties">Properties for UI files</a>. All are
+app-owned.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>character5e.ui</code>, <code>character5e-2024.ui</code>,
+<code>character3-5e.ui</code>, <code>character2e.ui</code>,
+<code>character-daggerheart.ui</code></td>
+<td>Character sheets.</td>
+</tr>
+<tr>
+<td><code>monster5e.ui</code>, <code>monster3-5e.ui</code>,
+<code>monster2e.ui</code>, <code>monster-daggerheart.ui</code></td>
+<td>Monster sheets in the bestiary. (<code>monster5e-2024.ui</code>
+ships too, but no shipped ruleset uses it.)</td>
+</tr>
+<tr>
+<td><code>combatant5e.ui</code></td>
+<td>The combatant row in battles, for the 5e, 3.5e and 2e rulesets.</td>
+</tr>
+<tr>
+<td><code>combatant-daggerheart.ui</code></td>
+<td>The combatant row in Daggerheart battles.</td>
+</tr>
+<tr>
+<td><code>condition.ui</code></td>
+<td>One condition in the condition picker.</td>
+</tr>
+<tr>
+<td><code>action.ui</code></td>
+<td>One monster action, reaction or legendary action.</td>
+</tr>
+<tr>
+<td><code>feature.ui</code></td>
+<td>One character feature or trait.</td>
+</tr>
+<tr>
+<td><code>experience.ui</code></td>
+<td>One Daggerheart experience.</td>
+</tr>
+<tr>
+<td><code>resource.ui</code></td>
+<td>One “current / maximum” counter.</td>
+</tr>
+<tr>
+<td><code>spellSlot.ui</code></td>
+<td>One spell slot level.</td>
+</tr>
+<tr>
+<td><code>spellbook5e.ui</code></td>
+<td>The spell sheet in the spellbook.</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="10" id="rs-ui-properties"><span class="header-section-number">10</span> Properties for UI files</h1>
+<p>Bindings are Qt Designer <em>dynamic properties</em> on a widget. Add
+them with the <strong>+</strong> button in Designer’s property
+editor.</p>
+<h2 data-number="10.1" id="rs-prop-value"><span class="header-section-number">10.1</span> dmhValue</h2>
+<p>The name of the field the widget shows. Needed on every bound widget,
+for example <code>name</code>, <code>armor_class</code>,
+<code>hit-points</code>. Inside a list entry, use the field name within
+the entry.</p>
+<h2 data-number="10.2" id="rs-prop-widget"><span class="header-section-number">10.2</span> dmhWidget</h2>
+<p>A hint for widgets that need more than reading and writing a value.
+<code>resource</code> turns the widget into a “current / maximum”
+counter; <code>spellSlot</code> uses the spell-slot version. A list’s
+scroll area names the <code>.ui</code> file to use for each entry.</p>
+<h2 data-number="10.3" id="rs-prop-format"><span class="header-section-number">10.3</span> dmhFormat</h2>
+<p>A format, with parts separated by semicolons:</p>
+<ul>
+<li><code>int</code> or <code>string</code>: the kind of value;</li>
+<li><code>min..max</code>: limit a number to a range;</li>
+<li><code>signed</code>: always show <code>+</code> on positive
+numbers;</li>
+<li><code>pad:N</code>: pad a number to N digits;</li>
+<li><code>prefix:TEXT</code>, <code>suffix:TEXT</code>: text before or
+after the value.</li>
+</ul>
+<p>The format is applied for display and removed before the value is
+stored: you see <code>AC 15</code>, the field holds <code>15</code>.</p>
+<h2 data-number="10.4" id="rs-prop-compute"><span class="header-section-number">10.4</span> dmhCompute</h2>
+<p>An arithmetic expression using other fields of the same sheet, for
+example <code>(dexterity - 10) / 2</code> for a 5e ability modifier.
+Computed widgets are read-only and update when the fields they use
+change.</p>
+<h2 data-number="10.5" id="rs-prop-condition"><span class="header-section-number">10.5</span> dmhCondition</h2>
+<p>Shows the widget only when a condition is true, so one sheet can hold
+fields that apply only sometimes. Conditions compare fields with
+<code>==</code>, <code>!=</code>, <code>&gt;=</code>,
+<code>&lt;=</code>, <code>&gt;</code> or <code>&lt;</code>, joined with
+“and”.</p>
+<h1 class="unnumbered" id="rs-dont-edit">Appendix: files not to edit by
+hand</h1>
+<ul>
+<li><code>*.ui</code>: always edit in Qt Designer.</li>
+<li>The shipped files in your data folder: copy them and edit the copies
+(see <a href="#rs-customise">Customise a ruleset safely</a>).</li>
+<li>For developers: <code>*.qrc</code> only with care, and never the
+prebuilt binary folders (<code>vlc*/</code>, <code>bin-*/</code>).</li>
+</ul>
+<h1 class="unnumbered" id="rs-glossary">Appendix: glossary</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th>Term</th>
@@ -770,48 +1138,60 @@ of subclasses or campaign settings.</p>
 <tbody>
 <tr>
 <td>Ruleset</td>
-<td>The per-campaign bundle of rule strategies, templates, and files.</td>
+<td>A campaign’s bundle of rule strategies, templates and files.</td>
 </tr>
 <tr>
 <td>Ruleset template</td>
-<td>A <code>&lt;ruleset&gt;</code> entry in <code>ruleset.xml</code>; the recipe for new campaigns.</td>
+<td>An entry in <code>ruleset.xml</code> or your own ruleset file: the
+recipe for new campaigns.</td>
 </tr>
 <tr>
 <td>Rule strategy</td>
-<td><code>RuleInitiative</code> or <code>RuleHealth</code> subclass.</td>
+<td>The initiative or health rule, chosen by type string.</td>
 </tr>
 <tr>
 <td>Data template</td>
-<td><code>dmh:template</code> <code>.xml</code> file that defines a schema.</td>
+<td>A <code>dmh:template</code> XML file that lists a sheet’s
+fields.</td>
 </tr>
 <tr>
 <td>UI template</td>
-<td>A Qt Designer <code>.ui</code> file with <code>dmh*</code> dynamic properties.</td>
-</tr>
-<tr>
-<td>Template factory</td>
-<td>The C++ binder between a data template, a UI template, and a <code>TemplateObject</code>.</td>
-</tr>
-<tr>
-<td>Template frame</td>
-<td>The editor (dialog or widget) hosting a templated UI.</td>
+<td>A Qt Designer <code>.ui</code> file with <code>dmh*</code>
+properties.</td>
 </tr>
 <tr>
 <td>Template object</td>
-<td>A data row instance — a character, monster, or spell.</td>
+<td>One character, monster or spell.</td>
 </tr>
 <tr>
 <td>Resource</td>
-<td>A <code>current/maximum</code> paired field, typically with +/- controls.</td>
+<td>A “current / maximum” field.</td>
+</tr>
+<tr>
+<td>Limited-use ability</td>
+<td>A monster’s <code>perRoundResources</code> entry: a counter with a
+manual reset.</td>
 </tr>
 <tr>
 <td>Condition</td>
-<td>A status effect such as <em>blinded</em>, <em>grappled</em>, or <em>in stress</em>.</td>
+<td>A status such as <em>blinded</em>, <em>grappled</em> or
+<em>restrained</em>.</td>
 </tr>
 <tr>
 <td>Condition delta</td>
-<td>The per-campaign difference from the ruleset's default conditions.</td>
+<td>A campaign’s changes to its ruleset’s conditions, stored in the
+campaign file.</td>
+</tr>
+<tr>
+<td>App-owned file</td>
+<td>A shipped file DMHelper refreshes on update, with a backup of your
+copy.</td>
+</tr>
+<tr>
+<td>User data</td>
+<td>A file DMHelper never overwrites on update.</td>
 </tr>
 </tbody>
 </table>
-</body></html>
+</body>
+</html>

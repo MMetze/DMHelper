@@ -51,17 +51,17 @@ The Copilot inventory calls the first tab "File"; **its real caption is "DMHelpe
 Ctrl+W "Preview window" isn't bound. Space for the pointer was replaced by **A** (Space now pans). The old
 Space-toggles-pointer code survives only in `PublishFrame`, which nothing references.
 
-### Designer defects found (fix in Qt Designer if wanted; they affect docs accuracy)
+### Designer defects found (F3: the user fixed these in Qt Designer; re-harvested 2026-12-01)
 
-| .ui / widget | Problem | Suggested change |
+| .ui / widget | Problem | Status (2026-12-01) |
 |---|---|---|
-| `ribbontabfile.ui` › `btnPreferences` | `shortcut` property = **Ctrl+S**, which collides with the global Save QShortcut. When the DMHelper tab is visible, Ctrl+S may be ambiguous (Qt then fires neither). **Verify: press Ctrl+S with the DMHelper tab showing.** | Clear the shortcut property |
-| `ribbontabcampaign.ui` › `btnNewParty` | Tooltip "Add an adventure to the campaign" | "Add a party to the campaign" |
-| `ribbontabcampaign.ui` › `btnOverlays` | Tooltip copied from Notes | "View and edit the campaign overlays" |
-| `ribbontabmap.ui` › `btnColorize` | Tooltip "Fill the Fog of War" | Describe colourize |
-| `ribbontabtools.ui` › `btnLockedRatio` / `btnLockedGrid` | Identical tooltips | Distinguish ratio lock vs grid lock |
-| `ribbontabcampaign.ui` › `btnImportCharacter` | Tooltip says D&D Beyond only; the import dialog may support more | Check against `characterimportdialog` |
-| Save-roller dialog › `btnApplyConditions` / `btnApplyEffect` / `btnApplyEffectandDelete` | All share the "apply the damage…" tooltip | Distinct tooltips |
+| `ribbontabfile.ui` › `btnPreferences` | `shortcut` property = **Ctrl+S**, which collides with the global Save QShortcut. When the DMHelper tab is visible, Ctrl+S may be ambiguous (Qt then fires neither). | **Still set** (`ribbontabfile.ui:576`). Verify Ctrl+S saves with the DMHelper tab showing. |
+| `ribbontabcampaign.ui` › `btnNewParty` | Tooltip "Add an adventure to the campaign" | Fixed: "Add a party to the campaign" |
+| `ribbontabcampaign.ui` › `btnOverlays` | Tooltip copied from Notes | Fixed: "View and edit the campaign overlays" |
+| `ribbontabmap.ui` › `btnColorize` | Tooltip "Fill the Fog of War" | Fixed: "Colorize the map image" |
+| `ribbontabtools.ui` › `btnLockedRatio` / `btnLockedGrid` | Identical tooltips | Fixed: "Lock the grid aspect ratio" / "Lock the grid size in combat" |
+| `ribbontabcampaign.ui` › `btnImportCharacter` | Tooltip says D&D Beyond only; the import dialog may support more | Unchanged ("Import a PC from DnD Beyond") |
+| Save-roller dialog › `btnApplyConditions` / `btnApplyEffect` / `btnApplyEffectandDelete` | All share the "apply the damage…" tooltip | Fixed: distinct tooltips |
 
 ### Spellbook import/export (K10)
 No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`. The stubs are unreachable, so nothing is user-visible to hide.
@@ -76,14 +76,14 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | `Key_Delete` | battledialoggraphicsscene.cpp:1588 | `((keyEvent->key() == Qt::Key_Delete) \|\| (keyEvent->key() == Qt::Key_Backspace)))` |
 | `Key_Backspace` | battledialoggraphicsscene.cpp:1588 | `((keyEvent->key() == Qt::Key_Delete) \|\| (keyEvent->key() == Qt::Key_Backspace)))` |
 | `Key_Space` | battledialoggraphicsscene.cpp:1617 | `if((_spaceDown) && (keyEvent) && (!keyEvent->isAutoRepeat()) && (keyEvent->key() == Qt::Key_Space))` |
-| `Key_Escape` | battleframe.cpp:1918 | `if(event->key() == Qt::Key_Escape)` |
-| `Key_Return` | battleframe.cpp:1926 | `if((event->key() == Qt::Key_Return) \|\| (event->key() == Qt::Key_Enter))` |
-| `Key_Enter` | battleframe.cpp:1926 | `if((event->key() == Qt::Key_Return) \|\| (event->key() == Qt::Key_Enter))` |
-| `Key_A` | battleframe.cpp:1942 | `if(event->key() == Qt::Key_A)` |
-| `Key_C` | battleframe.cpp:1947 | `else if((event->key() == Qt::Key_C) && (event->modifiers() == Qt::ControlModifier))` |
-| `Key_V` | battleframe.cpp:1951 | `else if((event->key() == Qt::Key_V) && (event->modifiers() == Qt::ControlModifier))` |
-| `Key_Left` | battleframe.cpp:1969 | `if(keyEvent->key() == Qt::Key_Left)` |
-| `Key_Right` | battleframe.cpp:1971 | `else if(keyEvent->key() == Qt::Key_Right)` |
+| `Key_Escape` | battleframe.cpp:1925 | `if(event->key() == Qt::Key_Escape)` |
+| `Key_Return` | battleframe.cpp:1933 | `if((event->key() == Qt::Key_Return) \|\| (event->key() == Qt::Key_Enter))` |
+| `Key_Enter` | battleframe.cpp:1933 | `if((event->key() == Qt::Key_Return) \|\| (event->key() == Qt::Key_Enter))` |
+| `Key_A` | battleframe.cpp:1949 | `if(event->key() == Qt::Key_A)` |
+| `Key_C` | battleframe.cpp:1954 | `else if((event->key() == Qt::Key_C) && (event->modifiers() == Qt::ControlModifier))` |
+| `Key_V` | battleframe.cpp:1958 | `else if((event->key() == Qt::Key_V) && (event->modifiers() == Qt::ControlModifier))` |
+| `Key_Left` | battleframe.cpp:1976 | `if(keyEvent->key() == Qt::Key_Left)` |
+| `Key_Right` | battleframe.cpp:1978 | `else if(keyEvent->key() == Qt::Key_Right)` |
 | `Ctrl+P` | bestiarytemplatedialog.cpp:43 | `QShortcut* publishShortcut = new QShortcut(QKeySequence(tr("Ctrl+P", "Publish")), this);` |
 | `Key_F2` | campaigntree.cpp:139 | `else if(event->key() == Qt::Key_F2)` |
 | `Key_BracketLeft` | encountertextedit.cpp:265 | `if((keyEvent->key() == Qt::Key_BracketLeft) \|\| (keyEvent->key() == Qt::Key_BracketRight))` |
@@ -295,7 +295,7 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | lblNewLinked | QLabel | Linked |  |  |
 | btnNewMedia | QPushButton |  | Add a media file to the campaign |  |
 | lblNewMedia | QLabel | Media |  |  |
-| btnNewParty | QPushButton |  | Add an adventure to the campaign |  |
+| btnNewParty | QPushButton |  | Add a party to the campaign |  |
 | lblNewParty | QLabel | Party |  |  |
 | btnNewCharacter | QPushButton |  | Add a character to the party |  |
 | lblNewCharacter | QLabel | Character |  |  |
@@ -315,7 +315,7 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | lblRemove | QLabel | Remove |  |  |
 | btnNotes | QPushButton |  | View the campaign's quick notes (Ctrl+Alt+N to create a short note) |  |
 | lblNotes | QLabel | Notes |  |  |
-| btnOverlays | QPushButton |  | View the campaign's quick notes (Ctrl+Alt+N to create a short note) |  |
+| btnOverlays | QPushButton |  | View and edit the campaign overlays |  |
 | lblOverlays | QLabel | Overlays |  |  |
 | btnExportItem | QPushButton |  | Export the selected campaign item |  |
 | lblExportItem | QLabel | Export |  |  |
@@ -379,7 +379,7 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | lblBrush | QLabel | Brush |  |  |
 | btnFillFoW | QPushButton |  | Fill the Fog of War |  |
 | lblFillFoW | QLabel | Fill |  |  |
-| btnColorize | QPushButton |  | Fill the Fog of War |  |
+| btnColorize | QPushButton |  | Colorize the map image |  |
 | lblColorize | QLabel | Colorize |  |  |
 
 ## ribbontabtext.ui  (QFrame)
@@ -441,9 +441,9 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | lblTimeDate | QLabel | Calendar |  |  |
 | btnCountdown | QPushButton |  | Open the countdown timer |  |
 | lblCountdown | QLabel | Countdown |  |  |
-| btnLockedRatio | QPushButton |  | Lock the grid in combat to the configured size |  |
+| btnLockedRatio | QPushButton |  | Lock the grid aspect ratio |  |
 | lblLockedRatio | QLabel | Lock Ratio |  |  |
-| btnLockedGrid | QPushButton |  | Lock the grid in combat to the configured size |  |
+| btnLockedGrid | QPushButton |  | Lock the grid size in combat |  |
 | lblLockedGrid | QLabel | Lock Grid |  |  |
 | btnConfigureGrid | QPushButton |  | Configure the size of the grid for your table |  |
 | lblConfigureGrid | QLabel | Configure |  |  |
@@ -932,9 +932,9 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | label_9 | QLabel | + |  |  |
 | edtDamageBonus | QLineEdit | 0 | The modifier for the roll |  |
 | chkHalfDamage | QCheckBox | Half Damage on Save | Whether combatants receive half damage or no damage on a successful saving throw or ability check |  |
-| btnApplyConditions | QPushButton | Apply Conditions... | Apply the damage to those combatants who failed their saving throw or ability check |  |
-| btnApplyEffect | QPushButton | Apply Effect | Apply the damage to those combatants who failed their saving throw or ability check |  |
-| btnApplyEffectandDelete | QPushButton | Apply && Delete Effect | Apply the damage to those combatants who failed their saving throw or ability check |  |
+| btnApplyConditions | QPushButton | Apply Conditions... | Apply conditions to failed targets |  |
+| btnApplyEffect | QPushButton | Apply Effect | Apply damage to failed targets |  |
+| btnApplyEffectandDelete | QPushButton | Apply && Delete Effect | Apply damage and delete the effect |  |
 
 ## dicerollframe.ui  (QFrame)
 

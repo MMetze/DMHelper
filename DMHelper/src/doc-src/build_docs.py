@@ -53,6 +53,12 @@ GUIDES = {
         "output": "DM Helper Getting Started",
         "number_sections": False,
     },
+    "ruleset": {
+        "title": "DM Helper Ruleset and Templates",
+        "source": DOC_SRC / "ruleset",
+        "output": "DM Helper Ruleset and Templates",
+        "number_sections": True,
+    },
 }
 
 BROWSER_CANDIDATES = [

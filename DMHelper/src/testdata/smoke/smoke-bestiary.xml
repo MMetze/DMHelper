@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+ <bestiary majorversion="2" minorversion="3">
+  <monster alignment="unaligned" armor_class="17" challenge_rating="1" charisma="3" constitution="14" damage_immunities="" damage_resistances="" damage_vulnerabilities="" condition_immunities="" dexterity="12" experience="200" hit_dice="4d8+4" hit_points="22" intelligence="3" languages="" legendary="0" name="Smoke Sentinel" private="0" senses="passive Perception 9" size="Medium" skills="" speed="30 ft." strength="13" subtype="" type="construct" wisdom="8">
+   <actions><entry attack_bonus="3" damage="1d6+1" desc="SMOKE-MONSTER-ACTION-003: Melee Weapon Attack: +3 to hit, reach 5 ft., one target." name="Smoke Slam"/></actions>
+   <perRoundResources><entry max="2" name="Smoke Burst" recharge="round"/></perRoundResources>
+  </monster>
+  <monster alignment="unaligned" armor_class="11" challenge_rating="1/4" charisma="5" constitution="10" damage_immunities="" damage_resistances="" damage_vulnerabilities="" condition_immunities="" dexterity="16" experience="50" hit_dice="2d6" hit_points="7" intelligence="2" languages="" legendary="0" name="Smoke Wisp" private="0" senses="darkvision 60 ft., passive Perception 10" size="Tiny" skills="" speed="0 ft., fly 40 ft." strength="3" subtype="" type="elemental" wisdom="10">
+   <actions><entry attack_bonus="5" damage="1d4+3" desc="Melee Weapon Attack: +5 to hit, reach 5 ft., one target." name="Sting"/></actions>
+  </monster>
+ </bestiary>
+</root>

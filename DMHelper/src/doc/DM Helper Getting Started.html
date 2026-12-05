@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="dcterms.date" content="2026-12-05" />
+  <title>DM Helper Getting Started</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+</style>
+  <style type="text/css">
+:root {
+--text: #1f1f1f;
+--muted: #5a5a5a;
+--accent: #7a1f1f; 
+--rule: #c9c2b4;
+--panel: #f6f3ec; 
+--code-bg: #f2f2f2;
+--note: #2f5d8a;
+--warn: #9a5b00;
+}
+html { font-size: 11pt; }
+
+body {
+font-family: "Trebuchet MS", Helvetica, Arial, sans-serif;
+color: var(--text);
+background: #ffffff;
+line-height: 1.45;
+max-width: 46em;
+margin: 0 auto;
+padding: 2em 1.5em 4em;
+}
+
+#title-block-header { border-bottom: 2px solid var(--accent); margin-bottom: 1.5em; padding-bottom: 0.75em; }
+#title-block-header .title { font-size: 2.2em; color: var(--accent); margin: 0; border-bottom: none; }
+#title-block-header .subtitle { font-size: 1.2em; color: var(--muted); margin: 0.2em 0 0; }
+#title-block-header .date { color: var(--muted); margin: 0.2em 0 0; }
+nav#TOC { background: var(--panel); border: 1px solid var(--rule); padding: 0.75em 1.25em; margin-bottom: 2em; }
+nav#TOC > ul { padding-left: 0; }
+nav#TOC ul { list-style: none; }
+nav#TOC li { margin: 0.15em 0; }
+nav#TOC a { color: var(--text); text-decoration: none; }
+nav#TOC a:hover { text-decoration: underline; }
+nav#TOC > ul > li > a { font-weight: bold; }
+
+h1, h2, h3, h4 { color: var(--accent); line-height: 1.2; }
+h1 { font-size: 1.9em; border-bottom: 1px solid var(--rule); padding-bottom: 0.2em; margin-top: 2em; }
+h2 { font-size: 1.4em; margin-top: 1.6em; }
+h3 { font-size: 1.15em; margin-top: 1.3em; }
+h4 { font-size: 1em; margin-top: 1em; }
+.header-section-number { margin-right: 0.4em; }
+a { color: var(--note); }
+
+code, pre, kbd { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 0.92em; }
+code { background: var(--code-bg); padding: 0 0.2em; border-radius: 2px; }
+pre { background: var(--code-bg); border: 1px solid var(--rule); padding: 0.6em 0.8em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 3px; padding: 0 0.3em; background: #fafafa; }
+table { border-collapse: collapse; margin: 1em 0; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 0.3em 0.6em; vertical-align: top; text-align: left; }
+th { background: var(--panel); }
+figure { margin: 1.2em 0; text-align: center; }
+figure img, p > img { max-width: 100%; height: auto; border: 1px solid var(--rule); }
+figcaption { color: var(--muted); font-size: 0.9em; margin-top: 0.3em; }
+blockquote { border-left: 3px solid var(--rule); margin-left: 0; padding-left: 1em; color: var(--muted); }
+
+div.note, div.tip, div.warning {
+border-left: 4px solid var(--note);
+background: var(--panel);
+padding: 0.5em 1em;
+margin: 1em 0;
+}
+div.tip { border-left-color: #3c7a3c; }
+div.warning { border-left-color: var(--warn); }
+div.note > :first-child, div.tip > :first-child, div.warning > :first-child { margin-top: 0; }
+div.note > :last-child, div.tip > :last-child, div.warning > :last-child { margin-bottom: 0; }
+
+.draft { color: var(--muted); font-style: italic; }
+
+@page {
+size: letter;
+margin: 18mm 18mm 20mm;
+@bottom-center { content: counter(page); font-family: "Trebuchet MS", Helvetica, sans-serif; font-size: 9pt; color: #5a5a5a; }
+}
+@page :first { @bottom-center { content: none; } }
+@media print {
+html { font-size: 10.5pt; }
+body { max-width: none; margin: 0; padding: 0; }
+a { color: inherit; text-decoration: none; }
+nav#TOC { background: none; border: none; padding: 0; break-after: page; }
+h1 { break-before: page; margin-top: 0; }
+h1, h2, h3, h4 { break-after: avoid; }
+figure, table, pre, div.note, div.tip, div.warning { break-inside: avoid; }
+#title-block-header { margin-top: 30%; border-bottom: none; break-after: page; }
+#title-block-header .title { font-size: 2.8em; }
+}
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">DM Helper Getting Started</h1>
+<p class="subtitle">Version 3.11.1</p>
+<p class="date">2026-12-05</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#gs-welcome" id="toc-gs-welcome">Welcome</a></li>
+<li><a href="#gs-campaign" id="toc-gs-campaign">Create and save a
+campaign</a></li>
+<li><a href="#gs-party" id="toc-gs-party">Add your party</a></li>
+<li><a href="#gs-adventure" id="toc-gs-adventure">Write the
+adventure</a></li>
+<li><a href="#gs-map" id="toc-gs-map">Add a map</a></li>
+<li><a href="#gs-fog" id="toc-gs-fog">Clear the fog</a></li>
+<li><a href="#gs-publish" id="toc-gs-publish">Show the map to your
+players</a></li>
+<li><a href="#gs-battle" id="toc-gs-battle">Run a battle</a>
+<ul>
+<li><a href="#set-up-the-battle" id="toc-set-up-the-battle">Set up the
+battle</a></li>
+<li><a href="#add-the-monsters" id="toc-add-the-monsters">Add the
+monsters</a></li>
+<li><a href="#fight" id="toc-fight">Fight!</a></li>
+</ul></li>
+<li><a href="#gs-save" id="toc-gs-save">Save, close and reopen</a></li>
+<li><a href="#gs-next" id="toc-gs-next">Where to go next</a></li>
+<li><a href="#gs-legal" id="toc-gs-legal">Credits and licences</a></li>
+</ul>
+</nav>
+<h1 id="gs-welcome">Welcome</h1>
+<p>Thanks for trying DMHelper! In the next 20 to 30 minutes you’ll build
+a small adventure and run its first fight. Along the way you’ll meet the
+parts of DMHelper you’ll use every session:</p>
+<ul>
+<li>the <strong>campaign tree</strong>, where your adventure lives;</li>
+<li><strong>maps</strong> with <strong>fog of war</strong>, so players
+only see what they’ve explored;</li>
+<li><strong>battles</strong>, with tokens, initiative and hidden
+monsters;</li>
+<li>the <strong>Player’s Window</strong>, the screen your players look
+at.</li>
+</ul>
+<p>The adventure is a classic: the party falls through a trapdoor in a
+cemetery and lands in the <em>Lair of the Necromancer</em>. A couple of
+giant rats are waiting for them. A few more are hiding.</p>
+<p><strong>What you need</strong></p>
+<ul>
+<li>DMHelper, installed and started.</li>
+<li>The sample pictures that come with DMHelper. On Windows they’re in
+<code>C:\Program Files\DMHelper\doc\Images</code>. On a Mac they’re
+inside the app: in <strong>Applications</strong>, right-click DMHelper,
+choose <strong>Show Package Contents</strong>, and open
+<code>Contents/Resources/Images</code>.</li>
+</ul>
+<div class="tip">
+<p>A second monitor or a TV is handy for the players’ view, but you
+don’t need one for this tutorial. You can try everything on one
+screen.</p>
+</div>
+<p>The first time you start DMHelper it shows <strong>Welcome to
+DMHelper!</strong>, then <strong>License and Data Usage</strong>, which
+asks whether it may check for updates and gather anonymous usage data.
+Choose whatever you’re comfortable with; it doesn’t affect anything in
+this tutorial.</p>
+<h1 id="gs-campaign">Create and save a campaign</h1>
+<p>A <em>campaign</em> is one file that holds everything for your game:
+characters, maps, notes, battles and sounds.</p>
+<ol type="1">
+<li>On the <strong>DMHelper</strong> tab of the ribbon at the top of the
+window, click <strong>New</strong>.</li>
+<li>In the <strong>New Campaign</strong> dialog, type the
+<strong>Campaign Name</strong>: <code>DMHelper Realm</code>.</li>
+<li>Leave <strong>Rule Template</strong> on <strong>DnD 5e
+2014</strong>. This picks the character sheets, the bestiary and the
+initiative rules for the campaign. The other choices (2024 rules, 3.5e,
+2e, Daggerheart) work the same way in this tutorial.</li>
+<li>Click <strong>OK</strong>.</li>
+</ol>
+<p>The campaign tree on the left now shows four entries that every new
+campaign starts with: <strong>Notes</strong>, <strong>Party</strong>,
+<strong>Adventures</strong> and <strong>World</strong>.</p>
+<p>Save straight away, so you have a file to come back to:</p>
+<ol start="5" type="1">
+<li>Click <strong>Save</strong> on the <strong>DMHelper</strong> tab (or
+press <kbd>Ctrl</kbd>+<kbd>S</kbd>).</li>
+<li>Pick a folder you’ll remember and click <strong>Save</strong>.</li>
+</ol>
+<div class="note">
+<p>DMHelper also saves automatically (you can turn this off in
+<strong>Options</strong>), but saving by hand at the end of a step never
+hurts.</p>
+</div>
+<h1 id="gs-party">Add your party</h1>
+<p>Your players’ characters belong in a <strong>party</strong>. Your
+campaign already has one, called <strong>Party</strong>.</p>
+<ol type="1">
+<li>In the campaign tree, click <strong>Party</strong> to select it. New
+entries always go <em>under the selected item</em>, so this step
+matters.</li>
+<li>Go to the <strong>Campaign</strong> tab and click
+<strong>Character</strong>. The <strong>New Entry</strong> dialog opens
+with <strong>New Character (PC/NPC)</strong> already chosen.</li>
+<li>Type the <strong>Name</strong>: <code>Aroc</code>.</li>
+<li>Leave <strong>Blank Character</strong> selected.</li>
+<li>Click the portrait picture, then pick <code>Aroc-the-grey.png</code>
+from the sample pictures folder.</li>
+<li>Click <strong>Create Entry</strong>.</li>
+</ol>
+<p>Aroc now appears under <strong>Party</strong>, and his character
+sheet opens on the right. You can fill in as much of the sheet as you
+like; for this tutorial the name and portrait are enough.</p>
+<ol start="7" type="1">
+<li>Select <strong>Party</strong> again and add a second character the
+same way: <code>Immarel</code>, with
+<code>Immarel-the-magnificent.png</code>.</li>
+</ol>
+<div class="tip">
+<p>Characters in a party join every new battle automatically. That’s why
+they live under <strong>Party</strong> rather than somewhere else in the
+tree.</p>
+</div>
+<h1 id="gs-adventure">Write the adventure</h1>
+<p>Most DMs keep their notes and read-aloud text next to their maps. In
+DMHelper these are <strong>text entries</strong>.</p>
+<ol type="1">
+<li><p>Select <strong>Adventures</strong> in the campaign tree.</p></li>
+<li><p>On the <strong>Campaign</strong> tab, click
+<strong>Entry</strong>.</p></li>
+<li><p>Type the <strong>Name</strong>:
+<code>Lair of the Necromancer</code>, then click <strong>Create
+Entry</strong>.</p></li>
+<li><p>The new entry opens in the editor on the right. Type a few lines,
+for example:</p>
+<blockquote>
+<p>The trapdoor gives way and you tumble into the dark. You land on
+cold, damp stone. Somewhere ahead, something squeaks.</p>
+</blockquote></li>
+</ol>
+<p>The <strong>Entry</strong> tab in the ribbon has the usual formatting
+tools: bold, italics, colours, fonts and more.</p>
+<h1 id="gs-map">Add a map</h1>
+<ol type="1">
+<li>Select <strong>Lair of the Necromancer</strong> in the campaign
+tree, so the map goes under it.</li>
+<li>On the <strong>Campaign</strong> tab, click
+<strong>Map</strong>.</li>
+<li>Type the <strong>Name</strong>: <code>Lair Map</code>.</li>
+<li>Next to <strong>Map File</strong>, click <strong>Browse…</strong>
+and pick <code>LairoftheNecromancer.jpg</code> from the sample pictures
+folder.</li>
+<li>Leave <strong>Add Fow Layer</strong> ticked. That’s the fog of
+war.</li>
+<li>Click <strong>Create Entry</strong>.</li>
+</ol>
+<p>The map opens with a dark veil over it. That’s the fog: in your view
+it’s see-through so you can still read the map, but your players will
+see solid black until you clear it.</p>
+<p>To look around, hold <kbd>Ctrl</kbd> and turn the mouse wheel to
+zoom, and hold <kbd>Space</kbd> while you drag to move the map. The zoom
+buttons are on the <strong>View</strong> tab too. Zooming and moving
+only change your view, never the map or what your players see.</p>
+<h1 id="gs-fog">Clear the fog</h1>
+<p>The party has landed in Room 1 (near the bottom of the map, in the
+middle). Let’s reveal it.</p>
+<ol type="1">
+<li>With <strong>Lair Map</strong> selected, click the
+<strong>Map</strong> tab in the ribbon.</li>
+<li>Click <strong>Fog of War</strong> to start editing the fog.</li>
+<li>Check that <strong>Draw/Erase</strong> is on (it is by default). On
+means you’re <em>removing</em> fog.</li>
+<li>Under <strong>Brush</strong>, pick the rectangle tool
+(<strong>Remove a rectangular area of Fog of War</strong>).</li>
+<li>Drag a rectangle over Room 1. The fog disappears from that
+area.</li>
+<li>Click <strong>Fog of War</strong> again to stop editing.</li>
+</ol>
+<p>Revealed too much? There’s no undo for fog, but you can paint it
+back: click <strong>Draw/Erase</strong> so it’s off, and the same tools
+now <em>add</em> fog. Turn <strong>Draw/Erase</strong> back on to carry
+on revealing.</p>
+<div class="tip">
+<p>The round and square brushes paint fog away freehand, and
+<strong>Size</strong> sets how big they are. On this small map the
+brushes start out large, so try a <strong>Size</strong> of 3 to 5.
+<strong>Clear</strong> removes all the fog at once. When
+<strong>Draw/Erase</strong> is off, the same button is called
+<strong>Fill</strong> and covers the whole map again. Both ask you to
+confirm first.</p>
+</div>
+<h1 id="gs-publish">Show the map to your players</h1>
+<p>The <strong>Player’s Window</strong> is what your players see. It’s
+worth checking it on your own before anyone else is looking.</p>
+<ol type="1">
+<li>With <strong>Lair Map</strong> selected, click
+<strong>Publish</strong> at the right-hand end of the ribbon (or press
+<kbd>Ctrl</kbd>+<kbd>P</kbd>). The Player’s Window opens.</li>
+<li>Look at it: Room 1 is visible and everything else is black. That’s
+exactly what your players will see.</li>
+<li>While <strong>Publish</strong> is on, the Player’s Window follows
+along. Clear more fog and it updates straight away.</li>
+<li>Click <strong>Publish</strong> again to stop publishing.</li>
+</ol>
+<p>When you play for real:</p>
+<ul>
+<li>Drag the Player’s Window onto your second screen or TV.</li>
+<li>Click inside it and press <kbd>F</kbd> to make it fill the screen.
+Press <kbd>F</kbd> or <kbd>Esc</kbd> to go back.</li>
+<li><strong>Player’s Window</strong>, next to <strong>Publish</strong>,
+shows or hides the window without changing what’s published.</li>
+</ul>
+<div class="warning">
+<p>When you stop publishing, the Player’s Window keeps showing the last
+picture. Close it (or publish something else) if you need the players’
+screen to go blank.</p>
+</div>
+<h1 id="gs-battle">Run a battle</h1>
+<p>The party explores, opens a creaky door and steps into Room 19
+(bottom right of the map). Time for a fight.</p>
+<h2 id="set-up-the-battle">Set up the battle</h2>
+<ol type="1">
+<li>Select <strong>Lair of the Necromancer</strong> in the campaign
+tree.</li>
+<li>On the <strong>Campaign</strong> tab, click
+<strong>Combat</strong>.</li>
+<li>Type the <strong>Name</strong>: <code>Room 19 Battle</code>.</li>
+<li>Next to <strong>Combat Source</strong>, click <strong>Select
+Source…</strong> and choose <strong>Lair Map</strong>. The battle uses
+your map, <em>and its fog</em>, so anything you’ve already revealed
+stays revealed.</li>
+<li>Tick <strong>Add Grid Layer</strong>.</li>
+<li>Untick <strong>Add Fow Layer</strong>. You don’t need a second layer
+of fog: the map’s own fog comes along.</li>
+<li>Click <strong>Create Entry</strong>.</li>
+</ol>
+<p>The battle opens with your two characters standing in the middle of
+the map, and a see-through grid sizer box in the top-left corner. The
+sizer is for maps whose square size you don’t know: you drag and stretch
+it until its 5 × 5 squares sit on top of the map’s squares, then click
+its tick. This map’s squares are exactly 14 pixels, so there’s a quicker
+way:</p>
+<ol start="8" type="1">
+<li>Click the cross in the sizer’s top-right corner (or press
+<kbd>Esc</kbd>) to put it away.</li>
+<li>Click the <strong>Map</strong> tab (the one that appears with the
+battle) and set <strong>Size</strong> to <code>14</code>.</li>
+</ol>
+<p>The grid now lines up with the squares drawn on the map, and the
+tokens shrink to one square each.</p>
+<ol start="10" type="1">
+<li>Drag Aroc and Immarel into Room 19. If the <strong>Movement</strong>
+button on the <strong>Combat</strong> tab is on, you’ll see how far each
+one can move while you drag.</li>
+</ol>
+<h2 id="add-the-monsters">Add the monsters</h2>
+<ol type="1">
+<li>On the <strong>Combat</strong> tab, click
+<strong>Monsters</strong>.</li>
+<li>Set <strong>Class</strong> to <code>Giant Rat</code> and
+<strong>Number of Monsters</strong> to <code>2</code>.</li>
+<li>Leave <strong>Visible</strong> and <strong>Known</strong> ticked,
+and click <strong>OK</strong>.</li>
+<li>Drag the two rats somewhere in Room 19.</li>
+</ol>
+<p>Now for the rats the party hasn’t spotted yet:</p>
+<ol start="5" type="1">
+<li>Click <strong>Monsters</strong> again. Choose <code>Giant Rat</code>
+and <code>3</code>, but this time <strong>untick Known</strong>. Click
+<strong>OK</strong>.</li>
+</ol>
+<p>Unknown monsters look darker in your view, players can’t see them,
+and they don’t take turns yet. Tuck them in a corner of the room.</p>
+<h2 id="fight">Fight!</h2>
+<ol type="1">
+<li>Click <strong>Roll</strong> (on the left, above the combatant list).
+The <strong>Roll Initiative!</strong> dialog lists everyone.</li>
+<li>Type in your players’ initiative rolls. The rats already have rolled
+values. Click <strong>OK</strong>.</li>
+</ol>
+<p>DMHelper sorts the list, and whoever goes first is highlighted.</p>
+<ol start="3" type="1">
+<li>Click <strong>Next</strong> to end a turn and move to the next
+combatant. The <strong>Round</strong> counter goes up each time you get
+back to the top.</li>
+<li>Aroc hits a rat. Right-click that rat’s token, choose
+<strong>Damage…</strong>, enter <code>5</code> and confirm.</li>
+<li>Round 2: the other rats join in. Select the three dark rats (drag a
+box around them, or <kbd>Ctrl</kbd>+click), right-click one of them and
+choose <strong>Mark Known</strong>. They take turns from now on, and
+your players can see them.</li>
+</ol>
+<p>To show the battle to your players, click <strong>Publish</strong>,
+the same as with the map. Players see the revealed parts of the map, the
+characters and the known rats, but not the hidden ones.</p>
+<div class="tip">
+<p>If you only want players to see part of the battle map, use
+<strong>Player Camera</strong> on the <strong>View</strong> tab to
+choose the area that’s published.</p>
+</div>
+<h1 id="gs-save">Save, close and reopen</h1>
+<ol type="1">
+<li>Click <strong>Save</strong> on the <strong>DMHelper</strong>
+tab.</li>
+<li>Click <strong>Close</strong>. DMHelper goes back to its welcome
+page.</li>
+<li>Under <strong>Recent Campaigns</strong>, click <strong>DMHelper
+Realm</strong>.</li>
+</ol>
+<p>Everything is back: the party, the adventure text, the map with Room
+1 revealed, and the battle exactly where you left it, down to the round
+number.</p>
+<h1 id="gs-next">Where to go next</h1>
+<p>You’ve covered the core of running a session with DMHelper. When
+you’re ready for more:</p>
+<ul>
+<li><strong>The User’s Guide</strong> (<strong>User Guide</strong> on
+the <strong>DMHelper</strong> tab) covers everything else: world maps
+and travel, layers and effects, spells, sound and music, calendars,
+random tables, shops and lots more.</li>
+<li><strong>The sample campaign</strong> (<strong>Open the Sample
+Campaign</strong> on the welcome page) is a ready-made version of this
+adventure, with a bigger party, to explore. Use <strong>Save As</strong>
+if you want to keep changes to it.</li>
+<li><strong>The bestiary</strong> (<kbd>Ctrl</kbd>+<kbd>M</kbd>) has
+every monster in your rule set, and you can add your own.</li>
+<li><strong>Import characters</strong> from D&amp;D Beyond with
+<strong>Import PC</strong> on the <strong>Campaign</strong> tab.</li>
+</ul>
+<p><strong>Get help and say hello</strong></p>
+<p>The quickest way to get help, share ideas or report a bug is the
+DMHelper <strong>Discord</strong>: <a href="https://discord.gg/Uzum3mCeDG" class="uri">https://discord.gg/Uzum3mCeDG</a>. News, downloads and the
+latest guides are on the website, <a href="https://www.dm-helper.com/" class="uri">https://www.dm-helper.com/</a>.</p>
+<p>You can also find us here:</p>
+<ul>
+<li>Community forums: <a href="https://forum.dm-helper.com/" class="uri">https://forum.dm-helper.com/</a></li>
+<li>Download page: <a href="https://dm-helper.itch.io/dm-helper" class="uri">https://dm-helper.itch.io/dm-helper</a></li>
+<li>Twitter: <a href="https://twitter.com/TheRealDMHelper">@TheRealDMHelper</a></li>
+<li>Email: <a href="mailto:info@dm-helper.com" class="email">info@dm-helper.com</a></li>
+</ul>
+<p>DMHelper is free. If you’d like to support its development, you can
+pay what you want on itch.io or join our Patreon: <a href="https://www.patreon.com/dmhelper" class="uri">https://www.patreon.com/dmhelper</a>.</p>
+<h1 id="gs-legal">Credits and licences</h1>
+<p><strong>Artwork in this guide.</strong> The character pictures were
+donated by Rixt Heerschop (<a href="https://rixtheerschop.com/" class="uri">https://rixtheerschop.com/</a>). The Lair of the Necromancer
+map was donated by the DMHelper community.</p>
+<p><strong>Icons.</strong> DMHelper’s menu icons are derived from tokens
+by Ross of 2-Minute Tabletop (<a href="https://2minutetabletop.com/" class="uri">https://2minutetabletop.com/</a>), used under the Creative
+Commons BY-NC 4.0 licence (<a href="https://creativecommons.org/licenses/by-nc/4.0/" class="uri">https://creativecommons.org/licenses/by-nc/4.0/</a>). The
+dragon logo was provided by Mike Rickard of <em>I Cast Pod!</em>. The
+full list of acknowledgements is under <strong>About</strong> on the
+<strong>DMHelper</strong> tab.</p>
+<p><strong>Rules content.</strong></p>
+<ul>
+<li><em>D&amp;D 5e (2014).</em> This work includes material taken from
+the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast
+LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document" class="uri">https://dnd.wizards.com/resources/systems-reference-document</a>.
+The SRD 5.1 is licensed under the Creative Commons Attribution 4.0
+International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" class="uri">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</li>
+<li><em>D&amp;D 5e (2024).</em> This work includes material from the
+System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC,
+available at <a href="https://www.dndbeyond.com/srd" class="uri">https://www.dndbeyond.com/srd</a>. The SRD 5.2 is licensed
+under the Creative Commons Attribution 4.0 International License,
+available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" class="uri">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</li>
+<li><em>D&amp;D 3.5e.</em> Material from the System Reference Document
+3.5 is used under the Open Game License version 1.0a. The licence text
+is included under <strong>About</strong> on the
+<strong>DMHelper</strong> tab.</li>
+<li><em>Daggerheart.</em> This product includes materials from the
+Daggerheart System Reference Document 1.0, © Critical Role, LLC, under
+the terms of the Darrington Press Community Gaming (DPCGL) License. More
+information can be found at <a href="https://www.daggerheart.com" class="uri">https://www.daggerheart.com</a>. There are no previous
+modifications by others.</li>
+</ul>
+<p>DMHelper is unofficial Fan Content permitted under the Fan Content
+Policy. Not approved/endorsed by Wizards. Portions of the materials used
+are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</body>
+</html>

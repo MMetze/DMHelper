@@ -17,6 +17,8 @@
 <li> Added direct support for Apple silicon 
 <li> Movement speed categories are respected for combatants with multiple movement types (e.g. flying, walking, burrowing, etc)
 <li> 3.11 - Adjust the size of combatants in a battle (in case they grow or shrink dynamically!)
+<li> 3.11 - <b>All-new guides:</b> Getting Started, the User's Guide and the Ruleset &amp; Templates guide have been rewritten. Open them from the DMHelper tab or the welcome page
+<li> 3.11 - The D&amp;D 3.5e ruleset works: character sheets load and the full 3.5e bestiary is included
 </ul>
 
 <p>
@@ -24,6 +26,8 @@
 <h3>Fixes and Other Improvements:</h3>
 <ul>
 <li> 3.11 - Fixed a crash if you open a combat with grid lock on
+<li> 3.11 - Battle statistics are saved with the battle; 2e initiative goes lowest first; initiative events are restored when you reopen a battle
+<li> 3.11 - Rulesets, sheet layouts and conditions now update automatically with a new version. If you had changed one, your copy is kept in the backup folder. Your bestiaries, spellbook and tables are never overwritten. Details: User's Guide, "Your data folder and updates"
 <li> Fixed a variety of behavior issues with combatant group creation
 <li> Drag and drop to add/remove combatants from groups
 <li> Added a right-click "Edit Conditions" for any combatants in an initiative order or tokens on a battle map. It should also work for multiple selections

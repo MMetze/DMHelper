@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmhelperlist name="Smoke Weather">
+    <entry weight="1">SMOKE-TABLE-A: drizzle</entry>
+    <entry weight="1">SMOKE-TABLE-B: fog</entry>
+    <entry weight="1">SMOKE-TABLE-C: clear skies</entry>
+</dmhelperlist>

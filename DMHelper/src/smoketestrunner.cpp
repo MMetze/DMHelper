@@ -20,7 +20,15 @@
 #include "templatefactory.h"
 #include "dmversion.h"
 #include "dice.h"
+#include "basicdate.h"
+#include "basicdateserver.h"
+#include "rulefactory.h"
+#include "encountertext.h"
+#include "encountertextlinked.h"
+#include "audiotrack.h"
+#include "party.h"
 #include <QDomDocument>
+#include <QImageReader>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -69,6 +77,109 @@ namespace
     static const char* const TEST_INSTALL_USER = "<user-edited/>";
     static const char* const TEST_INSTALL_TAG = "v0.0.0";
     static const char* const TEST_INSTALL_BACKUP_DIR = "backup";
+
+    // Dice (WP5c): bounds of a fixed expression; no distribution claims
+    static const char* const TEST_DICE_EXPRESSION = "2d6+3";
+    static constexpr int TEST_DICE_COUNT = 2;
+    static constexpr int TEST_DICE_TYPE = 6;
+    static constexpr int TEST_DICE_BONUS = 3;
+    static constexpr int TEST_DICE_MIN = 5;
+    static constexpr int TEST_DICE_MAX = 15;
+    static constexpr int TEST_DICE_ROLLS = 500;
+    static const char* const TEST_DICE_NEGATIVE = "1d20-2";
+    static constexpr int TEST_DICE_NEGATIVE_BONUS = -2;
+
+    // Calendar (WP5c): shipped Gregorian calendar, leap day every 4 years
+    static const char* const TEST_CALENDAR_FILE = "calendar.xml";
+    static const char* const TEST_CALENDAR_NAME = "Gregorian";
+    static constexpr int TEST_LEAP_YEAR = 1492;
+    static constexpr int TEST_COMMON_YEAR = 1491;
+    static constexpr int TEST_DECEMBER = 12;
+    static constexpr int TEST_FEBRUARY = 2;
+    static constexpr int TEST_MARCH = 3;
+    static constexpr int TEST_LAST_DECEMBER_DAY = 31;
+    static constexpr int TEST_LAST_FEBRUARY_DAY = 28;
+    static constexpr int TEST_LEAP_DAY = 29;
+
+    // Smoke fixture pack (WP5b/5c): testdata/smoke, passed in by CTest (see testdata/smoke/README.md)
+    static const char* const TEST_FIXTURE_ENV = "DMH_SMOKE_DATA";
+    static const char* const TEST_FIXTURE_CAMPAIGN = "Smoke Realm.xml";
+    static const char* const TEST_FIXTURE_BESTIARY = "smoke-bestiary.xml";
+    static const char* const TEST_FIXTURE_TABLE = "tables/Smoke Weather.xml";
+    static const char* const TEST_FIXTURE_LINKED = "smoke-linked.md";
+    static const char* const TEST_FIXTURE_IMAGES[] = { "smoke-map-square.png", "smoke-map-wide.png", "smoke-token.png" };
+    static const char* const TEST_FIXTURE_TONES[] = { "smoke-tone-a.wav", "smoke-tone-b.wav" };
+    static const char* const TEST_FIXTURE_SECRET = "DM SECRET";
+    static const char* const TEST_FIXTURE_SECRET_ENTRY = "Secret Notes";
+    static const char* const TEST_FIXTURE_NOTES_SENTINEL = "SMOKE-NOTES-001";
+    static const char* const TEST_FIXTURE_LINKED_SENTINEL = "SMOKE-LINKED-004";
+    static const char* const TEST_FIXTURE_MONSTER = "Smoke Sentinel";
+    static const char* const TEST_FIXTURE_MONSTER_HIT_DICE = "4d8+4";
+    static constexpr int TEST_FIXTURE_MONSTER_AC = 17;
+    static constexpr int TEST_FIXTURE_MONSTER_HP = 22;
+    static constexpr int TEST_FIXTURE_MONSTER_COUNT = 2;
+    static constexpr int TEST_FIXTURE_TABLE_ENTRIES = 3;
+    static const char* const TEST_FIXTURE_TREE[] = { "Notes", "Party", "Smoke Fighter", "Smoke Wizard", "Adventures",
+                                                     "Smoke Adventure", "Secret Notes", "World", "Linked Lore", "Smoke Tone A" };
+    static const char* const TEST_FIXTURE_CHILD_PARENT[][2] = { { "Smoke Fighter", "Party" }, { "Secret Notes", "Smoke Adventure" },
+                                                                { "Smoke Adventure", "Adventures" }, { "Linked Lore", "World" } };
+
+    // Collects name -> object for every object below root
+    void collectObjects(CampaignObjectBase* root, QHash<QString, CampaignObjectBase*>& objects)
+    {
+        if(!root)
+            return;
+        const QList<CampaignObjectBase*> children = root->getChildObjects();
+        for(CampaignObjectBase* child : children)
+        {
+            if(child)
+            {
+                objects.insert(child->getName(), child);
+                collectObjects(child, objects);
+            }
+        }
+    }
+
+    // Empty string if the campaign tree matches the fixture, otherwise what's wrong
+    QString checkFixtureTree(Campaign& campaign)
+    {
+        QHash<QString, CampaignObjectBase*> objects;
+        collectObjects(&campaign, objects);
+        QStringList problems;
+        for(const char* name : TEST_FIXTURE_TREE)
+        {
+            if(!objects.contains(QString::fromLatin1(name)))
+                problems.append(QStringLiteral("missing ") + QString::fromLatin1(name));
+        }
+        for(const auto& pair : TEST_FIXTURE_CHILD_PARENT)
+        {
+            CampaignObjectBase* child = objects.value(QString::fromLatin1(pair[0]));
+            CampaignObjectBase* parent = child ? qobject_cast<CampaignObjectBase*>(child->parent()) : nullptr;
+            if((child) && ((!parent) || (parent->getName() != QString::fromLatin1(pair[1]))))
+                problems.append(QString::fromLatin1(pair[0]) + QStringLiteral(" not under ") + QString::fromLatin1(pair[1]));
+        }
+
+        // The secret text must be in its own entry and nowhere else
+        for(auto it = objects.cbegin(); it != objects.cend(); ++it)
+        {
+            const EncounterText* text = dynamic_cast<const EncounterText*>(it.value());
+            if(!text)
+                continue;
+            const bool hasSecret = text->getText().contains(QString::fromLatin1(TEST_FIXTURE_SECRET));
+            if(hasSecret != (it.key() == QString::fromLatin1(TEST_FIXTURE_SECRET_ENTRY)))
+                problems.append(QStringLiteral("secret text misplaced in ") + it.key());
+        }
+
+        const EncounterText* notes = dynamic_cast<const EncounterText*>(objects.value(QStringLiteral("Notes")));
+        if((!notes) || (!notes->getText().contains(QString::fromLatin1(TEST_FIXTURE_NOTES_SENTINEL))))
+            problems.append(QStringLiteral("notes sentinel missing"));
+        if(!dynamic_cast<const Party*>(objects.value(QStringLiteral("Party"))))
+            problems.append(QStringLiteral("Party is not a party"));
+        if(!dynamic_cast<const AudioTrack*>(objects.value(QStringLiteral("Smoke Tone A"))))
+            problems.append(QStringLiteral("Smoke Tone A is not a sound track"));
+
+        return problems.join(QStringLiteral("; "));
+    }
 
     bool writeTestFile(const QString& path, const char* content)
     {
@@ -154,6 +265,9 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkCombatModel();
     checkRulesetData();
     checkDataFileInstall();
+    checkDice();
+    checkCalendar();
+    checkSmokeFixtures();
 
     int total = _passed + _failed + _skipped;
     bool allPassed = (_failed == 0);
@@ -707,4 +821,194 @@ void SmokeTestRunner::checkOpenGL()
     surface.destroy();
 
     addResult(QString("opengl_context"), true, version);
+}
+
+// Dice (WP5c, smoke S22): parsing, roll bounds, and that the Dice class itself keeps a
+// negative modifier (K12 is in the Roll Dice dialog, not here).
+void SmokeTestRunner::checkDice()
+{
+    Dice dice(QString::fromLatin1(TEST_DICE_EXPRESSION));
+    addResult(QStringLiteral("dice_parse"),
+              (dice.getCount() == TEST_DICE_COUNT) && (dice.getType() == TEST_DICE_TYPE) && (dice.getBonus() == TEST_DICE_BONUS),
+              dice.toString());
+
+    int low = TEST_DICE_MAX;
+    int high = TEST_DICE_MIN;
+    bool inBounds = true;
+    for(int i = 0; i < TEST_DICE_ROLLS; ++i)
+    {
+        const int result = dice.roll();
+        inBounds = inBounds && (result >= TEST_DICE_MIN) && (result <= TEST_DICE_MAX);
+        low = qMin(low, result);
+        high = qMax(high, result);
+    }
+    addResult(QStringLiteral("dice_roll_bounds"), inBounds, QStringLiteral("observed %1..%2").arg(low).arg(high));
+
+    const Dice negative(QString::fromLatin1(TEST_DICE_NEGATIVE));
+    addResult(QStringLiteral("dice_negative_modifier_parsed"), negative.getBonus() == TEST_DICE_NEGATIVE_BONUS, negative.toString());
+}
+
+// Calendar arithmetic (WP5c, smoke S23) with the shipped calendar file.
+void SmokeTestRunner::checkCalendar()
+{
+    const QString calendarPath = TemplateFactory::getAbsoluteTemplateFile(QString::fromLatin1(TEST_CALENDAR_FILE));
+    if(!QFile::exists(calendarPath))
+    {
+        addResult(QStringLiteral("calendar_file"), false, QStringLiteral("missing: ") + calendarPath);
+        return;
+    }
+
+    BasicDateServer::Initialize(calendarPath);
+    if(!BasicDateServer::Instance())
+    {
+        addResult(QStringLiteral("calendar_file"), false, QStringLiteral("date server not created"));
+        return;
+    }
+    BasicDateServer::Instance()->setActiveCalendar(QString::fromLatin1(TEST_CALENDAR_NAME));
+
+    BasicDate yearEnd(TEST_LAST_DECEMBER_DAY, TEST_DECEMBER, TEST_COMMON_YEAR);
+    yearEnd.addDay();
+    addResult(QStringLiteral("calendar_year_rollover"),
+              (yearEnd.day() == 1) && (yearEnd.month() == 1) && (yearEnd.year() == TEST_COMMON_YEAR + 1),
+              yearEnd.toStringDDMMYYYY());
+
+    BasicDate leap(TEST_LAST_FEBRUARY_DAY, TEST_FEBRUARY, TEST_LEAP_YEAR);
+    leap.addDay();
+    addResult(QStringLiteral("calendar_leap_day"),
+              (leap.day() == TEST_LEAP_DAY) && (leap.month() == TEST_FEBRUARY),
+              leap.toStringDDMMYYYY());
+
+    BasicDate common(TEST_LAST_FEBRUARY_DAY, TEST_FEBRUARY, TEST_COMMON_YEAR);
+    common.addDay();
+    addResult(QStringLiteral("calendar_common_year_march"),
+              (common.day() == 1) && (common.month() == TEST_MARCH),
+              common.toStringDDMMYYYY());
+}
+
+// Smoke fixture pack (WP5b/5c): the files in testdata/smoke parse the way the app reads them,
+// and the fixture campaign survives a load / save / load round trip with its tree and its
+// private text intact. Skipped unless CTest passes the fixture folder in DMH_SMOKE_DATA.
+void SmokeTestRunner::checkSmokeFixtures()
+{
+    const QString fixtureRoot = qEnvironmentVariable(TEST_FIXTURE_ENV);
+    if(fixtureRoot.isEmpty())
+    {
+        addSkipped(QStringLiteral("smoke_fixture"), QString::fromLatin1(TEST_FIXTURE_ENV) + QStringLiteral(" not set"));
+        return;
+    }
+    const QDir fixtureDir(fixtureRoot);
+
+    // Files present
+    QStringList missing;
+    QStringList required = { QString::fromLatin1(TEST_FIXTURE_CAMPAIGN), QString::fromLatin1(TEST_FIXTURE_BESTIARY),
+                             QString::fromLatin1(TEST_FIXTURE_TABLE), QString::fromLatin1(TEST_FIXTURE_LINKED) };
+    for(const char* image : TEST_FIXTURE_IMAGES)
+        required.append(QString::fromLatin1(image));
+    for(const char* tone : TEST_FIXTURE_TONES)
+        required.append(QString::fromLatin1(tone));
+    for(const QString& name : std::as_const(required))
+    {
+        if(!fixtureDir.exists(name))
+            missing.append(name);
+    }
+    addResult(QStringLiteral("smoke_fixture_files"), missing.isEmpty(), missing.join(QStringLiteral(", ")));
+
+    // Images readable
+    QStringList badImages;
+    for(const char* image : TEST_FIXTURE_IMAGES)
+    {
+        QImageReader reader(fixtureDir.filePath(QString::fromLatin1(image)));
+        if(!reader.canRead() || reader.read().isNull())
+            badImages.append(QString::fromLatin1(image));
+    }
+    addResult(QStringLiteral("smoke_fixture_images"), badImages.isEmpty(), badImages.join(QStringLiteral(", ")));
+
+    // Bestiary: compatible version and the sentinel monster's numbers
+    QDomDocument bestiaryDoc;
+    QString bestiaryProblem = readXmlFile(fixtureDir.filePath(QString::fromLatin1(TEST_FIXTURE_BESTIARY)), bestiaryDoc);
+    if(bestiaryProblem.isEmpty())
+    {
+        const QDomElement bestiary = bestiaryDoc.documentElement().firstChildElement(QStringLiteral("bestiary"));
+        int monsterCount = 0;
+        QDomElement sentinel;
+        for(QDomElement monster = bestiary.firstChildElement(QStringLiteral("monster")); !monster.isNull(); monster = monster.nextSiblingElement(QStringLiteral("monster")))
+        {
+            ++monsterCount;
+            if(monster.attribute(QStringLiteral("name")) == QString::fromLatin1(TEST_FIXTURE_MONSTER))
+                sentinel = monster;
+        }
+        const Dice hitDice(sentinel.attribute(QStringLiteral("hit_dice")));
+        if(bestiary.attribute(QStringLiteral("majorversion")).toInt() != DMHelper::BESTIARY_MAJOR_VERSION)
+            bestiaryProblem = QStringLiteral("incompatible major version");
+        else if(monsterCount != TEST_FIXTURE_MONSTER_COUNT)
+            bestiaryProblem = QStringLiteral("%1 monsters").arg(monsterCount);
+        else if((sentinel.attribute(QStringLiteral("armor_class")).toInt() != TEST_FIXTURE_MONSTER_AC) ||
+                (sentinel.attribute(QStringLiteral("hit_points")).toInt() != TEST_FIXTURE_MONSTER_HP) ||
+                (hitDice.toString() != Dice(QString::fromLatin1(TEST_FIXTURE_MONSTER_HIT_DICE)).toString()))
+            bestiaryProblem = QStringLiteral("sentinel monster values differ");
+    }
+    addResult(QStringLiteral("smoke_fixture_bestiary"), bestiaryProblem.isEmpty(), bestiaryProblem);
+
+    // Random table
+    QDomDocument tableDoc;
+    QString tableProblem = readXmlFile(fixtureDir.filePath(QString::fromLatin1(TEST_FIXTURE_TABLE)), tableDoc);
+    if(tableProblem.isEmpty())
+    {
+        const QDomElement list = tableDoc.documentElement();
+        int entries = 0;
+        for(QDomElement entry = list.firstChildElement(QStringLiteral("entry")); !entry.isNull(); entry = entry.nextSiblingElement(QStringLiteral("entry")))
+            ++entries;
+        if((list.tagName() != QStringLiteral("dmhelperlist")) || (entries != TEST_FIXTURE_TABLE_ENTRIES))
+            tableProblem = QStringLiteral("root %1, %2 entries").arg(list.tagName()).arg(entries);
+    }
+    addResult(QStringLiteral("smoke_fixture_table"), tableProblem.isEmpty(), tableProblem);
+
+    // Campaign: load, save, load again
+    QDomDocument campaignDoc;
+    const QString campaignProblem = readXmlFile(fixtureDir.filePath(QString::fromLatin1(TEST_FIXTURE_CAMPAIGN)), campaignDoc);
+    const QDomElement campaignElement = campaignDoc.documentElement().firstChildElement(QStringLiteral("campaign"));
+    if((!campaignProblem.isEmpty()) || (campaignElement.isNull()))
+    {
+        addResult(QStringLiteral("smoke_fixture_campaign_load"), false, campaignProblem.isEmpty() ? QStringLiteral("no campaign element") : campaignProblem);
+        return;
+    }
+
+    // The campaign loader needs the ruleset registry and the date server, as at app start
+    RuleFactory::Initialize(TemplateFactory::getAbsoluteTemplateFile(QString::fromLatin1(TEST_RULESET_FILE)), QString());
+    BasicDateServer::Initialize(TemplateFactory::getAbsoluteTemplateFile(QString::fromLatin1(TEST_CALENDAR_FILE)));
+
+    // Relative paths in a campaign resolve against its folder (MainWindow::openCampaign does the same)
+    const QString previousDir = QDir::currentPath();
+    QDir::setCurrent(fixtureDir.absolutePath());
+
+    Campaign loaded;
+    loaded.inputXML(campaignElement, false);
+    loaded.postProcessXML(campaignElement, false);
+    const QString loadedProblem = checkFixtureTree(loaded);
+    addResult(QStringLiteral("smoke_fixture_campaign_load"), loaded.isValid() && loadedProblem.isEmpty(), loadedProblem);
+
+    QHash<QString, CampaignObjectBase*> loadedObjects;
+    collectObjects(&loaded, loadedObjects);
+    const EncounterTextLinked* linked = dynamic_cast<const EncounterTextLinked*>(loadedObjects.value(QStringLiteral("Linked Lore")));
+    addResult(QStringLiteral("smoke_fixture_linked_text"),
+              (linked != nullptr) && linked->getText().contains(QString::fromLatin1(TEST_FIXTURE_LINKED_SENTINEL)),
+              linked ? linked->getLinkedFile() : QStringLiteral("no linked entry"));
+
+    // Saved in memory only, "as if" next to the fixture, so relative paths stay valid. Nothing is written to disk.
+    QDomDocument savedDoc(QStringLiteral("DMHelperXML"));
+    QDomElement savedRoot = savedDoc.createElement(QStringLiteral("root"));
+    savedDoc.appendChild(savedRoot);
+    QDir targetDir(fixtureDir.absolutePath());
+    const QDomElement savedCampaign = loaded.outputXML(savedDoc, savedRoot, targetDir, false);
+
+    Campaign reloaded;
+    reloaded.inputXML(savedCampaign, false);
+    reloaded.postProcessXML(savedCampaign, false);
+    const QString reloadedProblem = checkFixtureTree(reloaded);
+    addResult(QStringLiteral("smoke_fixture_campaign_roundtrip"),
+              reloaded.isValid() && reloadedProblem.isEmpty() &&
+              (savedCampaign.attribute(QStringLiteral("majorVersion")).toInt() == DMHelper::CAMPAIGN_MAJOR_VERSION),
+              reloadedProblem);
+
+    QDir::setCurrent(previousDir);
 }

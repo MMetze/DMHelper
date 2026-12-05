@@ -7,7 +7,7 @@ into every install, so sources and original screenshots live here and only the g
 |---|---|---|
 | User's Guide | `users-guide/NN-*.md` (merged in file-name order) | `DM Helper Users Guide.html` / `.pdf` |
 | Getting Started | `getting-started/*.md` | `DM Helper Getting Started.html` / `.pdf` |
-| Ruleset & Templates | still `doc/DM Helper Ruleset and Templates.md` with `doc/_md2html.py`; moves here in WP4 | |
+| Ruleset & Templates | `ruleset/ruleset.md` (moved from `doc/` in WP4; `_md2html.py` and the `.docx` were retired) | `DM Helper Ruleset and Templates.html` / `.pdf` |
 
 ## Build
 
@@ -35,6 +35,26 @@ How it works: pandoc merges the chapter files into one self-contained HTML file 
 with a table of contents and the app version from `dmversion.h` in the title block. Headless Chrome prints that HTML
 to PDF, using the `@media print` rules in `shared/guide.css` (US Letter, page numbers, a page per chapter, bookmarks
 from the headings).
+
+## Review markers
+
+Unconfirmed statements and missing pictures are tracked as comments in the sources (stripped from the output):
+`<!-- VERIFY: ... -->`, `<!-- VERIFY (user): ... -->` and `<!-- SCREENSHOT: ... -->`. List them with
+`python docs-project/tools/list_markers.py` (or `--count`). Resolve a marker by checking the app, fixing the text if
+needed, and deleting the comment.
+
+## Release checklist
+
+Also in `release notes/Release Process.txt`, step 2.
+
+1. Changed features: update the guide section and the feature's row in `docs-project/feature-coverage.csv`
+   (`guide_section`, `smoke_status`, `last_verified_version`). New shipped data files: classify them in
+   `dev/architecture/data-files.md` first.
+2. `list_markers.py --count`: no open markers, or each one consciously accepted.
+3. `build_docs.py --publish`, then `check_docs.py`: 0 errors, 0 warnings.
+4. CTest passes; run the P0 cases of `docs-project/smoke/manual-checklist.md` on the release build.
+5. On macOS, the guides, `DMHelper Realm.xml` and `Images/` must sit in `DMHelper.app/Contents/Resources/` (flat):
+   the app looks for them there (`welcomeframe.cpp`). No script in the repo stages them; do it as part of the Mac build.
 
 ## Writing conventions
 

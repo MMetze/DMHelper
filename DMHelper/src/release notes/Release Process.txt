@@ -1,6 +1,15 @@
 Release process
 1. Finish SW changes
-2. Update documentation and screenshots
+2. Update documentation and screenshots (details: doc-src/README.md, "Release checklist")
+   a. Every changed feature: update its guide section in doc-src/ and its row in docs-project/feature-coverage.csv
+      (guide_section, smoke_status, last_verified_version). New shipped data files: classify them in
+      dev/architecture/data-files.md.
+   b. python docs-project/tools/list_markers.py --count  -> 0 VERIFY / 0 SCREENSHOT left (or accepted)
+   c. python doc-src/build_docs.py --publish             -> doc/ updated for this version
+   d. python docs-project/tools/check_docs.py            -> 0 errors, 0 warnings
+   e. ctest (health-resources) passes; run the P0 cases of docs-project/smoke/manual-checklist.md on the release build
+   f. Release notes: copy the "Your data files" wording from dev/architecture/data-files.md if the rules changed;
+      data/whatsnew.txt points to guide sections instead of repeating them
 3. Build and test Win64-msvc version
 4. Build and test MacOS version
 5. Github create and publish a release with the appropriate version
