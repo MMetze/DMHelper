@@ -46,6 +46,7 @@ protected:
 
 private slots:
     void updateAll();
+    bool hasDndBeyondCharacters() const;
 
 private:
     void clearGrid();
@@ -56,7 +57,6 @@ private:
     void updateLayout();
     int getColumnCount();
 
-    void calculateThresholds();
     void handlePublishClicked();
 
     Ui::PartyFrame *ui;

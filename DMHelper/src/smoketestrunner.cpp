@@ -77,6 +77,22 @@ namespace
     static const char* const TEST_INSTALL_USER = "<user-edited/>";
     static const char* const TEST_INSTALL_TAG = "v0.0.0";
     static const char* const TEST_INSTALL_BACKUP_DIR = "backup";
+    static const char* const TEST_RESET_SHIPPED_DIR = "reset-app";
+    static const char* const TEST_RESET_USER_DIR = "reset-user";
+    static const char* const TEST_RESET_BACKUP_DIR = "reset-backup";
+    static const char* const TEST_RESET_EDITED_FILE = "edited.xml";
+    static const char* const TEST_RESET_SAME_FILE = "same.xml";
+    static const char* const TEST_RESET_OWN_FILE = "own.xml";
+
+    // Ruleset registry attribute names (K23)
+    static const char* const TEST_REGISTRY_FILE = "registry.xml";
+    static const char* const TEST_REGISTRY_DONE_NAME = "Done System";
+    static const char* const TEST_REGISTRY_NOT_DONE_NAME = "Plain System";
+    static const char* const TEST_REGISTRY_CONTENT =
+        "<root>"
+        "<ruleset name=\"Done System\" initiative=\"5e\" health=\"5e\" combatantDone=\"1\"/>"
+        "<ruleset name=\"Plain System\" initiative=\"5e\" health=\"5e\" combatantDone=\"0\"/>"
+        "</root>";
 
     // Dice (WP5c): bounds of a fixed expression; no distribution claims
     static const char* const TEST_DICE_EXPRESSION = "2d6+3";
@@ -690,6 +706,43 @@ void SmokeTestRunner::checkDataFileInstall()
 
     OptionsContainer::installAppFile(source, destination, true, backupDir, tag);
     addResult(QStringLiteral("data_install_identical_no_backup"), (readTestFile(destination) == shipped) && (backupCount() == 1));
+
+    // Reset File Locations (K22): a whole folder is replaced, edited copies go to backup, user-added files stay
+    QDir resetRoot(tempDir.path());
+    resetRoot.mkpath(QString::fromLatin1(TEST_RESET_SHIPPED_DIR));
+    resetRoot.mkpath(QString::fromLatin1(TEST_RESET_USER_DIR));
+    const QDir resetShipped(resetRoot.filePath(QString::fromLatin1(TEST_RESET_SHIPPED_DIR)));
+    const QDir resetUser(resetRoot.filePath(QString::fromLatin1(TEST_RESET_USER_DIR)));
+    const QString resetBackup = resetRoot.filePath(QString::fromLatin1(TEST_RESET_BACKUP_DIR));
+    const QString editedName = QString::fromLatin1(TEST_RESET_EDITED_FILE);
+    const QString sameName = QString::fromLatin1(TEST_RESET_SAME_FILE);
+    const QString ownName = QString::fromLatin1(TEST_RESET_OWN_FILE);
+    const bool resetWritten = writeTestFile(resetShipped.filePath(editedName), TEST_INSTALL_SHIPPED) &&
+                              writeTestFile(resetShipped.filePath(sameName), TEST_INSTALL_SHIPPED) &&
+                              writeTestFile(resetUser.filePath(editedName), TEST_INSTALL_USER) &&
+                              writeTestFile(resetUser.filePath(sameName), TEST_INSTALL_SHIPPED) &&
+                              writeTestFile(resetUser.filePath(ownName), TEST_INSTALL_USER);
+
+    const int resetFailures = OptionsContainer::installAppFiles(resetShipped, QStringList(QStringLiteral("*.xml")), resetUser, true,
+                                                                resetBackup, OptionsContainer::getResetBackupTag());
+    const QStringList resetBackups = QDir(resetBackup).entryList(QDir::Files);
+    const QString resetBackupList = resetBackups.join(QStringLiteral(", "));
+    addResult(QStringLiteral("data_install_reset_backs_up_user_data"),
+              resetWritten && (resetFailures == 0) &&
+              (readTestFile(resetUser.filePath(editedName)) == shipped) &&
+              (readTestFile(resetUser.filePath(sameName)) == shipped) &&
+              (readTestFile(resetUser.filePath(ownName)) == user) &&
+              (resetBackups.count() == 1) && resetBackups.first().contains(OptionsContainer::getResetBackupTag()) &&
+              (readTestFile(QDir(resetBackup).filePath(resetBackups.first())) == user),
+              resetBackupList);
+
+    // Ruleset registry flags (K23): combatantDone is read under its documented name
+    const QString registryPath = root.filePath(QString::fromLatin1(TEST_REGISTRY_FILE));
+    writeTestFile(registryPath, TEST_REGISTRY_CONTENT);
+    RuleFactory registry(registryPath, QString());
+    addResult(QStringLiteral("ruleset_registry_combatant_done"),
+              registry.getRulesetTemplate(QString::fromLatin1(TEST_REGISTRY_DONE_NAME))._combatantDone &&
+              (!registry.getRulesetTemplate(QString::fromLatin1(TEST_REGISTRY_NOT_DONE_NAME))._combatantDone));
 }
 
 void SmokeTestRunner::checkEmbeddedResources()

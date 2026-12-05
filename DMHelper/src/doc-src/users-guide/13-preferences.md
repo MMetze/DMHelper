@@ -3,7 +3,7 @@
 <!--
 Writer brief (WP3, order 12). Written 2026-12-05 from A06-A17, A20-A21 and code: optionsdialog.cpp (tabs, campaign tab
 only with a campaign open, network tab removed, restart notices, reset confirm), optionscontainer.cpp (backupFile,
-resetFileSettings: K22), dmhlogger.cpp (log folder, 25 files), main.cpp (-clear-settings), mainwindow.cpp (showEvent:
+resetFileSettings: backs up with tag "reset" since the K22 fix), dmhlogger.cpp (log folder, 25 files), main.cpp (-clear-settings), mainwindow.cpp (showEvent:
 first start, What's New, update check, recovery guard).
 "Your data folder and updates" takes its wording from dev/architecture/data-files.md (User-facing summary). Keep them
 in step: change data-files.md first.
@@ -46,7 +46,8 @@ file, for example a bestiary you share with a friend, or a folder of your own ta
 own character sheets, monster sheets or conditions without your changes being replaced by the next update; the *Ruleset
 & Templates* guide explains how.
 
-**Reset File Locations** sets every location back to the default. **Read the warning below before you use it.**
+**Reset File Locations** sets every location back to the default and puts the shipped data files back (see the note
+below).
 
 ### Campaign {#prefs-campaign}
 
@@ -89,10 +90,10 @@ DMHelper treats the files in two ways:
 
 Files you add to the folder yourself (your own templates, extra tables) are never touched.
 
-::: warning
+::: note
 **Reset File Locations** in **Options** puts *every* file back to the shipped version, including your bestiary,
-spellbook and tables, and doesn't keep a backup. Its confirmation message says none of your files will be deleted,
-but your edited copies *are* replaced. Copy your user data folder somewhere safe before using it. (K22)
+spellbook and tables. Any file you had changed is moved to the `backup` folder first, with `reset` in its name, so
+you can copy back anything you want to keep.
 :::
 
 ### The backup folder {#prefs-backups}
@@ -102,6 +103,7 @@ The `backup` folder inside the data folder holds:
 - a copy of each campaign, made when you open it (see [Backups](#campaign-backups));
 - copies of your bestiary and spellbook;
 - the rule files an update replaced, named with the old version number and the date;
+- your own versions of files that **Reset File Locations** replaced, with `reset` and the date in the name;
 - campaigns from before version 3, saved with `pre-v3` in the name the first time you save them in the new format.
 
 Click **Help** on the **DMHelper** tab, then **Open Backup Directory...** to open it.
@@ -157,8 +159,9 @@ DMHelper warns that the campaign "has an invalid structure", you can open it any
 them yourself, your old version is in the `backup` folder; move your changes into a custom ruleset (see [File
 Locations](#prefs-files)).
 
-**My changes to the bestiary disappeared.** Did you use **Reset File Locations**? It replaces the bestiary (K22).
-Look for a copy in the backup folder.
+**My changes to the bestiary disappeared.** Did you use **Reset File Locations**? It replaces the bestiary with the
+shipped one. Your version is in the backup folder, with `reset` in its name: close DMHelper, copy it back over
+`DMHelperBestiary.xml` in the data folder (rename it to match), and start DMHelper again.
 
 **A guide doesn't open from the Help or welcome page.** The guides are installed with DMHelper, in its `doc` folder
 (inside the app on a Mac). Reinstall DMHelper if they're missing. You can also read them on the website.

@@ -6,7 +6,7 @@ Ruleset & Templates guide. Moved from doc/DM Helper Ruleset and Templates.md in 
 - spell5e.xml is the spell *template*; spellbook.xml is the spell *library* (user data).
 - Customising safely: the user ruleset file, and the data-file update rules (from dev/architecture/data-files.md).
 - Monster limited-use resources (perRoundResources) and their manual reset (K7).
-- K23: the registry reads "combatantdone", so combatantDone in ruleset.xml is ignored.
+- K23 (fixed 2026-12-05): combatantDone in ruleset.xml is read (the old lower-case name still works).
 - Source-file links were turned into plain names: the shipped guide can't link into the source tree.
 Audience: DMs who customise rule sets, and developers. Keep the anchors stable.
 -->
@@ -119,8 +119,9 @@ DMHelper keeps a copy of all ruleset files in your user data folder (`%APPDATA%\
 - **Your content:** bestiaries, the spellbook, quick reference, calendar, equipment, shops, random tables and
   images. DMHelper never overwrites these during an update. New versions may ship updated copies, but you keep yours.
 
-Files you add to the data folder yourself are never touched. **Reset File Locations** in **Options** is the exception:
-it puts *every* shipped file back, including your bestiary and spellbook, without a backup.
+Files you add to the data folder yourself are never touched. **Reset File Locations** in **Options** puts *every*
+shipped file back, including your bestiary and spellbook; any file you had changed is moved to the `backup` folder
+first, with `reset` in its name.
 
 In short: **don't edit the shipped templates in place.** Your changes would be replaced by the next update (you'd
 find them in `backup`). Make your own copies and a ruleset file that points at them, as described next.
@@ -186,9 +187,8 @@ DnD 3.5e and DnD 2e have no conditions file.
 Each campaign can show a **Done** tick box on combatants, and count hit points down or up. You choose both in the
 **New Campaign** dialog and can change them on the **Campaign** tab of **Options**.
 
-In a ruleset entry, `hitPointsCountDown="0"` makes new campaigns count up. The `combatantDone` attribute is currently
-ignored when DMHelper reads `ruleset.xml` (it looks for `combatantdone`, all lower case), so new campaigns start with
-the tick box off whatever the entry says. (K23)
+In a ruleset entry, `hitPointsCountDown="0"` makes new campaigns count up, and `combatantDone="1"` makes them start
+with the **Done** tick box on.
 
 # How a ruleset is loaded {#rs-loading}
 
@@ -326,7 +326,7 @@ The `name` is what the **New Campaign** dialog shows.
 | `conditions` | The conditions file. Leave out for no conditions. |
 | `hitPointsCountDown` | `1` (default) counts down; `0` counts up. |
 | `movement` | `distance` for one speed in feet, or `range;short;medium;long` for range bands (Daggerheart uses `range;10;30;100`). |
-| `combatantDone` | Meant to turn on the **Done** tick box; currently ignored (K23). |
+| `combatantDone` | `1` shows the **Done** tick box on combatants; `0` (default) doesn't. |
 
 ## Ship it {#rs-new-ship}
 

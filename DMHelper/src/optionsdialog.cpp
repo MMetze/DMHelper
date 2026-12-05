@@ -664,7 +664,9 @@ void OptionsDialog::resetFileLocations()
 
     QMessageBox::StandardButton result = DMHMessageBox::critical(this,
                                                                QString("Confirm File Location Reset"),
-                                                               QString("All file paths will be reset to their default locations. None of your current files will be deleted, but if default files do not exist, they will be created.") + QChar::LineFeed + QString("Are you sure you want to do this?"),
+                                                               QString("All file paths will be reset to their default locations, and the data files in your DMHelper data folder (bestiaries, spellbook, tables, images, templates and conditions) will be replaced with the versions shipped with DMHelper.") + QChar::LineFeed + QChar::LineFeed +
+                                                               QString("Any file you have changed is moved to the 'backup' folder first, with 'reset' in its name, so nothing is lost.") + QChar::LineFeed + QChar::LineFeed +
+                                                               QString("Are you sure you want to do this?"),
                                                                QMessageBox::Yes | QMessageBox::No);
 
     if(result != QMessageBox::Yes)

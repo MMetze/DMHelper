@@ -2,9 +2,10 @@
 
 <!--
 Writer brief (WP3, order 7). Written 2026-12-05 from C14/C15, R01-R12, R27-R47 and code: newentrydialog.cpp
-(createCharacterEntry: Blank / Monster-based / DnD Beyond), partyframe.cpp (K21), charactertemplateframe.ui.
+(createCharacterEntry: Blank / Monster-based / DnD Beyond), partyframe.cpp (Update All, K21 fixed),
+charactertemplateframe.ui.
 Constraints: 3.5e ships without conditions or a spellbook, like 2e. K18 - some 2e and Daggerheart bestiary numbers load
-as 0. K21 - party thresholds and Update All don't work.
+as 0. K21 fixed 2026-12-05: challenge thresholds removed, Update All updates each D&D Beyond character in turn.
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
@@ -65,9 +66,15 @@ character's sheet. Click the party picture to change it.
 
 Publish the party (select it and click **Publish**) to show the party picture on the Player's Window.
 
-::: note
-The **Challenge Thresholds** box on the party page always shows 0, and **Update All** doesn't do anything yet. (K21)
-:::
+**Update All** refreshes every character in the party that was imported from D&D Beyond, one after the other, the
+same way as **D&D Beyond Sync** on a single sheet (see [Import from D&D Beyond](#characters-ddb)). It's only available
+when at least one party member came from D&D Beyond. For each character with a portrait on D&D Beyond, DMHelper asks
+whether to update the picture. Click **Cancel** in the progress message to skip the character being updated; selecting
+another entry stops the rest of the update.
+<!-- VERIFY: Update All with two D&D Beyond characters (needs public characters; smoke S25). Cancel skips only the
+     current character (the queue continues), selecting another entry stops the queue (PartyFrame::partyChanged ->
+     CharacterImporter::cancelUpdate). -->
+<!-- VERIFY (user): the Challenge Thresholds box is removed from partyframe.ui (code no longer fills it, K21). -->
 
 ## Create a character {#characters-new}
 

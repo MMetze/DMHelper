@@ -56,7 +56,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 - [ ] Untick Smoke Wizard's tree tick box (inactive). Select **Party** → party page shows both cards.
 - [ ] Add a third PC `Smoke Rogue` under Party with **Monster-based** = *Giant Rat* → stats copied.
 - [ ] Save, close, reopen → values, active state and the third PC are kept; Party has exactly 3 characters.
-- [ ] Party page **Challenge Thresholds** show 0 (expected, K21).
+- [ ] Party page has no **Challenge Thresholds** box; **Update All** is greyed out (no D&D Beyond characters). With D&D Beyond characters, see S25.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
@@ -219,7 +219,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 - [ ] <kbd>Ctrl</kbd>+<kbd>D</kbd>: 2 d 6 + 3, # of rolls 10 → every result 5–15. Type `1d20-2` → note result (K12: penalty dropped): ______
 - [ ] **Options › Tables Directory** → `C:\SmokeRun\tables`; <kbd>Ctrl</kbd>+<kbd>T</kbd> › Smoke Weather → result is one of `SMOKE-TABLE-A/B/C`.
 - [ ] **Market Gen**: pick a location and shop, **Randomize** → list of goods; again → different.
-- [ ] Reset **Tables Directory** afterwards (not with Reset File Locations, K22).
+- [ ] Reset **Tables Directory** afterwards by browsing back to the original folder.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
@@ -243,6 +243,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
 ### S25 Imports (needs accounts)
 - [ ] D&D Beyond: public 5e character link › **Import PC** → sheet filled; **D&D Beyond Sync** updates it. Bad link → error, nothing changed.
+- [ ] Import a second public character into the same party. Party page › **Update All** → both update in turn (one progress message each; a portrait question per character). **Cancel** during the first → it's skipped, the second still updates. Start again and select another entry mid-update → the rest stops, no error box.
 - [ ] Hero Forge (tester key): **Load Hero Forge icon** → pick model and view → picture saved and set.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
@@ -264,6 +265,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
 ### S28 Recovery and support
+- [ ] (Disposable data folder only) Edit `DMHelperBestiary.xml` in the data folder (add a monster), keep one table unchanged. **Options › Reset File Locations** → the message says changed files go to `backup`. → `backup` has `DMHelperBestiary_reset_<date>.xml` with your monster; the unchanged table has no backup copy; a file you added to `tables` is still there.
 - [ ] Rename `smoke-map-square.png`, open Smoke Realm 2 → missing-file prompt; pick `smoke-map-wide.png` → map shows; save → remembered.
 - [ ] Open a copy of Smoke Realm with a deliberately broken line (delete a `>`) → error with a line number; nothing else changed.
 - [ ] **Help › Open Logs Directory...** → today's log mentions the failure.

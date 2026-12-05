@@ -75,10 +75,13 @@ no version could load (K11, fixed in v3.11.1). At startup, `retireUnloadableCore
 loader does. Only if it fails to parse or has the wrong root is it moved to
 `backup/<name>_unloadable_<timestamp>.xml` and replaced. A copy that loads is never touched.
 
-**Explicit reset.** Preferences › **Reset File Locations** (`resetFileSettings`) overwrites *all* shipped data files,
-including user data (default bestiary, spellbook, tables, images), **without a backup**. This is existing behaviour
-and is intentional for a full reset. It is the only path that overwrites user data. *(Under review: it should
-probably back up user data first, or warn. Not yet decided.)*
+**Explicit reset.** Options › **Reset File Locations** (`resetFileSettings`) replaces *all* shipped data files,
+including user data (default bestiaries, spellbook, tables, images, ui), with the shipped versions. It goes through the
+same `installAppFile` rule as the version refresh, with the tag `reset`: identical files are skipped, and a differing
+user copy is moved to `backup/` (or `backup/<dir>/` for `tables`, `ui` and `Images`) as
+`<name>_reset_<yyyyMMddhhmmss>.<ext>` before it is replaced. If it can't be backed up, it is left in place. Files the
+user added are untouched. It is the only path that replaces user data. (K22, fixed 2026-12-05; CTest
+`data_install_reset_backs_up_user_data`.)
 
 ## Rules for developers
 
@@ -86,7 +89,8 @@ probably back up user data first, or warn. Not yet decided.)*
   - App-owned and matching an existing pattern (e.g. a new `monster4e.xml`): nothing to do.
   - App-owned with a new name: add it to `APP_OWNED_CORE_DATA_PATTERNS` in `optionscontainer.cpp`.
   - User data: make sure it's copied only if missing (`getStandardFile`, `copyCoreData` without `overwrite`, or
-    `getDataDirectory`).
+    `getDataDirectory`). Anything that *replaces* an existing user file must go through
+    `installAppFile`/`installAppFiles` (backup first); never delete user files directly.
   - Update the ownership table above.
 - **A new spell template** (e.g. `spell2e.xml`) must be added to `APP_OWNED_CORE_DATA_PATTERNS` by name. A
   `spell*.xml` pattern would also match `spellbook.xml`, which is user data.
@@ -111,11 +115,9 @@ DMHelper keeps a copy of its data files in your user data folder. It treats them
 - **Your content:** bestiaries, the spellbook, quick reference, calendar, equipment, shops, random tables and
   images. DMHelper never overwrites these during an update. New versions may ship updated copies, but you keep yours.
 
-**Reset File Locations** in **Options** puts *every* file back to the shipped version, including your bestiary and
-spellbook, and doesn't keep a backup. Copy your user data folder somewhere safe before using it.
-
-*(The UI calls the preferences dialog **Options**. Its Reset confirmation currently says no files will be deleted,
-which is wrong: see KNOWN-ISSUES K22 in `docs-project/`.)*
+**Reset File Locations** in **Options** puts *every* file back to the shipped version, including your bestiary,
+spellbook and tables. Any file you had changed is moved to the `backup` folder first, with `reset` in its name, so
+you can copy back anything you want to keep.
 
 ## Decision log
 
@@ -127,4 +129,5 @@ which is wrong: see KNOWN-ISSUES K22 in `docs-project/`.)*
 | 2026-12-01 | Bestiaries, the spellbook and reference data stay copy-if-missing. |
 | 2026-12-01 | One-off: an unloadable AppData `DMHelperBestiary3-5e.xml` is backed up and replaced (K11). |
 | 2026-12-01 | 3.5e ships without conditions or a spellbook, the same as 2e. |
+| 2026-12-05 | **Reset File Locations** backs up differing user copies (tag `reset`) instead of deleting them, and its confirmation says so (K22). |
 | 2026-12-01 | No install-hash tracking. Recording each installed file's hash would let an unedited old shipped copy be replaced without a backup, but the extra backups are rare and harmless, so it isn't worth the added state. The byte comparison already skips unchanged files. |

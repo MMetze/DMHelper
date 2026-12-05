@@ -29,6 +29,8 @@ static const char* const BACKUP_TIMESTAMP = "yyyyMMddhhmmss";
 static const char* const BACKUP_TAG_UNKNOWN_VERSION = "unknown";
 static const char* const BACKUP_TAG_VERSION_PREFIX = "v";
 static const char* const BACKUP_TAG_UNLOADABLE = "unloadable";
+static const char* const BACKUP_TAG_RESET = "reset";
+static const char* const DATA_DIRECTORY_PATTERNS[] = { "*.xml", "*.png", "*.jpg", "*.ui" };
 
 // The 3.5e bestiary shipped in an unloadable format before v3.11.1 (K11).
 // Bestiaries are user data, so instead of a version refresh an AppData copy
@@ -890,27 +892,14 @@ QString OptionsContainer::getDataDirectory(const QString& defaultDir, bool overw
 #endif
 
     QStringList filters;
-    filters << "*.xml" << "*.png" << "*.jpg" << "*.ui";
-    QStringList fileEntries = fileDirPath.entryList(filters);
-    for(int i = 0; i < fileEntries.size(); ++i)
-    {
-        QString sourceFile = fileDirPath.filePath(fileEntries.at(i));
-        QString destinationFile = standardDir.filePath(fileEntries.at(i));
+    for(const char* pattern : DATA_DIRECTORY_PATTERNS)
+        filters << QString::fromLatin1(pattern);
 
-        // Copy-if-missing (user data: tables, Images). Only an explicit reset overwrites.
-        // App-owned ui/ files are refreshed by refreshAppOwnedData instead.
-        QFileInfo destinationInfo(destinationFile);
-        if(destinationInfo.exists())
-        {
-            if(overwrite)
-                QFile::remove(destinationFile);
-            else
-                continue;
-        }
-
-        if(QFile::copy(sourceFile, destinationFile))
-            qDebug() << "[OptionsContainer] Copied resource file from " << sourceFile << " to " << destinationFile;
-    }
+    // Copy-if-missing (user data: tables, Images). Only an explicit reset (Options > Reset File Locations)
+    // replaces existing files, and then any differing user copy is moved to backup/<dir> first (K22).
+    // App-owned ui/ files are refreshed by refreshAppOwnedData instead.
+    const QString backupPath = QDir(getStandardDirectory(QString::fromLatin1(BACKUP_DIR))).filePath(defaultDir);
+    installAppFiles(fileDirPath, filters, standardDir, overwrite, backupPath, getResetBackupTag());
 
     qDebug() << "[OptionsContainer] Data Directory identified: " << standardPath;
     return standardPath;
@@ -951,15 +940,9 @@ void OptionsContainer::copyCoreData(const QString& fileRoot, bool overwrite)
     }
 #endif
 
-    QStringList filters;
-    filters << (fileRoot + QString("*.xml"));
-    QStringList fileEntries = fileDirPath.entryList(filters);
-    for(int i = 0; i < fileEntries.size(); ++i)
-    {
-        if(overwrite)
-            QFile::remove(standardDir.filePath(fileEntries.at(i)));
-        QFile::copy(fileDirPath.filePath(fileEntries.at(i)), standardDir.filePath(fileEntries.at(i)));
-    }
+    // Copy-if-missing; an explicit reset replaces existing files, backing up any differing user copy first (K22)
+    installAppFiles(fileDirPath, QStringList(fileRoot + QString("*.xml")), standardDir, overwrite,
+                    getStandardDirectory(QString::fromLatin1(BACKUP_DIR)), getResetBackupTag());
 }
 
 void OptionsContainer::retireUnloadableCoreData(const QString& filename, const QString& expectedRootTag)
@@ -1061,6 +1044,23 @@ bool OptionsContainer::installAppFile(const QString& sourceFile, const QString& 
     QFile::setPermissions(destinationFile, QFile::permissions(destinationFile) | QFileDevice::WriteOwner);
     qDebug() << "[OptionsContainer] App file installed: " << sourceFile << " -> " << destinationFile;
     return true;
+}
+
+int OptionsContainer::installAppFiles(const QDir& sourceDir, const QStringList& patterns, const QDir& destinationDir, bool replace, const QString& backupDirectory, const QString& backupTag)
+{
+    int failures = 0;
+    const QStringList fileEntries = sourceDir.entryList(patterns, QDir::Files);
+    for(const QString& fileName : fileEntries)
+    {
+        if(!installAppFile(sourceDir.filePath(fileName), destinationDir.filePath(fileName), replace, backupDirectory, backupTag))
+            ++failures;
+    }
+    return failures;
+}
+
+QString OptionsContainer::getResetBackupTag()
+{
+    return QString::fromLatin1(BACKUP_TAG_RESET);
 }
 
 void OptionsContainer::refreshAppOwnedData(bool versionChanged)

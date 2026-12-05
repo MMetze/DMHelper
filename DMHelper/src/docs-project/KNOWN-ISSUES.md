@@ -33,9 +33,9 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 | K18 | Low | 2e / Daggerheart data | confirmed (found in WP-F2) | Some bestiary values in integer/dice fields aren't numbers, so they load as 0 |
 | K19 | Low | New battle | confirmed (found in WP2, from code) | The Combat page's **Grid Size** is ignored when the battle uses an existing map |
 | K20 | Info | Undo | confirmed (found in WP3, from code) | No user-reachable undo: Campaign tab Undo/Redo are hidden, and nothing calls the fog undo stack |
-| K21 | Low | Party page | confirmed (from code; the Copilot audit's C15) | **Challenge Thresholds** always show 0, and **Update All** does nothing |
-| K23 | Low | Ruleset registry | confirmed (found in WP4, from code) | `combatantDone` in `ruleset.xml` is ignored: the reader looks for `combatantdone` |
-| K22 | **Med** | Options | confirmed (found in WP3, from code) | **Reset File Locations** says "None of your current files will be deleted" but overwrites the bestiaries, spellbook, tables and images without a backup |
+| K21 | Low | Party page | **fixed 2026-12-05** (code; Designer removal of the box pending) | **Challenge Thresholds** always showed 0, and **Update All** did nothing |
+| K22 | **Med** | Options | **fixed 2026-12-05**, CTest-covered | **Reset File Locations** said "None of your current files will be deleted" but overwrote user data without a backup |
+| K23 | Low | Ruleset registry | **fixed 2026-12-05**, CTest-covered | `combatantDone` in `ruleset.xml` was ignored: the reader looked for `combatantdone` |
 
 ## Combat
 
@@ -276,6 +276,18 @@ screenshot tools.
 - The **Update All** (D&D Beyond bulk sync) handler body is commented out (Copilot C15).
 - **Doc:** the Ch3 party section says both don't work yet. **Fix options:** compute thresholds from the ruleset
   (5e only) or hide the box and the Update All link in Designer.
+- **Fixed 2026-12-05 (user decision: remove thresholds, make Update All work):**
+  - `PartyFrame::calculateThresholds` and its calls removed; nothing in code refers to `lblEasy`…`lblDeadly` any more.
+    **User (Designer):** delete `frameThresholds` from `partyframe.ui`.
+  - `PartyFrame::updateAll` collects every party member with a D&D Beyond ID and hands them to one
+    `CharacterImporter::updateCharacters`, which updates them one after the other. The button is disabled while it
+    runs and re-enabled when the importer deletes itself; `partyChanged` (another entry selected, campaign closed)
+    calls the new `CharacterImporter::cancelUpdate` (clears the queue, aborts the request).
+  - Importer bugs fixed on the way: after a character's avatar download the network handler stayed on
+    `imageReplyFinished`, so the *next* character's JSON would have been parsed as an image; now restored. A cancelled
+    request (Cancel button or `cancelUpdate`) no longer shows an error box. `_character` is a `QPointer`, and a reply for
+    a character deleted mid-update is ignored instead of being imported as a new character.
+  - Not automatable (needs D&D Beyond): manual smoke S25.
 
 **K22 — Med — Reset File Locations overwrites user data despite its warning.** *confirmed from code (found during WP3)*
 - The confirmation (`OptionsDialog::resetFileLocations`, `optionsdialog.cpp:665–668`) says: "All file paths will be
@@ -291,6 +303,11 @@ screenshot tools.
 - **Doc:** Ch13 warns plainly and tells users to copy the data folder first.
 - **Fix options (user decision):** (a) route the reset through `installAppFile` with a backup tag (`_reset_`), like the
   version refresh; (b) at least correct the message; (c) only reset the *paths* and leave files alone.
+- **Fixed 2026-12-05 (option a + message):** `getDataDirectory` and `copyCoreData` install through the new
+  `OptionsContainer::installAppFiles` → `installAppFile` with the tag `reset` (identical files skipped, differing user
+  copies moved to `backup/` or `backup/<dir>/`, a copy that can't be backed up is left in place, user-added files
+  untouched). The confirmation now says files are replaced and changed ones go to `backup`. CTest
+  `data_install_reset_backs_up_user_data`. Rules updated in `dev/architecture/data-files.md`.
 
 **K23 — Low — `combatantDone` in ruleset.xml is never read.** *confirmed from code (found during WP4)*
 - `RuleFactory::readRuleset` reads `attribute("combatantdone")` (`rulefactory.cpp:237`); `ruleset.xml` and
@@ -299,6 +316,8 @@ screenshot tools.
 - No visible effect today (every shipped entry is `0`), but a custom ruleset with `combatantDone="1"` silently doesn't
   work. **Fix:** read `combatantDone` (optionally fall back to the lower-case name). Doc: the Ruleset guide says it's
   ignored.
+- **Fixed 2026-12-05:** `readRuleset` reads `combatantDone`, falling back to `combatantdone`. Shipped behaviour is
+  unchanged (all entries are `0`). CTest `ruleset_registry_combatant_done`; the Ruleset guide is updated.
 
 ## Source-tree notes (not doc-blocking)
 - `characterframe.cpp` and `mapvideothumbnailgrabber.cpp` are on disk but not registered in CMake. Treat them as inactive.

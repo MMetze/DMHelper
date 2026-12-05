@@ -55,6 +55,11 @@ And D&D 3.5e campaigns now load their character sheets and the full 3.5e bestiar
 - D&D 3.5e: the character sheet loads, and the bestiary has been converted (681 monsters, with full AC and hit dice
   text kept); Fine, Diminutive and Colossal+ creatures get the right token sizes
 - Rule files are updated automatically on a new version (see below)
+- **Update All** on the party page now refreshes every D&D Beyond character in the party, one after the other
+- **Reset File Locations** keeps a backup of every file you had changed (in the `backup` folder) instead of
+  overwriting it
+- Removed the party page's challenge thresholds, which always showed 0
+- Custom rulesets: `combatantDone` in a ruleset file now works
 
 ### 📁 Your data files
 
@@ -132,6 +137,10 @@ Built with `python doc-src/build_docs.py --publish` (pandoc 3.11 + headless Chro
 - Active initiative event restored on load (K6)
 - Battle-view filter connections disconnected on battle change (K17)
 - 3.5e: character template trimmed; bestiary converted to format 2.3; size mapping for Fine/Diminutive/Colossal+ (K11)
+- Party **Update All** implemented (sequential D&D Beyond updates); importer fixes for multi-character updates and
+  cancellation; challenge thresholds removed (K21)
+- **Reset File Locations** backs up changed user files (tag `reset`) and the confirmation is accurate (K22)
+- `ruleset.xml` `combatantDone` is read (was looked up as `combatantdone`) (K23)
 
 ### Data files
 
@@ -141,7 +150,7 @@ are refreshed when the app version changes, with a backup of any differing user 
 
 ### Tests
 
-CTest `health-resources`: 54 checks, including ruleset data, data-file install rules, dice, calendar and the new
+CTest `health-resources`: 56 checks, including ruleset data, data-file install rules, dice, calendar and the new
 smoke fixture pack (`testdata/smoke/`).
 
 ### Downloads

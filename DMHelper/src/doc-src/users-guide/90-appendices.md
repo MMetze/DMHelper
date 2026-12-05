@@ -180,8 +180,6 @@ More in [Audio and soundboard](#ch-audio).
 | Exports don't include linked text files or extra map layers | [What an export includes](#campaign-export-contents) |
 | The Combat page's **Grid Size** is ignored for battles on an existing map | [Line up the grid](#battle-grid) |
 | Some 2e and Daggerheart bestiary numbers load as 0 | [Rule sets and character sheets](#characters-rulesets) |
-| The party page's challenge thresholds show 0, and **Update All** does nothing | [The party page](#characters-party-page) |
-| **Reset File Locations** replaces your bestiary, spellbook and tables without a backup | [Your data folder and updates](#data-folder) |
 | The dice roller ignores negative modifiers | [Dice](#ref-dice) |
 
 ## Feature index {#app-feature-index .unnumbered}

@@ -5,6 +5,8 @@
 #include <QString>
 #include <QUuid>
 #include <QDate>
+#include <QDir>
+#include <QStringList>
 #include "mruhandler.h"
 
 class OptionsAccessor;
@@ -67,6 +69,9 @@ public:
     // Installs one shipped data file into the user's data folder. See
     // dev/architecture/data-files.md for which files are app-owned.
     static bool installAppFile(const QString& sourceFile, const QString& destinationFile, bool replace, const QString& backupDirectory, const QString& backupTag);
+    // installAppFile for every file in sourceDir matching patterns; returns the number of files that could not be installed
+    static int installAppFiles(const QDir& sourceDir, const QStringList& patterns, const QDir& destinationDir, bool replace, const QString& backupDirectory, const QString& backupTag);
+    static QString getResetBackupTag();
     bool doDataSettingsExist() const;
     bool isUpdatesEnabled() const;
     bool isStatisticsAccepted() const;

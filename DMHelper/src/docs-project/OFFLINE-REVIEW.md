@@ -42,7 +42,7 @@ Ordered by impact. My recommendation is in *italics*.
    it replaces the bestiary, spellbook, tables and images without a backup. Options: (a) back up through
    `installAppFile` like the version refresh; (b) only correct the message; (c) reset paths only, leave files alone.
    *(a), with a corrected message. Small, contained change in `optionscontainer.cpp`.*
-   Answer: ______
+   Answer: **Done 2026-12-05** (option a + corrected message; CTest-covered).
 2. **Publish timing.** The new guides are already in `doc/` (replacing the 2020 PDFs). Keep them there now, or revert
    `doc/` and publish after your walkthrough? *Keep: they're far more accurate than the 2020 ones even with open
    VERIFY items.* Answer: ______
@@ -52,8 +52,9 @@ Ordered by impact. My recommendation is in *italics*.
 4. **K19 Combat page Grid Size ignored** for battles on an existing map. Always honour the field when **Add Grid Layer**
    is ticked, or pre-fill it from the map? *Pre-fill and honour.* Answer: ______
 5. **K21 Party page.** Fix the thresholds (5e only) and Update All, or hide them in Designer? *Hide until fixed.*
-   Answer: ______
-6. **K23** Read `combatantDone` (and fall back to the lower-case name). *Yes, one-line fix.* Answer: ______
+   Answer: **Done 2026-12-05**: thresholds removed from code (you delete `frameThresholds` in Designer); Update All
+   updates each D&D Beyond party member in turn. Needs a manual check with real D&D Beyond characters (S25).
+6. **K23** Read `combatantDone` (and fall back to the lower-case name). *Yes, one-line fix.* Answer: **Done 2026-12-05**.
 7. **K18** 2e/Daggerheart non-numeric bestiary values: split variants, add `*_detail` fields as for 3.5e, or turn the
    fields into strings? *`*_detail` fields, as for 3.5e.* Answer: ______
 8. **Recent-campaign auto-open** happens only when the recent list has exactly one entry (`mainwindow.cpp:1438`). Is
@@ -118,7 +119,8 @@ Made to keep going without you. Strike out what's wrong; Claude will rework it.
   import).
 - `helpdialog.ui`: a Ruleset & Templates guide button (Decision 11).
 - `resources/ui/monster3-5e.ui`: optional `armor_class_detail` / `hit_dice_detail` widgets (from WP-F2).
-- `partyframe.ui`: hide **Challenge Thresholds** / **Update All** if Decision 5 says so.
+- `partyframe.ui`: delete the `frameThresholds` frame (the **Challenge Thresholds** box with its decoration labels).
+  The code no longer refers to anything inside it. Keep `btnUpdateAll`.
 
 ## Runtime checks still open from earlier packages {#runtime}
 

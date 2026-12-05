@@ -513,9 +513,10 @@ DMHelper never overwrites these during an update. New versions may ship
 updated copies, but you keep yours.</li>
 </ul>
 <p>Files you add to the data folder yourself are never touched.
-<strong>Reset File Locations</strong> in <strong>Options</strong> is the
-exception: it puts <em>every</em> shipped file back, including your
-bestiary and spellbook, without a backup.</p>
+<strong>Reset File Locations</strong> in <strong>Options</strong> puts
+<em>every</em> shipped file back, including your bestiary and spellbook;
+any file you had changed is moved to the <code>backup</code> folder
+first, with <code>reset</code> in its name.</p>
 <p>In short: <strong>don’t edit the shipped templates in place.</strong>
 Your changes would be replaced by the next update (you’d find them in
 <code>backup</code>). Make your own copies and a ruleset file that
@@ -582,10 +583,8 @@ combatants, and count hit points down or up. You choose both in the
 <strong>New Campaign</strong> dialog and can change them on the
 <strong>Campaign</strong> tab of <strong>Options</strong>.</p>
 <p>In a ruleset entry, <code>hitPointsCountDown=&quot;0&quot;</code> makes new
-campaigns count up. The <code>combatantDone</code> attribute is
-currently ignored when DMHelper reads <code>ruleset.xml</code> (it looks
-for <code>combatantdone</code>, all lower case), so new campaigns start
-with the tick box off whatever the entry says. (K23)</p>
+campaigns count up, and <code>combatantDone=&quot;1&quot;</code> makes them start
+with the <strong>Done</strong> tick box on.</p>
 <h1 data-number="5" id="rs-loading"><span class="header-section-number">5</span> How a ruleset is loaded</h1>
 <h2 data-number="5.1" id="rs-load-startup"><span class="header-section-number">5.1</span> At startup</h2>
 <ol type="1">
@@ -818,8 +817,8 @@ spellbook.</td>
 </tr>
 <tr>
 <td><code>combatantDone</code></td>
-<td>Meant to turn on the <strong>Done</strong> tick box; currently
-ignored (K23).</td>
+<td><code>1</code> shows the <strong>Done</strong> tick box on
+combatants; <code>0</code> (default) doesn’t.</td>
 </tr>
 </tbody>
 </table>

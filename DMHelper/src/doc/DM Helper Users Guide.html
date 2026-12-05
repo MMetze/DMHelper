@@ -1048,11 +1048,14 @@ Double-click a card to open that character’s sheet. Click the party
 picture to change it.</p>
 <p>Publish the party (select it and click <strong>Publish</strong>) to
 show the party picture on the Player’s Window.</p>
-<div class="note">
-<p>The <strong>Challenge Thresholds</strong> box on the party page
-always shows 0, and <strong>Update All</strong> doesn’t do anything yet.
-(K21)</p>
-</div>
+<p><strong>Update All</strong> refreshes every character in the party
+that was imported from D&amp;D Beyond, one after the other, the same way
+as <strong>D&amp;D Beyond Sync</strong> on a single sheet (see <a href="#characters-ddb">Import from D&amp;D Beyond</a>). It’s only
+available when at least one party member came from D&amp;D Beyond. For
+each character with a portrait on D&amp;D Beyond, DMHelper asks whether
+to update the picture. Click <strong>Cancel</strong> in the progress
+message to skip the character being updated; selecting another entry
+stops the rest of the update.</p>
 <h2 data-number="3.3" id="characters-new"><span class="header-section-number">3.3</span> Create a character</h2>
 <ol type="1">
 <li>Select where the character goes: a party for a PC, anywhere else for
@@ -3886,7 +3889,7 @@ own character sheets, monster sheets or conditions without your changes
 being replaced by the next update; the <em>Ruleset &amp; Templates</em>
 guide explains how.</p>
 <p><strong>Reset File Locations</strong> sets every location back to the
-default. <strong>Read the warning below before you use it.</strong></p>
+default and puts the shipped data files back (see the note below).</p>
 <h3 data-number="13.1.3" id="prefs-campaign"><span class="header-section-number">13.1.3</span> Campaign</h3>
 <table>
 <colgroup>
@@ -3995,13 +3998,12 @@ updated copies, but you keep yours.</li>
 </ul>
 <p>Files you add to the folder yourself (your own templates, extra
 tables) are never touched.</p>
-<div class="warning">
+<div class="note">
 <p><strong>Reset File Locations</strong> in <strong>Options</strong>
 puts <em>every</em> file back to the shipped version, including your
-bestiary, spellbook and tables, and doesn’t keep a backup. Its
-confirmation message says none of your files will be deleted, but your
-edited copies <em>are</em> replaced. Copy your user data folder
-somewhere safe before using it. (K22)</p>
+bestiary, spellbook and tables. Any file you had changed is moved to the
+<code>backup</code> folder first, with <code>reset</code> in its name,
+so you can copy back anything you want to keep.</p>
 </div>
 <h3 data-number="13.2.1" id="prefs-backups"><span class="header-section-number">13.2.1</span> The backup folder</h3>
 <p>The <code>backup</code> folder inside the data folder holds:</p>
@@ -4010,6 +4012,9 @@ somewhere safe before using it. (K22)</p>
 <li>copies of your bestiary and spellbook;</li>
 <li>the rule files an update replaced, named with the old version number
 and the date;</li>
+<li>your own versions of files that <strong>Reset File
+Locations</strong> replaced, with <code>reset</code> and the date in the
+name;</li>
 <li>campaigns from before version 3, saved with <code>pre-v3</code> in
 the name the first time you save them in the new format.</li>
 </ul>
@@ -4076,8 +4081,11 @@ them yourself, your old version is in the <code>backup</code> folder;
 move your changes into a custom ruleset (see <a href="#prefs-files">File
 Locations</a>).</p>
 <p><strong>My changes to the bestiary disappeared.</strong> Did you use
-<strong>Reset File Locations</strong>? It replaces the bestiary (K22).
-Look for a copy in the backup folder.</p>
+<strong>Reset File Locations</strong>? It replaces the bestiary with the
+shipped one. Your version is in the backup folder, with
+<code>reset</code> in its name: close DMHelper, copy it back over
+<code>DMHelperBestiary.xml</code> in the data folder (rename it to
+match), and start DMHelper again.</p>
 <p><strong>A guide doesn’t open from the Help or welcome page.</strong>
 The guides are installed with DMHelper, in its <code>doc</code> folder
 (inside the app on a Mac). Reinstall DMHelper if they’re missing. You
@@ -4751,16 +4759,6 @@ on an existing map</td>
 <td>Some 2e and Daggerheart bestiary numbers load as 0</td>
 <td><a href="#characters-rulesets">Rule sets and character
 sheets</a></td>
-</tr>
-<tr>
-<td>The party page’s challenge thresholds show 0, and <strong>Update
-All</strong> does nothing</td>
-<td><a href="#characters-party-page">The party page</a></td>
-</tr>
-<tr>
-<td><strong>Reset File Locations</strong> replaces your bestiary,
-spellbook and tables without a backup</td>
-<td><a href="#data-folder">Your data folder and updates</a></td>
 </tr>
 <tr>
 <td>The dice roller ignores negative modifiers</td>
