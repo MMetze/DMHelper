@@ -17,6 +17,7 @@ public:
     QUuid getObjectId() const;
     PublishGLRenderer* getRenderer() const;
     OverlayRenderer* getOverlayRenderer() const;
+    PublishGLFrame* getPublishFrame() const;
 
 signals:
     void windowVisible(bool visible);

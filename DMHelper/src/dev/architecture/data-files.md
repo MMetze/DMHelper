@@ -48,6 +48,19 @@ Every shipped data file is either **app-owned** or **user data**.
 Files the user adds to the data folder themselves (a homebrew template, an extra `.ui` file, extra tables) are never
 touched. Only files that ship with the app are installed or refreshed.
 
+### Generated at runtime (not shipped)
+
+These files are written by DMHelper itself, not copied from the shipped `resources` folder, so the ownership rules
+above don't apply. Users must not edit them.
+
+| File | Written by | Rule |
+|---|---|---|
+| `mediamtx/mediamtx.yml` | `MediaMtxProcess` (Share on network) | Rewritten from settings every time sharing starts; any edit is lost. |
+| `mediamtx/mediamtx.pid` | `MediaMtxProcess` | Exists only while sharing runs. On the next start, a leftover file (after a crash) is used to stop a stale MediaMTX, but only if that PID still belongs to DMHelper's own MediaMTX binary; the file is then deleted. |
+
+The MediaMTX program itself ships with the application (next to `DMHelper.exe` on Windows, in
+`DMHelper.app/Contents/Helpers` on macOS), not in the data folder.
+
 ## Rules
 
 **Copy if missing.** If the user data folder has no copy, the shipped file is copied in. An existing copy is never
@@ -129,5 +142,6 @@ you can copy back anything you want to keep.
 | 2026-12-01 | Bestiaries, the spellbook and reference data stay copy-if-missing. |
 | 2026-12-01 | One-off: an unloadable AppData `DMHelperBestiary3-5e.xml` is backed up and replaced (K11). |
 | 2026-12-01 | 3.5e ships without conditions or a spellbook, the same as 2e. |
+| 2026-12-05 | Share on network's `mediamtx/mediamtx.yml` and `mediamtx/mediamtx.pid` are runtime-generated, not shipped data. |
 | 2026-12-05 | **Reset File Locations** backs up differing user copies (tag `reset`) instead of deleting them, and its confirmation says so (K22). |
 | 2026-12-01 | No install-hash tracking. Recording each installed file's hash would let an unedited old shipped copy be replaced without a backup, but the extra backups are rare and harmless, so it isn't worth the added state. The byte comparison already skips unchanged files. |

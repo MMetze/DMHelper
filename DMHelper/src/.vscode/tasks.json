@@ -1,0 +1,23 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "DMHelper: follow latest log",
+            "detail": "Shows the newest file in %APPDATA%\\DMHelper\\log as it is written (Debug and Release builds).",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "$log = Get-ChildItem \"$env:APPDATA\\DMHelper\\log\\*.log\" | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if (-not $log) { Write-Host 'No DMHelper log yet; start DMHelper first.'; exit 1 }; Write-Host \"Following $($log.FullName)\"; Get-Content -Path $log.FullName -Tail 50 -Wait"
+            ],
+            "isBackground": true,
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            }
+        }
+    ]
+}

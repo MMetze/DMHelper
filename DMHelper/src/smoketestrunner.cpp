@@ -284,6 +284,16 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkDice();
     checkCalendar();
     checkSmokeFixtures();
+    checkStreamConfig();
+    checkStreamSidecar();
+    checkStreamEncoder();
+    checkStreamRgbaInput();
+    checkStreamPacer();
+    checkStreamCapture();
+    checkStreamQrCode();
+    checkStreamDiagnostics();
+    checkStreamThroughput();
+    checkStreamPacerLoad();
 
     int total = _passed + _failed + _skipped;
     bool allPassed = (_failed == 0);

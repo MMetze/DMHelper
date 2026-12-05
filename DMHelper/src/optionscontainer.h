@@ -53,6 +53,14 @@ public:
     int getCombatantTokenType() const;
     bool getShowCountdown() const;
     int getCountdownDuration() const;
+    // Share on network
+    int getShareHttpPort() const;
+    int getShareIcePort() const;
+    QString getShareInterfaceName() const;
+    int getShareQualityPreset() const;      // StreamQualityPreset
+    int getShareBitrateKbps() const;        // 0 = the preset's default
+    bool getShareFirstUseShown() const;
+    bool getShareDebugClock() const;
     QString getPointerFile() const;
     QString getSelectedIcon() const;
     QString getActiveIcon() const;
@@ -137,6 +145,7 @@ signals:
     void combatantTokenTypeChanged(int combatantTokenType);
     void showCountdownChanged(bool showCountdown);
     void countdownDurationChanged(int countdownDuration);
+    void shareSettingsChanged();
     void pointerFileNameChanged(const QString& filename);
     void selectedIconChanged(const QString& selectedIcon);
     void activeIconChanged(const QString& activeIcon);
@@ -230,6 +239,13 @@ public slots:
     void setShowCountdown(bool showCountdown);
     void setCountdownDuration(int countdownDuration);
     void setCountdownDuration(const QString& countdownDuration);
+    void setShareHttpPort(int port);
+    void setShareIcePort(int port);
+    void setShareInterfaceName(const QString& interfaceName);
+    void setShareQualityPreset(int preset);
+    void setShareBitrateKbps(int bitrateKbps);
+    void setShareFirstUseShown(bool shown);
+    void setShareDebugClock(bool visible);
     void setPointerFileName(const QString& filename);
     void setSelectedIcon(const QString& selectedIcon);
     void setActiveIcon(const QString& activeIcon);
@@ -314,6 +330,13 @@ private:
     int _combatantTokenType;
     bool _showCountdown;
     int _countdownDuration;
+    int _shareHttpPort;
+    int _shareIcePort;
+    QString _shareInterfaceName;
+    int _shareQualityPreset;
+    int _shareBitrateKbps;
+    bool _shareFirstUseShown;
+    bool _shareDebugClock;
     QString _pointerFile;
     QString _selectedIcon;
     QString _activeIcon;

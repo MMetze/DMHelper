@@ -207,6 +207,14 @@ Copy-Item `
     "$BuildDir\DMHelper.exe" `
     "$BinDir\packages\com.dmhelper.app\data\"
 
+# MediaMTX sidecar for Share on network (the x64 build, run under emulation on ARM64;
+# downloaded and hash-checked by cmake/MediaMTX.cmake)
+Assert-Exists "$BuildDir\mediamtx\mediamtx.exe" "MediaMTX"
+Copy-Item -Recurse -Force `
+    "$BuildDir\mediamtx" `
+    "$BinDir\packages\com.dmhelper.app\data\"
+Copy-Item "$SrcDir\THIRD-PARTY-NOTICES.txt" "$BinDir\packages\com.dmhelper.app\data\"
+
 Copy-Item `
     "$QtDir\bin\Qt6Xml.dll" `
     "$BinDir\packages\com.dmhelper.app\data\"

@@ -8,7 +8,7 @@ arch_review_model: opus
 arch_review_reason: New streaming subsystem that adds GL readback inside PublishGLFrame::paintGL, a second libvlc instance with callbacks on VLC threads, a worker thread, and a sidecar process.
 pre_impl_arch_review_requested: true
 supersedes: null
-status: draft
+status: in-progress
 ---
 
 # Summary
@@ -422,6 +422,158 @@ and macOS; Linux waits for K24).**
 - **out_of_scope**: []
 
 # Cycle Log
+
+Run directly by Claude in one session (2026-12-05), not through the agent pipeline, so there are no commit ranges
+(Git is the human's). Every cycle was built with `windows-debug` (ARM64) and CTest `health-resources`; the final run
+passes 79/79 checks, 23 of them `stream_*`. Review verdicts are self-checks against the acceptance criteria, not an
+independent review; the pre-implementation architecture review was not held.
+
+## mediamtx-fetch
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: `cmake/MediaMTX.cmake` pins v1.22.1 with the four SHA-256 values from the release's `checksums.sha256` (its own hash matched the release page; `gh attestation verify` not run: `gh` not installed). Configure downloads, verifies and extracts once (`cmake -E tar`, as the project minimum is CMake 3.16); POST_BUILD copies `mediamtx/mediamtx.exe` + `LICENSE` (Windows) or `Contents/Helpers/mediamtx` + `mediamtx-LICENSE` (macOS). Returns early on Linux. Adds `DMH_MEDIAMTX_VERSION_STRING`.
+- **review_verdict**: Pass (the wrong-hash failure path was read, not executed)
+- **next_action**: merge
+
+## stream-config-network
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: `MediaMtxConfig` (adds an optional `bindAddress`, used by tests to stay on 127.0.0.1) and `StreamNetworkAddress`. Checks `stream_config_*`, `stream_interface_rank_*`, `stream_url`. Deviation: stream checks live in a new `smoketestrunnerstream.cpp` (members of `SmokeTestRunner`) instead of `smoketestrunner.cpp`.
+- **review_verdict**: Pass
+- **next_action**: merge
+
+## mediamtx-sidecar
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: `MediaMtxProcess` + `IMediaMtxProcessRunner` + `MediaMtxApiClient`. Fake-runner checks (start/stop, readiness timeout, port in use, crash + restart, quick off/on, stale PID). `stream_sidecar_real` starts the bundled v1.22.1 with the generated config on localhost: the config is accepted, the `table` path exists with `mpegtsSource`, the stop is clean. Found and fixed: `fail()` reported a second "unexpected exit" when its own kill finished synchronously; a start during Stopping was rejected silently (now finishes the stop first).
+- **review_verdict**: Pass
+- **next_action**: merge
+
+## stream-interfaces
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: As planned. `IStreamEncoder` is a QObject (for its signals) and has `stopBlocking()`; `IStreamFrameSource` gained `lastError()`.
+- **review_verdict**: Pass
+- **next_action**: merge
+
+## stream-encoder-vlc
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: `StreamEncoderVlc`: `libvlc_media_new_callbacks` + Y4M + `:demux=rawvid` (rawvid options as fallback), chain `#transcode{vcodec=h264,venc=x264{profile=baseline,preset=veryfast,tune=zerolatency,keyint=60,min-keyint=60,bframes=0,vbv-maxrate,vbv-bufsize},…}:udp{dst=127.0.0.1:port}` (VLC 4 has no `access_output_udp`; `#udp` muxes TS itself). Measured on Windows ARM64: x264 reports "Constrained Baseline"; MPEG-TS with SPS and IDR arrives; MediaMTX reports the path ready with H264 about 210 ms after the first frame; stop takes 4–54 ms; 5 × 50 start/stop cycles with no hang or crash. Found and fixed: (1) libvlc may open the callbacks media more than once, so each `open` resets the reader; (2) releasing a per-session libvlc instance unloaded plugins while the `prefetch` stream-filter thread was finishing (access violation in an unloaded `libprefetch_plugin.dll`, 2 crash dumps), so one streaming instance now lives for the process and is released once at exit (`StreamEncoderVlc::releaseSharedInstance`).
+- **review_verdict**: Pass
+- **next_action**: merge
+
+## stream-pacer-controller
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: `StreamFramePacer` (worker thread, drift-corrected 30 fps, repeat last frame, BT.601 RGBA→I420, black frames until the first capture, test pattern) and `NetworkShareController`. `MainWindow`: spike shortcut Ctrl+Shift+F9, a Live/Error message box, settings from `OptionsContainer`, `shutdown()` first in the destructor. Checks `stream_pacer_*`. The in-app shortcut flow was not run (needs the GUI and the network): user check.
+- **review_verdict**: Pass (automated parts)
+- **next_action**: merge
+
+## player-window-capture
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: `StreamCaptureGL` (GL ≥ 3.2 and no software renderer; flip-blit with letterbox; double PBO + fences; `glClientWaitSync(…, 0)` only; saves and restores scissor, clear colour, framebuffer bindings and pack state) and `PlayerWindowFrameSource` (a collect timer, because paints are on demand; one deferred repaint after a rate-limited paint). `PublishGLFrame` hook, `PublishWindow::getPublishFrame()`. `stream_capture_gl` verifies orientation, colour and downscale on an offscreen context. Not yet seen with a real player window and video map: user check.
+- **review_verdict**: Pass (automated parts)
+- **next_action**: merge
+
+## stream-debug-clock
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: Deviation: drawn with `QPainter` at the end of `PublishGLFrame::paintGL` (`setDebugClockVisible`), not as an `Overlay` subclass, because overlays are serialised campaign objects (trigger 3). Shown while sharing when `shareDebugClock` is set (Options UI pending; set it in the registry or settings file for now).
+- **review_verdict**: Pass
+- **next_action**: merge
+
+## Fix: lossy picture (user report, 2026-12-05)
+
+### Cycle 1 — 2026-12-05
+- **trigger**: user device test: browser playback on PC and iPhone works; delay 0.5–1 s; player window frame rate fine with 3 viewers; but heavy artifacts on token movement that last minutes, and animated maps unusable.
+- **diagnosis** (optional check `stream_diag_*`, run with `DMH_STREAM_DIAG=1`; 1080p, 4 Mbps, moving detailed picture, 10 s): x264 sends a keyframe every 2 s as configured (5 in 10 s). MediaMTX received only 3.2–3.6 MB of about 4.98 MB sent: 27–35 % of the stream was lost on localhost, because the UDP source used the OS default receive buffer (64 KB on Windows) and keyframe bursts overflowed it. Damaged keyframes explain the long-lasting artifacts.
+- **fix**: the generated config sets `udpReadBufferSize: 4194304` (`MediaMtxConfig::DEFAULT_UDP_READ_BUFFER_BYTES`); MediaMTX then receives everything (4.88 MB, same as with 8 MB). 4 MB keeps under macOS's default `kern.ipc.maxsockbuf` (8 MB). Checked in `stream_config_keys`.
+- **next_action**: user re-test on devices; then tune bitrate or keyframe interval only if the picture is still too soft.
+
+### Cycle 2 — 2026-12-05
+- **trigger**: user: "distinctly better, but still blocky"; asked to raise the bitrate as far as feasible.
+- **change**: defaults raised to 10 Mbps at 1080p and 6 Mbps at 720p (`StreamEncoderSettings`); the user setting `shareBitrateKbps` overrides them (Options UI pending). At 10 Mbps x264 averaged about 8.4 Mbit/s on moving content with no dropped frames, and MediaMTX received it all through the 4 MB buffer (the OS default would now lose more than half).
+- **change**: x264 speed preset is now a setting (`StreamEncoderSettings::speedPreset`), default `faster` instead of `veryfast`. `stream_diag_preset_*` (1080p, 10 Mbps, synthetic moving content): ultrafast 39.1 dB PSNR (26 % of a core), superfast 40.6 dB (23 %), veryfast 51.1 dB (30 %), faster 54.0 dB (56 %), fast 54.5 dB (66 %), medium 54.6 dB (68 %). The synthetic content is easier than real maps, so absolute values overstate quality; the step from veryfast to faster is the cheap gain.
+- **network guidance** (user discussion): 7–8 viewers × 10 Mbps ≈ 80 Mbit/s; fine on 5 GHz Wi-Fi 5/6, better with the DM's PC on Ethernet; 720p at 6 Mbps as the fallback. A relay box (MediaMTX on a Pi or mini PC) stays with the internet-relay milestone.
+- **next_action**: user re-test on devices at 1080p / 10 Mbps / faster.
+
+### Cycle 3 — 2026-12-05
+- **trigger**: user: blockiness gone, but playback sticks every few frames, even in a browser on the same PC; resizing the player window freezes the stream until the page is refreshed.
+- **diagnosis (stutter)**: the RGBA→I420 conversion in `StreamFramePacer` took 65.5 ms per 1080p frame in the Debug build (`stream_diag_convert_1080p`), against a 33 ms budget. With a video map the player window changes every frame, so the pacer delivered only 15 frames/s with gaps up to 98 ms (`stream_diag_pacer_1080p`). x264 was not the bottleneck: on `mountainruinsgridless.m4v` (the user's test campaign) it kept up in real time at 0.4 cores (veryfast) and 1.0 core (faster).
+- **fix (stutter)**: the encoder takes raw RGBA input (`StreamEncoderSettings::inputFormat`, default RGBA; `rawvid` with chroma, size and rate options), and libvlc's swscale converts it inside the transcode chain. The pacer passes matching frames through untouched (`StreamFramePacer::prepare`). Result: 30 frames/s out, 29 distinct/s (`stream_diag_pacer_1080p`); pacer → encoder at 1080p RGBA sent 301 frames in 10 s with 0 dropped at 0.5 cores (`stream_diag_rgba_1080p`). The I420/Y4M path stays for tests and the planned GPU conversion. New check `stream_vlc_rgba_input`.
+- **diagnosis (resize)**: a restarted encoder starts its timestamps from zero; MediaMTX accepts it (`stream_pipeline_restart`), but a browser that keeps playing freezes.
+- **fix (resize)**: after a restart reaches Live, `NetworkShareController::reconnectViewers()` disconnects the `read` sessions on the path (`POST /v3/webrtc/sessions/kick/{id}`). The built-in MediaMTX player (v1.22.1) handles a closed peer connection by reconnecting after 2 s (`#RETRY_PAUSE = 2000`, `#onConnectionState` → `#handleError` → `#restart`), so viewers get a 2–3 s blip instead of a frozen picture. Not yet verified with a real browser.
+- **next_action**: user re-test: smoothness with the video map, and a player window resize while viewers watch.
+
+## Milestone 1 gate
+
+Not closed: the go / no-go needs device measurements (phones, iOS Safari, macOS). Continued past it on the user's
+instruction ("only stop for critical issues") with the functional chunks; performance chunks wait for the
+measurements.
+
+## capture-gpu-i420
+
+- Deferred: performance work; the user asked to measure first.
+
+## stream-encoder-hw
+
+- Deferred: performance work, and hardware encoders need a browser check for B-frames and baseline before they can be
+  the default. Note for the measurements: in the 3 s test pattern, x264 emitted 26 I-frames in 95 frames (scene cuts
+  on the moving bar), so check the keyframe rate with real content; `scenecut=0` is an option.
+
+## capture-resize-visibility
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success
+- **executor_handoff_summary**: `PlayerWindowFrameSource` debounces resizes (1 s) and requests a restart when the aspect ratio changes by more than 2 %; `NetworkShareController::restartStream()` restarts capture, pacer and encoder, keeping MediaMTX and the address. `stream_pipeline_restart` confirms MediaMTX keeps the path ready and receives the new stream. Hidden window: logged; the panel message waits for the UI.
+- **review_verdict**: Pass (automated parts)
+- **next_action**: merge
+
+## share-settings
+
+### Cycle 1 — 2026-12-05 (partial)
+- **executor_build_status**: success
+- **executor_handoff_summary**: `OptionsContainer` has `shareHttpPort`, `shareIcePort`, `shareInterfaceName`, `shareQualityPreset`, `shareBitrateKbps`, `shareFirstUseShown`, `shareDebugClock` (read, write, copy, one `shareSettingsChanged()` signal). `OptionsDialog` binding waits for the Designer step.
+- **next_action**: escalate-to-human (Designer)
+
+## share-ui-ribbon-panel, share-ui-adapter-errors
+
+- Blocked on the Designer steps (`publishbuttonribbon.ui`, `networkshareframe.ui`).
+
+## share-ui-viewers-qr
+
+### Cycle 1 — 2026-12-05 (partial)
+- **executor_build_status**: success
+- **executor_handoff_summary**: qrcodegen v1.8.0 vendored unmodified in `thirdparty/qrcodegen/` (+ `LICENSE`, `README.md`); `ShareQrCode::render()` with a 4-module quiet zone; check `stream_qr_code`. `MediaMtxApiClient` already lists and kicks sessions. Dialog and viewer list wait for the Designer steps.
+- **next_action**: escalate-to-human (Designer)
+
+## packaging-win-mac
+
+### Cycle 1 — 2026-12-05
+- **executor_build_status**: success (local Windows ARM64 build only; the deploy scripts and workflows were not run)
+- **executor_handoff_summary**: Windows deploy scripts copy `mediamtx/` and `THIRD-PARTY-NOTICES.txt` into the package; the macOS scripts check and `chmod` `Contents/Helpers/mediamtx` and copy the notices. `dmh-build-windows.yml` and `dmh-build-mac.yml` get a "packaged MediaMTX" step; their existing smoke test now also runs MediaMTX and the encoder on localhost. VLC stream checks skip on Linux (K24).
+- **review_verdict**: Pass (pending a CI run)
+- **next_action**: merge
+
+## share-docs-licences
+
+### Cycle 1 — 2026-12-05 (partial)
+- **executor_handoff_summary**: `THIRD-PARTY-NOTICES.txt` (VLC/x264, MediaMTX, qrcodegen, Qt), shipped by the deploy scripts. `data-files.md` classifies `mediamtx/mediamtx.yml` and `mediamtx.pid` as runtime-generated. The user guide page waits for the UI.
+- **next_action**: merge (guide later)
+
+## linux-share-enable
+
+- Blocked on K24.
 
 # Architecture Review
 

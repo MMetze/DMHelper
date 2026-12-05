@@ -130,6 +130,19 @@ jobs:
           Get-ChildItem -Recurse -File
 
       # -------------------------
+      # Share on network: the MediaMTX sidecar and its licence are packaged
+      # (the smoke test below also starts it and streams into it on localhost)
+      # -------------------------
+      - name: Verify packaged MediaMTX
+        working-directory: ${{ github.workspace }}/DMHelper
+        run: |
+          $dir = "${{ matrix.target.bin_subdir }}\packages\com.dmhelper.app\data\mediamtx"
+          foreach ($f in @("$dir\mediamtx.exe", "$dir\LICENSE")) {
+            if (-not (Test-Path $f)) { throw "Missing from the package: $f" }
+          }
+          Write-Host "MediaMTX packaged: $((Get-Item "$dir\mediamtx.exe").Length) bytes"
+
+      # -------------------------
       # Smoke-test the built application
       # Both x64 and arm64 run natively on their respective runners
       # -------------------------

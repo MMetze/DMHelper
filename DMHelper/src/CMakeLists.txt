@@ -269,6 +269,7 @@ set(DMHELPER_SOURCES
     layervideoeffect.cpp
     layervideoeffectsettings.cpp
     legaldialog.cpp
+    localmediamtxpublisher.cpp
     main.cpp
     mainwindow.cpp
     map.cpp
@@ -284,6 +285,9 @@ set(DMHELPER_SOURCES
     mapmarkergraphicsitem.cpp
     mappartyiconitem.cpp
     mapselectdialog.cpp
+    mediamtxapiclient.cpp
+    mediamtxconfig.cpp
+    mediamtxprocess.cpp
     movementmodehelper.cpp
     monster.cpp
     monsteraction.cpp
@@ -296,6 +300,7 @@ set(DMHELPER_SOURCES
     mruaction.cpp
     mruhandler.cpp
     networkcontroller.cpp
+    networksharecontroller.cpp
     newcampaigndialog.cpp
     newentrydialog.cpp
     objectfactory.cpp
@@ -317,6 +322,7 @@ set(DMHELPER_SOURCES
     partyframecharacter.cpp
     perroundresource.cpp
     placeholder.cpp
+    playerwindowframesource.cpp
     popup.cpp
     popupaudio.cpp
     popupspreviewframe.cpp
@@ -386,7 +392,9 @@ set(DMHELPER_SOURCES
     selectitemdialog.cpp
     selectstringdialog.cpp
     selectzoom.cpp
+    shareqrcode.cpp
     smoketestrunner.cpp
+    smoketestrunnerstream.cpp
     soundboardframe.cpp
     soundboardgroup.cpp
     soundboardgroupframe.cpp
@@ -400,6 +408,10 @@ set(DMHELPER_SOURCES
     spellslotradiobutton.cpp
     spellv2.cpp
     spellv2converter.cpp
+    streamcapturegl.cpp
+    streamencodervlc.cpp
+    streamframepacer.cpp
+    streamnetworkaddress.cpp
     templatefactory.cpp
     templateframe.cpp
     templateobject.cpp
@@ -436,6 +448,8 @@ set(DMHELPER_SOURCES
     videoplayerscreenshot.cpp
     welcomeframe.cpp
     whatsnewdialog.cpp
+    # Third party (vendored, unmodified)
+    thirdparty/qrcodegen/qrcodegen.cpp
 )
 
 set(DMHELPER_HEADERS
@@ -601,6 +615,9 @@ set(DMHELPER_HEADERS
     initiativelistcombatantwidget.h
     initiativelistdialog.h
     initiativeeventwidget.h
+    istreamencoder.h
+    istreamframesource.h
+    istreampublisher.h
     itemselectdialog.h
     layer.h
     layerblank.h
@@ -628,6 +645,7 @@ set(DMHELPER_HEADERS
     layervideoeffect.h
     layervideoeffectsettings.h
     legaldialog.h
+    localmediamtxpublisher.h
     mainwindow.h
     map.h
     mapblankdialog.h
@@ -643,6 +661,9 @@ set(DMHELPER_HEADERS
     mapmarkergraphicsitem.h
     mappartyiconitem.h
     mapselectdialog.h
+    mediamtxapiclient.h
+    mediamtxconfig.h
+    mediamtxprocess.h
     movementmodehelper.h
     monster.h
     monsteraction.h
@@ -655,6 +676,7 @@ set(DMHELPER_HEADERS
     mruaction.h
     mruhandler.h
     networkcontroller.h
+    networksharecontroller.h
     newcampaigndialog.h
     newentrydialog.h
     objectfactory.h
@@ -676,6 +698,7 @@ set(DMHELPER_HEADERS
     partyframecharacter.h
     perroundresource.h
     placeholder.h
+    playerwindowframesource.h
     popup.h
     popupaudio.h
     popupspreviewframe.h
@@ -745,6 +768,7 @@ set(DMHELPER_HEADERS
     selectitemdialog.h
     selectstringdialog.h
     selectzoom.h
+    shareqrcode.h
     smoketestrunner.h
     soundboardframe.h
     soundboardgroup.h
@@ -759,6 +783,10 @@ set(DMHELPER_HEADERS
     spellslotradiobutton.h
     spellv2.h
     spellv2converter.h
+    streamcapturegl.h
+    streamencodervlc.h
+    streamframepacer.h
+    streamnetworkaddress.h
     templatefactory.h
     templateframe.h
     templateobject.h
@@ -918,6 +946,11 @@ add_executable(DMHelper
     ${DMHELPER_FORMS}
     ${DMHELPER_RESOURCES}
 )
+
+# MediaMTX sidecar for Share on network (pinned, hash-verified download; Windows and macOS for now)
+include(cmake/MediaMTX.cmake)
+dmh_mediamtx_deploy(DMHelper)
+target_compile_definitions(DMHelper PRIVATE DMH_MEDIAMTX_VERSION_STRING="${DMH_MEDIAMTX_VERSION}")
 
 include(CTest)
 if(BUILD_TESTING)

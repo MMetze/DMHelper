@@ -46,6 +46,7 @@ class RibbonTabAudio;
 class BattleFrame;
 class MapFrame;
 class CharacterTemplateFrame;
+class NetworkShareController;
 #ifdef INCLUDE_NETWORK_SUPPORT
 class NetworkController;
 #endif
@@ -228,6 +229,7 @@ private:
     Ui::MainWindow *ui;
 
     PublishWindow* _pubWindow;
+    NetworkShareController* _networkShare;
     QDialog* _dmScreenDlg;
     QDialog* _tableDlg;
     QuickRefFrame* _quickRefFrame;

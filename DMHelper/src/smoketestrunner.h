@@ -30,6 +30,17 @@ private:
     void checkDice();
     void checkCalendar();
     void checkSmokeFixtures();
+    // Share on network (smoketestrunnerstream.cpp)
+    void checkStreamConfig();
+    void checkStreamSidecar();
+    void checkStreamEncoder();
+    void checkStreamPacer();
+    void checkStreamCapture();
+    void checkStreamQrCode();
+    void checkStreamDiagnostics();
+    void checkStreamThroughput();
+    void checkStreamPacerLoad();
+    void checkStreamRgbaInput();
 
     bool _skipOpenGL;
     QJsonArray _checks;

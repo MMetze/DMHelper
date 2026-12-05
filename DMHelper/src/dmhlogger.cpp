@@ -6,9 +6,20 @@
 #include <QStandardPaths>
 #include <QMutexLocker>
 #include <QDebug>
+#include <cstdio>
 
-#ifndef QT_DEBUG
+#if defined(Q_OS_WIN) && defined(QT_DEBUG)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+// Every build writes a log file. Debug builds also echo each line to the debugger
+// (VS Code's Debug Console, Qt Creator's Application Output) and to stderr.
 #define DMH_LOG_TO_FILE
+#ifdef QT_DEBUG
+#define DMH_LOG_ECHO_TO_DEBUGGER
 #endif
 
 DMHLogger* DMHLogger::_instance = nullptr;
@@ -159,6 +170,16 @@ void DMHLogger::writeOutput(QtMsgType type, const QMessageLogContext &context, c
             break;
     }
     (*_out) << debugdate << " " << msgContext << msg << Qt::endl;
+
+#ifdef DMH_LOG_ECHO_TO_DEBUGGER
+    // Short form for the debugger console: time and message, without file/function context.
+    const QString echoLine = debugdate + QStringLiteral(" ") + msg + QStringLiteral("\n");
+#ifdef Q_OS_WIN
+    OutputDebugStringW(reinterpret_cast<const wchar_t*>(echoLine.utf16()));
+#endif
+    std::fputs(echoLine.toLocal8Bit().constData(), stderr);
+    std::fflush(stderr);
+#endif
 
     if (QtFatalMsg == type)
     {

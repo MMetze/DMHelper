@@ -89,6 +89,20 @@ jobs:
           echo "y" | "./${{ matrix.build-script }}"
 
       # -------------------------
+      # Share on network: the MediaMTX sidecar is in the bundle
+      # (signed below with the rest of the app; the smoke test starts it)
+      # -------------------------
+      - name: Verify bundled MediaMTX
+        working-directory: ${{ github.workspace }}/DMHelper
+        run: |
+          HELPER="${{ matrix.bin-dir }}/DMHelper.app/Contents/Helpers"
+          for f in "$HELPER/mediamtx" "$HELPER/mediamtx-LICENSE"; do
+            if [ ! -f "$f" ]; then echo "Missing from the bundle: $f"; exit 1; fi
+          done
+          if [ ! -x "$HELPER/mediamtx" ]; then echo "mediamtx is not executable"; exit 1; fi
+          file "$HELPER/mediamtx"
+
+      # -------------------------
       # Normalize unsigned bundle signature state
       # (avoids "app is damaged" from invalid stale signatures)
       # -------------------------

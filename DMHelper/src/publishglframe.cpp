@@ -2,9 +2,25 @@
 #include "publishglrenderer.h"
 #include "publishglimagerenderer.h"
 #include "dmh_opengl.h"
+#include "streamcapturegl.h"
 #include <QMouseEvent>
 #include <QTimer>
+#include <QDateTime>
+#include <QPainter>
 #include <QDebug>
+
+namespace
+{
+// Debug millisecond clock (Share on network delay measurement)
+constexpr int DEBUG_CLOCK_INTERVAL_MS = 33;
+constexpr int DEBUG_CLOCK_MARGIN = 16;
+constexpr int DEBUG_CLOCK_FONT_DIVISOR = 12;     // font pixel height = window height / divisor
+constexpr int DEBUG_CLOCK_MIN_FONT = 24;
+constexpr int DEBUG_CLOCK_DIGITS = 5;
+constexpr qint64 DEBUG_CLOCK_WRAP_MS = 100000;
+const QColor DEBUG_CLOCK_BACKGROUND(0, 0, 0, 220);
+const QColor DEBUG_CLOCK_TEXT(255, 255, 0);
+}
 
 PublishGLFrame::PublishGLFrame(QWidget *parent) :
     QOpenGLWidget(parent),
@@ -12,9 +28,48 @@ PublishGLFrame::PublishGLFrame(QWidget *parent) :
     _targetSize(),
     _renderer(nullptr),
     _overlayRenderer(new OverlayRenderer(nullptr, this)),
+    _streamCapture(nullptr),
+    _debugClockTimer(nullptr),
     _showOverlays(true)
 {
     connect(_overlayRenderer, &OverlayRenderer::updateWindow, this, &PublishGLFrame::updateWidget);
+}
+
+void PublishGLFrame::setDebugClockVisible(bool visible)
+{
+    if(visible == (_debugClockTimer != nullptr))
+        return;
+
+    if(visible)
+    {
+        _debugClockTimer = new QTimer(this);
+        _debugClockTimer->setTimerType(Qt::PreciseTimer);
+        connect(_debugClockTimer, &QTimer::timeout, this, &PublishGLFrame::updateWidget);
+        _debugClockTimer->start(DEBUG_CLOCK_INTERVAL_MS);
+    }
+    else
+    {
+        delete _debugClockTimer;
+        _debugClockTimer = nullptr;
+    }
+    update();
+}
+
+void PublishGLFrame::paintDebugClockGL()
+{
+    // QPainter on the widget's framebuffer; drawn last so the renderers' GL state is not affected.
+    const QString text = QString::number(QDateTime::currentMSecsSinceEpoch() % DEBUG_CLOCK_WRAP_MS).rightJustified(DEBUG_CLOCK_DIGITS, QLatin1Char('0'));
+    QPainter painter(this);
+    QFont font = painter.font();
+    font.setPixelSize(qMax(DEBUG_CLOCK_MIN_FONT, height() / DEBUG_CLOCK_FONT_DIVISOR));
+    font.setBold(true);
+    painter.setFont(font);
+    QRect box = painter.fontMetrics().boundingRect(text).marginsAdded(QMargins(DEBUG_CLOCK_MARGIN, DEBUG_CLOCK_MARGIN, DEBUG_CLOCK_MARGIN, DEBUG_CLOCK_MARGIN));
+    box.moveTopLeft(QPoint(DEBUG_CLOCK_MARGIN, DEBUG_CLOCK_MARGIN));
+    painter.fillRect(box, DEBUG_CLOCK_BACKGROUND);
+    painter.setPen(DEBUG_CLOCK_TEXT);
+    painter.drawText(box, Qt::AlignCenter, text);
+    painter.end();
 }
 
 PublishGLFrame::~PublishGLFrame()
@@ -48,11 +103,58 @@ void PublishGLFrame::cleanup()
 
     if(_overlayRenderer)
         _overlayRenderer->cleanupGL();
+
+    if(_streamCapture)
+        _streamCapture->cleanupGL();
 }
 
 void PublishGLFrame::updateWidget()
 {
     update();
+}
+
+void PublishGLFrame::setStreamCapture(StreamCaptureGL* capture)
+{
+    _streamCapture = capture;
+}
+
+StreamCaptureGL* PublishGLFrame::getStreamCapture() const
+{
+    return _streamCapture;
+}
+
+QSize PublishGLFrame::deviceFrameSize() const
+{
+    const qreal ratio = devicePixelRatioF();
+    return QSize(qRound(width() * ratio), qRound(height() * ratio));
+}
+
+void PublishGLFrame::collectStreamCaptureGL()
+{
+    if((!_streamCapture) || (!_initialized))
+        return;
+
+    makeCurrent();
+    _streamCapture->collectGL();
+    doneCurrent();
+}
+
+void PublishGLFrame::releaseStreamCaptureGL()
+{
+    if(!_streamCapture)
+        return;
+
+    if(_initialized)
+    {
+        makeCurrent();
+        _streamCapture->cleanupGL();
+        doneCurrent();
+    }
+    else
+    {
+        _streamCapture->cleanupGL();
+    }
+    _streamCapture = nullptr;
 }
 
 void PublishGLFrame::setRenderer(PublishGLRenderer* renderer)
@@ -208,6 +310,13 @@ void PublishGLFrame::paintGL()
 
     if((_overlayRenderer) && (_showOverlays))
         _overlayRenderer->paintGL();
+
+    if(_debugClockTimer)
+        paintDebugClockGL();
+
+    // Share on network: copy the finished frame, overlays included.
+    if(_streamCapture)
+        emit streamCaptureResult(_streamCapture->captureGL(defaultFramebufferObject(), deviceFrameSize()));
 }
 
 bool PublishGLFrame::convertMousePosition(QMouseEvent& event, const QRect& scissorRect, QPointF& result)

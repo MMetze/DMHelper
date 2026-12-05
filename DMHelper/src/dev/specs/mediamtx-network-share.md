@@ -70,8 +70,9 @@ The Windows `plugins/plugins.dat` caches (x64 and ARM64) were regenerated with e
 Both list the new modules and contain no absolute paths. macOS uses no cache. The previous `plugins.dat` files are kept
 in the session scratchpad only, so the source control history is the real backup.
 
-**Not yet verified at runtime:** that the shipped folder loads the chain and sends TS over UDP. This is the first
-acceptance item of chunk `stream-encoder-vlc` (smoke check `stream_vlc_modules`), and a manual check for the user:
+**Verified 2026-12-05 on Windows ARM64** (smoke checks `stream_vlc_modules`, `stream_pipeline_real`): the shipped
+folder loads the chain, x264 produces Constrained Baseline H.264, MPEG-TS arrives over UDP, and MediaMTX v1.22.1 serves
+it as an H264 path. Windows x64 and macOS are covered by the same checks in CI. A manual check for any platform:
 
 ```
 set VLC_PLUGIN_PATH=<DMHelper>\plugins

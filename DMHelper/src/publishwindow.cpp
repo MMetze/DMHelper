@@ -42,6 +42,11 @@ OverlayRenderer* PublishWindow::getOverlayRenderer() const
     return _publishFrame ? _publishFrame->getOverlayRenderer() : nullptr;
 }
 
+PublishGLFrame* PublishWindow::getPublishFrame() const
+{
+    return _publishFrame;
+}
+
 void PublishWindow::setImage(QImage img)
 {
     PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, _globalColor);

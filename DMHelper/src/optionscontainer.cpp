@@ -3,6 +3,8 @@
 #include "optionsaccessor.h"
 #include "dmversion.h"
 #include "tokeneditor.h"
+#include "mediamtxconfig.h"
+#include "istreamencoder.h"
 #include <QDir>
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -26,6 +28,7 @@ static const char* const APP_OWNED_UI_PATTERNS[] = { "*.xml", "*.png", "*.jpg", 
 static const char* const BACKUP_DIR = "backup";
 static const char* const BACKUP_NAME_FORMAT = "%1_%2_%3.%4"; // base name, tag, timestamp, suffix
 static const char* const BACKUP_TIMESTAMP = "yyyyMMddhhmmss";
+static constexpr int SHARE_MAX_PORT = 65535;
 static const char* const BACKUP_TAG_UNKNOWN_VERSION = "unknown";
 static const char* const BACKUP_TAG_VERSION_PREFIX = "v";
 static const char* const BACKUP_TAG_UNLOADABLE = "unloadable";
@@ -65,6 +68,13 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _combatantTokenType(DMHelper::CombatantTokenType_CharactersAndMonsters),
     _showCountdown(true),
     _countdownDuration(15),
+    _shareHttpPort(MediaMtxConfig::DEFAULT_HTTP_PORT),
+    _shareIcePort(MediaMtxConfig::DEFAULT_ICE_PORT),
+    _shareInterfaceName(),
+    _shareQualityPreset(StreamQualityPreset_1080p),
+    _shareBitrateKbps(0),
+    _shareFirstUseShown(false),
+    _shareDebugClock(false),
     _pointerFile(),
     _selectedIcon(),
     _activeIcon(),
@@ -233,6 +243,41 @@ bool OptionsContainer::getShowCountdown() const
 int OptionsContainer::getCountdownDuration() const
 {
     return _countdownDuration;
+}
+
+int OptionsContainer::getShareHttpPort() const
+{
+    return _shareHttpPort;
+}
+
+int OptionsContainer::getShareIcePort() const
+{
+    return _shareIcePort;
+}
+
+QString OptionsContainer::getShareInterfaceName() const
+{
+    return _shareInterfaceName;
+}
+
+int OptionsContainer::getShareQualityPreset() const
+{
+    return _shareQualityPreset;
+}
+
+int OptionsContainer::getShareBitrateKbps() const
+{
+    return _shareBitrateKbps;
+}
+
+bool OptionsContainer::getShareFirstUseShown() const
+{
+    return _shareFirstUseShown;
+}
+
+bool OptionsContainer::getShareDebugClock() const
+{
+    return _shareDebugClock;
 }
 
 QString OptionsContainer::getPointerFile() const
@@ -532,6 +577,13 @@ void OptionsContainer::readSettings()
     setCombatantTokenType(settings.value("combatantTokenType", QVariant(DMHelper::CombatantTokenType_CharactersAndMonsters)).toInt());
     setShowCountdown(settings.value("showCountdown", QVariant(true)).toBool());
     setCountdownDuration(settings.value("countdownDuration", QVariant(15)).toInt());
+    setShareHttpPort(settings.value("shareHttpPort", QVariant(MediaMtxConfig::DEFAULT_HTTP_PORT)).toInt());
+    setShareIcePort(settings.value("shareIcePort", QVariant(MediaMtxConfig::DEFAULT_ICE_PORT)).toInt());
+    setShareInterfaceName(settings.value("shareInterfaceName", QString()).toString());
+    setShareQualityPreset(settings.value("shareQualityPreset", QVariant(StreamQualityPreset_1080p)).toInt());
+    setShareBitrateKbps(settings.value("shareBitrateKbps", QVariant(0)).toInt());
+    setShareFirstUseShown(settings.value("shareFirstUseShown", QVariant(false)).toBool());
+    setShareDebugClock(settings.value("shareDebugClock", QVariant(false)).toBool());
     setPointerFileName(settings.value("pointerFile").toString());
     setSelectedIcon(settings.value("selectedIcon").toString());
     setActiveIcon(settings.value("activeIcon").toString());
@@ -616,6 +668,13 @@ void OptionsContainer::writeSettings()
     settings.setValue("combatantTokenType", getCombatantTokenType());
     settings.setValue("showCountdown", getShowCountdown());
     settings.setValue("countdownDuration", getCountdownDuration());
+    settings.setValue("shareHttpPort", getShareHttpPort());
+    settings.setValue("shareIcePort", getShareIcePort());
+    settings.setValue("shareInterfaceName", getShareInterfaceName());
+    settings.setValue("shareQualityPreset", getShareQualityPreset());
+    settings.setValue("shareBitrateKbps", getShareBitrateKbps());
+    settings.setValue("shareFirstUseShown", getShareFirstUseShown());
+    settings.setValue("shareDebugClock", getShareDebugClock());
     settings.setValue("pointerFile", getPointerFile());
     settings.setValue("selectedIcon", getSelectedIcon());
     settings.setValue("activeIcon", getActiveIcon());
@@ -1336,6 +1395,62 @@ void OptionsContainer::setCountdownDuration(int countdownDuration)
     }
 }
 
+void OptionsContainer::setShareHttpPort(int port)
+{
+    if((port <= 0) || (port > SHARE_MAX_PORT) || (_shareHttpPort == port))
+        return;
+    _shareHttpPort = port;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareIcePort(int port)
+{
+    if((port <= 0) || (port > SHARE_MAX_PORT) || (_shareIcePort == port))
+        return;
+    _shareIcePort = port;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareInterfaceName(const QString& interfaceName)
+{
+    if(_shareInterfaceName == interfaceName)
+        return;
+    _shareInterfaceName = interfaceName;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareQualityPreset(int preset)
+{
+    if(((preset != StreamQualityPreset_720p) && (preset != StreamQualityPreset_1080p)) || (_shareQualityPreset == preset))
+        return;
+    _shareQualityPreset = preset;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareBitrateKbps(int bitrateKbps)
+{
+    if((bitrateKbps < 0) || (_shareBitrateKbps == bitrateKbps))
+        return;
+    _shareBitrateKbps = bitrateKbps;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareFirstUseShown(bool shown)
+{
+    if(_shareFirstUseShown == shown)
+        return;
+    _shareFirstUseShown = shown;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareDebugClock(bool visible)
+{
+    if(_shareDebugClock == visible)
+        return;
+    _shareDebugClock = visible;
+    emit shareSettingsChanged();
+}
+
 void OptionsContainer::setPointerFileName(const QString& filename)
 {
     if(_pointerFile != filename)
@@ -1690,6 +1805,13 @@ void OptionsContainer::copy(OptionsContainer* other)
         setCombatantTokenType(other->_combatantTokenType);
         setShowCountdown(other->_showCountdown);
         setCountdownDuration(other->_countdownDuration);
+        setShareHttpPort(other->_shareHttpPort);
+        setShareIcePort(other->_shareIcePort);
+        setShareInterfaceName(other->_shareInterfaceName);
+        setShareQualityPreset(other->_shareQualityPreset);
+        setShareBitrateKbps(other->_shareBitrateKbps);
+        setShareFirstUseShown(other->_shareFirstUseShown);
+        setShareDebugClock(other->_shareDebugClock);
         setPointerFileName(other->_pointerFile);
         setSelectedIcon(other->_selectedIcon);
         setActiveIcon(other->_activeIcon);

@@ -2,6 +2,9 @@
 #include "ui_mainwindow.h"
 #include "dmversion.h"
 #include "publishwindow.h"
+#include "networksharecontroller.h"
+#include "playerwindowframesource.h"
+#include "publishglframe.h"
 #include "dicerolldialog.h"
 #include "countdownframe.h"
 #include "globalsearchframe.h"
@@ -129,6 +132,7 @@ MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow),
     _pubWindow(nullptr),
+    _networkShare(nullptr),
     _dmScreenDlg(nullptr),
     _tableDlg(nullptr),
     _quickRefFrame(nullptr),
@@ -751,6 +755,51 @@ MainWindow::MainWindow(QWidget *parent) :
     QShortcut* searchShortcut = new QShortcut(QKeySequence(tr("Ctrl+F", "Search")), this);
     connect(searchShortcut, &QShortcut::activated, this, &MainWindow::handleOpenGlobalSearch);
 
+    // Share on network. Spike trigger until the ribbon toggle exists (plan chunk share-ui-ribbon-panel).
+    _networkShare = new NetworkShareController(this);
+    PlayerWindowFrameSource* playerWindowSource = new PlayerWindowFrameSource(_pubWindow->getPublishFrame(), this);
+    connect(_pubWindow, &PublishWindow::windowVisible, playerWindowSource, &PlayerWindowFrameSource::setWindowVisible);
+    connect(playerWindowSource, &PlayerWindowFrameSource::streamSizeChangeRequested, _networkShare, &NetworkShareController::restartStream);
+    _networkShare->setFrameSource(playerWindowSource);
+    auto applyShareSettings = [this]() {
+        NetworkShareSettings shareSettings;
+        shareSettings.httpPort = static_cast<quint16>(_options->getShareHttpPort());
+        shareSettings.icePort = static_cast<quint16>(_options->getShareIcePort());
+        shareSettings.interfaceName = _options->getShareInterfaceName();
+        shareSettings.preset = static_cast<StreamQualityPreset>(_options->getShareQualityPreset());
+        shareSettings.bitrateKbps = _options->getShareBitrateKbps();
+        _networkShare->setSettings(shareSettings);
+    };
+    applyShareSettings();
+    connect(_options, &OptionsContainer::shareSettingsChanged, this, applyShareSettings);
+    QShortcut* shareShortcut = new QShortcut(QKeySequence(tr("Ctrl+Shift+F9", "Share on network")), this);
+    connect(shareShortcut, &QShortcut::activated, _networkShare, &NetworkShareController::toggle);
+    std::shared_ptr<bool> shareAnnounced = std::make_shared<bool>(false);
+    connect(_networkShare, &NetworkShareController::stateChanged, this, [this, shareAnnounced](NetworkShareState state) {
+        // Debug millisecond clock for delay measurement, while sharing (setting shareDebugClock).
+        const bool sharing = (state == NetworkShareState_Starting) || (state == NetworkShareState_Live);
+        _pubWindow->getPublishFrame()->setDebugClockVisible(sharing && _options->getShareDebugClock());
+        if(!sharing)
+            *shareAnnounced = false;
+
+        if((state == NetworkShareState_Live) && (!*shareAnnounced))
+        {
+            *shareAnnounced = true;
+            QMessageBox* box = new QMessageBox(QMessageBox::Information, tr("Share on network"),
+                                               tr("The player window is live at:\n%1\n\n%2").arg(_networkShare->viewerUrl(), _networkShare->encoderDescription()),
+                                               QMessageBox::Ok, this);
+            box->setAttribute(Qt::WA_DeleteOnClose);
+            box->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            box->open();
+        }
+        else if(state == NetworkShareState_Error)
+        {
+            QMessageBox* box = new QMessageBox(QMessageBox::Warning, tr("Share on network"), _networkShare->statusMessage(), QMessageBox::Ok, this);
+            box->setAttribute(Qt::WA_DeleteOnClose);
+            box->open();
+        }
+    });
+
 
     qDebug() << "[MainWindow] Reference Tabs Created";
 
@@ -793,6 +842,10 @@ MainWindow::MainWindow(QWidget *parent) :
 
 MainWindow::~MainWindow()
 {
+    // Stop Share on network first: it captures the player window and uses libvlc.
+    if(_networkShare)
+        _networkShare->shutdown();
+
     deleteCampaign();
 
     if(Bestiary::Instance())
