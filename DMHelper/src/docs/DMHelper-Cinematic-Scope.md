@@ -1,7 +1,5 @@
 # DMHelper Cinematic Direction — Scope
 
-As of 2026-12-05 · Craig
-
 ## Vision and positioning
 
 DMHelper becomes the cinematic VTT: the DM directs a show, and the player screen is the stage. It competes on how the table looks and sounds, not on notes, rules automation or feature count.
@@ -143,9 +141,9 @@ The first release keeps it simple: the DM's PC hosts the stream, and anyone on t
 
 ### How option A works
 
-- **Publish with WHIP, watch with WHEP.** WHIP is the standard one-HTTP-request way to publish a WebRTC stream; WHEP is the same for playback. A browser plays WHEP with built-in WebRTC and no plugins. ([RFC 9725](https://datatracker.ietf.org/doc/html/rfc9725), [WHEP example](https://dev.to/masonwritescode/ship-a-go-live-button-browser-whip-publishing-with-mediamtx-no-sdks-4kfp))
-- **Encoder in DMHelper.** FFmpeg's libavformat ships a WHIP muxer for H.264 baseline and Opus, so DMHelper can feed it frames and the master mix. Hardware encoding (NVENC, Quick Sync, AMF, VideoToolbox, VAAPI) keeps the DM machine responsive. ([FFmpeg whip.c](https://ffmpeg.org/doxygen/8.0/whip_8c_source.html))
-- **Local publishing path.** When MediaMTX runs on the DM's PC, DMHelper can publish to it over RTSP on localhost, the path MediaMTX recommends for FFmpeg, and MediaMTX converts it to WebRTC for viewers. The publish transport sits behind one interface, so WHIP or SRT can be used for the self-hosted relay later.
+- **Watch with WHEP.** WHEP is the standard one-HTTP-request way to play a WebRTC stream, and WHIP is the same for publishing (an option for the later relay). A browser plays WHEP with built-in WebRTC and no plugins. ([RFC 9725](https://datatracker.ietf.org/doc/html/rfc9725), [WHEP example](https://dev.to/masonwritescode/ship-a-go-live-button-browser-whip-publishing-with-mediamtx-no-sdks-4kfp))
+- **Encoder in DMHelper: libvlc only.** DMHelper already ships libvlc, so a separate libvlc instance takes the player window frames as raw input, encodes H.264 without B-frames, and sends them on. No new media library is added. Acceptance checks: under 1 second of delay, no visible frame-rate drop on the player window, reliable start and stop, all needed modules in the shipped build, and no licence conflict.
+- **Local publishing path.** When MediaMTX runs on the DM's PC, libvlc sends MPEG-TS over UDP on localhost and MediaMTX reads it as the stream's source, converting it to WebRTC for viewers. The publish transport sits behind one interface, so SRT or WHIP can be used for the self-hosted relay later.
 - **Relay.** One upload from the DM, fanned out by a relay, so upload does not grow with player count. The relay is configuration, not code: the same publisher works with the relays below.
 
 ```mermaid
@@ -155,12 +153,12 @@ flowchart LR
         COMP["Program compositor<br/>scene + transitions"]
         TV["Player window (TV)<br/>in the room"]
         MIX["Master audio mix<br/>music, ambience, FX"]
-        ENC["Encoder<br/>H.264 + Opus, WHIP"]
+        ENC["Encoder (libvlc)<br/>H.264, MPEG-TS"]
         COMP --> TV
         COMP --> ENC
         MIX --> ENC
     end
-    ENC --> RELAY["Relay<br/>WHIP in, WHEP out<br/>MediaMTX: DM's PC now, VPS or Pi next"]
+    ENC --> RELAY["Relay<br/>MPEG-TS in, WebRTC (WHEP) out<br/>MediaMTX: DM's PC now, VPS or Pi next"]
     RELAY --> P1["Remote player 1 (browser)"]
     RELAY --> P2["Remote player 2 (browser)"]
     RELAY --> P3["Tablet at table (browser)"]
@@ -219,7 +217,7 @@ Five phases ship in order, and each closes only when its gate passes at a real t
 | 1. Scene model and clean-up | Remove YouTube, freeze mobile pipelines, unify maps and combats into Scenes. Migrate v3 campaign files on open with a backup; the AI DM export targets Scenes. | Every community test campaign opens and plays as it did in v3.9 |
 | 2. Preview, Program and takes | Tally states, Program monitor, Take, Cut, Back to live, Blind edit, Blackout. Transition strip with a default crossfade; audio follows video; fog reveals fade. | The 60-second test passes, and a full Modraness session runs on it |
 | 3. Audio mixer | Music, Ambience and Effects buses with a master; equal-power crossfades. Ducking, a hold-to-duck key, stingers, and one master mix for the encoder. | Fades have no audible steps, and ducking works live at the table |
-| 4. Sharing on the local network | WHIP encoder for Program and the master mix; the DM's PC hosts the stream. Copyable LAN address and QR code; internet through a self-hosted relay comes next. | Four phones, tablets or PCs on the network follow under 1 s delay |
+| 4. Sharing on the local network | libvlc encoder for the player window; the DM's PC hosts the stream. Copyable LAN address and QR code; internet through a self-hosted relay comes next. | Four phones, tablets or PCs on the network follow under 1 s delay |
 | 5. Cues and flows | Capture as cue, flows with Go and auto-continue, shots and camera moves. Title cards, timed fog reveals and handouts inside cues. | A prepared session opening runs on a single Go press |
 
 Online sharing comes before prepared flows because it needs the Program output and master mix from phases 2 and 3. Spontaneous takes already deliver most of the cinematic value, so flows can wait.
@@ -233,7 +231,7 @@ The biggest risk is the Scene migration, because every later phase depends on it
 | Scene migration breaks existing campaigns | Users lose trust; Discord support load | Collect real campaign files from the community as a migration test suite; keep backups on open |
 | Cue system grows into a timeline editor | Simplicity lost; the 60-second test fails | Keep the release test as a gate; cues are recorded, not authored on a timeline |
 | Two video maps crossfading at 4K | Dropped frames during the very moment meant to impress | Pre-roll in Preview; measure on mid-range GPUs; fall back to fade through black |
-| Encoding while rendering on the DM's PC | Stutter on the TV and the stream | Hardware encoders; cap the stream at 1080p30 by default |
+| Encoding while rendering on the DM's PC | Stutter on the TV and the stream | Separate libvlc instance off the render thread; hardware encoder module where the libvlc build has one; cap the stream at 1080p30, with a 720p preset |
 | Self-hosting is too hard for many DMs | Internet play stays a niche feature | Ship a ready MediaMTX config and a step-by-step guide for a VPS and a Raspberry Pi |
 | Music licensing when streaming | DMs streaming tracks they cannot share | Note in the docs; ship CC-licensed starter audio |
 

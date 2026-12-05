@@ -36,6 +36,7 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 | K21 | Low | Party page | **fixed 2026-12-05** (code; Designer removal of the box pending) | **Challenge Thresholds** always showed 0, and **Update All** did nothing |
 | K22 | **Med** | Options | **fixed 2026-12-05**, CTest-covered | **Reset File Locations** said "None of your current files will be deleted" but overwrote user data without a backup |
 | K23 | Low | Ruleset registry | **fixed 2026-12-05**, CTest-covered | `combatantDone` in `ruleset.xml` was ignored: the reader looked for `combatantdone` |
+| K24 | **Med** | Linux packaging | confirmed (found 2026-12-05, network-share planning) | Linux ships libvlc core build 38629 with plugins from snap build 36688; libvlc rejects plugins built for another core |
 
 ## Combat
 
@@ -318,6 +319,29 @@ screenshot tools.
   ignored.
 - **Fixed 2026-12-05:** `readRuleset` reads `combatantDone`, falling back to `combatantdone`. Shipped behaviour is
   unchanged (all entries are `0`). CTest `ruleset_registry_combatant_done`; the Ruleset guide is updated.
+
+## Build / packaging
+
+**K24 — Med — Linux VLC plugins don't match the bundled libvlc core.** *confirmed from files (found 2026-12-05 while
+planning Share on network)*
+- `vlclinux/libvlccore.so.9.0.0` (and `libvlc.so.12.0.0`), linked and bundled by `build-linux.sh` and
+  `dmh-build-linux.yml`, are build `4.0.0-dev-38629-gb5757a20da`. That is the same commit as the Windows and macOS
+  builds (VideoLAN nightlies of 2026-08-20).
+- Both scripts copy the plugins from snap `vlc_4.0.0-dev-36688-g3462acc0a9_amd64.snap` (nightly-snap 20260420-0440),
+  which is about 1,900 commits older.
+- libvlc loads only plugins built for its own core. Mismatched plugins can be skipped, which means missing decoders or
+  video output, or can fail in subtle ways. Not reproduced at runtime yet.
+- **Repro (Linux):** start the AppImage with `VLC_VERBOSE=2` (or check DMHelper's log for `[libvlc]` lines) and open a
+  video map. Look for plugin load or ABI errors, or for "no suitable decoder/vout module".
+- **Fix:** take the plugins (and core) from one build. Either the snap or Linux artifact for `b5757a20`, or move all
+  Linux VLC files to one newer snap. Then regenerate `plugins.dat` with that build's `vlc-cache-gen`. Share on network
+  needs the matching `stream_out_transcode`, `stream_out_udp`, `stream_out_rtp` and `mux_ts` plugins too (see
+  `dev/plans/mediamtx-network-share.md`).
+- **Handled separately (user decision 2026-12-05):** the network-share work doesn't touch Linux VLC files until this is
+  fixed.
+- Related hygiene: `.github/workflows/populate-vlc-macos.yml` still points at tarball `4f465d43` and writes to
+  `bin-macos/` and `bin-macos-arm/`. The shipped folders are `bin-macos64/` and `bin-macosarm/` (build `b5757a20`), so
+  the workflow can't reproduce the current macOS files.
 
 ## Source-tree notes (not doc-blocking)
 - `characterframe.cpp` and `mapvideothumbnailgrabber.cpp` are on disk but not registered in CMake. Treat them as inactive.
