@@ -7,7 +7,8 @@ mediamtxprocess.cpp, mediamtxconfig.cpp, streamnetworkaddress.cpp, optionscontai
 mainwindow.cpp (temporary Ctrl+Shift+F9 trigger and message boxes).
 Interim state: the Share button, share panel, QR code and Options page wait for Qt Designer work (todos). Until then
 the chapter documents the shortcut and the stored settings; update the VERIFY markers when the UI lands.
-Linux: not packaged yet (K24), so the chapter says Windows and macOS.
+Linux: K24 fixed and the Linux CI build (AppImage with MediaMTX) succeeded 2026-12-05, so the chapter lists Linux.
+Not yet run on a Linux or Mac machine (todos: "Share on network - manual validation"); VERIFY markers below.
 -->
 
 **Share on network** lets everyone at the table watch the Player's Window on their own phone, tablet or laptop. You
@@ -20,7 +21,7 @@ and no account to create.
 - The picture arrives about **half a second to a second** after the TV shows it.
 - It works on the **same network** as your computer (your Wi-Fi or wired network). Players elsewhere on the internet
   can't connect yet; for online play, see [Online play](#share-online).
-- Available on **Windows** and **macOS**.
+- Available on **Windows**, **macOS** and **Linux**.
 
 ## Start and stop sharing {#share-start}
 
@@ -45,6 +46,8 @@ The first time you share, your computer asks whether to allow network connection
 
 - **Windows:** Windows Defender Firewall asks about `mediamtx.exe`. Allow it on **private networks** (home networks).
 - **macOS:** macOS asks whether `mediamtx` may accept incoming network connections. Click **Allow**.
+- **Linux:** there's usually no question. If your computer has a firewall turned on (for example `ufw` on Ubuntu),
+  allow the ports below.
 
 If you clicked the wrong answer, allow these ports in your firewall settings:
 
@@ -53,7 +56,8 @@ If you clicked the wrong answer, allow these ports in your firewall settings:
 | 8889 | TCP | The web page and the start of each connection |
 | 8189 | UDP and TCP | The video itself |
 
-<!-- VERIFY (user): exact wording of the Windows and macOS prompts. -->
+<!-- VERIFY (user): exact wording of the Windows and macOS prompts; that Linux (Ubuntu with ufw on/off) needs no
+     more than the ports. -->
 
 ## Watching: what players do {#share-watch}
 
@@ -103,9 +107,11 @@ its stored settings:
   `shareQualityPreset` (`0` = 720p, `1` = 1080p), `shareFramesPerSecond` (`30` or `60`), `shareBitrateKbps` (`0` =
   automatic), `shareHttpPort` or `shareIcePort`.
 - **macOS:** the same names in DMHelper's preferences file.
+- **Linux:** the same names in `~/.config/Glacial Software/DMHelper.conf`, a text file you can edit.
 
 <!-- VERIFY (user): replace this with Options > Network sharing once it exists; confirm the macOS preferences file
-     (expected ~/Library/Preferences/com.glacial-software.DMHelper.plist). -->
+     (expected ~/Library/Preferences/com.glacial-software.DMHelper.plist) and the Linux file (Qt QSettings default
+     for organisation "Glacial Software", application "DMHelper"). -->
 
 ## Privacy {#share-privacy}
 

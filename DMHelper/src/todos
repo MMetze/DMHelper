@@ -48,6 +48,47 @@ dev/specs/mediamtx-network-share.md, section "UI (milestone 3)".
   "Share on network" (its VERIFY markers).
 
 ==============================================================================
+Share on network - manual validation on Linux and Mac (added 2026-12-05)
+==============================================================================
+Plan dev/plans/mediamtx-network-share.md (Summary table). Linux CI build passed;
+nothing has run on a real Linux or Mac machine yet. Use the CI artifact (AppImage /
+Mac app) on a machine on the same network as a phone. Report results to Claude so it
+can close the plan items and the guide's VERIFY markers.
+
+Linux (x86-64, e.g. Ubuntu):
+- [ ] Run: ./DMHelper*.AppImage --health-resource-test
+      All checks pass, including the stream_* checks (MediaMTX + libvlc encoder).
+      If one fails, keep the console output and the log folder (the "log" folder
+      under DMHelper's app-data folder in ~/.local/share).
+- [ ] Open a campaign with a video map (testdata "video test.xml"); video plays in
+      DM view and Player's Window (confirms the matching VLC plugins, K24).
+- [ ] Open the Player's Window, publish, press Ctrl+Shift+F9: "Share on network"
+      message shows an address like http://<lan-ip>:8889/table.
+- [ ] Open the address on a phone and a second computer: picture appears,
+      delay about 0.5-1 s, smooth at 1080p60, Player's Window stays smooth.
+- [ ] Resize the Player's Window: viewers pause 2-3 s and reconnect by themselves.
+- [ ] Firewall: with ufw enabled, sharing works after allowing 8889/tcp and
+      8189/udp+tcp; note whether anything prompts.
+- [ ] Settings file: confirm ~/.config/Glacial Software/DMHelper.conf holds the
+      share* values (e.g. change shareFramesPerSecond to 30, restart, share).
+- [ ] Ctrl+Shift+F9 again stops sharing; closing DMHelper leaves no mediamtx process
+      (ps aux | grep mediamtx).
+
+Mac (Apple Silicon and, if available, Intel):
+- [ ] CI build passes and DMHelper.app/Contents/Helpers/mediamtx exists and runs
+      (ad-hoc signed; Gatekeeper may need right-click > Open the first time).
+- [ ] Run: DMHelper.app/Contents/MacOS/DMHelper --health-resource-test
+      All checks pass, including the stream_* checks.
+- [ ] Publish, press Ctrl+Shift+F9: macOS asks whether mediamtx may accept incoming
+      connections; note the exact wording, click Allow.
+- [ ] Open the address on a phone and a second computer: picture, delay, smoothness
+      as on Linux; Player's Window stays smooth.
+- [ ] Resize the Player's Window: viewers reconnect by themselves.
+- [ ] Settings: confirm the share* values live in
+      ~/Library/Preferences/com.glacial-software.DMHelper.plist.
+- [ ] Stop sharing and quit: no mediamtx process left (Activity Monitor).
+
+==============================================================================
 v3.7 BUGS (Highest Priority)
 ==============================================================================
 

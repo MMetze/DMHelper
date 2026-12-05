@@ -6,7 +6,8 @@ installer/config/config_win{64,arm64}.xml (TargetDir), welcomeframe.cpp (sample 
 mainwindow.cpp showEvent (first start: "Welcome to DMHelper!" then "License and Data Usage"; What's New on a new
 version; MRU auto-open only with exactly one entry), dmhelperribbon.cpp (tab names).
 Don't advertise Linux or internet/remote play (original plan: experimental / disabled). Local-network viewing (Share
-on network, chapter ch-share) is available on Windows and macOS since 2026-12-05.
+on network, chapter ch-share) is available on Windows and macOS since 2026-12-05; ch-share also lists Linux, since
+the Linux CI build with MediaMTX succeeded (2026-12-05). This chapter still doesn't cover installing on Linux.
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 

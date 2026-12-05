@@ -20,8 +20,8 @@ libvlc (see Cycle Log). Defaults: 1080p, 60 fps, 10 Mbps, x264 `faster`. Remaini
 | Open item | Waiting on |
 |---|---|
 | Share UI: ribbon toggle, share panel, QR dialog, viewer list, adapter picker, Options page; then remove the Ctrl+Shift+F9 spike trigger and update the guide's VERIFY markers | Qt Designer work (`todos`: "Share on network - Qt Designer work") |
-| macOS: build, `Contents/Helpers/mediamtx`, ad-hoc signing, firewall prompt, streaming and smoke checks | A Mac run (CI + manual) |
-| Linux: build with the matching VLC snap (K24 fixed in the scripts) and MediaMTX, streaming and smoke checks | A Linux CI run + manual test |
+| macOS: build, `Contents/Helpers/mediamtx`, ad-hoc signing, firewall prompt, streaming and smoke checks | A Mac run (CI + manual; `todos`: "Share on network - manual validation") |
+| Linux: ~~CI build~~ **done 2026-12-05** (AppImage with the matching VLC snap and MediaMTX). Still open: `--health-resource-test` and a real sharing session on a Linux machine (the Linux workflow has no smoke step) | Manual Linux test (`todos`: "Share on network - manual validation") |
 | Windows x64 and Release builds | CI + a Release test (all tests so far: Windows ARM64 Debug) |
 | User re-tests: real 1080p60, resize reconnect in browsers, K25 battle zoom fix | User |
 | Deferred performance work: GPU colour conversion, per-frame timestamps, hardware encoders | Only if measurements call for them |
@@ -614,6 +614,15 @@ rather than reopen the decision.
   removed. Line endings: the shell scripts keep the working copy's existing CRLF convention, which git normalises
   on commit like the scripts that already run on macOS CI.
 - **next_action**: Linux CI run, then a manual Linux test (smoke test with `--health-resource-test`, then sharing).
+
+### Cycle 2 — 2026-12-05
+- **executor_build_status**: success — the user reports the `dmh-build-linux.yml` CI build passed (first Linux compile
+  of the streaming code, snap download and SHA-256 check, MediaMTX fetch and AppImage packaging).
+- **executor_handoff_summary**: User guide chapter "Share on network" now lists Linux (firewall note for `ufw`,
+  settings file `~/.config/Glacial Software/DMHelper.conf`, both marked VERIFY). Manual Linux and Mac validation steps
+  added to `todos`. The Linux workflow has no smoke-test step, so the stream checks have not run on Linux yet.
+- **review_verdict**: Pass (build); runtime pending
+- **next_action**: manual Linux test per `todos` ("Share on network - manual validation").
 
 # Architecture Review
 

@@ -37,7 +37,7 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 | K22 | **Med** | Options | **fixed 2026-12-05**, CTest-covered | **Reset File Locations** said "None of your current files will be deleted" but overwrote user data without a backup |
 | K23 | Low | Ruleset registry | **fixed 2026-12-05**, CTest-covered | `combatantDone` in `ruleset.xml` was ignored: the reader looked for `combatantdone` |
 | K25 | **Med** | Battle view | **fixed 2026-12-05** (build-checked; user re-test pending) | Opening a battle before its map image loaded set an infinite zoom: Qt assertion in Debug builds, a garbage map rect in Release |
-| K24 | **Med** | Linux packaging | **fixed 2026-12-05** (build scripts; Linux CI and runtime test pending) | Linux shipped libvlc core build 38629 with plugins from snap build 36688; libvlc rejects plugins built for another core |
+| K24 | **Med** | Linux packaging | **fixed 2026-12-05** (build scripts; Linux CI build passed; runtime test on Linux pending) | Linux shipped libvlc core build 38629 with plugins from snap build 36688; libvlc rejects plugins built for another core |
 
 ## Combat
 
@@ -356,7 +356,8 @@ planning Share on network)*
   `stream_out_udp`, `stream_out_rtp`, `mux_ts`) and a `plugins.dat`. No binaries were committed. The CI AppImage
   copies `libvlc`/`libvlccore` from the snap, so they now match the headers it is built against as well.
   `build-linux.sh` caches the snap per VLC build (`~/.cache/dmhelper/vlc-snap-<build>`) instead of `~/squashfs-root`,
-  so an old extracted snap is no longer reused. Still to do: a Linux CI run and a runtime test on Linux.
+  so an old extracted snap is no longer reused. The Linux CI build passed (2026-12-05, reported by the user). Still
+  to do: a runtime test on Linux (`todos`: "Share on network - manual validation").
 - Related hygiene: `.github/workflows/populate-vlc-macos.yml` still points at tarball `4f465d43` and writes to
   `bin-macos/` and `bin-macos-arm/`. The shipped folders are `bin-macos64/` and `bin-macosarm/` (build `b5757a20`), so
   the workflow can't reproduce the current macOS files.
