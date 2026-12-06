@@ -36,6 +36,15 @@ public:
     bool getShowAnimations() const;
     bool getAutoSave() const;
 
+    // Workspace layout settings
+    bool getPanelAnimations() const;
+    int getLeftPanelState() const;
+    int getLeftPanelOpenState() const;
+    int getLeftPanelWidth() const;
+    int getRightPanelState() const;
+    int getRightPanelOpenState() const;
+    int getRightPanelWidth() const;
+
     // Font settings
     QString getFontFamily() const;
     int getFontSize() const;
@@ -130,6 +139,9 @@ signals:
     void showAnimationsChanged(bool showAnimations);
     void autoSaveChanged(bool autoSave);
 
+    // Workspace layout settings
+    void panelAnimationsChanged(bool panelAnimations);
+
     // Font settings
     void fontFamilyChanged(const QString& fontFamily);
     void fontSizeChanged(int fontSize);
@@ -219,6 +231,11 @@ public slots:
     void setLastRuleset(const QString& lastRuleset);
     void setShowAnimations(bool showAnimations);
     void setAutoSave(bool autoSave);
+
+    // Workspace layout settings
+    void setPanelAnimations(bool panelAnimations);
+    void setLeftPanelLayout(int state, int openState, int width);
+    void setRightPanelLayout(int state, int openState, int width);
 
     // Font settings
     void setFontFamily(const QString& fontFamily);
@@ -313,6 +330,15 @@ private:
     QString _rulesetFileName;
     bool _showAnimations;
     bool _autoSave;
+
+    // Workspace layout settings
+    bool _panelAnimations;
+    int _leftPanelState;
+    int _leftPanelOpenState;
+    int _leftPanelWidth;
+    int _rightPanelState;
+    int _rightPanelOpenState;
+    int _rightPanelWidth;
 
     // Font settings
     QString _fontFamily;

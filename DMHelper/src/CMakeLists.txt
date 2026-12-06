@@ -272,6 +272,7 @@ set(DMHELPER_SOURCES
     localmediamtxpublisher.cpp
     main.cpp
     mainwindow.cpp
+    modeswitch.cpp
     map.cpp
     mapblankdialog.cpp
     mapcolorizedialog.cpp
@@ -393,6 +394,7 @@ set(DMHELPER_SOURCES
     selectstringdialog.cpp
     selectzoom.cpp
     shareqrcode.cpp
+    sidepanelframe.cpp
     smoketestrunner.cpp
     smoketestrunnerstream.cpp
     soundboardframe.cpp
@@ -448,6 +450,7 @@ set(DMHELPER_SOURCES
     videoplayerscreenshot.cpp
     welcomeframe.cpp
     whatsnewdialog.cpp
+    workspaceframe.cpp
     # Third party (vendored, unmodified)
     thirdparty/qrcodegen/qrcodegen.cpp
 )
@@ -647,6 +650,7 @@ set(DMHELPER_HEADERS
     legaldialog.h
     localmediamtxpublisher.h
     mainwindow.h
+    modeswitch.h
     map.h
     mapblankdialog.h
     mapcolorizedialog.h
@@ -769,6 +773,7 @@ set(DMHELPER_HEADERS
     selectstringdialog.h
     selectzoom.h
     shareqrcode.h
+    sidepanelframe.h
     smoketestrunner.h
     soundboardframe.h
     soundboardgroup.h
@@ -823,6 +828,7 @@ set(DMHELPER_HEADERS
     videoplayerscreenshot.h
     welcomeframe.h
     whatsnewdialog.h
+    workspaceframe.h
 
 )
 

@@ -68,6 +68,7 @@
 #include "legaldialog.h"
 #include "updatechecker.h"
 #include "ribbonmain.h"
+#include "modeswitch.h"
 #include "battledialogmodel.h"
 #include "ribbontabfile.h"
 #include "ribbontabcampaign.h"
@@ -161,6 +162,9 @@ MainWindow::MainWindow(QWidget *parent) :
     _undoAction(nullptr),
     _redoAction(nullptr),
     _recoveryMode(true),
+    _workspaceMode(DMHelper::WorkspaceMode_Prep),
+    _modeSwitch(nullptr),
+    _sidePanelsShown(false),
     _initialized(false),
     _dirty(false),
     _animationFrameCount(DMHelper::ANIMATION_TIMER_PREVIEW_FRAMES),
@@ -285,6 +289,24 @@ MainWindow::MainWindow(QWidget *parent) :
     treePal.setBrush(QPalette::Base, QBrush(QPixmap(QString(":/img/data/parchment.jpg"))));
     ui->treeView->setPalette(treePal);
 
+    // Workspace side panels: campaign tree (left) and toolbox (right). Both start collapsed; the saved layout is
+    // restored when a campaign is opened (see showSidePanels)
+    ui->panelLeft->setStateButtons(ui->btnLeftCollapse, ui->btnLeftPin);
+    ui->panelLeft->setEdgeTab(ui->btnLeftEdgeTab);
+    ui->panelLeft->setOpenState(_options->getLeftPanelOpenState());
+    ui->panelLeft->setPanelWidth(_options->getLeftPanelWidth());
+    ui->panelLeft->setState(DMHelper::SidePanelState_Collapsed);
+    ui->panelRight->setStateButtons(ui->btnRightCollapse, ui->btnRightPin);
+    ui->panelRight->setEdgeTab(ui->btnRightEdgeTab);
+    ui->panelRight->setOpenState(_options->getRightPanelOpenState());
+    ui->panelRight->setPanelWidth(_options->getRightPanelWidth());
+    ui->panelRight->setState(DMHelper::SidePanelState_Collapsed);
+    ui->workspace->setAnimationEnabled(_options->getPanelAnimations());
+    connect(_options, &OptionsContainer::panelAnimationsChanged, ui->workspace, &WorkspaceFrame::setAnimationEnabled);
+    ui->workspace->setCentralPane(ui->stackedWidgetEncounter);
+    ui->workspace->setLeftPanel(ui->panelLeft);
+    ui->workspace->setRightPanel(ui->panelRight);
+
     if(screen)
     {
         resize(screen->availableSize().width() * 4 / 5, screen->availableSize().height() * 4 / 5);
@@ -293,6 +315,15 @@ MainWindow::MainWindow(QWidget *parent) :
 
     // Set the MRU menu to the created menu bar
     mruHandler->setActionsMenu(_ribbonTabFile->getMRUMenu());
+
+    // PREP / PLAY switch in the bottom-right corner. Created here because Qt Designer cannot place widgets in a
+    // status bar. The app always starts in PREP.
+    _modeSwitch = new ModeSwitch(this);
+    ui->statusBar->addPermanentWidget(_modeSwitch);
+    connect(_modeSwitch, &QAbstractButton::toggled, this, [this](bool checked) {
+        setWorkspaceMode(checked ? DMHelper::WorkspaceMode_Play : DMHelper::WorkspaceMode_Prep);
+    });
+    setWorkspaceMode(DMHelper::WorkspaceMode_Prep);
 
     qDebug() << "[MainWindow] Initializing Bestiary";
     Bestiary::Initialize();
@@ -1528,6 +1559,7 @@ void MainWindow::closeEvent(QCloseEvent * event)
         writeSpellbook();
 
     _options->setLastSpell(_spellDlg.getSpell() ? _spellDlg.getSpell()->getName() : "");
+    storeSidePanelLayout();
     _options->writeSettings();
 
     if(!closeCampaign())
@@ -2280,6 +2312,63 @@ void MainWindow::reloadCampaign()
     openCampaign(currentCampaignFile);
 }
 
+void MainWindow::setWorkspaceMode(int mode)
+{
+    if((mode != DMHelper::WorkspaceMode_Prep) && (mode != DMHelper::WorkspaceMode_Play))
+        return;
+
+    _workspaceMode = mode;
+    const bool play = (_workspaceMode == DMHelper::WorkspaceMode_Play);
+    qDebug() << "[MainWindow] Workspace mode set to " << (play ? "PLAY" : "PREP");
+
+    if((_modeSwitch) && (_modeSwitch->isChecked() != play))
+    {
+        QSignalBlocker blocker(_modeSwitch);
+        _modeSwitch->setChecked(play);
+        _modeSwitch->update();
+    }
+
+    // No publishing in PREP: hide the publish controls. Anything already published stays on the player's window.
+    if(_ribbon)
+        _ribbon->setPublishVisible(play);
+    _bestiaryDlg.setPublishVisible(play);
+}
+
+int MainWindow::getWorkspaceMode() const
+{
+    return _workspaceMode;
+}
+
+void MainWindow::showSidePanels(bool show)
+{
+    if(show == _sidePanelsShown)
+        return;
+
+    if(show)
+    {
+        ui->panelLeft->setState(_options->getLeftPanelState());
+        ui->panelRight->setState(_options->getRightPanelState());
+    }
+    else
+    {
+        storeSidePanelLayout();
+        ui->panelLeft->setState(DMHelper::SidePanelState_Collapsed);
+        ui->panelRight->setState(DMHelper::SidePanelState_Collapsed);
+    }
+
+    _sidePanelsShown = show;
+}
+
+void MainWindow::storeSidePanelLayout()
+{
+    // Only the layout used with an open campaign is remembered: without a campaign both panels are always collapsed
+    if(!_sidePanelsShown)
+        return;
+
+    _options->setLeftPanelLayout(ui->panelLeft->getState(), ui->panelLeft->getOpenState(), ui->panelLeft->getPanelWidth());
+    _options->setRightPanelLayout(ui->panelRight->getState(), ui->panelRight->getOpenState(), ui->panelRight->getPanelWidth());
+}
+
 void MainWindow::handleCampaignLoaded(Campaign* campaign)
 {
     qDebug() << "[MainWindow] Campaign Loaded: " << _campaignFileName;
@@ -2297,6 +2386,9 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
 
     ui->framePopups->setMinimumWidth(ui->framePopups->sizeHint().width());
     ui->treeView->setMinimumWidth(ui->treeView->sizeHint().width());
+
+    // The side panels are only shown while a campaign is open
+    showSidePanels(campaign != nullptr);
 
     if(campaign)
     {

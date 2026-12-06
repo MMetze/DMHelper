@@ -390,3 +390,15 @@ Disabled feature flags (do not enable without discussion):
   optionscontainer.h/cpp (~15 blocks), mainwindow.h/cpp
 - LAYERVIDEO_USE_OPENGL (layervideo.h:7) - GPU video path not production-
   ready; 17 #ifdef blocks in layervideo.cpp
+
+==============================================================================
+Prep/Play layout - Qt Designer work (added 2026-12-06)
+==============================================================================
+Plan dev/plans/prep-play-layout.md, Phase 1 (side panels).
+- New icons for the side panels. The current ones are placeholders:
+    - btnLeftCollapse / btnRightCollapse   (left_arrow / right_arrow)
+    - btnLeftPin / btnRightPin             (icon_pin, checkable: pinned on/off)
+    - btnLeftEdgeTab / btnRightEdgeTab     (right_arrow / left_arrow, 24x24)
+  Add the files to resources.qrc and set them in mainwindow.ui.
+- Open and save mainwindow.ui and optionsdialog.ui in Qt Designer once, to
+  normalise the XML that Claude edited by hand.

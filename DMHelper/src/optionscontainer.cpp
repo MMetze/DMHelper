@@ -1,4 +1,5 @@
 #include "optionscontainer.h"
+#include "dmconstants.h"
 #include "optionsdialog.h"
 #include "optionsaccessor.h"
 #include "dmversion.h"
@@ -35,6 +36,13 @@ static const char* const BACKUP_TAG_UNLOADABLE = "unloadable";
 static const char* const BACKUP_TAG_RESET = "reset";
 static const char* const DATA_DIRECTORY_PATTERNS[] = { "*.xml", "*.png", "*.jpg", "*.ui" };
 
+// Workspace side panels (campaign tree left, toolbox right)
+static constexpr bool DEFAULT_PANEL_ANIMATIONS = true;
+static constexpr int DEFAULT_LEFT_PANEL_STATE = DMHelper::SidePanelState_Pinned;
+static constexpr int DEFAULT_RIGHT_PANEL_STATE = DMHelper::SidePanelState_Collapsed;
+static constexpr int DEFAULT_PANEL_OPEN_STATE = DMHelper::SidePanelState_Pinned;
+static constexpr int DEFAULT_PANEL_WIDTH = 250;
+
 // The 3.5e bestiary shipped in an unloadable format before v3.11.1 (K11).
 // Bestiaries are user data, so instead of a version refresh an AppData copy
 // is retired only if it can't be loaded at all.
@@ -58,6 +66,13 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _rulesetFileName(),
     _showAnimations(false),
     _autoSave(true),
+    _panelAnimations(DEFAULT_PANEL_ANIMATIONS),
+    _leftPanelState(DEFAULT_LEFT_PANEL_STATE),
+    _leftPanelOpenState(DEFAULT_PANEL_OPEN_STATE),
+    _leftPanelWidth(DEFAULT_PANEL_WIDTH),
+    _rightPanelState(DEFAULT_RIGHT_PANEL_STATE),
+    _rightPanelOpenState(DEFAULT_PANEL_OPEN_STATE),
+    _rightPanelWidth(DEFAULT_PANEL_WIDTH),
     _fontFamily("Trebuchet MS"),
     _fontSize(12),
     _logicalDPI(0.0),
@@ -194,6 +209,41 @@ bool OptionsContainer::getShowAnimations() const
 bool OptionsContainer::getAutoSave() const
 {
     return _autoSave;
+}
+
+bool OptionsContainer::getPanelAnimations() const
+{
+    return _panelAnimations;
+}
+
+int OptionsContainer::getLeftPanelState() const
+{
+    return _leftPanelState;
+}
+
+int OptionsContainer::getLeftPanelOpenState() const
+{
+    return _leftPanelOpenState;
+}
+
+int OptionsContainer::getLeftPanelWidth() const
+{
+    return _leftPanelWidth;
+}
+
+int OptionsContainer::getRightPanelState() const
+{
+    return _rightPanelState;
+}
+
+int OptionsContainer::getRightPanelOpenState() const
+{
+    return _rightPanelOpenState;
+}
+
+int OptionsContainer::getRightPanelWidth() const
+{
+    return _rightPanelWidth;
 }
 
 QString OptionsContainer::getFontFamily() const
@@ -564,6 +614,13 @@ void OptionsContainer::readSettings()
 
     setShowAnimations(settings.value("showAnimations", QVariant(false)).toBool());
     setAutoSave(settings.value("autoSave", QVariant(true)).toBool());
+    setPanelAnimations(settings.value("panelAnimations", QVariant(DEFAULT_PANEL_ANIMATIONS)).toBool());
+    setLeftPanelLayout(settings.value("leftPanelState", QVariant(DEFAULT_LEFT_PANEL_STATE)).toInt(),
+                       settings.value("leftPanelOpenState", QVariant(DEFAULT_PANEL_OPEN_STATE)).toInt(),
+                       settings.value("leftPanelWidth", QVariant(DEFAULT_PANEL_WIDTH)).toInt());
+    setRightPanelLayout(settings.value("rightPanelState", QVariant(DEFAULT_RIGHT_PANEL_STATE)).toInt(),
+                        settings.value("rightPanelOpenState", QVariant(DEFAULT_PANEL_OPEN_STATE)).toInt(),
+                        settings.value("rightPanelWidth", QVariant(DEFAULT_PANEL_WIDTH)).toInt());
     setFontFamily(settings.value("fontFamily", "Trebuchet MS").toString());
 
     //12*96/72 = 16 Pixels
@@ -666,6 +723,13 @@ void OptionsContainer::writeSettings()
     settings.setValue("ruleset", getUserRulesetFileName());
     settings.setValue("showAnimations", getShowAnimations());
     settings.setValue("autoSave", getAutoSave());
+    settings.setValue("panelAnimations", getPanelAnimations());
+    settings.setValue("leftPanelState", getLeftPanelState());
+    settings.setValue("leftPanelOpenState", getLeftPanelOpenState());
+    settings.setValue("leftPanelWidth", getLeftPanelWidth());
+    settings.setValue("rightPanelState", getRightPanelState());
+    settings.setValue("rightPanelOpenState", getRightPanelOpenState());
+    settings.setValue("rightPanelWidth", getRightPanelWidth());
     settings.setValue("fontFamily", getFontFamily());
     settings.setValue("fontSize", getFontSize());
     settings.setValue("pasteRich", getPasteRich());
@@ -1300,6 +1364,29 @@ void OptionsContainer::setAutoSave(bool autoSave)
     }
 }
 
+void OptionsContainer::setPanelAnimations(bool panelAnimations)
+{
+    if(_panelAnimations != panelAnimations)
+    {
+        _panelAnimations = panelAnimations;
+        emit panelAnimationsChanged(_panelAnimations);
+    }
+}
+
+void OptionsContainer::setLeftPanelLayout(int state, int openState, int width)
+{
+    _leftPanelState = state;
+    _leftPanelOpenState = openState;
+    _leftPanelWidth = width;
+}
+
+void OptionsContainer::setRightPanelLayout(int state, int openState, int width)
+{
+    _rightPanelState = state;
+    _rightPanelOpenState = openState;
+    _rightPanelWidth = width;
+}
+
 void OptionsContainer::setFontFamily(const QString& fontFamily)
 {
     if(_fontFamily != fontFamily)
@@ -1815,6 +1902,7 @@ void OptionsContainer::copy(OptionsContainer* other)
         setLastRuleset(other->_lastRuleset);
         setShowAnimations(other->_showAnimations);
         setAutoSave(other->_autoSave);
+        setPanelAnimations(other->_panelAnimations);
         setFontFamily(other->_fontFamily);
         setFontSize(other->_fontSize);
         setInitiativeType(other->_initiativeType);

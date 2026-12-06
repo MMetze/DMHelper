@@ -1,0 +1,319 @@
+---
+feature_slug: prep-play-layout
+spec_path: DMHelper/src/docs/DMHelper-Prep-Play-Layout-Spec.md
+created: 2026-12-05
+updated: 2026-12-05 (D1–D6 answered; map→battle merge and control hub added)
+arch_review_required: true
+arch_review_reason: "Restructures the main window shell, merges the Map object type into Battle (campaign file format change with legacy conversion), replaces all ribbon wiring with a control hub, and introduces two independent editor hosts."
+status: approved; all decisions answered (2026-12-06); ready for Phase 1
+---
+
+# Summary
+
+Three linked changes, done in this order:
+
+1. **Merge maps into battles.** A battle is a map with tokens and an initiative list, so `Map` becomes a legacy
+   class kept only to read old files. That's the same pattern already used for `MonsterClass` and `Character`.
+   - The initiative list becomes hideable.
+   - Every map-only feature moves into battles.
+   - When a campaign loads, each `<map>` is converted into a battle. It keeps the same id, so every reference to it
+     still works.
+2. **Control hub.** All ribbon ↔ editor wiring moves out of `MainWindow` into small "control" objects. Any source
+   can trigger a control: the ribbon, a shortcut, the toolbox, or the staging header. Editors connect and
+   disconnect themselves, so the ribbon can switch between editors.
+3. **Prep/Play layout** as specified:
+   - three-state side panels;
+   - the mode switch;
+   - two independent editor hosts (central pane + fully editable staging);
+   - a publish swap that exchanges the two;
+   - one back/forward history shared by both modes;
+   - a bestiary view inside staging.
+
+Doing 1 and 2 before 3 matters. After the merge there is one map-like editor instead of two. That removes the
+battle-view tab switching in `connectBattleView`, and the second editor host (step 3) then needs no wiring code of
+its own.
+
+# Decisions
+
+| # | Decision (2026-12-05) |
+|---|---|
+| D1 | Staging has full editing, so there are two complete, independent editor hosts. |
+| D2 | Publishing continues in Prep. Prep has no publish controls. Editing the published entry in Prep shows live to the players. |
+| D3 | Panel states and sizes are saved per user. The app always starts in Prep. Staging can be on the left (from the tree) or the right (from the toolbox). Default: right. |
+| D4 | One shared back/forward history. It changes the central pane in Prep and staging in Play. Entries that cannot be shown in the current mode are skipped. |
+| D5 | 150 ms `OutCubic` slide animation, with an option to turn it off. |
+| D6 | Toolbars stay as they are. A monster double-click opens the bestiary dialog in Prep, and a bestiary view in staging in Play. |
+| D7 | Maps merge into battles, with a legacy conversion for `<map>`. The initiative list becomes hideable. All map features become available in battles. |
+| D8 | The ribbon is rewired through a general control/proxy layer, with minimal visual change to the ribbon. |
+| M1 | Losing map data when an older version opens a converted file is acceptable. The campaign file version is bumped so that older DMHelper versions **refuse** to open the new file (see "Legacy conversion"). |
+| M2 | Adding a combatant never changes initiative visibility. The DM-side initiative panel collapses to a small edge tab. The player-window initiative display (currently a global Options setting) becomes a **per-battle** setting, independent of whether the DM-side panel is shown. |
+| M3 | A battle with **no token layers** is shown with the map icon, and the New Entry dialog keeps offering "Map". Internally, a map is a battle without token layers. |
+| UI | Claude may edit `.ui` files **for this session only** (not a general approval). |
+
+# Part A — Merge maps into battles
+
+## Findings: how close they already are
+
+- **Both are layer-based.** `Map` and `BattleDialogModel` each own a `LayerScene`. `Map::inputXML` already turns
+  pre-layer map files into layers. Colorize already lives on `LayerImage` (`setFilter`/`setApplyFilter`).
+- **Coupling is contained:** `Map*` and `CampaignType_Map` appear in about 14 files. These include:
+  - `mapfactory`, `mapframe`, `publishglmaprenderer`, `map`;
+  - `mapselectdialog`, `newentrydialog`, `campaigntreemodel`, `campaigntreeitem`;
+  - `campaignexporter`, `exportworker`, `objectimportworker`, `exportdialog`;
+  - `layerreference`, `battledialogmodel`, `publishglbattlevideorenderer`, `mainwindow`.
+- **`LayerReference` already handles both** `CampaignType_Map` and `CampaignType_Battle`. If a converted map keeps
+  its UUID and its layer ids, existing references resolve without any change.
+- **Older battles can still point at a `Map`:** `BattleDialogModel::_map`/`_previousMap`, which is read from a
+  `mapID` attribute in `inputXML`. `PublishGLBattleVideoRenderer::initializeBackground` and `BattleFrame` (around
+  line 5759) still read `_model->getMap()`. Whether that path still works has to be checked (A1). It needs a
+  layer-based replacement before `Map` can become read-only.
+- **`EncounterBattle` derives from `EncounterText`,** so battles already carry text. Maps don't, and converted
+  maps simply start with empty text.
+
+## Feature parity: what maps have that battles lack
+
+| # | Map feature (where it lives today) | Battle today | Work |
+|---|---|---|---|
+| P1 | **Party icon**: party, alternate icon, show, position, scale (`Map`, `MapFrame`, `RibbonTabWorldMap`, `PublishGLMapRenderer::createPartyToken`) | None | Party properties move onto `BattleDialogModel`. A party-icon item goes into the battle scene, and a party token into `PublishGLBattleRenderer`. |
+| P2 | **Party icon dragged from the player window** (`MapFrame::publishWindowMouse*`) | `BattleFrame` has publish-window mouse handling for other uses | Extend the `BattleFrame` handlers. |
+| P3 | **Map markers**: add, edit, delete, show/hide, link to an entry → `encounterSelected`, plus undo (`UndoMarker`, `MapMarkerDialog`, `MapMarkerGraphicsItem`, renderer `createMarkerTokens`) | None | A marker list on `BattleDialogModel` (serialised with the battle), marker items in the battle scene, marker tokens in the battle renderer, and `encounterSelected` on `BattleFrame`. |
+| P4 | **Colorize** (`MapFrame::colorize` → `MapColorizeDialog` → first `LayerImage`) | None | Port it to `BattleFrame`, working on the selected image layer (or failing that, the first). Add a ribbon button. |
+| P5 | **Edit map file** (`MapFrame::editMapFile`: replace the media of the selected image or video layer) | Only "Reload map" | Port it to `BattleFrame`. Add a ribbon button and a tree context menu entry. |
+| P6 | **Distance line colour, type and width saved per map** | Distance tools exist, saved elsewhere | Check where battles keep them and save them per battle (A2). |
+| P7 | **Map scale** (`mapScale`, distance units) | Grid scale | Check whether `mapScale` means anything beyond the grid scale. If it does, keep it (A2). |
+| P8 | **Audio track + play on open** (`Map::_playAudio`) | `EncounterBattle` has an audio track | Check auto-play for battles and add the `playAudio` flag (A2). |
+| P9 | **Blank map** (`mapColor`, `mapSize`, `MapBlankDialog`) | `LayerBlank` exists | Convert to a `LayerBlank` of that colour and size (A2). |
+| P10 | **Map background colour / camera rect / map rect** | Battles have their own | Copy them across directly. |
+| P11 | **Polygon FoW brush, map edit mode, zoom 1:1, "move" mode, undo action** | `BattleFrameMapDrawer` already has a polygon brush | Check each one in the parity pass (A2). Port whatever is missing. |
+| P12 | **Media entries** (New Entry → Media creates a `Map` holding one image/video layer) | — | Media and Map presets in the New Entry dialog create battles with the initiative hidden. |
+| P13 | **Map Manager**: create map / add map layer | — | Create battles instead. |
+| P14 | **Map select dialog** (lists `Map`s for picking layers) | — | Also list battles. |
+| P15 | **Export/import of single map objects** | — | `<map>` imports go through the converter. Exports write `<battle>`. |
+
+## Initiative: two independent settings per battle (M2)
+
+1. **DM-side initiative panel: collapsible.**
+   - The combatant/initiative panel in `BattleFrame` can collapse to a small edge tab and be restored by clicking
+     the tab. This uses the same edge-tab look as the Part C side panels.
+   - Saved per battle as `BattleDialogModel::_initiativePanelCollapsed`. Default: expanded for new battles,
+     collapsed for maps (new or converted).
+   - It is purely a view setting. It never changes what players see, and adding combatants never changes it.
+2. **Player-window initiative display: per battle.**
+   - Today `OptionsContainer::_initiativeType` (`InitiativeType_None / _Image / _ImageName / _ImagePCNames`) is a
+     global setting, pushed into `BattleFrame::setInitiativeType`.
+   - It becomes a property `BattleDialogModel::_initiativeType`, saved per battle.
+   - The global Options value stays, but only as **the default for new battles**.
+   - A battle file with no saved value takes the global value when it loads, so existing battles look the same as
+     before.
+   - Maps (new or converted) default to `InitiativeType_None`.
+   - The renderer reads the value from the model instead of from the frame.
+   - Control: an initiative display selector on the Battle ribbon tab (on/off at minimum, ideally the full type
+     list).
+   - The Options dialog label changes to "Default initiative display for new battles".
+   - The initiative scale stays global (V2).
+
+## Map = battle without token layers (M3)
+
+- **Tree icon:**
+  - a battle with no `LayerType_Tokens` layer shows the map icon (`:/img/data/icon_contentmap.png`);
+  - otherwise it shows the battle icon;
+  - a custom icon chosen by the user always wins;
+  - the icon is updated when layers are added or removed.
+- **New Entry dialog:** keeps the Map (and Media) choices. They create a battle with no token layer, the panel
+  collapsed and the player initiative set to None.
+- **Adding a combatant or effect to a battle with no token layer** creates a token layer on demand, so the entry
+  becomes a battle and its icon changes. This makes investigation item A3 (does `BattleFrame` assume a token
+  layer exists?) a requirement: battles **without** token layers must be fully supported everywhere.
+
+## Legacy conversion
+
+- **Object level, after loading** (not a rewrite of the raw XML), so all of `Map`'s existing legacy parsing is
+  reused:
+  - `MapFactory` still creates a `Map` from `<map>`.
+  - After the campaign's `postProcessXML`, `LegacyMapConverter::convert(Campaign*)` walks the tree. Each `Map` is
+    replaced by an `EncounterBattle` with:
+    - the **same UUID, name, icon and position in the tree**, and the same children re-parented;
+    - the `LayerScene` layers moved across with their ids unchanged;
+    - the P1, P3, P6–P10 properties copied;
+    - no token layer, initiative panel collapsed, player initiative set to None.
+  - The campaign is then marked dirty.
+- **Older battles that point at a map** through `mapID` are resolved by the same pass: the referenced map's layers
+  are copied in as layers (A1).
+- The same converter runs on single-object imports (`objectimportworker`).
+- **Campaign file version bump (M1):**
+  - `dmversion.h` `CAMPAIGN_MINOR_VERSION` goes from 0 to 1, making files **3.1**.
+  - `Campaign::isVersionCompatible` already refuses a newer minor version within the same major version, so 3.0
+    builds will refuse to open 3.1 files.
+  - Today the upgrade warning dialog (`mainwindow.cpp` ~2173) and the automatic backup on first save (~1862)
+    only trigger when the **major** version is lower. Both are generalised to compare (major, minor), which
+    produces a `pre-v3.1` backup and a warning that explains maps are now battles.
+  - Decided: **3.1** (V1).
+- **What's removed afterwards:**
+  - `MapFrame`, `PublishGLMapRenderer`, `RibbonTabMap` (its colorize and edit-file buttons move to Battle Map)
+    and the `CampaignType_Map` branches in `setRibbonToType`/`newEncounter`.
+  - `Map` and `MapFactory` stay as read-only legacy classes.
+- **Ribbon after the merge (minimal change):** a battle shows the Battle, Battle Map, Battle View and World Map
+  tabs.
+
+## Investigation items before coding Part A
+
+- **A1.** Is `BattleDialogModel::_map` (the `mapID` link) still created by current files, or only by very old
+  ones? What does `PublishGLBattleVideoRenderer` need instead of `getMap()->getFileName()`? The video layer
+  probably supplies it.
+- **A2.** A line-by-line parity check of `MapFrame` against `BattleFrame` covering P6–P11. The result goes into
+  this plan as a checked list before any code is removed.
+- **A3.** Does `BattleFrame` assume a token layer exists? Converted maps have none, so one may need to be created
+  on demand.
+- **A4.** `CampaignObjectBase`: confirm how to give a new object an existing id and how to move children between
+  objects. If there's no clean way to do this, add a narrowly scoped helper used only by the converter.
+
+# Part B — Control hub (replacing the 281 ribbon references)
+
+## Proposal
+
+The codebase already uses this idea once: `PublishButtonProxy` sits between the publish buttons and whichever
+frame is active. The proposal is to make that the general pattern.
+
+- **`ControlHub`** owns one **control object per area**:
+  - `TextControls`, `BattleControls` (combat and tokens), `BattleMapControls` (grid, FoW, brush, colorize, edit
+    file), `BattleViewControls` (zoom, camera, pointer, draw, distance), `WorldMapControls` (party, markers) and
+    `AudioControls`;
+  - plus the existing `PublishButtonProxy`, renamed `PublishControls`.
+- Each control object is a plain `QObject` with:
+  - **command slots** that any source can call (`zoomIn()`, `setBrushSize(int)`, `setGridColor(QColor)`). Each
+    one emits a matching **command signal**.
+  - **state** setters, getters and `…Changed` signals (`setFowEditActive(bool)`, `fowEditActive()`,
+    `fowEditActiveChanged(bool)`). These keep the **current value**, so a newly connected view (a second ribbon,
+    the toolbox, the staging header) can show it at once, and a newly bound editor can take it over.
+- **The ribbon is wired to the control objects once,** at startup, in `RibbonMain`/the ribbon tabs (or a small
+  `RibbonControlWiring` helper). The ribbon tabs themselves don't change.
+- **Editors wire themselves:** a new pair of virtuals on `CampaignObjectFrame`,
+  `bindControls(ControlHub*)` and `unbindControls()`. Each frame connects to the controls it uses and stores the
+  `QMetaObject::Connection`s. On binding it pushes its current state into the controls, which replaces a separate
+  "sync ribbon state" step.
+- **`MainWindow` keeps exactly one job:** `controlHub->setActiveFrame(frame)` whenever the active editor changes.
+  This is what makes the two-host design (Part C) cheap.
+
+## Alternatives considered
+
+- **A `QAction` registry.** This gives button state, shortcuts and enablement for free. But a lot of the ribbon
+  carries values (brush size, grid scale and angle, colours, layer lists), which would need `QVariant` data and
+  custom signals anyway.
+  - Possible hybrid: control objects can expose a `QAction` for their simple toggle and trigger commands later,
+    for shortcuts and menus.
+  - Not part of this change.
+- **A string-keyed generic command bus.** This is the most flexible, but loses compile-time checking. With about
+  200 connections, typos would turn into silent failures. Not recommended.
+
+# Part C — Prep/Play layout
+
+The design is unchanged from the previous revision, simplified by Parts A and B. Key points:
+
+- **`WorkspaceFrame` + `SidePanelFrame`:**
+  - the tree (left) and an empty toolbox (right);
+  - each can be collapsed to an edge tab, overlaid on the central pane, or pinned as a column;
+  - built as custom overlay child widgets, not `QDockWidget`s (docks cannot overlay the central widget or clip
+    their contents);
+  - states saved in `OptionsContainer`.
+- **Mode:**
+  - enum `WorkspaceMode_Prep/Play` in `dmconstants.h`;
+  - a `ModeSwitch` widget at the bottom-right of the status bar;
+  - the app always starts in Prep;
+  - Prep hides the publish controls (`PublishControls` disabled and its views hidden).
+- **`FrameHost` (×2):**
+  - Each host is a `CampaignObjectFrameStack` with its own instance of every frame, plus an embedded
+    `BestiaryTemplateDialog` page and a blank page in the player background colour.
+  - Instance-level connections live inside the host: options, navigation signals, `registerRenderer`, and
+    player-window size signals.
+  - Player-window mouse input goes only to the host that is publishing.
+  - An object is active in at most one host at a time.
+- **Active host:**
+  - Prep: always the central host.
+  - Play: whichever host the DM last clicked, shown with a highlighted border. `ControlHub::setActiveFrame` follows
+    it.
+  - In Play, the ribbon's publish on/off toggle only affects the central host. New content is published with
+    staging's own Publish button.
+- **Staging overlay:**
+  - left or right, with a "swap side" button;
+  - a drag handle on its inner edge, width from 0 to 95% of the central pane;
+  - content width = max(panel width, 30% of the central pane), sitting against the inner edge and clipped at the
+    outer edge;
+  - shrinks to a 10% peek after Publish.
+- **Publish swap:**
+  - Re-parent H1 and H2 between the central slot and the staging slot, without deactivating anything. Camera, zoom,
+    selection and tool state survive on both sides.
+  - Selecting the published entry in Play minimises staging.
+  - The last published entry is kept when publishing is turned off.
+- **History:**
+  - `CampaignTreeActiveStack` is generalised to typed entries (campaign object / bestiary), one shared list.
+  - `navigate(step)` sends the result to central (Prep) or staging (Play), skipping entries that cannot be shown.
+  - A re-entrancy guard, pruning on delete, and clearing on campaign close.
+- **Renderer handover audit:** when a frame loses the player window it must drop its renderer pointer and clear
+  `_isPublishing`. `BattleFrame` already listens to the renderer's `deactivated` signal; `EncounterTextEdit`
+  needs checking.
+
+# Phases
+
+Every phase ends with `cmake --build --preset windows-debug` passing and a manual check against a regression
+checklist. Phases marked **(no behaviour change)** must leave the app working exactly as before.
+
+| # | Phase | Contents | Done when |
+|---|---|---|---|
+| 1 | Side panels — **tested OK 2026-12-06; follow-up fixes compiled, awaiting retest.** Fixes: both panels collapsed at startup and whenever no campaign is open (saved layout restored on campaign open), square 24×24 edge tabs, one pin on/off toggle instead of overlay+pin buttons, battle view no longer zooms out on resize (`BattleFrame::fitViewToMapRect`), a sliding pinned panel overlays the central pane and resizes it once at the end of the slide (fixes the jitter over battles). | `workspaceframe`, `sidepanelframe` (no own `.ui`: the header buttons and edge tabs live in `mainwindow.ui`, because a promoted container cannot also have its own `.ui`), `mainwindow.ui` restructure, edge tabs, animation and on/off option (`chkPanelAnimations`), persistence (`OptionsContainer` left/right panel state, open state and width). Early check that overlays draw correctly over battle and video views. | Spec acceptance items 1–3. The tree's drag/drop, context menu and popups frame work in all three states. |
+| 2 | Mode framework — **code done 2026-12-06, compiled, awaiting test** | Enum `WorkspaceMode_*`, `modeswitch` (custom-painted, added to the status bar in code because Designer cannot place status-bar widgets), `MainWindow::setWorkspaceMode()`, publish controls hidden in Prep (`RibbonMain::setPublishVisible`, Ctrl+P ignored, bestiary dialog publish frame hidden). | Acceptance item 4. Always starts in Prep. Publishing continues across switches. |
+| 3 | Map→battle: investigation | A1–A4 answered. Parity checklist P1–P15 confirmed in this plan. | You've reviewed the checklist. |
+| 4 | Map→battle: battle gains map features | Battles without token layers fully supported (A3), collapsible initiative panel, per-battle player initiative display, map icon when there are no token layers, party icon, markers, colorize, edit file, P6–P11 gaps, renderer support. Maps still exist. | Every P-item works on a **new** battle without token layers. Existing battles look the same as before (they inherit the global initiative display). |
+| 5 | Map→battle: conversion + removal | `LegacyMapConverter`, version 3.1 with the generalised warning and backup, import path, Map/Media presets, Map Manager, map select. Remove `MapFrame`, `PublishGLMapRenderer`, `RibbonTabMap`. | Test campaigns with old maps (layered, pre-layer, blank, video, with party and markers, referenced by `LayerReference`, battles with `mapID`) open, convert, look the same, save, and reopen. A 3.0 build refuses the saved file. |
+| 6 | Control hub (no behaviour change) | `ControlHub` + control objects, ribbon wired to them, frames get `bindControls`/`unbindControls`, the 281 `MainWindow` references and `connectBattleView` removed. | Every ribbon control drives its editor, and every editor's state shows on the ribbon (checklist per tab). |
+| 7 | Frame hosts (no behaviour change) | `FrameHost` extracted, H2 created hidden, renderer handover audit, player-window input routed to the publishing host only. | Prep behaves exactly as before. A debug "switch host" action shows H2 working with full ribbon control. |
+| 8 | Staging + Play routing | `stagingpanelframe` (+`.ui`), left/right, sizing and clipping, active-host indicator, tree selection → staging, blank page, player background getter. | Acceptance items 6–8 and 10, plus editing in staging for every type. |
+| 9 | Publish swap | Host swap, 10% peek, 4f, last-published. | Acceptance items 11–12. No state lost on either side after a swap. |
+| 10 | Shared history | Typed entries, routing by mode, skip rule, guard, pruning. | Acceptance items 9 and 13, plus history across mode switches. |
+| 11 | Bestiary in staging | Embedded bestiary page per host, `openMonster` branch, save on deactivate. | Prep: dialog. Play: staging. Edits are saved and the image publishes. |
+| 12 | Docs | Decision records (`dev/architecture/workspace-modes.md`, `maps-are-battles.md`), spec moved to `dev/specs/`, user guide in `doc-src/`, smoke checklist in `testdata/smoke`. | Docs build and pass the check script. |
+
+Phases 1–2 do not depend on 3–7 and could be done in parallel with them, but the plan keeps one subsystem at a
+time.
+
+# Open questions
+
+None. Answered 2026-12-06:
+- **V1:** the campaign file version becomes **3.1**.
+- **V2:** the player initiative scale stays **global**.
+
+# Risks
+
+- **The file-format conversion (Phase 5) is the only step that can lose user data.**
+  - Mitigations: backup before the first save, a broad set of test campaigns, and a converter that never deletes
+    the `Map` until the battle has been built successfully. A `Map` that fails to convert is kept as-is, logged,
+    and still opened by the legacy path until removal.
+  - Removing `MapFrame` is therefore the very last step of Phase 5.
+- **Phases 6–7 re-plumb about 200 connections.** A missed one shows as a dead button; one made twice shows as an
+  action happening twice. Checked against per-tab checklists.
+- **Renderer handover:** a dangling renderer pointer would crash. Covered by the Phase 7 audit.
+- **Resources:** two live battle editors mean two graphics scenes, and a video battle in both hosts means two
+  libvlc decoders. Measured in Phase 8. If it's too heavy, video is paused in the host that isn't publishing.
+- **Ribbon focus confusion in Play:** to be tried with you in Phase 8 before Phase 9 builds on it.
+- **`mainwindow.cpp` size:** Play logic goes into `PlayModeController`, and the control wiring leaves
+  `MainWindow` entirely.
+- **No automated UI tests:** the history logic, the sizing math and the converter's property mapping are kept
+  free of widgets so they could be unit-tested.
+
+# Files
+
+**New** (each `.h` + `.cpp`, added to `CMakeLists.txt` in the same change):
+- Part A: `legacymapconverter`
+- Part B: `controlhub`, plus `textcontrols`, `battlecontrols`, `battlemapcontrols`, `battleviewcontrols`,
+  `worldmapcontrols` and `audiocontrols`. Final grouping to be decided in Phase 6; they could share one file pair.
+- Part C: `workspaceframe`, `sidepanelframe`, `modeswitch`, `framehost`, `stagingpanelframe` (+`.ui`),
+  `playmodecontroller`
+
+**Removed** (Phase 5): `mapframe` (+`.ui`), `publishglmaprenderer`, `ribbontabmap` (+`.ui`).
+
+**`.ui` edits** (allowed this session; each one to be reviewed by you in Designer):
+- `mainwindow.ui`
+- the Options dialog (animation toggle)
+- `battleframe.ui` (initiative hide)
+- `ribbontabbattlemap.ui` (colorize, edit file)
+- `ribbontabbattle.ui` (initiative toggle)
+- `newentrydialog.ui` (only if the presets need it)

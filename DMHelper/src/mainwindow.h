@@ -47,6 +47,7 @@ class BattleFrame;
 class MapFrame;
 class CharacterTemplateFrame;
 class NetworkShareController;
+class ModeSwitch;
 #ifdef INCLUDE_NETWORK_SUPPORT
 class NetworkController;
 #endif
@@ -112,6 +113,9 @@ public slots:
 
     void showPublishWindow(bool visible = true);
 
+    void setWorkspaceMode(int mode);
+    int getWorkspaceMode() const;
+
     void linkActivated(const QUrl & link);
 
     void readSpellbook();
@@ -148,6 +152,9 @@ protected:
 
     void setupRibbonBar();
     void connectBattleView(bool toBattle);
+
+    void showSidePanels(bool show);
+    void storeSidePanelLayout();
 
     bool doSaveCampaign(QString defaultFile);
     void deleteCampaign();
@@ -266,6 +273,9 @@ private:
     QAction* _redoAction;
 
     bool _recoveryMode;
+    int _workspaceMode; // DMHelper::WorkspaceMode
+    ModeSwitch* _modeSwitch;
+    bool _sidePanelsShown;
     bool _initialized;
     bool _dirty;
     int _animationFrameCount;

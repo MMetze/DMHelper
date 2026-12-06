@@ -32,6 +32,9 @@ public:
 
     void setOptions(OptionsContainer* options);
 
+    // Shows or hides the publish controls (hidden in PREP mode, where there is no publishing)
+    void setPublishVisible(bool visible);
+
 signals:
     void monsterChanged();
     void publishMonsterImage(QImage img, const QColor& color);
@@ -97,6 +100,8 @@ private:
 
     // Token search data
     QString _searchString;
+
+    bool _publishVisible;
 
 };
 

@@ -198,6 +198,8 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _activeFile(),
     _rubberBandRect(),
     _scale(1.0),
+    _fittingView(false),
+    _fittedViewportSize(),
     _rotation(0),
     _copyList(),
     _moveRadius(0.0),
@@ -2269,16 +2271,7 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
 
 void BattleFrame::resizeEvent(QResizeEvent *event)
 {
-    if(_model)
-    {
-        if(!_model->getMapRect().isValid())
-        {
-            qDebug() << "[Battle Frame] ERROR: An invalid map rect was detected in resizeEvent - zooming the map to fit all content";
-            zoomFit();
-        }
-        ui->graphicsView->fitInView(_model->getMapRect(), Qt::KeepAspectRatio);
-    }
-
+    fitViewToMapRect();
     QFrame::resizeEvent(event);
 }
 
@@ -2286,16 +2279,7 @@ void BattleFrame::showEvent(QShowEvent *event)
 {
     Q_UNUSED(event);
     qDebug() << "[Battle Frame] shown (" << isVisible() << ")";
-    if(_model)
-    {
-        if(!_model->getMapRect().isValid())
-        {
-            qDebug() << "[Battle Frame] ERROR: An invalid map rect was detected in showEvent - zooming the map to fit all content";
-            zoomFit();
-        }
-
-        ui->graphicsView->fitInView(_model->getMapRect(), Qt::KeepAspectRatio);
-    }
+    fitViewToMapRect();
 
     QScreen* primary = QGuiApplication::primaryScreen();
     if(!primary)
@@ -4370,7 +4354,39 @@ void BattleFrame::storeViewRect()
         return;
     }
 
+    if(_fittingView)
+        return;
+
+    // A changed viewport size means the view was resized, not scrolled or zoomed. Storing the resized view would
+    // zoom out a little more on every resize (e.g. while a side panel slides), so fit the stored rect instead.
+    if(ui->graphicsView->viewport()->size() != _fittedViewportSize)
+    {
+        fitViewToMapRect();
+        return;
+    }
+
     _model->setMapRect(ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect().toAlignedRect());
+}
+
+void BattleFrame::fitViewToMapRect()
+{
+    if((!_model) || (_fittingView))
+        return;
+
+    _fittedViewportSize = ui->graphicsView->viewport()->size();
+
+    if(!_model->getMapRect().isValid())
+    {
+        qDebug() << "[Battle Frame] ERROR: An invalid map rect was detected when fitting the view - zooming the map to fit all content";
+        zoomFit();
+    }
+
+    _fittingView = true;
+    ui->graphicsView->fitInView(_model->getMapRect(), Qt::KeepAspectRatio);
+    _fittingView = false;
+
+    // The fit can show or hide scroll bars, which changes the viewport size again
+    _fittedViewportSize = ui->graphicsView->viewport()->size();
 }
 
 void BattleFrame::gridSizerAccepted()

@@ -22,7 +22,8 @@ BestiaryTemplateDialog::BestiaryTemplateDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::BestiaryTemplateDialog),
     _uiWidget(nullptr),
-    _monster(nullptr)
+    _monster(nullptr),
+    _publishVisible(true)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint);
@@ -342,9 +343,16 @@ void BestiaryTemplateDialog::monsterRenamed()
     Bestiary::Instance()->renameMonster(_monster, nameEdit->text());
 }
 
+void BestiaryTemplateDialog::setPublishVisible(bool visible)
+{
+    _publishVisible = visible;
+    ui->framePublish->setVisible(visible);
+}
+
 void BestiaryTemplateDialog::handlePublishButton()
 {
-    if(!_monster)
+    // The Ctrl+P shortcut still reaches the hidden publish frame, so check the mode here as well
+    if((!_monster) || (!_publishVisible))
         return;
 
     QImage iconImg;

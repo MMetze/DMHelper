@@ -23,11 +23,17 @@ public slots:
 
     void clickPublish();
 
+    // Shows or hides the publish controls on every tab (hidden in PREP mode, where there is no publishing)
+    void setPublishVisible(bool visible);
+
 private slots:
     void handleIndexChanged(int index);
 
 private:
+    void applyPublishVisible(RibbonFrame* page);
+
     PublishButtonProxy _publishProxy;
+    bool _publishVisible;
 };
 
 #endif // RIBBONMAIN_H

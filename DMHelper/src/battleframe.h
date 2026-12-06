@@ -336,6 +336,7 @@ private slots:
     void setCameraSelectable(bool selectable);
     void setScale(qreal s);
     void storeViewRect();
+    void fitViewToMapRect();
 
     void gridSizerAccepted();
     void gridSizerRejected();
@@ -518,6 +519,8 @@ private:
 
     QRect _rubberBandRect;
     qreal _scale;
+    bool _fittingView;          // true while fitViewToMapRect moves the view, so the move is not stored
+    QSize _fittedViewportSize;  // viewport size of the last fit; a different size means a resize, not a scroll
     int _rotation;
     QList<BattleDialogModelCombatant*> _copyList;
 

@@ -186,6 +186,19 @@ namespace DMHelper
         InitiativeType_ImagePCNames
     };
 
+    enum WorkspaceMode
+    {
+        WorkspaceMode_Prep = 0,
+        WorkspaceMode_Play
+    };
+
+    enum SidePanelState
+    {
+        SidePanelState_Collapsed = 0,
+        SidePanelState_Overlay,
+        SidePanelState_Pinned
+    };
+
     enum CombatantTokenType
     {
         CombatantTokenType_None = 0,

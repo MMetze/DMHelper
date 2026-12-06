@@ -5,7 +5,8 @@
 
 RibbonMain::RibbonMain(QWidget *parent) :
     QTabWidget(parent),
-   _publishProxy()
+    _publishProxy(),
+    _publishVisible(true)
 {
     connect(this, &QTabWidget::currentChanged, this, &RibbonMain::handleIndexChanged);
 }
@@ -38,6 +39,7 @@ void RibbonMain::enableTab(RibbonFrame* page)
             }
         }
         _publishProxy.addPublishButton(page->getPublishRibbon());
+        applyPublishVisible(page);
     }
 }
 
@@ -57,6 +59,9 @@ void RibbonMain::disableTab(RibbonFrame* page)
 
 void RibbonMain::clickPublish()
 {
+    if(!_publishVisible)
+        return;
+
     // Set the publishbutton of the new page to match the state of the Campaign Tab publish button
     RibbonFrame* campaignFrame = dynamic_cast<RibbonFrame*>(widget(1));
     if(!campaignFrame)
@@ -69,7 +74,20 @@ void RibbonMain::clickPublish()
     publishRibbon->clickPublish();
 }
 
+void RibbonMain::setPublishVisible(bool visible)
+{
+    _publishVisible = visible;
+    for(int i = 0; i < count(); ++i)
+        applyPublishVisible(dynamic_cast<RibbonFrame*>(widget(i)));
+}
+
 void RibbonMain::handleIndexChanged(int index)
 {
     qDebug() << "[RibbonMain] Ribbon index changed to " << index;
+}
+
+void RibbonMain::applyPublishVisible(RibbonFrame* page)
+{
+    if((page) && (page->getPublishRibbon()))
+        page->getPublishRibbon()->setVisible(_publishVisible);
 }
