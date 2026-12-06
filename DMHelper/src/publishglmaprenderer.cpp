@@ -553,9 +553,12 @@ void PublishGLMapRenderer::createMarkerTokens(const QSize& sceneSize)
             {
                 QImage markerImage = markerItem->getGraphicsItemPixmap().toImage();
                 PublishGLImage* newMarkerItem = new PublishGLImage(markerImage, false);
+                // The pixmap is rendered at a higher resolution than the scene: scale it back to scene units
+                qreal pixmapScale = MapMarkerGraphicsItem::getGraphicsItemPixmapScale();
                 QPointF markerTopLeft = markerItem->getTopLeft();
-                newMarkerItem->setPosition(markerItem->x() + markerTopLeft.x() - (sceneSize.width() / 2),
-                                           (sceneSize.height() / 2) - (markerItem->y() + markerTopLeft.y() + markerImage.height()));
+                newMarkerItem->setPositionScale(markerItem->x() + markerTopLeft.x() - (sceneSize.width() / 2),
+                                                (sceneSize.height() / 2) - (markerItem->y() + markerTopLeft.y() + (markerImage.height() * pixmapScale)),
+                                                pixmapScale);
 
                 _markerTokens.append(newMarkerItem);
             }

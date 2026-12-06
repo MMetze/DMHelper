@@ -2,8 +2,10 @@
 #define WORKSPACEFRAME_H
 
 #include <QFrame>
+#include <QList>
 
 class SidePanelFrame;
+class QAbstractButton;
 class QVariantAnimation;
 
 // The main window workspace: a left side panel (campaign tree), the central pane and a right side panel (toolbox).
@@ -22,6 +24,10 @@ public:
     void setLeftPanel(SidePanelFrame* panel);
     void setRightPanel(SidePanelFrame* panel);
 
+    // Further edge tabs (e.g. the battle's collapsed initiative list) stacked below the side panel's own edge tab,
+    // in the same column. Each one is placed whenever it is shown and takes no space while hidden.
+    void addEdgeTab(Qt::Edge side, QAbstractButton* edgeTab);
+
     virtual QSize minimumSizeHint() const override;
 
 public slots:
@@ -29,6 +35,7 @@ public slots:
 
 protected:
     virtual void resizeEvent(QResizeEvent* event) override;
+    virtual bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void handlePanelStateChanged(int state);
@@ -41,7 +48,12 @@ private:
         QVariantAnimation* _animation = nullptr;
         int _geometryState = 0;     // the open state (overlay or pinned) used to place the panel
         qreal _visibleFraction = 0.0; // 0 = fully hidden, 1 = fully shown
+        QList<QAbstractButton*> _extraTabs;
     };
+
+    QList<QAbstractButton*> visibleEdgeTabs(const SideData& side) const;
+    int edgeColumnWidth(const SideData& side) const;
+    void placeEdgeTabs(const SideData& side, int x, int top);
 
     void setPanel(SideData& side, SidePanelFrame* panel);
     SideData* findSide(QObject* panel);
@@ -52,11 +64,14 @@ private:
     int clampPanelWidth(int width) const;
     void updateLayout();
     void updateStacking();
+    // While an unpinned (overlay) panel is open, watch the application's mouse presses to close it on a click outside
+    void updateOutsideClickFilter();
 
     QWidget* _centralPane;
     SideData _left;
     SideData _right;
     bool _animationEnabled;
+    bool _outsideClickFilterInstalled;
 };
 
 #endif // WORKSPACEFRAME_H

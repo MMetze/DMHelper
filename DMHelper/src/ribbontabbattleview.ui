@@ -1077,7 +1077,7 @@
           </size>
          </property>
          <property name="toolTip">
-          <string>The scale to apply to the map for measurements</string>
+          <string>Distance units per 1000 pixels, for measuring on maps without a grid. 0 measures with the grid.</string>
          </property>
          <property name="text">
           <string>Scale</string>
@@ -1102,7 +1102,7 @@
           </size>
          </property>
          <property name="toolTip">
-          <string>The scale to apply to the map for measurements</string>
+          <string>Distance units per 1000 pixels, for measuring on maps without a grid. 0 measures with the grid.</string>
          </property>
         </widget>
        </item>

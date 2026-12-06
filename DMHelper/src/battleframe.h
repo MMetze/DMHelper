@@ -39,6 +39,8 @@ class CombatantRolloverFrame;
 class PublishGLBattleRenderer;
 class LayerTokens;
 class LayerDrawEngine;
+class Party;
+class UndoMarker;
 
 namespace Ui {
 class BattleFrame;
@@ -77,6 +79,8 @@ public:
 
     BattleFrameMapDrawer* getMapDrawer() const;
 
+    bool isInitiativePanelCollapsed() const;
+
     enum BattleFrameMode
     {
         BattleFrameMode_Battle = 0,
@@ -113,7 +117,9 @@ public slots:
     void setGridLockScale(qreal gridLockScale);
     void setSnapToGrid(bool snapToGrid);
 
-    void setInitiativeType(int initiativeType);
+    void setInitiativeType(int initiativeType); // global default from the options, used when the battle has none
+    void setBattleInitiativeType(int initiativeType); // the current battle's own player-window initiative display
+    void setInitiativePanelCollapsed(bool collapsed);
     void setInitiativeScale(qreal initiativeScale);
     void setCombatantTokenType(int combatantTokenType);
     void setShowCountdown(bool showCountdown);
@@ -137,7 +143,6 @@ public slots:
 
     // Public for connection to battle ribbon
     bool createNewBattle();
-    void reloadMap();
     void addMonsters();
     void addCharacter();
     void addNPC();
@@ -194,6 +199,17 @@ public slots:
 
     void layerSelected(int selected);
 
+    // Public for connection to the world map ribbon
+    void setParty(Party* party);
+    void setPartyIcon(const QString& partyIcon);
+    void setShowParty(bool showParty);
+    void setPartyScale(int scale);
+    void setShowMarkers(bool showMarkers);
+    void addNewMarker();
+    void addMarker(const QPointF& markerPosition);
+    void editMapMarker(UndoMarker* marker);
+    void deleteMapMarker(UndoMarker* marker);
+
     // Publish slots from CampaignObjectFrame
     virtual void publishClicked(bool checked) override;
     virtual void setRotation(int rotation) override;
@@ -208,6 +224,8 @@ signals:
     void setLayers(QList<Layer*> layers, int selected);
 
     void initiativeActiveChanged(bool initiativeActive);
+    void initiativeTypeChanged(int initiativeType);
+    void initiativePanelCollapsedChanged(bool collapsed);
     void lairActionsEnabledChanged(bool enabled);
 
     void showPublishWindow();
@@ -225,6 +243,10 @@ signals:
     void distanceToggled(bool enabled);
     void freeDistanceToggled(bool enabled);
     void distanceChanged(const QString&);
+    void distanceScaleChanged(int scale);
+    void distanceLineColorChanged(const QColor& color);
+    void distanceLineTypeChanged(int lineType);
+    void distanceLineWidthChanged(int lineWidth);
 
     void mapMoveToggled();
 
@@ -237,6 +259,13 @@ signals:
     void drawToggled(bool enabled);
 
     void movementChanged(bool visible, BattleDialogModelCombatant* combatant, qreal remaining);
+
+    void partyChanged(Party* party);
+    void partyIconChanged(const QString& partyIcon);
+    void showPartyChanged(bool showParty);
+    void partyScaleChanged(int scale);
+    void showMarkersChanged(bool showMarkers);
+    void encounterSelected(QUuid id);
 
     void navigateForwards();
     void navigateBackwards();
@@ -337,6 +366,22 @@ private slots:
     void setScale(qreal s);
     void storeViewRect();
     void fitViewToMapRect();
+
+    int getEffectiveInitiativeType() const;
+    void applyInitiativeType();
+    void applyInitiativePanelState();
+    void applyDistanceSettings();
+
+    LayerTokens* getPartyLayer(bool create);
+    int getCurrentGridScale() const;
+    void applyWorldMapSettings();
+    void initializeMarkers();
+    void cleanupMarkers();
+    qreal getMarkerFullSize() const;
+    void applyMarkerVisibility();
+    void handleMapMarkerMoved(UndoMarker* marker);
+    void handleMapMarkerActivated(UndoMarker* marker);
+    void handleActivateMapMarker();
 
     void gridSizerAccepted();
     void gridSizerRejected();
@@ -471,6 +516,7 @@ private:
     bool _publishMouseDown;
     QPointF _publishMouseDownPos;
     QGraphicsItem* _publishEffectItem;
+    QGraphicsItem* _publishPartyItem;
 
     BattleDialogGraphicsScene* _scene;
     QGraphicsPixmapItem* _activePixmap;
@@ -521,6 +567,7 @@ private:
     qreal _scale;
     bool _fittingView;          // true while fitViewToMapRect moves the view, so the move is not stored
     QSize _fittedViewportSize;  // viewport size of the last fit; a different size means a resize, not a scroll
+    QUuid _activatedMarkerId;   // entry linked to a ctrl-clicked marker, opened once the click is finished
     int _rotation;
     QList<BattleDialogModelCombatant*> _copyList;
 

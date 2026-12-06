@@ -53,6 +53,10 @@
 #include "layerdrawengine.h"
 #include "conditions.h"
 #include "movementmodehelper.h"
+#include "party.h"
+#include "undomarker.h"
+#include "mapmarkergraphicsitem.h"
+#include "mapmarkerdialog.h"
 #include <QDebug>
 #include <QVBoxLayout>
 #include <QKeyEvent>
@@ -108,6 +112,8 @@ static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
 // rendering.
 static const char* const DEFAULT_COMBATANT_UI_FILE = "./ui/combatant5e.ui";
 static const char* const LAIR_ACTIONS_EVENT_NAME = "Lair Actions";
+static const char* const PARTY_LAYER_NAME = "Party";
+static constexpr int MARKER_DEFAULT_ICON_SCALE = 100; // a new marker is one grid square, the size of a medium token
 
 static void applyCombatantVisualState(QGraphicsItem* item, BattleDialogModelCombatant* combatant)
 {
@@ -161,6 +167,7 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _publishMouseDown(false),
     _publishMouseDownPos(),
     _publishEffectItem(nullptr),
+    _publishPartyItem(nullptr),
     _scene(nullptr),
     _activePixmap(nullptr),
     _selectedScale(1.0),
@@ -200,6 +207,7 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _scale(1.0),
     _fittingView(false),
     _fittedViewportSize(),
+    _activatedMarkerId(),
     _rotation(0),
     _copyList(),
     _moveRadius(0.0),
@@ -241,6 +249,8 @@ BattleFrame::BattleFrame(QWidget *parent) :
     connect(ui->btnTop, &QAbstractButton::clicked, this, &BattleFrame::top);
     connect(ui->btnNext, &QAbstractButton::clicked, this, &BattleFrame::next);
     connect(ui->btnClear, &QAbstractButton::clicked, this, &BattleFrame::clearDoneFlags);
+    connect(ui->btnCollapseInitiative, &QAbstractButton::clicked, this, [this]() { setInitiativePanelCollapsed(true); });
+    applyInitiativePanelState();
 
     connect(ui->graphicsView->horizontalScrollBar(), SIGNAL(valueChanged(int)), this, SLOT(storeViewRect()));
     connect(ui->graphicsView->verticalScrollBar(), SIGNAL(valueChanged(int)), this, SLOT(storeViewRect()));
@@ -264,6 +274,10 @@ BattleFrame::BattleFrame(QWidget *parent) :
     connect(_scene, &BattleDialogGraphicsScene::addMonsterImageFile, this, &BattleFrame::addMonsterImageFile);
     connect(_scene, &BattleDialogGraphicsScene::addLayerImageFile, this, &BattleFrame::addLayerImageFile);
     connect(_scene, &BattleDialogGraphicsScene::castSpell, this, &BattleFrame::castSpell);
+    connect(this, &BattleFrame::gridConfigChanged, this, [this](const GridConfig& config) { emit partyScaleChanged(config.getGridScale()); });
+    connect(_scene, &BattleDialogGraphicsScene::addMarker, this, &BattleFrame::addMarker);
+    connect(_scene, &BattleDialogGraphicsScene::editMarker, this, &BattleFrame::editMapMarker);
+    connect(_scene, &BattleDialogGraphicsScene::deleteMarker, this, &BattleFrame::deleteMapMarker);
     connect(_scene, &BattleDialogGraphicsScene::itemChangeLayer, this, &BattleFrame::handleItemChangeLayer);
     connect(_scene, SIGNAL(applyEffect(QGraphicsItem*)), this, SLOT(handleApplyEffect(QGraphicsItem*)));
     connect(_scene, SIGNAL(distanceChanged(const QString&)), this, SIGNAL(distanceChanged(const QString&)));
@@ -350,6 +364,10 @@ void BattleFrame::activateObject(CampaignObjectBase* object, PublishGLRenderer* 
     }
 
     setBattle(battle);
+    applyInitiativePanelState();
+    applyInitiativeType();
+    applyDistanceSettings();
+    applyWorldMapSettings();
     rendererActivated(dynamic_cast<PublishGLBattleRenderer*>(currentRenderer));
 
     _isPublishing = (currentRenderer) && (_battle) && (currentRenderer->getObject() == _battle);
@@ -369,8 +387,10 @@ void BattleFrame::deactivateObject()
 
     rendererDeactivated();
     cancelSelect();
+    _publishPartyItem = nullptr;
 
     setBattle(nullptr);
+    applyInitiativePanelState(); // no battle: the main window hides the initiative edge tab
 }
 
 void BattleFrame::setBattle(EncounterBattle* battle)
@@ -713,6 +733,17 @@ void BattleFrame::publishWindowMouseDown(const QPointF& position)
                 _publishMouseDown = true;
                 _publishMouseDownPos = newPosition;
             }
+
+            // The party icon can be dragged on the player window too
+            LayerTokens* partyLayer = getPartyLayer(false);
+            if((partyLayer) && (partyLayer->getPartyItem() == graphicsItem))
+            {
+                cancelSelect();
+                _publishPartyItem = graphicsItem;
+                _publishMouseDown = true;
+                _publishMouseDownPos = newPosition;
+                return;
+            }
         }
     }
 }
@@ -753,6 +784,11 @@ void BattleFrame::publishWindowMouseMove(const QPointF& position)
             effect->setPosition(_publishEffectItem->pos());
         }
     }
+    else if(_publishPartyItem)
+    {
+        // Moving the item stores the new party position on its token layer
+        _publishPartyItem->setPos(newPosition);
+    }
 }
 
 void BattleFrame::publishWindowMouseRelease(const QPointF& position)
@@ -765,6 +801,7 @@ void BattleFrame::publishWindowMouseRelease(const QPointF& position)
     endMovement();
     _selectedCombatant = nullptr;
     _publishEffectItem = nullptr;
+    _publishPartyItem = nullptr;
     _publishMouseDown = false;
 }
 
@@ -984,8 +1021,55 @@ void BattleFrame::setSnapToGrid(bool snapToGrid)
 void BattleFrame::setInitiativeType(int initiativeType)
 {
     _initiativeType = initiativeType;
+    applyInitiativeType();
+}
+
+void BattleFrame::setBattleInitiativeType(int initiativeType)
+{
+    if(!_model)
+        return;
+
+    _model->setInitiativeType(initiativeType);
+    applyInitiativeType();
+}
+
+void BattleFrame::setInitiativePanelCollapsed(bool collapsed)
+{
+    if(_model)
+        _model->setInitiativePanelCollapsed(collapsed);
+
+    applyInitiativePanelState();
+}
+
+int BattleFrame::getEffectiveInitiativeType() const
+{
+    if((_model) && (_model->getInitiativeType() != BattleDialogModel::INITIATIVE_TYPE_DEFAULT))
+        return _model->getInitiativeType();
+    else
+        return _initiativeType;
+}
+
+void BattleFrame::applyInitiativeType()
+{
+    const int effectiveType = getEffectiveInitiativeType();
     if(_renderer)
-        _renderer->setInitiativeType(_initiativeType);
+        _renderer->setInitiativeType(effectiveType);
+
+    emit initiativeTypeChanged(effectiveType);
+}
+
+bool BattleFrame::isInitiativePanelCollapsed() const
+{
+    return (_model) && (_model->getInitiativePanelCollapsed());
+}
+
+void BattleFrame::applyInitiativePanelState()
+{
+    // The DM's initiative list collapses to a small tab in the workspace's edge column (owned by the main window);
+    // this never changes what the players see
+    const bool collapsed = isInitiativePanelCollapsed();
+    ui->layoutWidget->setVisible(!collapsed);
+    emit initiativePanelCollapsedChanged(collapsed);
 }
 
 void BattleFrame::setInitiativeScale(qreal initiativeScale)
@@ -1238,13 +1322,6 @@ bool BattleFrame::createNewBattle()
     return battleMap != nullptr;
 }
 
-void BattleFrame::reloadMap()
-{
-    if(_model)
-        _model->setBackgroundImage(QImage());
-
-    updateMap();
-}
 
 void BattleFrame::addMonsters()
 {
@@ -1874,22 +1951,311 @@ void BattleFrame::setDistanceHeight(bool heightEnabled, qreal height)
 
 void BattleFrame::setDistanceScale(int scale)
 {
-    _scene->setDistanceScale(scale);
+    // The battle's own distance scale (units per 1000 pixels, as for maps); 0 measures with the grid
+    if(_model)
+        _model->setDistanceScale(scale);
+
+    _scene->applyDistanceScale();
 }
 
 void BattleFrame::setDistanceLineColor(const QColor& color)
 {
+    if(_model)
+        _model->setDistanceLineColor(color);
+
     _scene->setDistanceLineColor(color);
 }
 
 void BattleFrame::setDistanceLineType(int lineType)
 {
+    if(_model)
+        _model->setDistanceLineType(lineType);
+
     _scene->setDistanceLineType(lineType);
 }
 
 void BattleFrame::setDistanceLineWidth(int lineWidth)
 {
+    if(_model)
+        _model->setDistanceLineWidth(lineWidth);
+
     _scene->setDistanceLineWidth(lineWidth);
+}
+
+void BattleFrame::applyDistanceSettings()
+{
+    if(!_model)
+        return;
+
+    _scene->setDistanceLineColor(_model->getDistanceLineColor());
+    _scene->setDistanceLineType(_model->getDistanceLineType());
+    _scene->setDistanceLineWidth(_model->getDistanceLineWidth());
+    _scene->applyDistanceScale();
+
+    emit distanceLineColorChanged(_model->getDistanceLineColor());
+    emit distanceLineTypeChanged(_model->getDistanceLineType());
+    emit distanceLineWidthChanged(_model->getDistanceLineWidth());
+    emit distanceScaleChanged(_model->getDistanceScale());
+}
+
+// The party setters are driven by the World Map ribbon and must not echo partyChanged/partyIconChanged back to
+// it: the ribbon re-selects the party action, which emits partySelected again and recurses until the stack
+// overflows. The ribbon is only told the battle's party state in applyWorldMapSettings().
+void BattleFrame::setParty(Party* party)
+{
+    LayerTokens* partyLayer = getPartyLayer(party != nullptr);
+    if(!partyLayer)
+        return;
+
+    partyLayer->setParty(party);
+}
+
+void BattleFrame::setPartyIcon(const QString& partyIcon)
+{
+    LayerTokens* partyLayer = getPartyLayer(!partyIcon.isEmpty());
+    if(!partyLayer)
+        return;
+
+    partyLayer->setPartyIcon(partyIcon);
+}
+
+void BattleFrame::setShowParty(bool showParty)
+{
+    LayerTokens* partyLayer = getPartyLayer(false);
+    if(!partyLayer)
+        return;
+
+    partyLayer->setShowParty(showParty);
+}
+
+void BattleFrame::setPartyScale(int scale)
+{
+    // The party icon is a token, so its scale is the grid scale. Only a real change touches the grid, so that
+    // showing the current value on the ribbon does not change the battle.
+    if((_model) && (scale != getCurrentGridScale()))
+        setGridScale(scale);
+}
+
+int BattleFrame::getCurrentGridScale() const
+{
+    if(!_model)
+        return DMHelper::STARTING_GRID_SCALE;
+
+    // The same grid that setGridScale changes: the one nearest to the selected layer
+    LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    return gridLayer ? gridLayer->getConfig().getGridScale() : _model->getLayerScene().getScale();
+}
+
+void BattleFrame::setShowMarkers(bool showMarkers)
+{
+    if(!_model)
+        return;
+
+    _model->setShowMarkers(showMarkers);
+    applyMarkerVisibility();
+    emit showMarkersChanged(showMarkers);
+}
+
+void BattleFrame::addNewMarker()
+{
+    QRect viewportRect = ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect().toAlignedRect();
+    addMarker(viewportRect.center());
+}
+
+void BattleFrame::addMarker(const QPointF& markerPosition)
+{
+    if((!_scene) || (!_model) || (!_battle))
+        return;
+
+    MapMarker newMarker;
+    newMarker.setIconScale(MARKER_DEFAULT_ICON_SCALE);
+    MapMarkerDialog dlg(newMarker, *_battle, this);
+    dlg.resize(width() / 2, height() / 2);
+    dlg.move(ui->graphicsView->mapFromScene(markerPosition) + mapToGlobal(ui->graphicsView->pos()));
+    if(dlg.exec() != QDialog::Accepted)
+        return;
+
+    MapMarker marker = dlg.getMarker();
+    marker.setPosition(markerPosition.toPoint());
+    UndoMarker* undoMarker = new UndoMarker(marker);
+    undoMarker->createMarkerItem(_scene, getMarkerFullSize());
+    _model->addMarker(undoMarker);
+    _model->markerChanged();
+    setShowMarkers(true);
+}
+
+void BattleFrame::editMapMarker(UndoMarker* marker)
+{
+    if((!_model) || (!_battle) || (!marker))
+        return;
+
+    MapMarkerDialog dlg(marker->getMarker(), *_battle, this);
+    dlg.resize(width() / 2, height() / 2);
+    dlg.move(ui->graphicsView->mapFromScene(marker->getMarker().getPosition()) + mapToGlobal(ui->graphicsView->pos()));
+    int result = dlg.exec();
+    if(result == QDialog::Accepted)
+    {
+        marker->setMarker(dlg.getMarker());
+        _model->markerChanged();
+    }
+    else if(result == MapMarkerDialog::MAPMARKERDIALOG_DELETE)
+    {
+        deleteMapMarker(marker);
+    }
+}
+
+void BattleFrame::deleteMapMarker(UndoMarker* marker)
+{
+    if((!_model) || (!marker))
+        return;
+
+    QMessageBox::StandardButton deleteConfirm = DMHMessageBox::question(this,
+                                                                      QString("Delete Marker"),
+                                                                      QString("Are you sure that you want to delete this marker?"));
+    if(deleteConfirm != QMessageBox::Yes)
+        return;
+
+    _model->removeMarker(marker);
+    _model->markerChanged();
+}
+
+LayerTokens* BattleFrame::getPartyLayer(bool create)
+{
+    if(!_model)
+        return nullptr;
+
+    // The party icon lives on the first token layer that already carries it
+    QList<Layer*> tokenLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Tokens);
+    for(Layer* layer : std::as_const(tokenLayers))
+    {
+        LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+        if((tokenLayer) && (tokenLayer->hasPartyIcon()))
+            return tokenLayer;
+    }
+
+    if(!create)
+        return nullptr;
+
+    // Otherwise it goes onto the selected token layer, the first token layer, or a new token layer on top
+    LayerTokens* selectedLayer = dynamic_cast<LayerTokens*>(_model->getLayerScene().getSelectedLayer());
+    if(selectedLayer)
+        return selectedLayer;
+
+    for(Layer* layer : std::as_const(tokenLayers))
+    {
+        LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+        if(tokenLayer)
+            return tokenLayer;
+    }
+
+    LayerTokens* partyLayer = new LayerTokens(_model, PARTY_LAYER_NAME);
+    _model->getLayerScene().appendLayer(partyLayer);
+    emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
+    return partyLayer;
+}
+
+void BattleFrame::applyWorldMapSettings()
+{
+    if(!_model)
+        return;
+
+    LayerTokens* partyLayer = getPartyLayer(false);
+    Party* party = partyLayer ? partyLayer->getParty() : nullptr;
+    if(party)
+        emit partyChanged(party);
+    else
+        emit partyIconChanged(partyLayer ? partyLayer->getPartyAltIcon() : QString());
+
+    emit showPartyChanged(partyLayer ? partyLayer->getShowParty() : true);
+    emit partyScaleChanged(getCurrentGridScale());
+    emit showMarkersChanged(_model->getShowMarkers());
+}
+
+void BattleFrame::initializeMarkers()
+{
+    if((!_model) || (!_scene))
+        return;
+
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if(marker)
+            marker->createMarkerItem(_scene, getMarkerFullSize());
+    }
+
+    applyMarkerVisibility();
+}
+
+qreal BattleFrame::getMarkerFullSize() const
+{
+    // A marker at icon scale 100 is one grid square, using the grid nearest the selected layer like the party icon.
+    // The layer scene's own scale is 0 for a battle that has not been saved and reloaded yet, which would make the
+    // marker invisible, so fall back to the default grid size.
+    int gridScale = getCurrentGridScale();
+    if(gridScale <= 0)
+        gridScale = DMHelper::STARTING_GRID_SCALE;
+
+    return static_cast<qreal>(gridScale);
+}
+
+void BattleFrame::cleanupMarkers()
+{
+    if(!_model)
+        return;
+
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if(marker)
+            marker->cleanupMarkerItem();
+    }
+}
+
+void BattleFrame::applyMarkerVisibility()
+{
+    if(!_model)
+        return;
+
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if((marker) && (marker->getMarkerItem()))
+            marker->getMarkerItem()->setVisible(_model->getShowMarkers());
+    }
+}
+
+void BattleFrame::handleMapMarkerMoved(UndoMarker* marker)
+{
+    if((!_model) || (!marker) || (!marker->getMarkerItem()))
+        return;
+
+    // Placing the item when it is created also reports a move: only a real move changes the battle
+    QPoint itemPosition = marker->getMarkerItem()->pos().toPoint();
+    if(marker->getMarker().getPosition() == itemPosition)
+        return;
+
+    marker->getMarker().setPosition(itemPosition);
+    _model->markerChanged();
+}
+
+void BattleFrame::handleMapMarkerActivated(UndoMarker* marker)
+{
+    if((!marker) || (marker->getMarker().getEncounter().isNull()))
+        return;
+
+    // Opening the linked entry deactivates this battle, so wait until the marker's click handling is finished
+    _activatedMarkerId = marker->getMarker().getEncounter();
+    QTimer::singleShot(0, this, &BattleFrame::handleActivateMapMarker);
+}
+
+void BattleFrame::handleActivateMapMarker()
+{
+    if(_activatedMarkerId.isNull())
+        return;
+
+    QUuid activatedId = _activatedMarkerId;
+    _activatedMarkerId = QUuid();
+    emit encounterSelected(activatedId);
 }
 
 void BattleFrame::setShowHeight(bool showHeight)
@@ -2411,6 +2777,8 @@ void BattleFrame::updateMap()
     }
 
     _mapDrawer->setScene(&_model->getLayerScene());
+
+    initializeMarkers();
 }
 
 void BattleFrame::updateRounds()
@@ -3009,6 +3377,9 @@ void BattleFrame::handleCombatantRemoved(BattleDialogModelCombatant* combatant)
     if(!combatant)
         return;
 
+    // Combatants can also be removed by the model (e.g. with their token layer), so drop the widget here too.
+    // Harmless for the frame's own removal path, which has already detached it.
+    detachAndDeleteCombatantWidget(combatant);
     combatant->disconnect(this);
     _loggedHitPoints.remove(combatant->getID());
 }
@@ -4440,6 +4811,9 @@ void BattleFrame::setModel(BattleDialogModel* model)
         disconnect(_model, &BattleDialogModel::combatantRemoved, this, &BattleFrame::handleCombatantRemoved);
         disconnect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::emitLairActionsState);
         disconnect(_model, &BattleDialogModel::gridScaleChanged, this, &BattleFrame::gridConfigChanged);
+        disconnect(_model, &BattleDialogModel::mapMarkerMoved, this, &BattleFrame::handleMapMarkerMoved);
+        disconnect(_model, &BattleDialogModel::mapMarkerEdited, this, &BattleFrame::editMapMarker);
+        disconnect(_model, &BattleDialogModel::mapMarkerActivated, this, &BattleFrame::handleMapMarkerActivated);
         disconnect(&_model->getLayerScene(), &LayerScene::sceneChanged, this, &BattleFrame::handleLayersChanged);
         disconnect(&_model->getLayerScene(), &LayerScene::layerSelected, this, &BattleFrame::handleLayerSelected);
         disconnect(&_model->getLayerScene(), &LayerScene::layerVisibilityChanged, this, &BattleFrame::updateCombatantVisibility);
@@ -4499,6 +4873,9 @@ void BattleFrame::setModel(BattleDialogModel* model)
         connect(_model, &BattleDialogModel::combatantRemoved, this, &BattleFrame::handleCombatantRemoved);
         connect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::emitLairActionsState);
         connect(_model, &BattleDialogModel::gridScaleChanged, this, &BattleFrame::gridConfigChanged);
+        connect(_model, &BattleDialogModel::mapMarkerMoved, this, &BattleFrame::handleMapMarkerMoved);
+        connect(_model, &BattleDialogModel::mapMarkerEdited, this, &BattleFrame::editMapMarker);
+        connect(_model, &BattleDialogModel::mapMarkerActivated, this, &BattleFrame::handleMapMarkerActivated);
         connect(&_model->getLayerScene(), &LayerScene::sceneChanged, this, &BattleFrame::handleLayersChanged);
         connect(&_model->getLayerScene(), &LayerScene::layerSelected, this, &BattleFrame::handleLayerSelected);
         connect(&_model->getLayerScene(), &LayerScene::layerVisibilityChanged, this, &BattleFrame::updateCombatantVisibility);
@@ -4862,7 +5239,7 @@ void BattleFrame::rendererActivated(PublishGLBattleRenderer* renderer)
     renderer->setActiveToken(_activeFile);
     renderer->setSelectionToken(_scene->getSelectedIconFile());
     renderer->setRotation(_rotation);
-    renderer->setInitiativeType(_initiativeType);
+    renderer->setInitiativeType(getEffectiveInitiativeType());
     renderer->setInitiativeScale(_initiativeScale);
     renderer->distanceItemChanged(_scene->getDistanceLine(), _scene->getDistanceText());
     renderer->setCombatantFrame(_combatantFile);
@@ -5656,6 +6033,7 @@ void BattleFrame::cleanupBattleMap()
     }
 
     // Clean up the old map
+    cleanupMarkers();
     _scene->clearBattleContents();
     delete _activePixmap; _activePixmap = nullptr;
     delete _cameraRect; _cameraRect = nullptr;
@@ -5814,7 +6192,7 @@ QSize BattleFrame::sizeBackgroundToFrame(const QSize& backgroundSize)
 // Returns the required frame width based on the current settings
 int BattleFrame::getFrameWidth()
 {
-    return ((_initiativeType != DMHelper::InitiativeType_None) ? _combatantFrame.width() : 0) +
+    return ((getEffectiveInitiativeType() != DMHelper::InitiativeType_None) ? _combatantFrame.width() : 0) +
            (_showCountdown ? _countdownFrame.width() : 0);
 }
 
@@ -5829,7 +6207,7 @@ int BattleFrame::getFrameHeight()
 
     if(_model->getActiveCombatant())
     {
-        if(_initiativeType != DMHelper::InitiativeType_None)
+        if(getEffectiveInitiativeType() != DMHelper::InitiativeType_None)
             return 2 * _combatantFrame.height();
         else if(_showCountdown)
             return _countdownFrame.height();

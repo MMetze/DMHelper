@@ -1,10 +1,13 @@
 #include "ribbontabbattle.h"
 #include "ui_ribbontabbattle.h"
+#include "dmconstants.h"
 #include <QMenu>
+#include <QActionGroup>
 
 RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     RibbonFrame(parent),
-    ui(new Ui::RibbonTabBattle)
+    ui(new Ui::RibbonTabBattle),
+    _initiativeTypeGroup(nullptr)
 {
     ui->setupUi(this);
 
@@ -54,6 +57,29 @@ RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     ui->btnEffects->setMenu(effectMenu);
     
     selectEffectAction(actionAddRadius);
+
+    // Player's window initiative display for the current battle
+    QMenu* initiativeMenu = new QMenu(this);
+    _initiativeTypeGroup = new QActionGroup(this);
+    _initiativeTypeGroup->setExclusive(true);
+    const QList<QPair<int, QString>> initiativeTypes = {
+        {DMHelper::InitiativeType_None, tr("No Initiative")},
+        {DMHelper::InitiativeType_Image, tr("Icons Only")},
+        {DMHelper::InitiativeType_ImageName, tr("Icons and All Names")},
+        {DMHelper::InitiativeType_ImagePCNames, tr("Icons and PC Names Only")}
+    };
+    for(const QPair<int, QString>& initiativeType : initiativeTypes)
+    {
+        QAction* action = initiativeMenu->addAction(initiativeType.second);
+        action->setCheckable(true);
+        action->setData(initiativeType.first);
+        _initiativeTypeGroup->addAction(action);
+    }
+    connect(_initiativeTypeGroup, &QActionGroup::triggered, this, [this](QAction* action) {
+        if(action)
+            emit initiativeTypeSelected(action->data().toInt());
+    });
+    ui->btnInitiativeDisplay->setMenu(initiativeMenu);
 }
 
 RibbonTabBattle::~RibbonTabBattle()
@@ -97,6 +123,18 @@ void RibbonTabBattle::setLairActionsChecked(bool checked)
     ui->btnLairActions->setChecked(checked);
 }
 
+void RibbonTabBattle::setInitiativeType(int initiativeType)
+{
+    if(!_initiativeTypeGroup)
+        return;
+
+    for(QAction* action : _initiativeTypeGroup->actions())
+    {
+        if((action) && (action->data().toInt() == initiativeType))
+            action->setChecked(true);
+    }
+}
+
 void RibbonTabBattle::showEvent(QShowEvent *event)
 {
     RibbonFrame::showEvent(event);
@@ -120,6 +158,7 @@ void RibbonTabBattle::showEvent(QShowEvent *event)
     setStandardButtonSize(*ui->lblShowMovement, *ui->btnShowMovement, frameHeight);
     setStandardButtonSize(*ui->lblLairActions, *ui->btnLairActions, frameHeight);
     setStandardButtonSize(*ui->lblAddEvent, *ui->btnAddEvent, frameHeight);
+    setStandardButtonSize(*ui->lblInitiativeDisplay, *ui->btnInitiativeDisplay, frameHeight);
     setLineHeight(*ui->line_3, frameHeight);
     setStandardButtonSize(*ui->lblStatistics, *ui->btnStatistics, frameHeight);
 }

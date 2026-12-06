@@ -13,6 +13,11 @@ static constexpr int MODE_SWITCH_LABEL_SPACING = 6;
 static constexpr int MODE_SWITCH_PADDING = 4;
 static constexpr qreal MODE_SWITCH_INACTIVE_LABEL_OPACITY = 0.5;
 
+// Mode colours: the track and the active label are drawn in the current mode's colour
+static const QColor MODE_SWITCH_PREP_COLOR(128, 64, 160);  // purple
+static const QColor MODE_SWITCH_PLAY_COLOR(46, 139, 64);   // green
+static const QColor MODE_SWITCH_KNOB_COLOR(Qt::white);
+
 ModeSwitch::ModeSwitch(QWidget *parent) :
     QAbstractButton(parent)
 {
@@ -58,28 +63,30 @@ void ModeSwitch::paintEvent(QPaintEvent* event)
                           MODE_SWITCH_TRACK_WIDTH, MODE_SWITCH_TRACK_HEIGHT);
     const QRect playRect(trackRect.right() + 1 + MODE_SWITCH_LABEL_SPACING, 0, labelWidth, height());
 
-    // Labels: the active mode is bold and fully opaque
+    // Labels: the active mode is bold, fully opaque and in the mode colour
     const QColor textColor = palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::WindowText);
-    painter.setPen(textColor);
+    const QColor modeColor = isEnabled() ? (play ? MODE_SWITCH_PLAY_COLOR : MODE_SWITCH_PREP_COLOR) : textColor;
+    painter.setPen(play ? textColor : modeColor);
     painter.setFont(labelFont(!play));
     painter.setOpacity(play ? MODE_SWITCH_INACTIVE_LABEL_OPACITY : 1.0);
     painter.drawText(prepRect, Qt::AlignRight | Qt::AlignVCenter, tr(MODE_SWITCH_PREP_LABEL));
+    painter.setPen(play ? modeColor : textColor);
     painter.setFont(labelFont(play));
     painter.setOpacity(play ? 1.0 : MODE_SWITCH_INACTIVE_LABEL_OPACITY);
     painter.drawText(playRect, Qt::AlignLeft | Qt::AlignVCenter, tr(MODE_SWITCH_PLAY_LABEL));
     painter.setOpacity(1.0);
 
-    // Track, filled with the highlight colour in PLAY
+    // Track, filled with the mode colour
     const qreal trackRadius = static_cast<qreal>(MODE_SWITCH_TRACK_HEIGHT) / 2.0;
-    painter.setPen(QPen(textColor, 1.0));
-    painter.setBrush(play ? palette().color(QPalette::Highlight) : palette().color(QPalette::Base));
+    painter.setPen(QPen(modeColor.darker(), 1.0));
+    painter.setBrush(modeColor);
     painter.drawRoundedRect(QRectF(trackRect), trackRadius, trackRadius);
 
     // Knob on the side of the active mode
     const int knobDiameter = MODE_SWITCH_TRACK_HEIGHT - (2 * MODE_SWITCH_KNOB_MARGIN);
     const int knobX = play ? trackRect.right() + 1 - MODE_SWITCH_KNOB_MARGIN - knobDiameter
                            : trackRect.left() + MODE_SWITCH_KNOB_MARGIN;
-    painter.setBrush(textColor);
+    painter.setBrush(MODE_SWITCH_KNOB_COLOR);
     painter.setPen(Qt::NoPen);
     painter.drawEllipse(QRect(knobX, trackRect.top() + MODE_SWITCH_KNOB_MARGIN, knobDiameter, knobDiameter));
 

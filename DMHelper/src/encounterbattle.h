@@ -25,6 +25,9 @@ public:
 
     virtual bool hasData() const;
 
+    // A battle without any token layer is shown and offered as a map
+    bool isMap() const;
+
     AudioTrack* getAudioTrack();
     QUuid getAudioTrackId();
     void setAudioTrack(AudioTrack* track);
@@ -46,9 +49,16 @@ protected:
 
     void connectFrameToModel();
     void disconnectFrameFromModel();
+    void connectModelLayers();
+    void connectTokenLayers();
 
+protected slots:
+    void handleLayersChanged();
+
+protected:
     QUuid _audioTrackId;
     BattleDialogModel* _battleModel;
+    bool _showsMapIcon;
 
 };
 

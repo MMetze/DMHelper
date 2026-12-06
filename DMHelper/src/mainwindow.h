@@ -152,6 +152,7 @@ protected:
 
     void setupRibbonBar();
     void connectBattleView(bool toBattle);
+    void connectWorldMapRibbon(bool toBattle);
 
     void showSidePanels(bool show);
     void storeSidePanelLayout();
@@ -227,6 +228,7 @@ protected slots:
     QDialog* createDialog(QWidget* contents, const QSize& dlgSize = QSize());
 
     void battleModelChanged(BattleDialogModel* model);
+    void updateInitiativeEdgeTab();
     void activateObject(CampaignObjectBase* object);
     void deactivateObject();
     void activateWidget(int objectType, CampaignObjectBase* object = nullptr);

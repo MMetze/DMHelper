@@ -8,10 +8,19 @@
 #include <QStyleOptionGraphicsItem>
 #include <QPainter>
 
-const int MARKER_SIZE = DMHelper::PixmapSizes[DMHelper::PixmapSize_Battle][0];
+// The marker's icon scale at which the icon is exactly the full size given to the item
+static constexpr qreal MARKER_FULL_ICON_SCALE = 100.0;
+// Images are rendered at this multiple of their scene size so they stay sharp when the view is zoomed in
+static constexpr qreal MARKER_RENDER_OVERSAMPLE = 2.0;
+static constexpr qreal MARKER_MINIMUM_SIZE = 1.0;
+static constexpr qreal MARKER_TITLE_FONT_DIVISOR = 8.0;
+static constexpr qreal MARKER_DETAILS_FONT_DIVISOR = 10.0;
+static constexpr qreal MARKER_MINIMUM_FONT_SIZE = 1.0;
+static constexpr qreal MARKER_DETAILS_LINE_OFFSET = 1.5; // in lines of the details font
+static constexpr qreal MARKER_COLORIZE_WEIGHT = 0.33;
 
 //MapMarkerGraphicsItem::MapMarkerGraphicsItem(QGraphicsScene* scene, const MapMarker& marker, qreal initialScale/*, MapFrame& mapFrame*/) :
-MapMarkerGraphicsItem::MapMarkerGraphicsItem(QGraphicsScene* scene, UndoMarker* marker, qreal initialScale) :
+MapMarkerGraphicsItem::MapMarkerGraphicsItem(QGraphicsScene* scene, UndoMarker* marker, qreal fullSize) :
     QGraphicsItemGroup(),
     _marker(marker),
 //    _marker(marker.getID()),
@@ -20,12 +29,15 @@ MapMarkerGraphicsItem::MapMarkerGraphicsItem(QGraphicsScene* scene, UndoMarker* 
     _title(nullptr),
     _details(nullptr),
     _markerPixmap(),
+    _fullSize(fullSize),
     _detailsVisible(false),
     _clicked(false)
 {
     _markerIcon = new MapMarkerGraphicsPixmapItem(this);
     scene->addItem(_markerIcon);
     _markerIcon->setFlag(QGraphicsItem::ItemIsMovable);
+    _markerIcon->setTransformationMode(Qt::SmoothTransformation);
+    _markerIcon->setScale(1.0 / MARKER_RENDER_OVERSAMPLE);
     _markerIcon->setGroup(this);
 
     _title = new MapMarkerGraphicsSimpleTextItem(this);
@@ -39,7 +51,7 @@ MapMarkerGraphicsItem::MapMarkerGraphicsItem(QGraphicsScene* scene, UndoMarker* 
     _details->setVisible(_detailsVisible);
     _details->setGroup(this);
 
-    setScale(initialScale);
+    // The group itself is never scaled: setMarker() renders every part at its final size in the scene
     if(_marker)
         setMarker(_marker->getMarker());
 
@@ -69,23 +81,25 @@ void MapMarkerGraphicsItem::setGroupVisible(bool visible)
 
 void MapMarkerGraphicsItem::setMarker(const MapMarker& marker)
 {
-    int markerSize = MARKER_SIZE * marker.getIconScale() / 25;
-    QImage iconScaled = QImage(marker.getIconFile()).scaled(markerSize, markerSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    // Size in scene units, then scale the source image straight down to the render size: scaling it once keeps it sharp
+    qreal markerSize = qMax(MARKER_MINIMUM_SIZE, _fullSize * static_cast<qreal>(marker.getIconScale()) / MARKER_FULL_ICON_SCALE);
+    int renderSize = qMax(1, qRound(markerSize * MARKER_RENDER_OVERSAMPLE));
+    QImage iconScaled = QImage(marker.getIconFile()).scaled(renderSize, renderSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     QImage iconColored;
     if((!iconScaled.isNull()) && (marker.isColoredIcon()))
     {
         MapColorizeFilter filter;
         QColor filterColor = marker.getColor();
 
-        filter._r2r = 0.33 * filterColor.redF();
-        filter._g2r = 0.33 * filterColor.redF();
-        filter._b2r = 0.33 * filterColor.redF();
-        filter._r2g = 0.33 * filterColor.greenF();
-        filter._g2g = 0.33 * filterColor.greenF();
-        filter._b2g = 0.33 * filterColor.greenF();
-        filter._r2b = 0.33 * filterColor.blueF();
-        filter._g2b = 0.33 * filterColor.blueF();
-        filter._b2b = 0.33 * filterColor.blueF();
+        filter._r2r = MARKER_COLORIZE_WEIGHT * filterColor.redF();
+        filter._g2r = MARKER_COLORIZE_WEIGHT * filterColor.redF();
+        filter._b2r = MARKER_COLORIZE_WEIGHT * filterColor.redF();
+        filter._r2g = MARKER_COLORIZE_WEIGHT * filterColor.greenF();
+        filter._g2g = MARKER_COLORIZE_WEIGHT * filterColor.greenF();
+        filter._b2g = MARKER_COLORIZE_WEIGHT * filterColor.greenF();
+        filter._r2b = MARKER_COLORIZE_WEIGHT * filterColor.blueF();
+        filter._g2b = MARKER_COLORIZE_WEIGHT * filterColor.blueF();
+        filter._b2b = MARKER_COLORIZE_WEIGHT * filterColor.blueF();
 
         iconColored = filter.apply(iconScaled);
     }
@@ -94,20 +108,20 @@ void MapMarkerGraphicsItem::setMarker(const MapMarker& marker)
         iconColored = iconScaled;
     }
     _markerIcon->setPixmap(QPixmap::fromImage(iconColored));
-    _markerIcon->setPos(-markerSize / 2, -markerSize);
+    _markerIcon->setPos(-markerSize / 2.0, -markerSize);
 
     _title->setText(marker.getTitle());
     _title->setBrush(QBrush(marker.getColor()));
     QFont titleFont = _title->font();
-    titleFont.setPointSize(markerSize / 8);
+    titleFont.setPointSizeF(qMax(MARKER_MINIMUM_FONT_SIZE, markerSize / MARKER_TITLE_FONT_DIVISOR));
     _title->setFont(titleFont);
 
     _details->setText(marker.getDescription());
     _details->setBrush(QBrush(marker.getColor()));
     QFont detailsFont = _details->font();
-    detailsFont.setPointSize(markerSize / 10);
+    detailsFont.setPointSizeF(qMax(MARKER_MINIMUM_FONT_SIZE, markerSize / MARKER_DETAILS_FONT_DIVISOR));
     _details->setFont(detailsFont);
-    _details->setPos(0, QFontMetrics(detailsFont).height() * 15 / 10);
+    _details->setPos(0, QFontMetricsF(detailsFont).height() * MARKER_DETAILS_LINE_OFFSET);
 
     preparePixmap();
 }
@@ -131,7 +145,9 @@ int MapMarkerGraphicsItem::getMarkerId() const
 void MapMarkerGraphicsItem::drawGraphicsItem(QPainter& painter)
 {
     if(!_markerPixmap.isNull())
-        painter.drawPixmap(_markerIcon->scenePos(), _markerPixmap);
+        painter.drawPixmap(QRectF(_markerIcon->scenePos(), QSizeF(_markerPixmap.size()) * getGraphicsItemPixmapScale()),
+                           _markerPixmap,
+                           QRectF(_markerPixmap.rect()));
 }
 
 QPixmap MapMarkerGraphicsItem::getGraphicsItemPixmap() const
@@ -139,9 +155,14 @@ QPixmap MapMarkerGraphicsItem::getGraphicsItemPixmap() const
     return _markerPixmap;
 }
 
+qreal MapMarkerGraphicsItem::getGraphicsItemPixmapScale()
+{
+    return 1.0 / MARKER_RENDER_OVERSAMPLE;
+}
+
 QPointF MapMarkerGraphicsItem::getTopLeft() const
 {
-    return _markerIcon->pos() * scale();
+    return _markerIcon->pos();
 }
 
 UndoMarker* MapMarkerGraphicsItem::getMarker()
@@ -211,23 +232,25 @@ void MapMarkerGraphicsItem::preparePixmap()
     if((!_markerIcon) || (!_title))
         return;
 
-    QSize pixmapSize = boundingRect().size().toSize();
-    QSize iconSize = _markerIcon->boundingRect().size().toSize();
-    QSize titleSize = _title->boundingRect().size().toSize();
-    qreal pixmapScale = scale();
-
-    pixmapSize = QSize((iconSize.width() / 2) + titleSize.width(),
-                       iconSize.height() + titleSize.height());
+    // The player view's copy of the marker: the icon plus its title, in scene units, rendered at the same oversampled
+    // resolution as the icon (see getGraphicsItemPixmapScale)
+    QSizeF iconSize = _markerIcon->boundingRect().size() * _markerIcon->scale();
+    QSizeF titleSize = _title->boundingRect().size();
+    QSizeF itemSize((iconSize.width() / 2.0) + titleSize.width(),
+                    iconSize.height() + titleSize.height());
+    QSize pixmapSize = (itemSize * MARKER_RENDER_OVERSAMPLE).toSize().expandedTo(QSize(1, 1));
 
     _markerPixmap = QPixmap(pixmapSize);
     _markerPixmap.fill(Qt::transparent);
 
     QPainter itemPainter(&_markerPixmap);
     itemPainter.setRenderHint(QPainter::Antialiasing);
-    itemPainter.scale(pixmapScale, pixmapScale);
+    itemPainter.setRenderHint(QPainter::SmoothPixmapTransform);
+    itemPainter.setRenderHint(QPainter::TextAntialiasing);
+    itemPainter.scale(MARKER_RENDER_OVERSAMPLE, MARKER_RENDER_OVERSAMPLE);
+    itemPainter.drawPixmap(QRectF(QPointF(0.0, 0.0), iconSize), _markerIcon->pixmap(), QRectF(_markerIcon->pixmap().rect()));
+    itemPainter.translate(iconSize.width() / 2.0, iconSize.height());
     QStyleOptionGraphicsItem opt;
-    _markerIcon->paint(&itemPainter, &opt, nullptr);
-    itemPainter.translate(iconSize.width() / 2, iconSize.height());
     _title->paint(&itemPainter, &opt, nullptr);
 }
 

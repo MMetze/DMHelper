@@ -10,7 +10,18 @@
 #include "layerreference.h"
 #include "encounterbattle.h"
 #include "ruleinitiative.h"
+#include "undomarker.h"
+#include "mapcontent.h"
+#include "mapmarkergraphicsitem.h"
+#include <QTimer>
 #include <QDebug>
+
+// Distance measuring line defaults (also the measuring tools' own defaults)
+static const QColor DEFAULT_DISTANCE_LINE_COLOR(Qt::yellow);
+static constexpr int DEFAULT_DISTANCE_LINE_TYPE = Qt::SolidLine;
+static constexpr int DEFAULT_DISTANCE_LINE_WIDTH = 1;
+static constexpr int DEFAULT_DISTANCE_SCALE = 0; // measure with the grid
+static constexpr bool DEFAULT_SHOW_MARKERS = true;
 
 BattleDialogModel::BattleDialogModel(EncounterBattle* encounter, const QString& name, QObject *parent) :
     CampaignObjectBase(name, parent),
@@ -31,15 +42,24 @@ BattleDialogModel::BattleDialogModel(EncounterBattle* encounter, const QString& 
     _showEffects(true),
     _showMovement(true),
     _combatantTokenType(DMHelper::CombatantTokenType_CharactersAndMonsters),
+    _initiativeType(INITIATIVE_TYPE_DEFAULT),
+    _initiativePanelCollapsed(false),
+    _distanceScale(DEFAULT_DISTANCE_SCALE),
+    _distanceLineColor(DEFAULT_DISTANCE_LINE_COLOR),
+    _distanceLineType(DEFAULT_DISTANCE_LINE_TYPE),
+    _distanceLineWidth(DEFAULT_DISTANCE_LINE_WIDTH),
     _activeCombatant(nullptr),
     _logger(),
-    _backgroundImage()
+    _backgroundImage(),
+    _showMarkers(DEFAULT_SHOW_MARKERS),
+    _markerList()
 {
     if(_encounter)
         connect(this, &BattleDialogModel::dirty, _encounter, &EncounterBattle::dirty);
 
     connect(&_layerScene, &LayerScene::dirty, this, &BattleDialogModel::dirty);
     connect(&_layerScene, &LayerScene::layerScaleChanged, this, &BattleDialogModel::handleScaleChanged);
+    connect(&_layerScene, &LayerScene::layerRemoved, this, &BattleDialogModel::handleLayerRemoved);
     connect(&_logger, &BattleDialogLogger::eventLogged, this, &BattleDialogModel::dirty);
 }
 
@@ -48,6 +68,7 @@ BattleDialogModel::~BattleDialogModel()
     qDeleteAll(_effects);
     qDeleteAll(_groups);
     qDeleteAll(_initiativeEvents);
+    qDeleteAll(_markerList);
     _layerScene.clearLayers();
 }
 
@@ -70,6 +91,30 @@ void BattleDialogModel::inputXML(const QDomElement &element, bool isImport)
     _showDead = static_cast<bool>(element.attribute("showDead", QString::number(0)).toInt());
     _showEffects = static_cast<bool>(element.attribute("showEffects", QString::number(1)).toInt());
     _showMovement = static_cast<bool>(element.attribute("showMovement", QString::number(1)).toInt());
+    // Battles saved before the initiative display was per battle have no value and follow the global option
+    _initiativeType = element.attribute("initiativeType", QString::number(INITIATIVE_TYPE_DEFAULT)).toInt();
+    _initiativePanelCollapsed = static_cast<bool>(element.attribute("initiativePanelCollapsed", QString::number(0)).toInt());
+    _distanceScale = element.attribute("distanceScale", QString::number(DEFAULT_DISTANCE_SCALE)).toInt();
+    _distanceLineColor = QColor(element.attribute("lineColor", DEFAULT_DISTANCE_LINE_COLOR.name()));
+    _distanceLineType = element.attribute("lineType", QString::number(DEFAULT_DISTANCE_LINE_TYPE)).toInt();
+    _distanceLineWidth = element.attribute("lineWidth", QString::number(DEFAULT_DISTANCE_LINE_WIDTH)).toInt();
+    _showMarkers = static_cast<bool>(element.attribute("showMarkers", QString::number(DEFAULT_SHOW_MARKERS)).toInt());
+
+    // Read the map markers
+    qDeleteAll(_markerList);
+    _markerList.clear();
+    QDomElement markersElement = element.firstChildElement(QString("markers"));
+    if(!markersElement.isNull())
+    {
+        QDomElement markerElement = markersElement.firstChildElement(QString("marker"));
+        while(!markerElement.isNull())
+        {
+            UndoMarker* newMarker = new UndoMarker(MapMarker());
+            newMarker->inputXML(markerElement, isImport);
+            addMarker(newMarker);
+            markerElement = markerElement.nextSiblingElement(QString("marker"));
+        }
+    }
 
     _logger.inputXML(element.firstChildElement("battlelogger"), isImport);
 
@@ -263,6 +308,21 @@ void BattleDialogModel::copyValues(const CampaignObjectBase* other)
     _showDead = otherModel->_showDead;
     _showEffects = otherModel->_showEffects;
     _showMovement = otherModel->_showMovement;
+    _initiativeType = otherModel->_initiativeType;
+    _initiativePanelCollapsed = otherModel->_initiativePanelCollapsed;
+    _distanceScale = otherModel->_distanceScale;
+    _distanceLineColor = otherModel->_distanceLineColor;
+    _distanceLineType = otherModel->_distanceLineType;
+    _distanceLineWidth = otherModel->_distanceLineWidth;
+    _showMarkers = otherModel->_showMarkers;
+
+    qDeleteAll(_markerList);
+    _markerList.clear();
+    for(UndoMarker* marker : otherModel->_markerList)
+    {
+        if(marker)
+            addMarker(marker->clone());
+    }
 
     _logger = otherModel->_logger;
 
@@ -424,6 +484,41 @@ void BattleDialogModel::removeCombatant(BattleDialogModelCombatant* combatant)
             delete combatant;
             return;
         }
+    }
+}
+
+void BattleDialogModel::handleLayerRemoved(Layer* layer)
+{
+    // A deleted token layer takes its combatants and effects with it. Without this they stay in the initiative
+    // list pointing at the deleted layer. layerRemoved is emitted while the layer still exists and only for a
+    // single removal (not by clearLayers), so the battle itself is not being torn down here.
+    LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+    if(!tokenLayer)
+        return;
+
+    const QList<BattleDialogModelCombatant*> combatants = tokenLayer->getCombatants();
+    for(BattleDialogModelCombatant* combatant : combatants)
+    {
+        if(!combatant)
+            continue;
+
+        if(_activeCombatant == combatant)
+            setActiveCombatant(nullptr);
+
+        // Remove from the layer first: combatantRemoved lets the frame drop the widget while the group id is intact
+        tokenLayer->removeCombatant(combatant);
+        removeCombatantFromGroup(combatant);
+        delete combatant;
+    }
+
+    const QList<BattleDialogModelEffect*> effects = tokenLayer->getEffects();
+    for(BattleDialogModelEffect* effect : effects)
+    {
+        if(!effect)
+            continue;
+
+        tokenLayer->removeEffect(effect);
+        delete effect;
     }
 }
 
@@ -813,6 +908,36 @@ int BattleDialogModel::getCombatantTokenType() const
     return _combatantTokenType;
 }
 
+int BattleDialogModel::getInitiativeType() const
+{
+    return _initiativeType;
+}
+
+bool BattleDialogModel::getInitiativePanelCollapsed() const
+{
+    return _initiativePanelCollapsed;
+}
+
+int BattleDialogModel::getDistanceScale() const
+{
+    return _distanceScale;
+}
+
+QColor BattleDialogModel::getDistanceLineColor() const
+{
+    return _distanceLineColor;
+}
+
+int BattleDialogModel::getDistanceLineType() const
+{
+    return _distanceLineType;
+}
+
+int BattleDialogModel::getDistanceLineWidth() const
+{
+    return _distanceLineWidth;
+}
+
 const BattleDialogLogger& BattleDialogModel::getLogger() const
 {
     return _logger;
@@ -831,6 +956,53 @@ BattleDialogModelCombatant* BattleDialogModel::getActiveCombatant() const
 QImage BattleDialogModel::getBackgroundImage() const
 {
     return _backgroundImage;
+}
+
+bool BattleDialogModel::getShowMarkers() const
+{
+    return _showMarkers;
+}
+
+QList<UndoMarker*> BattleDialogModel::getMarkers() const
+{
+    return _markerList;
+}
+
+int BattleDialogModel::getMarkerCount() const
+{
+    return _markerList.count();
+}
+
+void BattleDialogModel::addMarker(UndoMarker* marker)
+{
+    if((!marker) || (_markerList.contains(marker)))
+        return;
+
+    connect(marker, &UndoMarker::mapMarkerMoved, this, &BattleDialogModel::mapMarkerMoved);
+    connect(marker, &UndoMarker::mapMarkerEdited, this, &BattleDialogModel::mapMarkerEdited);
+    connect(marker, &UndoMarker::mapMarkerActivated, this, &BattleDialogModel::mapMarkerActivated);
+
+    _markerList.append(marker);
+    emit markersChanged();
+}
+
+void BattleDialogModel::removeMarker(UndoMarker* marker)
+{
+    if((!marker) || (!_markerList.removeOne(marker)))
+        return;
+
+    disconnect(marker, nullptr, this, nullptr);
+
+    // The removal can be triggered from inside the marker item's own mouse handling, so the item and the
+    // marker are only deleted once control is back in the event loop
+    if(marker->getMarkerItem())
+        marker->getMarkerItem()->setVisible(false);
+    QTimer::singleShot(0, marker, [marker]() {
+        marker->cleanupMarkerItem();
+        marker->deleteLater();
+    });
+
+    emit markersChanged();
 }
 
 LayerScene& BattleDialogModel::getLayerScene()
@@ -951,6 +1123,69 @@ void BattleDialogModel::setCombatantTokenType(int combatantTokenType)
     _combatantTokenType = combatantTokenType;
 }
 
+void BattleDialogModel::setInitiativeType(int initiativeType)
+{
+    if(_initiativeType != initiativeType)
+    {
+        _initiativeType = initiativeType;
+        emit initiativeTypeChanged(_initiativeType);
+        emit dirty();
+    }
+}
+
+void BattleDialogModel::setInitiativePanelCollapsed(bool collapsed)
+{
+    if(_initiativePanelCollapsed != collapsed)
+    {
+        _initiativePanelCollapsed = collapsed;
+        emit initiativePanelCollapsedChanged(_initiativePanelCollapsed);
+        emit dirty();
+    }
+}
+
+void BattleDialogModel::setDistanceScale(int distanceScale)
+{
+    if(distanceScale < 0)
+        distanceScale = DEFAULT_DISTANCE_SCALE;
+
+    if(_distanceScale != distanceScale)
+    {
+        _distanceScale = distanceScale;
+        emit distanceScaleChanged(_distanceScale);
+        emit dirty();
+    }
+}
+
+void BattleDialogModel::setDistanceLineColor(const QColor& color)
+{
+    if(_distanceLineColor != color)
+    {
+        _distanceLineColor = color;
+        emit distanceLineColorChanged(_distanceLineColor);
+        emit dirty();
+    }
+}
+
+void BattleDialogModel::setDistanceLineType(int lineType)
+{
+    if(_distanceLineType != lineType)
+    {
+        _distanceLineType = lineType;
+        emit distanceLineTypeChanged(_distanceLineType);
+        emit dirty();
+    }
+}
+
+void BattleDialogModel::setDistanceLineWidth(int lineWidth)
+{
+    if(_distanceLineWidth != lineWidth)
+    {
+        _distanceLineWidth = lineWidth;
+        emit distanceLineWidthChanged(_distanceLineWidth);
+        emit dirty();
+    }
+}
+
 void BattleDialogModel::setActiveCombatant(BattleDialogModelCombatant* activeCombatant)
 {
     if(_activeCombatant != activeCombatant)
@@ -969,6 +1204,22 @@ void BattleDialogModel::setBackgroundImage(QImage backgroundImage)
         emit backgroundImageChanged(_backgroundImage);
         emit dirty();
     }
+}
+
+void BattleDialogModel::setShowMarkers(bool showMarkers)
+{
+    if(_showMarkers != showMarkers)
+    {
+        _showMarkers = showMarkers;
+        emit showMarkersChanged(_showMarkers);
+        emit dirty();
+    }
+}
+
+void BattleDialogModel::markerChanged()
+{
+    emit markersChanged();
+    emit dirty();
 }
 
 void BattleDialogModel::sortCombatants()
@@ -1113,9 +1364,38 @@ void BattleDialogModel::internalOutputXML(QDomDocument &doc, QDomElement &elemen
     element.setAttribute("showDead", _showDead);
     element.setAttribute("showEffects", _showEffects);
     element.setAttribute("showMovement", _showMovement);
+    if(_initiativeType != INITIATIVE_TYPE_DEFAULT)
+        element.setAttribute("initiativeType", _initiativeType);
+    if(_initiativePanelCollapsed)
+        element.setAttribute("initiativePanelCollapsed", _initiativePanelCollapsed);
+    if(_distanceScale != DEFAULT_DISTANCE_SCALE)
+        element.setAttribute("distanceScale", _distanceScale);
+    if(_distanceLineColor != DEFAULT_DISTANCE_LINE_COLOR)
+        element.setAttribute("lineColor", _distanceLineColor.name());
+    if(_distanceLineType != DEFAULT_DISTANCE_LINE_TYPE)
+        element.setAttribute("lineType", _distanceLineType);
+    if(_distanceLineWidth != DEFAULT_DISTANCE_LINE_WIDTH)
+        element.setAttribute("lineWidth", _distanceLineWidth);
     element.setAttribute("activeId", _activeCombatant ? _activeCombatant->getID().toString() : QUuid().toString());
+    if(_showMarkers != DEFAULT_SHOW_MARKERS)
+        element.setAttribute("showMarkers", _showMarkers);
 
     _logger.outputXML(doc, element, targetDirectory, isExport);
+
+    if(!_markerList.isEmpty())
+    {
+        QDomElement markersElement = doc.createElement("markers");
+        for(UndoMarker* marker : std::as_const(_markerList))
+        {
+            if(marker)
+            {
+                QDomElement markerElement = doc.createElement("marker");
+                marker->outputXML(doc, markerElement, targetDirectory, isExport);
+                markersElement.appendChild(markerElement);
+            }
+        }
+        element.appendChild(markersElement);
+    }
 
     if(!_groups.isEmpty())
     {

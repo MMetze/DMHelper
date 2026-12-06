@@ -95,6 +95,26 @@
            </spacer>
           </item>
           <item>
+           <widget class="QToolButton" name="btnLeftCollapse">
+            <property name="toolTip">
+             <string>Collapse the campaign tree to a tab on the window edge</string>
+            </property>
+            <property name="icon">
+             <iconset resource="resources.qrc">
+              <normaloff>:/img/data/left_arrow.png</normaloff>:/img/data/left_arrow.png</iconset>
+            </property>
+            <property name="iconSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="QToolButton" name="btnLeftPin">
             <property name="toolTip">
              <string>Pinned: the campaign tree has its own column. Unpinned: it is shown on top of the central pane</string>
@@ -111,26 +131,6 @@
             </property>
             <property name="checkable">
              <bool>true</bool>
-            </property>
-            <property name="autoRaise">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QToolButton" name="btnLeftCollapse">
-            <property name="toolTip">
-             <string>Collapse the campaign tree to a tab on the window edge</string>
-            </property>
-            <property name="icon">
-             <iconset resource="resources.qrc">
-              <normaloff>:/img/data/left_arrow.png</normaloff>:/img/data/left_arrow.png</iconset>
-            </property>
-            <property name="iconSize">
-             <size>
-              <width>20</width>
-              <height>20</height>
-             </size>
             </property>
             <property name="autoRaise">
              <bool>true</bool>
@@ -355,26 +355,6 @@
            <number>0</number>
           </property>
           <item>
-           <widget class="QToolButton" name="btnRightCollapse">
-            <property name="toolTip">
-             <string>Collapse the toolbox to a tab on the window edge</string>
-            </property>
-            <property name="icon">
-             <iconset resource="resources.qrc">
-              <normaloff>:/img/data/right_arrow.png</normaloff>:/img/data/right_arrow.png</iconset>
-            </property>
-            <property name="iconSize">
-             <size>
-              <width>20</width>
-              <height>20</height>
-             </size>
-            </property>
-            <property name="autoRaise">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QToolButton" name="btnRightPin">
             <property name="toolTip">
              <string>Pinned: the toolbox has its own column. Unpinned: it is shown on top of the central pane</string>
@@ -391,6 +371,26 @@
             </property>
             <property name="checkable">
              <bool>true</bool>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QToolButton" name="btnRightCollapse">
+            <property name="toolTip">
+             <string>Collapse the toolbox to a tab on the window edge</string>
+            </property>
+            <property name="icon">
+             <iconset resource="resources.qrc">
+              <normaloff>:/img/data/right_arrow.png</normaloff>:/img/data/right_arrow.png</iconset>
+            </property>
+            <property name="iconSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
             </property>
             <property name="autoRaise">
              <bool>true</bool>
@@ -485,6 +485,41 @@
        </property>
        <property name="toolTip">
         <string>Show the toolbox</string>
+       </property>
+       <property name="icon">
+        <iconset resource="resources.qrc">
+         <normaloff>:/img/data/left_arrow.png</normaloff>:/img/data/left_arrow.png</iconset>
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>18</width>
+         <height>18</height>
+        </size>
+       </property>
+      </widget>
+      <widget class="QToolButton" name="btnInitiativeEdgeTab">
+       <property name="geometry">
+        <rect>
+         <x>876</x>
+         <y>24</y>
+         <width>24</width>
+         <height>24</height>
+        </rect>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>24</width>
+         <height>24</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>24</width>
+         <height>24</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>Show the initiative list</string>
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">

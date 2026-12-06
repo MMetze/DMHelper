@@ -40,7 +40,6 @@ public slots:
     void setSelectFoW(bool checked);
 
 signals:
-    void reloadMapClicked();
     void gridTypeChanged(int gridType);
     void gridScaleChanged(int scale);
     void gridResizeClicked();

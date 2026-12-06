@@ -36,6 +36,8 @@
 
 static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 0.5;
 static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
+// A map marker at icon scale 100 is this many party-scale units across (the size markers have always had on maps)
+static constexpr qreal MAP_MARKER_FULL_SIZE_PER_PARTY_SCALE = 40.0;
 
 MapFrame::MapFrame(QWidget *parent) :
     CampaignObjectFrame(parent),
@@ -408,7 +410,7 @@ void MapFrame::addMarker(const QPointF& markerPosition)
         MapMarker marker = dlg.getMarker();
         marker.setPosition(markerPosition.toPoint());
         UndoMarker* undoMarker = new UndoMarker(marker);
-        undoMarker->createMarkerItem(_scene, 0.04 * static_cast<qreal>(_mapSource->getPartyScale()));
+        undoMarker->createMarkerItem(_scene, MAP_MARKER_FULL_SIZE_PER_PARTY_SCALE * static_cast<qreal>(_mapSource->getPartyScale()));
         _mapSource->addMarker(undoMarker);
         emit dirty();
         setShowMarkers(true);

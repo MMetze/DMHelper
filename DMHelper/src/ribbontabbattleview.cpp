@@ -72,10 +72,9 @@ void RibbonTabBattleView::setIsBattle(bool isBattle)
     if(_isBattle == isBattle)
         return;
 
+    // The distance scale is shown for maps and battles alike: a battle can use it instead of its grid
     ui->btnHeight->setVisible(isBattle);
     ui->edtHeightDiff->setVisible(isBattle);
-    ui->lblDistanceScale->setVisible(!isBattle);
-    ui->edtDistanceScale->setVisible(!isBattle);
 
     _isBattle = isBattle;
 }

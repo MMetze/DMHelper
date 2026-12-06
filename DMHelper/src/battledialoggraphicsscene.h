@@ -13,6 +13,8 @@ class BattleDialogModelMonsterClass;
 class BattleDialogModelCharacter;
 class QAbstractGraphicsShapeItem;
 class QMimeData;
+class MapMarkerGraphicsItem;
+class UndoMarker;
 
 class BattleDialogGraphicsScene : public CameraScene
 {
@@ -41,6 +43,7 @@ public:
     QGraphicsSimpleTextItem* getDistanceText() const;
 
     QGraphicsItem* findTopObject(const QPointF &pos);
+    MapMarkerGraphicsItem* findMarkerItem(const QPointF &pos);
     BattleDialogModelObject* getFinalObjectFromItem(QGraphicsItem* item);
 
     bool handleMouseDoubleClickEvent(QGraphicsSceneMouseEvent *mouseEvent);
@@ -52,7 +55,8 @@ public:
 
 public slots:
     void setDistanceHeight(qreal heightDelta);
-    void setDistanceScale(int scale);
+    void setDistanceScale(qreal gridScale); // the grid scale; the battle's own distance scale overrides it when set
+    void applyDistanceScale();
     void setDistanceLineColor(const QColor& color);
     void setDistanceLineType(int lineType);
     void setDistanceLineWidth(int lineWidth);
@@ -79,6 +83,9 @@ signals:
     void addEffectObjectFile(const QString& filename);
     void addMonsterImageFile(const QString& filename, const QPointF& position);
     void castSpell();
+    void addMarker(const QPointF& position);
+    void editMarker(UndoMarker* marker);
+    void deleteMarker(UndoMarker* marker);
 
     void effectChanged(QGraphicsItem* effect);
     void applyEffect(QGraphicsItem* effect);
@@ -198,6 +205,7 @@ protected:
 
     QString _selectedIcon;
     int _selectionCount;
+    qreal _gridDistanceScale;
 
     BattleDialogGraphicsSceneMouseHandlerDistance _distanceMouseHandler;
     BattleDialogGraphicsSceneMouseHandlerFreeDistance _freeDistanceMouseHandler;

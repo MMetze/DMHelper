@@ -37,6 +37,10 @@ public:
 
     virtual bool hasAudio() const override;
 
+    // Layer settings: change or reload the video file
+    virtual bool hasSettings() const override;
+    virtual void editSettings() override;
+
     virtual QRectF boundingRect() const override;
     virtual QImage getLayerIcon() const override;
     virtual DMHelper::LayerType getType() const override;
@@ -77,6 +81,11 @@ public slots:
     virtual void setPlayAudio(bool playAudio);
     virtual void setLooping(bool looping);
     virtual void setVideoFile(const QString& filename);
+
+    // Replace or re-read the video file while the layer is shown. The DM view updates immediately; the player's
+    // window objects are released on the next playerGLUpdate (inside the GL context) and then recreated.
+    void changeFile(const QString& filename);
+    void reloadFile();
 
 signals:
     void updateProjectionMatrix();
@@ -143,6 +152,7 @@ protected:
     bool _looping;
     QImage _layerScreenshot;
     QGraphicsScene* _dmScene;
+    bool _playerReloadPending;
 };
 
 #endif // LAYERVIDEO_H

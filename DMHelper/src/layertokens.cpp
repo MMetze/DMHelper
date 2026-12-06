@@ -33,10 +33,18 @@
 #include <QGraphicsScene>
 #include <QGraphicsPixmapItem>
 #include "layertokensdarkeneffect.h"
+#include "party.h"
+#include "mappartyiconitem.h"
+#include "publishglimage.h"
+#include "publishglbattleobject.h"
+#include "publishglscene.h"
 #include <QImage>
 #include <QPainter>
 #include <QtGlobal>
 #include <QDebug>
+
+static constexpr bool DEFAULT_SHOW_PARTY = true;
+static constexpr int TOKEN_SCALE_BORDER = 2; // tokens are drawn this many pixels smaller than a grid square
 
 static bool showHealthBarInDM(int mode)
 {
@@ -62,7 +70,15 @@ LayerTokens::LayerTokens(BattleDialogModel* model, const QString& name, int orde
     _scale(DMHelper::STARTING_GRID_SCALE),
     _appliedOrder(order),
     _campaign(nullptr),
-    _healthBarHash()
+    _healthBarHash(),
+    _partyId(),
+    _partyAltIcon(),
+    _showParty(DEFAULT_SHOW_PARTY),
+    _partyPosition(DMHelper::INVALID_POINT),
+    _partyItem(nullptr),
+    _movingPartyItem(false),
+    _partyToken(nullptr),
+    _recreatePartyToken(false)
 {
     setModel(model);
 }
@@ -75,6 +91,12 @@ LayerTokens::~LayerTokens()
 
 void LayerTokens::inputXML(const QDomElement &element, bool isImport)
 {
+    _partyId = QUuid(element.attribute("party"));
+    _partyAltIcon = element.attribute("partyalticon");
+    _showParty = static_cast<bool>(element.attribute("showparty", QString::number(DEFAULT_SHOW_PARTY)).toInt());
+    _partyPosition = QPointF(element.attribute("partyX", QString::number(DMHelper::INVALID_POINT.x())).toDouble(),
+                             element.attribute("partyY", QString::number(DMHelper::INVALID_POINT.y())).toDouble());
+
     Layer::inputXML(element, isImport);
 }
 
@@ -231,6 +253,9 @@ void LayerTokens::applyOrder(int order)
         if(graphicsItem)
             graphicsItem->setZValue(effectOrder);
     }
+
+    if(_partyItem)
+        _partyItem->setZValue(combatantOrder);
 }
 
 void LayerTokens::applyLayerVisibleDM(bool layerVisible)
@@ -240,6 +265,9 @@ void LayerTokens::applyLayerVisibleDM(bool layerVisible)
 
     applyCombatantVisibility(layerVisible, _model->getShowAlive(), _model->getShowDead());
     applyEffectVisibility(layerVisible && _model->getShowEffects());
+
+    if(_partyItem)
+        _partyItem->setVisible(layerVisible && _showParty);
 }
 
 void LayerTokens::applyLayerVisiblePlayer(bool layerVisible)
@@ -264,6 +292,9 @@ void LayerTokens::applyOpacity(qreal opacity)
         if(graphicsItem)
             graphicsItem->setOpacity(opacity);
     }
+
+    if(_partyItem)
+        _partyItem->setOpacity(opacity);
 }
 
 void LayerTokens::applyPosition(const QPoint& position)
@@ -288,6 +319,13 @@ void LayerTokens::applyPosition(const QPoint& position)
             if(effectIcon)
                 effectIcon->setPos(effect->getPosition() + delta);
         }
+    }
+
+    if(_partyItem)
+    {
+        _movingPartyItem = true;
+        _partyItem->setPos(getEffectivePartyPosition() + position);
+        _movingPartyItem = false;
     }
 }
 
@@ -359,6 +397,65 @@ int LayerTokens::getScale() const
     return _scale;
 }
 
+bool LayerTokens::hasPartyIcon() const
+{
+    return ((!_partyId.isNull()) || (!_partyAltIcon.isEmpty()));
+}
+
+Party* LayerTokens::getParty()
+{
+    if(_partyId.isNull())
+        return nullptr;
+
+    resolveCampaign();
+    return _campaign ? dynamic_cast<Party*>(_campaign->getObjectById(_partyId)) : nullptr;
+}
+
+QUuid LayerTokens::getPartyId() const
+{
+    return _partyId;
+}
+
+QString LayerTokens::getPartyAltIcon() const
+{
+    return _partyAltIcon;
+}
+
+bool LayerTokens::getShowParty() const
+{
+    return _showParty;
+}
+
+QPointF LayerTokens::getPartyPosition() const
+{
+    return _partyPosition;
+}
+
+QPixmap LayerTokens::getPartyPixmap()
+{
+    QPixmap partyPixmap;
+
+    Party* party = getParty();
+    if(party)
+    {
+        partyPixmap = party->getIconPixmap(DMHelper::PixmapSize_Battle);
+    }
+    else if((!_partyAltIcon.isEmpty()) && (partyPixmap.load(_partyAltIcon)))
+    {
+        partyPixmap = partyPixmap.scaled(DMHelper::PixmapSizes[DMHelper::PixmapSize_Battle][0],
+                                         DMHelper::PixmapSizes[DMHelper::PixmapSize_Battle][1],
+                                         Qt::KeepAspectRatio,
+                                         Qt::SmoothTransformation);
+    }
+
+    return partyPixmap;
+}
+
+QGraphicsItem* LayerTokens::getPartyItem() const
+{
+    return _partyItem;
+}
+
 void LayerTokens::dmInitialize(QGraphicsScene* scene)
 {
     if(!scene)
@@ -393,6 +490,8 @@ void LayerTokens::dmInitialize(QGraphicsScene* scene)
             }
         }
     }
+
+    updatePartyItem();
 
     Layer::dmInitialize(scene);
 }
@@ -474,6 +573,8 @@ void LayerTokens::playerGLInitialize(PublishGLRenderer* renderer, PublishGLScene
             _effectTokenHash.insert(effect, effectToken);
         }
     }
+
+    createPartyTokenGL();
 
     _playerInitialized = true;
 
@@ -576,6 +677,19 @@ void LayerTokens::playerGLPaint(QOpenGLFunctions* functions, GLint defaultModelM
         }
     }
 
+    // Draw the party icon
+    if(_recreatePartyToken)
+        createPartyTokenGL();
+
+    if((_partyToken) && (_showParty))
+    {
+        DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, _partyToken->getMatrixData(), _partyToken->getMatrix());
+        functions->glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, _partyToken->getMatrixData());
+        DMH_DEBUG_OPENGL_glUniform1f(_shaderAlphaRGBA, _opacityReference);
+        functions->glUniform1f(_shaderAlphaRGBA, _opacityReference);
+        _partyToken->paintGL(functions, projectionMatrix);
+    }
+
     DMH_DEBUG_OPENGL_glUseProgram(_shaderProgramRGB);
     functions->glUseProgram(_shaderProgramRGB);
 }
@@ -639,6 +753,10 @@ void LayerTokens::setScale(int scale)
             effectChanged(effectKey);
         }
     }
+
+    // The party icon scales like the other tokens of this layer
+    applyPartyItemScale();
+    updatePartyTokenPosition();
 }
 
 void LayerTokens::setModel(BattleDialogModel* model)
@@ -903,6 +1021,179 @@ void LayerTokens::refreshEffects()
     }
 }
 
+void LayerTokens::setParty(Party* party)
+{
+    QUuid newPartyId = party ? party->getID() : QUuid();
+    if((_partyId == newPartyId) && ((party == nullptr) || (_partyAltIcon.isEmpty())))
+        return;
+
+    _partyId = newPartyId;
+    _partyAltIcon = QString();
+    _recreatePartyToken = true;
+    updatePartyItem();
+    requestRendererUpdate();
+    emit partyChanged();
+    emit dirty();
+}
+
+void LayerTokens::setPartyIcon(const QString& partyIcon)
+{
+    if((_partyAltIcon == partyIcon) && (_partyId.isNull()))
+        return;
+
+    _partyId = QUuid();
+    _partyAltIcon = partyIcon;
+    _recreatePartyToken = true;
+    updatePartyItem();
+    requestRendererUpdate();
+    emit partyChanged();
+    emit dirty();
+}
+
+void LayerTokens::setShowParty(bool showParty)
+{
+    if(_showParty == showParty)
+        return;
+
+    _showParty = showParty;
+    updatePartyItem();
+    requestRendererUpdate();
+    emit partyChanged();
+    emit dirty();
+}
+
+void LayerTokens::setPartyPosition(const QPointF& position)
+{
+    if(_partyPosition == position)
+        return;
+
+    _partyPosition = position;
+
+    if(_partyItem)
+    {
+        _movingPartyItem = true;
+        _partyItem->setPos(getEffectivePartyPosition() + _position);
+        _movingPartyItem = false;
+    }
+
+    updatePartyTokenPosition();
+    emit dirty();
+}
+
+void LayerTokens::handlePartyItemMoved(const QPointF& pos)
+{
+    if(_movingPartyItem)
+        return;
+
+    _partyPosition = pos - _position;
+    updatePartyTokenPosition();
+    emit dirty();
+}
+
+void LayerTokens::updatePartyItem()
+{
+    QGraphicsScene* dmScene = getLayerScene() ? getLayerScene()->getDMScene() : nullptr;
+    QPixmap partyPixmap = hasPartyIcon() ? getPartyPixmap() : QPixmap();
+    if((!dmScene) || (partyPixmap.isNull()))
+    {
+        cleanupPartyItem();
+        return;
+    }
+
+    if(!_partyItem)
+    {
+        _partyItem = new MapPartyIconItem();
+        dmScene->addItem(_partyItem);
+        _partyItem->setFlag(QGraphicsItem::ItemIsMovable, true);
+        _partyItem->setFlag(QGraphicsItem::ItemIsSelectable, true);
+        _partyItem->setZValue(getIconOrder(DMHelper::CampaignType_BattleContentCombatant, _appliedOrder));
+        _partyItem->setOpacity(_opacityReference);
+        connect(_partyItem, &MapPartyIconItem::positionChanged, this, &LayerTokens::handlePartyItemMoved);
+    }
+
+    _movingPartyItem = true;
+    _partyItem->setPixmap(partyPixmap);
+    _partyItem->setOffset(-static_cast<qreal>(partyPixmap.width()) / 2.0, -static_cast<qreal>(partyPixmap.height()) / 2.0);
+    _partyItem->setPos(getEffectivePartyPosition() + _position);
+    _movingPartyItem = false;
+
+    _partyItem->setToolTip(QString("<b>") + (getParty() ? getParty()->getName() : QString("Party")) + QString("</b> (") + getName() + QString(")"));
+    _partyItem->setVisible(getLayerVisibleDM() && _showParty);
+    applyPartyItemScale();
+}
+
+void LayerTokens::applyPartyItemScale()
+{
+    if(!_partyItem)
+        return;
+
+    QPixmap partyPixmap = _partyItem->pixmap();
+    if(partyPixmap.isNull())
+        return;
+
+    _partyItem->setScale(static_cast<qreal>(_scale - TOKEN_SCALE_BORDER) / static_cast<qreal>(qMax(partyPixmap.width(), partyPixmap.height())));
+}
+
+void LayerTokens::cleanupPartyItem()
+{
+    if(!_partyItem)
+        return;
+
+    disconnect(_partyItem, &MapPartyIconItem::positionChanged, this, &LayerTokens::handlePartyItemMoved);
+    if(_partyItem->scene())
+        _partyItem->scene()->removeItem(_partyItem);
+    delete _partyItem;
+    _partyItem = nullptr;
+}
+
+QPointF LayerTokens::getEffectivePartyPosition() const
+{
+    if((_partyPosition != DMHelper::INVALID_POINT) || (!_layerScene))
+        return _partyPosition;
+
+    // No position stored yet: start in the middle of the scene
+    QSizeF sceneSize = _layerScene->sceneSize();
+    return QPointF(sceneSize.width() / 2.0, sceneSize.height() / 2.0) - _position;
+}
+
+void LayerTokens::createPartyTokenGL()
+{
+    delete _partyToken;
+    _partyToken = nullptr;
+    _recreatePartyToken = false;
+
+    if((!_glScene) || (!hasPartyIcon()))
+        return;
+
+    QImage partyImage = getPartyPixmap().toImage();
+    if(partyImage.isNull())
+        return;
+
+    _partyToken = new PublishGLImage(partyImage);
+    updatePartyTokenPosition();
+}
+
+void LayerTokens::updatePartyTokenPosition()
+{
+    if((!_partyToken) || (!_glScene))
+        return;
+
+    QSize imageSize = _partyToken->getImageSize();
+    if(imageSize.isEmpty())
+        return;
+
+    // Only the token's matrix changes here, no GL calls are made
+    QPointF worldPosition = PublishGLBattleObject::sceneToWorld(_glScene->getSceneRect(), getEffectivePartyPosition() + _position);
+    _partyToken->setPositionScale(worldPosition, static_cast<float>(_scale - TOKEN_SCALE_BORDER) / static_cast<float>(qMax(imageSize.width(), imageSize.height())));
+    requestRendererUpdate();
+}
+
+void LayerTokens::requestRendererUpdate()
+{
+    if((getLayerScene()) && (getLayerScene()->getRenderer()))
+        emit getLayerScene()->getRenderer()->updateWidget();
+}
+
 void LayerTokens::handleCombatantSelected(BattleDialogModelCombatant* combatant)
 {
     if(!combatant)
@@ -1158,6 +1449,21 @@ void LayerTokens::linkedObjectMoved(BattleDialogModelObject* object)
 
 void LayerTokens::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport)
 {
+    if(hasPartyIcon())
+    {
+        if(!_partyId.isNull())
+            element.setAttribute("party", _partyId.toString());
+        else
+            element.setAttribute("partyalticon", _partyAltIcon);
+        if(_showParty != DEFAULT_SHOW_PARTY)
+            element.setAttribute("showparty", _showParty);
+        if(_partyPosition != DMHelper::INVALID_POINT)
+        {
+            element.setAttribute("partyX", _partyPosition.x());
+            element.setAttribute("partyY", _partyPosition.y());
+        }
+    }
+
     if(_combatants.count() > 0)
     {
         QDomElement combatantsElement = doc.createElement("combatants");
@@ -1214,6 +1520,8 @@ void LayerTokens::cleanupDM()
         delete graphicsItem;
     }
     _effectIconHash.clear();
+
+    cleanupPartyItem();
 }
 
 QGraphicsPixmapItem* LayerTokens::createCombatantIcon(QGraphicsScene* scene, BattleDialogModelCombatant* combatant)
@@ -1588,6 +1896,10 @@ void LayerTokens::cleanupPlayer()
 
     qDeleteAll(_effectTokenHash);
     _effectTokenHash.clear();
+
+    delete _partyToken;
+    _partyToken = nullptr;
+    _recreatePartyToken = false;
 
     _glScene = nullptr;
 }

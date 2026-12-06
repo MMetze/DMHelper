@@ -129,11 +129,11 @@ MapMarker& UndoMarker::getMarker()
     return _marker;
 }
 
-void UndoMarker::createMarkerItem(QGraphicsScene* scene, qreal initialScale)
+void UndoMarker::createMarkerItem(QGraphicsScene* scene, qreal fullSize)
 {
     cleanupMarkerItem();
 
-    _markerGraphicsItem = new MapMarkerGraphicsItem(scene, this, initialScale);
+    _markerGraphicsItem = new MapMarkerGraphicsItem(scene, this, fullSize);
     _markerGraphicsItem->setPos(_marker.getPosition());
     _markerGraphicsItem->setZValue(DMHelper::BattleDialog_Z_BackHighlight);
 }

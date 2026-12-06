@@ -43,7 +43,7 @@ public:
 public:
     virtual void cleanup() = 0;
     virtual void setHeightDelta(qreal heightDelta);
-    virtual void setDistanceScale(int scale);
+    virtual void setDistanceScale(qreal scale);
     virtual void setDistanceLineColor(const QColor& color);
     virtual void setDistanceLineType(int lineType);
     virtual void setDistanceLineWidth(int lineWidth);
@@ -60,7 +60,7 @@ signals:
 
 protected:
     qreal _heightDelta;
-    int _scale;
+    qreal _scale;
     QColor _color;
     int _lineType;
     int _lineWidth;

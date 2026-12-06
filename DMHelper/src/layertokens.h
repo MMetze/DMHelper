@@ -14,6 +14,9 @@ class QGraphicsPixmapItem;
 class QGraphicsItem;
 class BattleTokenHealthBar;
 class Campaign;
+class Party;
+class MapPartyIconItem;
+class PublishGLImage;
 
 class LayerTokens : public Layer
 {
@@ -52,6 +55,16 @@ public:
 
     int getScale() const;
 
+    // Party icon: a token on this layer that is scaled like all other tokens of the layer
+    bool hasPartyIcon() const;
+    Party* getParty();
+    QUuid getPartyId() const;
+    QString getPartyAltIcon() const;
+    bool getShowParty() const;
+    QPointF getPartyPosition() const;
+    QPixmap getPartyPixmap();
+    QGraphicsItem* getPartyItem() const;
+
 public slots:
     // DM Window Generic Interface
     virtual void dmInitialize(QGraphicsScene* scene) override;
@@ -87,8 +100,14 @@ public slots:
     BattleDialogModelEffect* getEffectFromItem(QGraphicsItem* item);
     void refreshEffects();
 
+    void setParty(Party* party);
+    void setPartyIcon(const QString& partyIcon);
+    void setShowParty(bool showParty);
+    void setPartyPosition(const QPointF& position);
+
 signals:
     void objectRemoved(BattleDialogModelObject* object);
+    void partyChanged();
     void postCombatantDrawGL(QOpenGLFunctions* functions, BattleDialogModelCombatant* combatant, PublishGLBattleToken* combatantToken);
 
 protected slots:
@@ -106,6 +125,7 @@ protected slots:
     void linkedObjectMoved(BattleDialogModelObject* object);
     void healthBarVisibilityChanged(int mode);
     void glHealthBarVisibilityChanged(int mode);
+    void handlePartyItemMoved(const QPointF& pos);
 
 protected:
     // Layer Specific Interface
@@ -135,9 +155,16 @@ protected:
     void applyCombatantVisibility(bool layerVisible, bool aliveVisible, bool deadVisible);
     void applySingleCombatantVisibility(BattleDialogModelCombatant* combatant, bool layerVisible, bool aliveVisible, bool deadVisible);
     void applyEffectVisibility(bool visible);
+    void updatePartyItem();
+    void applyPartyItemScale();
+    void cleanupPartyItem();
+    QPointF getEffectivePartyPosition() const;
+    void requestRendererUpdate();
 
     // Player Window Methods
     void cleanupPlayer();
+    void createPartyTokenGL();
+    void updatePartyTokenPosition();
 
     // DM Window Members
     qreal getIconOrder(int iconType, qreal order);
@@ -162,6 +189,16 @@ protected:
     // Health bar overlay (DM view)
     Campaign* _campaign;
     QHash<BattleDialogModelCombatant*, BattleTokenHealthBar*> _healthBarHash;
+
+    // Party icon
+    QUuid _partyId;
+    QString _partyAltIcon;
+    bool _showParty;
+    QPointF _partyPosition; // centre of the icon relative to the layer; INVALID_POINT = centre of the scene
+    MapPartyIconItem* _partyItem;
+    bool _movingPartyItem;
+    PublishGLImage* _partyToken;
+    bool _recreatePartyToken;
 };
 
 #endif // LAYERTOKENS_H

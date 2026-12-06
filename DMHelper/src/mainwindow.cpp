@@ -306,6 +306,9 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->workspace->setCentralPane(ui->stackedWidgetEncounter);
     ui->workspace->setLeftPanel(ui->panelLeft);
     ui->workspace->setRightPanel(ui->panelRight);
+    // The battle's collapsed initiative list shares the right edge column, below the toolbox tab
+    ui->btnInitiativeEdgeTab->hide();
+    ui->workspace->addEdgeTab(Qt::RightEdge, ui->btnInitiativeEdgeTab);
 
     if(screen)
     {
@@ -588,6 +591,7 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_pubWindow, SIGNAL(publishMouseMove(const QPointF&)), _battleFrame, SLOT(publishWindowMouseMove(const QPointF&)));
     connect(_pubWindow, SIGNAL(publishMouseRelease(const QPointF&)), _battleFrame, SLOT(publishWindowMouseRelease(const QPointF&)));
     connect(_battleFrame, SIGNAL(characterSelected(QUuid)), this, SLOT(openCharacter(QUuid)));
+    connect(_battleFrame, SIGNAL(encounterSelected(QUuid)), this, SLOT(openEncounter(QUuid)));
     connect(_battleFrame, SIGNAL(monsterSelected(QString)), this, SLOT(openMonster(QString)));
     connect(_battleFrame, SIGNAL(registerRenderer(PublishGLRenderer*)), _pubWindow, SLOT(setRenderer(PublishGLRenderer*)));
     connect(_battleFrame, SIGNAL(showPublishWindow()), this, SLOT(showPublishWindow()));
@@ -611,13 +615,17 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_ribbonTabBattle, SIGNAL(addEffectLightClicked()), _battleFrame, SLOT(addEffectLight()));
     connect(_ribbonTabBattle, SIGNAL(duplicateClicked()), _battleFrame, SLOT(duplicateSelection()));
     connect(_ribbonTabBattle, &RibbonTabBattle::lairActionsClicked, _battleFrame, &BattleFrame::setLairActionsEventEnabled);
+    connect(_ribbonTabBattle, &RibbonTabBattle::initiativeTypeSelected, _battleFrame, &BattleFrame::setBattleInitiativeType);
+    connect(_battleFrame, &BattleFrame::initiativeTypeChanged, _ribbonTabBattle, &RibbonTabBattle::setInitiativeType);
+    connect(_battleFrame, &BattleFrame::initiativePanelCollapsedChanged, this, &MainWindow::updateInitiativeEdgeTab);
+    connect(ui->btnInitiativeEdgeTab, &QAbstractButton::clicked, _battleFrame, [this]() { _battleFrame->setInitiativePanelCollapsed(false); });
+    connect(ui->stackedWidgetEncounter, &QStackedWidget::currentChanged, this, &MainWindow::updateInitiativeEdgeTab);
     connect(_ribbonTabBattle, SIGNAL(addEventClicked()), _battleFrame, SLOT(addInitiativeEvent()));
     connect(_ribbonTabBattle, SIGNAL(statisticsClicked()), _battleFrame, SLOT(showStatistics()));
     connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::layerSelected, _battleFrame, &BattleFrame::layerSelected);
     QShortcut* nextShortcut = new QShortcut(QKeySequence(tr("Ctrl+N", "New Entry")), this);
     connect(nextShortcut, SIGNAL(activated()), this, SLOT(newTextEncounter()));
 
-    connect(_ribbonTabBattleMap, SIGNAL(reloadMapClicked()), _battleFrame, SLOT(reloadMap()));
     connect(_ribbonTabBattleMap, &RibbonTabBattleMap::gridTypeChanged, _battleFrame, &BattleFrame::setGridType);
     connect(_ribbonTabBattleMap, SIGNAL(gridScaleChanged(int)), _battleFrame, SLOT(setGridScale(int)));
     connect(_ribbonTabBattleMap, &RibbonTabBattleMap::gridResizeClicked, _battleFrame, &BattleFrame::resizeGrid);
@@ -687,21 +695,10 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_ribbonTabMap, SIGNAL(brushModeChanged(int)), _mapFrame, SLOT(setBrushMode(int)));
     connect(_mapFrame, SIGNAL(brushModeSet(int)), _ribbonTabMap, SLOT(setBrushMode(int)));
 
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partySelected, _mapFrame, &MapFrame::setParty);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partyIconSelected, _mapFrame, &MapFrame::setPartyIcon);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showPartyClicked, _mapFrame, &MapFrame::setShowParty);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::scaleChanged, _mapFrame, &MapFrame::setPartyScale);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::gridResizeClicked, _mapFrame, &MapFrame::resizeGrid);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showMarkersClicked, _mapFrame, &MapFrame::setShowMarkers);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::addMarkerClicked, _mapFrame, &MapFrame::addNewMarker);
+    // The world map ribbon is connected to the map or battle frame in connectBattleView
     connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::layerSelected, _mapFrame, &MapFrame::layerSelected);
-    connect(_mapFrame, &MapFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
-    connect(_mapFrame, &MapFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
-    connect(_mapFrame, &MapFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
-    connect(_mapFrame, &MapFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
     connect(_mapFrame, &MapFrame::setLayers, _ribbon->getPublishRibbon(), &PublishButtonProxy::setLayers);
 
-    connect(_mapFrame, &MapFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
     connect(_options, SIGNAL(pointerFileNameChanged(const QString&)), _mapFrame, SLOT(setPointerFile(const QString&)));
 
     connect(this, SIGNAL(cancelSelect()), _mapFrame, SLOT(cancelSelect()));
@@ -1726,6 +1723,57 @@ void MainWindow::setupRibbonBar()
     setMenuWidget(_ribbon);
 }
 
+void MainWindow::connectWorldMapRibbon(bool toBattle)
+{
+    if(!_ribbonTabWorldMap)
+        return;
+
+    // Disconnect both frames first so that a connection is never made twice
+    disconnect(_ribbonTabWorldMap, nullptr, _battleFrame, nullptr);
+    disconnect(_battleFrame, &BattleFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
+    disconnect(_battleFrame, &BattleFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
+    disconnect(_battleFrame, &BattleFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
+    disconnect(_battleFrame, &BattleFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
+    disconnect(_battleFrame, &BattleFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
+    disconnect(_ribbonTabWorldMap, nullptr, _mapFrame, nullptr);
+    disconnect(_mapFrame, &MapFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
+    disconnect(_mapFrame, &MapFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
+    disconnect(_mapFrame, &MapFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
+    disconnect(_mapFrame, &MapFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
+    disconnect(_mapFrame, &MapFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
+
+    if(toBattle)
+    {
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partySelected, _battleFrame, &BattleFrame::setParty);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partyIconSelected, _battleFrame, &BattleFrame::setPartyIcon);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showPartyClicked, _battleFrame, &BattleFrame::setShowParty);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::scaleChanged, _battleFrame, &BattleFrame::setPartyScale);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::gridResizeClicked, _battleFrame, &BattleFrame::resizeGrid);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showMarkersClicked, _battleFrame, &BattleFrame::setShowMarkers);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::addMarkerClicked, _battleFrame, &BattleFrame::addNewMarker);
+        connect(_battleFrame, &BattleFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
+        connect(_battleFrame, &BattleFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
+        connect(_battleFrame, &BattleFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
+        connect(_battleFrame, &BattleFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
+        connect(_battleFrame, &BattleFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
+    }
+    else
+    {
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partySelected, _mapFrame, &MapFrame::setParty);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partyIconSelected, _mapFrame, &MapFrame::setPartyIcon);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showPartyClicked, _mapFrame, &MapFrame::setShowParty);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::scaleChanged, _mapFrame, &MapFrame::setPartyScale);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::gridResizeClicked, _mapFrame, &MapFrame::resizeGrid);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showMarkersClicked, _mapFrame, &MapFrame::setShowMarkers);
+        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::addMarkerClicked, _mapFrame, &MapFrame::addNewMarker);
+        connect(_mapFrame, &MapFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
+        connect(_mapFrame, &MapFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
+        connect(_mapFrame, &MapFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
+        connect(_mapFrame, &MapFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
+        connect(_mapFrame, &MapFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
+    }
+}
+
 void MainWindow::connectBattleView(bool toBattle)
 {
     if((!_ribbonTabBattleView) || (_ribbonTabBattleView->getIsBattle() == toBattle))
@@ -1762,6 +1810,12 @@ void MainWindow::connectBattleView(bool toBattle)
         connect(_battleFrame, &BattleFrame::distanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
         connect(_battleFrame, &BattleFrame::freeDistanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
         connect(_battleFrame, &BattleFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
+        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _battleFrame, &BattleFrame::setDistanceScale);
+        connect(_battleFrame, &BattleFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
+        connect(_battleFrame, &BattleFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
+        connect(_battleFrame, &BattleFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
+        connect(_battleFrame, &BattleFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
+        connectWorldMapRibbon(true);
 
         // Map
         disconnect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _mapFrame, SLOT(zoomIn()));
@@ -1822,6 +1876,12 @@ void MainWindow::connectBattleView(bool toBattle)
         disconnect(_battleFrame, &BattleFrame::distanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
         disconnect(_battleFrame, &BattleFrame::freeDistanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
         disconnect(_battleFrame, &BattleFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
+        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _battleFrame, &BattleFrame::setDistanceScale);
+        disconnect(_battleFrame, &BattleFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
+        disconnect(_battleFrame, &BattleFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
+        disconnect(_battleFrame, &BattleFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
+        disconnect(_battleFrame, &BattleFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
+        connectWorldMapRibbon(false);
 
         // Map
         connect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _mapFrame, SLOT(zoomIn()));
@@ -3195,6 +3255,15 @@ QDialog* MainWindow::createDialog(QWidget* contents, const QSize& dlgSize)
     return resultDlg;
 }
 
+void MainWindow::updateInitiativeEdgeTab()
+{
+    // Shown only while the central pane shows a battle whose initiative list is collapsed
+    const bool showTab = (_battleFrame) &&
+                         (ui->stackedWidgetEncounter->currentWidget() == _battleFrame) &&
+                         (_battleFrame->isInitiativePanelCollapsed());
+    ui->btnInitiativeEdgeTab->setVisible(showTab);
+}
+
 void MainWindow::battleModelChanged(BattleDialogModel* model)
 {
     if(!_ribbonTabBattle)
@@ -3293,8 +3362,8 @@ void MainWindow::setRibbonToType(int objectType)
             connectBattleView(true);
             _ribbon->enableTab(_ribbonTabBattleMap);
             _ribbon->enableTab(_ribbonTabBattle);
+            _ribbon->enableTab(_ribbonTabWorldMap); // party icon and markers
             _ribbon->disableTab(_ribbonTabMap);
-            _ribbon->disableTab(_ribbonTabWorldMap);
             _ribbon->disableTab(_ribbonTabText);
             _ribbon->disableTab(_ribbonTabAudio);
             break;

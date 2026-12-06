@@ -1,12 +1,24 @@
 #include "layerimage.h"
+#include "layerscene.h"
 #include "publishglbattlebackground.h"
+#include "publishglrenderer.h"
+#include "mapcolorizedialog.h"
 #include "dmhfilereader.h"
 #include "dmh_opengl.h"
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
+#include <QMenu>
+#include <QCursor>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QDebug>
 
 // TODO: Layers - clean up image loading to use the filename
+
+// Layer settings menu icons
+static const char* const LAYER_IMAGE_CHANGE_ICON = ":/img/data/icon_map.png";
+static const char* const LAYER_IMAGE_RELOAD_ICON = ":/img/data/icon_redo.png";
+static const char* const LAYER_IMAGE_COLORIZE_ICON = ":/img/data/icon_colorize.png";
 
 LayerImage::LayerImage(const QString& name, const QString& filename, int order, QObject *parent) :
     Layer{name, order, parent},
@@ -355,6 +367,70 @@ void LayerImage::setFilter(const MapColorizeFilter& filter)
     emit dirty();
     emit imageChanged(newImage);
     changeImageInternal(newImage);
+}
+
+bool LayerImage::hasSettings() const
+{
+    return true;
+}
+
+void LayerImage::editSettings()
+{
+    QMenu menu;
+    QAction* changeAction = menu.addAction(QIcon(LAYER_IMAGE_CHANGE_ICON), tr("Change Image File..."));
+    QAction* reloadAction = menu.addAction(QIcon(LAYER_IMAGE_RELOAD_ICON), tr("Reload Image File"));
+    QAction* colorizeAction = menu.addAction(QIcon(LAYER_IMAGE_COLORIZE_ICON), tr("Colorize..."));
+
+    QAction* selected = menu.exec(QCursor::pos());
+    if(selected == changeAction)
+    {
+        QString filename = QFileDialog::getOpenFileName(nullptr, tr("Select Image File..."), QFileInfo(_filename).absolutePath());
+        if(!filename.isEmpty())
+            changeFile(filename);
+    }
+    else if(selected == reloadAction)
+    {
+        reloadFile();
+    }
+    else if(selected == colorizeAction)
+    {
+        colorize();
+    }
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
+void LayerImage::changeFile(const QString& filename)
+{
+    if((filename.isEmpty()) || (_filename == filename))
+        return;
+
+    _filename = filename;
+    reloadFile();
+    emit dirty();
+}
+
+void LayerImage::reloadFile()
+{
+    // Re-read the file; the layer keeps its position and size, the DM view and the player's window are updated in place
+    _originalImage = QImage();
+    _layerImage = QImage();
+    initialize(QSize());
+
+    QImage newImage = getImage();
+    emit imageChanged(newImage);
+    changeImageInternal(newImage);
+}
+
+void LayerImage::colorize()
+{
+    MapColorizeDialog dlg(getImageUnfiltered(), getFilter());
+    if(dlg.exec() == QDialog::Accepted)
+    {
+        setFilter(dlg.getFilter());
+        setApplyFilter(dlg.getFilter().isValid());
+    }
 }
 
 void LayerImage::updateImageInternal(const QImage& newImage)

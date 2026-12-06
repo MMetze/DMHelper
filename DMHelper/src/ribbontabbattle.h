@@ -3,6 +3,8 @@
 
 #include "ribbonframe.h"
 
+class QActionGroup;
+
 namespace Ui {
 class RibbonTabBattle;
 }
@@ -24,6 +26,7 @@ public slots:
     void setShowMovement(bool checked);
     void setLairActionsVisible(bool visible);
     void setLairActionsChecked(bool checked);
+    void setInitiativeType(int initiativeType);
 
 signals:
     void addCharacterClicked();
@@ -47,6 +50,7 @@ signals:
     void lairActionsClicked(bool checked);
     void addEventClicked();
     void statisticsClicked();
+    void initiativeTypeSelected(int initiativeType);
 
 protected:
     virtual void showEvent(QShowEvent *event) override;
@@ -56,6 +60,7 @@ protected slots:
 
 private:
     Ui::RibbonTabBattle *ui;
+    QActionGroup* _initiativeTypeGroup;
 };
 
 #endif // RIBBONTABBATTLE_H

@@ -37,6 +37,10 @@ public:
     bool isFilterApplied() const;
     MapColorizeFilter getFilter() const;
 
+    // Layer settings: change, reload or colorize the image file
+    virtual bool hasSettings() const override;
+    virtual void editSettings() override;
+
 public slots:
     // DM Window Generic Interface
     virtual void dmInitialize(QGraphicsScene* scene) override;
@@ -59,6 +63,11 @@ public slots:
     void setFileName(const QString& filename);
     void setApplyFilter(bool applyFilter);
     void setFilter(const MapColorizeFilter& filter);
+
+    // Replace or re-read the image file while the layer is shown (DM view and player's window update in place)
+    void changeFile(const QString& filename);
+    void reloadFile();
+    void colorize();
 
 signals:
     void imageChanged(const QImage& image);

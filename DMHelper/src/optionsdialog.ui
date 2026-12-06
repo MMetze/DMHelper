@@ -171,8 +171,11 @@
            <layout class="QHBoxLayout" name="horizontalLayout_13" stretch="0,7,0,0,5,2,0">
             <item>
              <widget class="QLabel" name="label_10">
+              <property name="toolTip">
+               <string>Used by every battle that has not chosen its own style on the Battle ribbon tab</string>
+              </property>
               <property name="text">
-               <string>Published Initiative Style:</string>
+               <string>Default Published Initiative Style:</string>
               </property>
              </widget>
             </item>

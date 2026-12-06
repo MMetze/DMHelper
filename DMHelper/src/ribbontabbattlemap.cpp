@@ -17,7 +17,6 @@ RibbonTabBattleMap::RibbonTabBattleMap(QWidget *parent) :
 {
     ui->setupUi(this);
 
-    connect(ui->btnReloadMap, SIGNAL(clicked(bool)), this, SIGNAL(reloadMapClicked()));
 
     ui->btnGrid->setMenu(_menu);
 
@@ -178,8 +177,6 @@ void RibbonTabBattleMap::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    setStandardButtonSize(*ui->lblReloadMap, *ui->btnReloadMap, frameHeight);
-    setLineHeight(*ui->line_6, frameHeight);
 
     setStandardButtonSize(*ui->lblGrid, *ui->btnGrid, frameHeight);
     setStandardButtonSize(*ui->lblGridResize, *ui->btnGridResize, frameHeight);

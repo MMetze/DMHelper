@@ -33,7 +33,8 @@ public:
     const MapMarker& getMarker() const;
     MapMarker& getMarker();
 
-    void createMarkerItem(QGraphicsScene* scene, qreal initialScale);
+    // fullSize: the icon's size in scene units at an icon scale of 100
+    void createMarkerItem(QGraphicsScene* scene, qreal fullSize);
     void cleanupMarkerItem();
     MapMarkerGraphicsItem* getMarkerItem() const;
     //void setMarkerItem(MapMarkerGraphicsItem* markerItem);

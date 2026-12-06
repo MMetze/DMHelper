@@ -14,7 +14,15 @@
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
 #include <QOpenGLWidget>
+#include <QMenu>
+#include <QCursor>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QDebug>
+
+// Layer settings menu icons
+static const char* const LAYER_VIDEO_CHANGE_ICON = ":/img/data/icon_map.png";
+static const char* const LAYER_VIDEO_RELOAD_ICON = ":/img/data/icon_redo.png";
 
 #ifdef LAYERVIDEO_PERF_STATS
 static const int LAYERVIDEO_STATS_REPORT_INTERVAL_MS = 5000;
@@ -38,7 +46,8 @@ LayerVideo::LayerVideo(const QString& name, const QString& filename, int order, 
     _playAudio(true),
     _looping(true),
     _layerScreenshot(),
-    _dmScene(nullptr)
+    _dmScene(nullptr),
+    _playerReloadPending(false)
 {
 }
 
@@ -206,6 +215,9 @@ void LayerVideo::playerGLInitialize(PublishGLRenderer* renderer, PublishGLScene*
         return;
 #endif
 
+    // A new player object uses the current file, so no reload is needed any more
+    _playerReloadPending = false;
+
     _scene = scene;
 
     connect(this, &LayerVideo::updateProjectionMatrix, renderer, &PublishGLRenderer::updateProjectionMatrix);
@@ -223,6 +235,14 @@ void LayerVideo::playerGLUninitialize()
 
 bool LayerVideo::playerGLUpdate()
 {
+    // A changed or reloaded file: release the player objects here, inside the GL context. The layer scene then
+    // re-initializes this layer before painting it.
+    if(_playerReloadPending)
+    {
+        _playerReloadPending = false;
+        cleanupPlayer();
+    }
+
 #ifdef LAYERVIDEO_USE_OPENGL
     if((!_videoGLPlayer) || (_videoGLPlayer->vbObjectsExist()))
         return false;
@@ -417,6 +437,56 @@ void LayerVideo::setVideoFile(const QString& filename)
 
     requestScreenshot();
     emit dirty();
+}
+
+bool LayerVideo::hasSettings() const
+{
+    return true;
+}
+
+void LayerVideo::editSettings()
+{
+    QMenu menu;
+    QAction* changeAction = menu.addAction(QIcon(LAYER_VIDEO_CHANGE_ICON), tr("Change Video File..."));
+    QAction* reloadAction = menu.addAction(QIcon(LAYER_VIDEO_RELOAD_ICON), tr("Reload Video File"));
+
+    QAction* selected = menu.exec(QCursor::pos());
+    if(selected == changeAction)
+    {
+        QString filename = QFileDialog::getOpenFileName(nullptr, tr("Select Video File..."), QFileInfo(_filename).absolutePath());
+        if(!filename.isEmpty())
+            changeFile(filename);
+    }
+    else if(selected == reloadAction)
+    {
+        reloadFile();
+    }
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
+void LayerVideo::changeFile(const QString& filename)
+{
+    if((filename.isEmpty()) || (_filename == filename))
+        return;
+
+    _filename = filename;
+    reloadFile();
+    emit dirty();
+}
+
+void LayerVideo::reloadFile()
+{
+    // DM view: drop the current picture and request a new screenshot from the (new) file
+    QGraphicsScene* dmScene = _dmScene;
+    cleanupDM();
+    _layerScreenshot = QImage();
+    if(dmScene)
+        dmInitialize(dmScene);
+
+    // Player's window: the player objects are released in playerGLUpdate (GL context), then recreated
+    _playerReloadPending = true;
 }
 
 void LayerVideo::handleScreenshotReady(const QImage& image)

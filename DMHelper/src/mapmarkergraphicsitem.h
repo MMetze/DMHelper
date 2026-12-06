@@ -16,7 +16,8 @@ class MapMarkerGraphicsItem : public QGraphicsItemGroup
 {
 public:
 //    MapMarkerGraphicsItem(QGraphicsScene* scene, const MapMarker& marker, qreal initialScale/*, MapFrame& mapFrame*/);
-    MapMarkerGraphicsItem(QGraphicsScene* scene, UndoMarker* marker, qreal initialScale);
+    // fullSize: the icon's size in scene units when the marker's icon scale is 100
+    MapMarkerGraphicsItem(QGraphicsScene* scene, UndoMarker* marker, qreal fullSize);
 
     enum { Type = UserType + 1 };
 
@@ -28,6 +29,8 @@ public:
 
     void drawGraphicsItem(QPainter& painter);
     QPixmap getGraphicsItemPixmap() const;
+    // Scene units per pixel of getGraphicsItemPixmap(): the pixmap is rendered at a higher resolution than the scene
+    static qreal getGraphicsItemPixmapScale();
     QPointF getTopLeft() const;
 
     UndoMarker* getMarker();
@@ -51,6 +54,7 @@ protected:
     MapMarkerGraphicsSimpleTextItem* _title;
     MapMarkerGraphicsSimpleTextItem* _details;
     QPixmap _markerPixmap;
+    qreal _fullSize;
 
     bool _detailsVisible;
     bool _clicked;

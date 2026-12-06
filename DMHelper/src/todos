@@ -400,5 +400,23 @@ Plan dev/plans/prep-play-layout.md, Phase 1 (side panels).
     - btnLeftPin / btnRightPin             (icon_pin, checkable: pinned on/off)
     - btnLeftEdgeTab / btnRightEdgeTab     (right_arrow / left_arrow, 24x24)
   Add the files to resources.qrc and set them in mainwindow.ui.
-- Open and save mainwindow.ui and optionsdialog.ui in Qt Designer once, to
+- Open and save mainwindow.ui, optionsdialog.ui and battleframe.ui in Qt Designer once, to
   normalise the XML that Claude edited by hand.
+- Upgrade map markers (added 2026-12-06): markers move into battles in Phase 4 of
+  the Prep/Play plan as a straight port; a proper redesign is a separate task.
+- Upgrade audio playback (added 2026-12-06): a map's / battle's audio track is
+  stored and exported but never played when the entry is opened.
+- Proper implementation of the party icon (added 2026-12-06): in Phase 4 of the
+  Prep/Play plan the party icon became a token on a token layer as a quick port
+  (party settings stored on LayerTokens, a "Party" layer created when needed);
+  a proper design is a separate task.
+- Representative icons (added 2026-12-06, from Phase 4 testing) instead of
+  arrows on the three expand tabs: campaign tree (btnLeftEdgeTab), toolbox
+  (btnRightEdgeTab) and initiative list (battle frame "show initiative" tab).
+- One icon per player initiative display option on the Battle ribbon
+  "Initiative" menu (added 2026-12-06): No Initiative, Icons Only, Icons and
+  All Names, Icons and PC Names Only. The ribbon button should show the icon
+  of the selected option.
+- Optimise the performance of loading a combat (added 2026-12-06): opening a
+  battle with many combatants is slow (each combatant widget loads its UI
+  template from file, see TemplateFactory::loadUITemplate in the log).

@@ -2,6 +2,7 @@
 #include "ui_layerframe.h"
 #include "layer.h"
 #include "layervideo.h"
+#include "layerimage.h"
 
 LayerFrame::LayerFrame(Layer& layer, QWidget *parent) :
     QFrame(parent),
@@ -57,6 +58,13 @@ LayerFrame::LayerFrame(Layer& layer, QWidget *parent) :
         ui->spinY->setEnabled(false);
         ui->spinWidth->setEnabled(false);
         ui->spinHeight->setEnabled(false);
+    }
+    else if(layer.getType() == DMHelper::LayerType_Image)
+    {
+        // Changing, reloading or colorizing the image from the layer settings updates the preview
+        LayerImage* layerImage = dynamic_cast<LayerImage*>(&layer);
+        if(layerImage)
+            connect(layerImage, &LayerImage::imageChanged, this, &LayerFrame::updateLayerData);
     }
     else if(layer.getFinalType() == DMHelper::LayerType_Tokens)
     {

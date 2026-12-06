@@ -12,6 +12,8 @@
 #include "characterv2.h"
 #include "campaign.h"
 #include "rulehealth.h"
+#include "undomarker.h"
+#include "mapmarkergraphicsitem.h"
 #include "dmh_opengl.h"
 #include <QOpenGLWidget>
 #include <QMatrix4x4>
@@ -78,7 +80,9 @@ PublishGLBattleRenderer::PublishGLBattleRenderer(BattleDialogModel* model, QObje
     _updateSelectionTokens(false),
     _updateInitiative(false),
     _updateTokens(false),
-    _recreateContent(false)
+    _recreateContent(false),
+    _markerTokens(),
+    _recreateMarkers(false)
 {
     if(_model)
     {
@@ -235,7 +239,10 @@ void PublishGLBattleRenderer::initializeGL()
     connect(_model, &BattleDialogModel::showAliveChanged, this, &PublishGLBattleRenderer::updateWidget);
     connect(_model, &BattleDialogModel::showDeadChanged, this, &PublishGLBattleRenderer::updateWidget);
     connect(_model, &BattleDialogModel::showEffectsChanged, this, &PublishGLBattleRenderer::updateWidget);
+    connect(_model, &BattleDialogModel::markersChanged, this, &PublishGLBattleRenderer::markersChanged);
+    connect(_model, &BattleDialogModel::showMarkersChanged, this, &PublishGLBattleRenderer::updateWidget);
 
+    _recreateMarkers = true;
     _initialized = true;
 }
 
@@ -253,7 +260,10 @@ void PublishGLBattleRenderer::cleanupGL()
     disconnect(_model, &BattleDialogModel::showAliveChanged, this, &PublishGLBattleRenderer::updateWidget);
     disconnect(_model, &BattleDialogModel::showDeadChanged, this, &PublishGLBattleRenderer::updateWidget);
     disconnect(_model, &BattleDialogModel::showEffectsChanged, this, &PublishGLBattleRenderer::updateWidget);
+    disconnect(_model, &BattleDialogModel::markersChanged, this, &PublishGLBattleRenderer::markersChanged);
+    disconnect(_model, &BattleDialogModel::showMarkersChanged, this, &PublishGLBattleRenderer::updateWidget);
 
+    cleanupMarkerTokensGL();
     cleanupContents();
 
     _movementType = DMHelper::MovementType_None;
@@ -357,6 +367,22 @@ void PublishGLBattleRenderer::paintGL()
         DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, _lineTextImage->getMatrixData(), _lineTextImage->getMatrix());
         f->glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, _lineTextImage->getMatrixData());
         _lineTextImage->paintGL(f, nullptr);
+    }
+
+    if(_recreateMarkers)
+        createMarkerTokensGL();
+
+    if(_model->getShowMarkers())
+    {
+        for(PublishGLImage* markerToken : std::as_const(_markerTokens))
+        {
+            if(markerToken)
+            {
+                DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, markerToken->getMatrixData(), markerToken->getMatrix());
+                f->glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, markerToken->getMatrixData());
+                markerToken->paintGL(f, nullptr);
+            }
+        }
     }
 
     if(_pointerImage)
@@ -1197,6 +1223,50 @@ void PublishGLBattleRenderer::destroyShaders()
     _shaderModelMatrixRGBColor = 0;
     _shaderProjectionMatrixRGBColor = 0;
     _shaderRGBColor = 0;
+}
+
+void PublishGLBattleRenderer::markersChanged()
+{
+    _recreateMarkers = true;
+    emit updateWidget();
+}
+
+void PublishGLBattleRenderer::createMarkerTokensGL()
+{
+    cleanupMarkerTokensGL();
+    _recreateMarkers = false;
+
+    if(!_model)
+        return;
+
+    // The marker images are taken from the DM view's marker items, which only exist while the battle is open
+    QSizeF sceneSize = _model->getLayerScene().sceneSize();
+    const QList<UndoMarker*> markerList = _model->getMarkers();
+    for(UndoMarker* marker : markerList)
+    {
+        if((!marker) || (!marker->getMarker().isPlayerVisible()))
+            continue;
+
+        MapMarkerGraphicsItem* markerItem = marker->getMarkerItem();
+        if((!markerItem) || (markerItem->getGraphicsItemPixmap().isNull()))
+            continue;
+
+        QImage markerImage = markerItem->getGraphicsItemPixmap().toImage();
+        PublishGLImage* markerToken = new PublishGLImage(markerImage, false);
+        // The pixmap is rendered at a higher resolution than the scene: scale it back to scene units
+        qreal pixmapScale = MapMarkerGraphicsItem::getGraphicsItemPixmapScale();
+        QPointF markerTopLeft = markerItem->getTopLeft();
+        markerToken->setPositionScale(markerItem->x() + markerTopLeft.x() - (sceneSize.width() / 2),
+                                      (sceneSize.height() / 2) - (markerItem->y() + markerTopLeft.y() + (markerImage.height() * pixmapScale)),
+                                      pixmapScale);
+        _markerTokens.append(markerToken);
+    }
+}
+
+void PublishGLBattleRenderer::cleanupMarkerTokensGL()
+{
+    qDeleteAll(_markerTokens);
+    _markerTokens.clear();
 }
 
 void PublishGLBattleRenderer::recreateContents()

@@ -1,4 +1,6 @@
 #include "battledialoggraphicsscene.h"
+#include "mapmarkergraphicsitem.h"
+#include "undomarker.h"
 #include "battledialogeffectsettingsbase.h"
 #include "battledialogmodel.h"
 #include "battledialogmodeleffect.h"
@@ -31,6 +33,10 @@
 
 // TODO: adjust grid offsets to really match resized battle contents.
 
+// Distance measuring: units per grid square, and the pixel count a map's own distance scale refers to
+static constexpr qreal DISTANCE_UNITS_PER_GRID_SQUARE = 5.0;
+static constexpr qreal MAP_DISTANCE_SCALE_PIXELS = 1000.0;
+
 // Uncomment this to log non-movement mouse actions
 //#define BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
 
@@ -56,6 +62,7 @@ BattleDialogGraphicsScene::BattleDialogGraphicsScene(QObject *parent) :
     _pointerPixmap(),
     _selectedIcon(),
     _selectionCount(0),
+    _gridDistanceScale(DMHelper::STARTING_GRID_SCALE),
     _distanceMouseHandler(*this),
     _freeDistanceMouseHandler(*this),
     _pointerMouseHandler(*this),
@@ -225,6 +232,29 @@ QGraphicsItem* BattleDialogGraphicsScene::findTopObject(const QPointF &pos)
     return nullptr;
 }
 
+MapMarkerGraphicsItem* BattleDialogGraphicsScene::findMarkerItem(const QPointF &pos)
+{
+    const QList<QGraphicsItem*> itemList = items(pos);
+    for(QGraphicsItem* item : itemList)
+    {
+        if(!item)
+            continue;
+
+        // The marker's icon and texts report the marker type too and are children of the marker group
+        if(item->type() != MapMarkerGraphicsItem::Type)
+            continue;
+
+        MapMarkerGraphicsItem* markerItem = dynamic_cast<MapMarkerGraphicsItem*>(item);
+        if((!markerItem) && (item->parentItem()))
+            markerItem = dynamic_cast<MapMarkerGraphicsItem*>(item->parentItem());
+
+        if(markerItem)
+            return markerItem;
+    }
+
+    return nullptr;
+}
+
 BattleDialogModelObject* BattleDialogGraphicsScene::getFinalObjectFromItem(QGraphicsItem* item)
 {
     if(!item)
@@ -247,6 +277,10 @@ bool BattleDialogGraphicsScene::handleMouseDoubleClickEvent(QGraphicsSceneMouseE
 #ifdef BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
     qDebug() << "[Battle Dialog Scene] doubleclick detected at " << mouseEvent->scenePos();
 #endif
+
+    // Map markers handle their own mouse events
+    if((mouseEvent->button() == Qt::LeftButton) && (!findTopObject(mouseEvent->scenePos())) && (findMarkerItem(mouseEvent->scenePos())))
+        return true;
 
     if(mouseEvent->button() == Qt::LeftButton)
     {
@@ -349,11 +383,12 @@ bool BattleDialogGraphicsScene::handleMouseMoveEvent(QGraphicsSceneMouseEvent *m
                 }
                 else
                 {
+                    // Only battle objects rotate (the party icon, for example, does not)
+                    BattleDialogModelObject* object = getFinalObjectFromItem(_mouseDownItem);
                     QGraphicsPixmapItem* pixItem = dynamic_cast<QGraphicsPixmapItem*>(_mouseDownItem);
-                    if(pixItem)
+                    if((pixItem) && (object))
                         pixItem->setRotation(_previousRotation + angle);
 
-                    BattleDialogModelObject* object = getFinalObjectFromItem(_mouseDownItem);
                     if(object)
                         object->setRotation(_previousRotation + angle);
                 }
@@ -407,6 +442,10 @@ bool BattleDialogGraphicsScene::handleMousePressEvent(QGraphicsSceneMouseEvent *
 {
     QGraphicsItem* item = findTopObject(mouseEvent->scenePos());
     _isRotation = false;
+
+    // Map markers handle their own left-button events (dragging, details, ctrl-click to open the linked entry)
+    if((!item) && (mouseEvent->button() == Qt::LeftButton) && (findMarkerItem(mouseEvent->scenePos())))
+        return true;
 
 #ifdef BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
     qDebug() << "[Battle Dialog Scene] mouse press at " << mouseEvent->scenePos() << " item " << item;
@@ -571,7 +610,7 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
                 menu.addSeparator();
             }
         }
-        else if((item) && (pixItem) && ((item->flags() & QGraphicsItem::ItemIsSelectable) == QGraphicsItem::ItemIsSelectable))
+        else if((item) && (pixItem) && ((item->flags() & QGraphicsItem::ItemIsSelectable) == QGraphicsItem::ItemIsSelectable) && (getFinalObjectFromItem(item)))
         {
 #ifdef BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
             qDebug() << "[Battle Dialog Scene] right click identified on combatant " << pixItem;
@@ -958,6 +997,21 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
             qDebug() << "[Battle Dialog Scene] right click identified on background";
 #endif
             _mouseDownPos = mouseEvent->scenePos();
+
+            MapMarkerGraphicsItem* markerItem = item ? nullptr : findMarkerItem(mouseEvent->scenePos());
+            UndoMarker* marker = markerItem ? markerItem->getMarker() : nullptr;
+            if(marker)
+            {
+                QAction* editMarkerAction = new QAction(QString("Edit Marker..."), &menu);
+                connect(editMarkerAction, &QAction::triggered, this, [this, marker]() { emit editMarker(marker); });
+                menu.addAction(editMarkerAction);
+
+                QAction* deleteMarkerAction = new QAction(QString("Delete Marker..."), &menu);
+                connect(deleteMarkerAction, &QAction::triggered, this, [this, marker]() { emit deleteMarker(marker); });
+                menu.addAction(deleteMarkerAction);
+
+                menu.addSeparator();
+            }
         }
 
         QAction* addRadiusItem = new QAction(QString("Create Radius Effect"), &menu);
@@ -1018,6 +1072,12 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
         connect(castItem, SIGNAL(triggered()), this, SIGNAL(castSpell()));
         menu.addAction(castItem);
 
+        menu.addSeparator();
+
+        QAction* addMarkerItem = new QAction(QString("Add Marker..."), &menu);
+        connect(addMarkerItem, &QAction::triggered, this, [this, markerPosition = mouseEvent->scenePos()]() { emit addMarker(markerPosition); });
+        menu.addAction(addMarkerItem);
+
         _commandPosition = _mouseDownPos;
         menu.exec(mouseEvent->screenPos());
         _commandPosition = DMHelper::INVALID_POINT;
@@ -1072,13 +1132,26 @@ void BattleDialogGraphicsScene::setDistanceHeight(qreal heightDelta)
     _freeDistanceMouseHandler.setHeightDelta(heightDelta);
 }
 
-void BattleDialogGraphicsScene::setDistanceScale(int scale)
+void BattleDialogGraphicsScene::setDistanceScale(qreal gridScale)
 {
-    if(scale <= 0)
+    if(gridScale <= 0.0)
         return;
 
-    _distanceMouseHandler.setDistanceScale(scale);
-    _freeDistanceMouseHandler.setDistanceScale(scale);
+    _gridDistanceScale = gridScale;
+    applyDistanceScale();
+}
+
+void BattleDialogGraphicsScene::applyDistanceScale()
+{
+    // The measuring tools count DISTANCE_UNITS_PER_GRID_SQUARE units per grid square. A battle used as a map (e.g. a
+    // world map without a grid) can instead set its own scale in units per MAP_DISTANCE_SCALE_PIXELS pixels, as maps
+    // did: convert it to the equivalent grid square size.
+    qreal effectiveScale = _gridDistanceScale;
+    if((_model) && (_model->getDistanceScale() > 0))
+        effectiveScale = DISTANCE_UNITS_PER_GRID_SQUARE * MAP_DISTANCE_SCALE_PIXELS / static_cast<qreal>(_model->getDistanceScale());
+
+    _distanceMouseHandler.setDistanceScale(effectiveScale);
+    _freeDistanceMouseHandler.setDistanceScale(effectiveScale);
 }
 
 void BattleDialogGraphicsScene::setDistanceLineColor(const QColor& color)
@@ -1816,8 +1889,10 @@ BattleDialogGraphicsSceneMouseHandlerBase* BattleDialogGraphicsScene::getMouseHa
            (mouseEvent->buttons() != Qt::NoButton) &&
            (_selectionCount == 0))
         {
+            // Ctrl-drag on empty space pans the map, but ctrl-click on a map marker opens its linked entry
             QGraphicsItem* item = findTopObject(mouseEvent->scenePos());
-            if((!item) || ((item->flags() & QGraphicsItem::ItemIsSelectable) != QGraphicsItem::ItemIsSelectable))
+            if(((!item) || ((item->flags() & QGraphicsItem::ItemIsSelectable) != QGraphicsItem::ItemIsSelectable)) &&
+               (!findMarkerItem(mouseEvent->scenePos())))
                 result = &_mapsMouseHandler;
         }
     }

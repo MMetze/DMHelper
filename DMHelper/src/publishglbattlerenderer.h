@@ -94,8 +94,12 @@ protected slots:
     void layerAdded(Layer* layer);
     void layerRemoved(Layer* layer);
     void handleCombatantDrawnGL(QOpenGLFunctions* functions, BattleDialogModelCombatant* combatant, PublishGLBattleToken* combatantToken);
+    void markersChanged();
 
 protected:
+    void createMarkerTokensGL();
+    void cleanupMarkerTokensGL();
+
     bool _initialized;
     BattleDialogModel* _model;
     PublishGLScene _scene;
@@ -155,6 +159,9 @@ protected:
     bool _updateInitiative;
     bool _updateTokens;
     bool _recreateContent;
+
+    QList<PublishGLImage*> _markerTokens;
+    bool _recreateMarkers;
 };
 
 #endif // PUBLISHGLBATTLERENDERER_H

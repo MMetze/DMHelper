@@ -2,6 +2,7 @@
 #include "sidepanelframe.h"
 #include "dmconstants.h"
 #include <QAbstractButton>
+#include <QApplication>
 #include <QVariantAnimation>
 #include <QEasingCurve>
 #include <QResizeEvent>
@@ -17,12 +18,15 @@ WorkspaceFrame::WorkspaceFrame(QWidget *parent) :
     _centralPane(nullptr),
     _left(),
     _right(),
-    _animationEnabled(true)
+    _animationEnabled(true),
+    _outsideClickFilterInstalled(false)
 {
 }
 
 WorkspaceFrame::~WorkspaceFrame()
 {
+    if(_outsideClickFilterInstalled)
+        qApp->removeEventFilter(this);
 }
 
 void WorkspaceFrame::setCentralPane(QWidget* centralPane)
@@ -48,23 +52,129 @@ void WorkspaceFrame::setRightPanel(SidePanelFrame* panel)
     setPanel(_right, panel);
 }
 
+void WorkspaceFrame::addEdgeTab(Qt::Edge side, QAbstractButton* edgeTab)
+{
+    if(!edgeTab)
+        return;
+
+    SideData& sideData = (side == Qt::LeftEdge) ? _left : _right;
+    if(sideData._extraTabs.contains(edgeTab))
+        return;
+
+    sideData._extraTabs.append(edgeTab);
+    edgeTab->installEventFilter(this);
+    updateStacking();
+    updateLayout();
+    updateGeometry();
+}
+
 QSize WorkspaceFrame::minimumSizeHint() const
 {
     QSize result = _centralPane ? _centralPane->minimumSizeHint().expandedTo(_centralPane->minimumSize()) : QSize();
 
     for(const SideData* side : {&_left, &_right})
     {
-        if(!side->_panel)
-            continue;
+        result.rwidth() += edgeColumnWidth(*side);
 
-        if((side->_panel->getEdgeTab()) && (!side->_panel->getEdgeTab()->isHidden()))
-            result.rwidth() += side->_panel->getEdgeTab()->minimumWidth();
-
-        if((side->_geometryState == DMHelper::SidePanelState_Pinned) && (side->_visibleFraction > PANEL_HIDDEN_FRACTION))
+        if((side->_panel) && (side->_geometryState == DMHelper::SidePanelState_Pinned) && (side->_visibleFraction > PANEL_HIDDEN_FRACTION))
             result.rwidth() += PANEL_MIN_WIDTH;
     }
 
     return result;
+}
+
+bool WorkspaceFrame::eventFilter(QObject* watched, QEvent* event)
+{
+    if(!event)
+        return QFrame::eventFilter(watched, event);
+
+    // An extra edge tab was shown or hidden by its owner: the edge column may appear, disappear or change
+    if(((event->type() == QEvent::ShowToParent) || (event->type() == QEvent::HideToParent)) &&
+       ((_left._extraTabs.contains(watched)) || (_right._extraTabs.contains(watched))))
+    {
+        updateLayout();
+        updateGeometry();
+    }
+    else if(event->type() == QEvent::MouseButtonPress)
+    {
+        // Only installed on the application while an unpinned panel is open: a click anywhere else in the workspace
+        // closes it, like a popup. The click itself still goes through.
+        QWidget* clickedWidget = qobject_cast<QWidget*>(watched);
+        if((clickedWidget) && (isAncestorOf(clickedWidget)))
+        {
+            for(SideData* side : {&_left, &_right})
+            {
+                if((side->_panel) &&
+                   (side->_panel->getState() == DMHelper::SidePanelState_Overlay) &&
+                   (clickedWidget != side->_panel) &&
+                   (!side->_panel->isAncestorOf(clickedWidget)))
+                {
+                    side->_panel->collapse();
+                }
+            }
+        }
+    }
+
+    return QFrame::eventFilter(watched, event);
+}
+
+void WorkspaceFrame::updateOutsideClickFilter()
+{
+    const bool overlayOpen = ((_left._panel) && (_left._panel->getState() == DMHelper::SidePanelState_Overlay)) ||
+                             ((_right._panel) && (_right._panel->getState() == DMHelper::SidePanelState_Overlay));
+    if(overlayOpen == _outsideClickFilterInstalled)
+        return;
+
+    if(overlayOpen)
+        qApp->installEventFilter(this);
+    else
+        qApp->removeEventFilter(this);
+
+    _outsideClickFilterInstalled = overlayOpen;
+}
+
+QList<QAbstractButton*> WorkspaceFrame::visibleEdgeTabs(const SideData& side) const
+{
+    // The side panel's own tab first, then the extra tabs in the order they were added
+    QList<QAbstractButton*> result;
+    if((side._panel) && (side._panel->getEdgeTab()) && (!side._panel->getEdgeTab()->isHidden()))
+        result.append(side._panel->getEdgeTab());
+
+    for(QAbstractButton* extraTab : side._extraTabs)
+    {
+        if((extraTab) && (!extraTab->isHidden()))
+            result.append(extraTab);
+    }
+
+    return result;
+}
+
+static QSize edgeTabSize(const QAbstractButton* edgeTab)
+{
+    return edgeTab->sizeHint().expandedTo(edgeTab->minimumSize()).boundedTo(edgeTab->maximumSize());
+}
+
+int WorkspaceFrame::edgeColumnWidth(const SideData& side) const
+{
+    int columnWidth = 0;
+    const QList<QAbstractButton*> edgeTabs = visibleEdgeTabs(side);
+    for(const QAbstractButton* edgeTab : edgeTabs)
+        columnWidth = qMax(columnWidth, edgeTabSize(edgeTab).width());
+
+    return columnWidth;
+}
+
+void WorkspaceFrame::placeEdgeTabs(const SideData& side, int x, int top)
+{
+    // The visible tabs are stacked from the top of the edge column
+    int y = top;
+    const QList<QAbstractButton*> edgeTabs = visibleEdgeTabs(side);
+    for(QAbstractButton* edgeTab : edgeTabs)
+    {
+        const QSize tabSize = edgeTabSize(edgeTab);
+        edgeTab->setGeometry(x, y, tabSize.width(), tabSize.height());
+        y += tabSize.height();
+    }
 }
 
 void WorkspaceFrame::setAnimationEnabled(bool enabled)
@@ -141,6 +251,8 @@ void WorkspaceFrame::applyPanelState(SideData& side, bool animate)
     if((!side._panel) || (!side._animation))
         return;
 
+    updateOutsideClickFilter();
+
     QAbstractButton* edgeTab = side._panel->getEdgeTab();
     qreal targetFraction = PANEL_HIDDEN_FRACTION;
     if(side._panel->getState() == DMHelper::SidePanelState_Collapsed)
@@ -206,16 +318,10 @@ void WorkspaceFrame::updateLayout()
     int rightX = area.left() + area.width();
 
     // Left side: edge tab column, then the panel sliding in from the left edge
+    placeEdgeTabs(_left, leftX, area.top());
+    leftX += edgeColumnWidth(_left);
     if(_left._panel)
     {
-        QAbstractButton* edgeTab = _left._panel->getEdgeTab();
-        if((edgeTab) && (!edgeTab->isHidden()))
-        {
-            const QSize tabSize = edgeTab->sizeHint().expandedTo(edgeTab->minimumSize()).boundedTo(edgeTab->maximumSize());
-            edgeTab->setGeometry(leftX, area.top(), tabSize.width(), tabSize.height());
-            leftX += tabSize.width();
-        }
-
         const int panelWidth = clampPanelWidth(_left._panel->getPanelWidth());
         const int visibleWidth = qRound(static_cast<qreal>(panelWidth) * _left._visibleFraction);
         _left._panel->setGeometry(leftX + visibleWidth - panelWidth, area.top(), panelWidth, area.height());
@@ -224,16 +330,10 @@ void WorkspaceFrame::updateLayout()
     }
 
     // Right side: edge tab column, then the panel sliding in from the right edge
+    rightX -= edgeColumnWidth(_right);
+    placeEdgeTabs(_right, rightX, area.top());
     if(_right._panel)
     {
-        QAbstractButton* edgeTab = _right._panel->getEdgeTab();
-        if((edgeTab) && (!edgeTab->isHidden()))
-        {
-            const QSize tabSize = edgeTab->sizeHint().expandedTo(edgeTab->minimumSize()).boundedTo(edgeTab->maximumSize());
-            rightX -= tabSize.width();
-            edgeTab->setGeometry(rightX, area.top(), tabSize.width(), tabSize.height());
-        }
-
         const int panelWidth = clampPanelWidth(_right._panel->getPanelWidth());
         const int visibleWidth = qRound(static_cast<qreal>(panelWidth) * _right._visibleFraction);
         _right._panel->setGeometry(rightX - visibleWidth, area.top(), panelWidth, area.height());
@@ -261,5 +361,11 @@ void WorkspaceFrame::updateStacking()
     {
         if((side->_panel) && (side->_panel->getEdgeTab()))
             side->_panel->getEdgeTab()->raise();
+
+        for(QAbstractButton* extraTab : std::as_const(side->_extraTabs))
+        {
+            if(extraTab)
+                extraTab->raise();
+        }
     }
 }

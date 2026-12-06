@@ -69,7 +69,7 @@ void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setHeightDelta(qreal hei
     updateDistance();
 }
 
-void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setDistanceScale(int scale)
+void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setDistanceScale(qreal scale)
 {
     _scale = scale;
 }

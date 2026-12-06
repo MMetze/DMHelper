@@ -7,6 +7,7 @@
 #include "map.h"
 #include "monster.h"
 #include "battledialogmodel.h"
+#include "layertokens.h"
 #include "battledialogmodeleffectfactory.h"
 #include "audiotrack.h"
 #include "encounterfactory.h"
@@ -17,10 +18,14 @@
 #include <QIcon>
 #include <QDebug>
 
+static const char* const BATTLE_ICON = ":/img/data/icon_contentbattle.png";
+static const char* const BATTLE_MAP_ICON = ":/img/data/icon_contentmap.png";
+
 EncounterBattle::EncounterBattle(const QString& encounterName, QObject *parent) :
     EncounterText(encounterName, parent),
     _audioTrackId(),
-    _battleModel(nullptr)
+    _battleModel(nullptr),
+    _showsMapIcon(false)
 {
 }
 
@@ -72,7 +77,28 @@ int EncounterBattle::getObjectType() const
 
 QIcon EncounterBattle::getDefaultIcon()
 {
-    return QIcon(":/img/data/icon_contentbattle.png");
+    // A battle without any token layer is a map
+    return QIcon(isMap() ? QString(BATTLE_MAP_ICON) : QString(BATTLE_ICON));
+}
+
+bool EncounterBattle::isMap() const
+{
+    if(!_battleModel)
+        return false;
+
+    // A token layer that only carries the party icon (as on a world map) does not make the entry a battle
+    QList<Layer*> tokenLayers = _battleModel->getLayerScene().getLayers(DMHelper::LayerType_Tokens);
+    for(Layer* layer : std::as_const(tokenLayers))
+    {
+        LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+        if((!tokenLayer) ||
+           (!tokenLayer->hasPartyIcon()) ||
+           (!tokenLayer->getCombatants().isEmpty()) ||
+           (!tokenLayer->getEffects().isEmpty()))
+            return false;
+    }
+
+    return true;
 }
 
 bool EncounterBattle::hasData() const
@@ -121,6 +147,7 @@ void EncounterBattle::setBattleDialogModel(BattleDialogModel* model)
     }
 
     _battleModel = model;
+    connectModelLayers();
 
     emit changed();
     emit dirty();
@@ -158,11 +185,52 @@ void EncounterBattle::inputXMLBattle(const QDomElement &element, bool isImport)
     if(rootBattleElement.isNull())
     {
         _battleModel = createNewBattle(QPointF(0.0, 0.0));
+        connectModelLayers();
         return;
     }
 
     _battleModel = new BattleDialogModel(this);
     _battleModel->inputXML(rootBattleElement, isImport);
+    connectModelLayers();
+}
+
+void EncounterBattle::connectModelLayers()
+{
+    _showsMapIcon = isMap();
+    if(!_battleModel)
+        return;
+
+    connect(&_battleModel->getLayerScene(), &LayerScene::layerAdded, this, &EncounterBattle::handleLayersChanged, Qt::UniqueConnection);
+    connect(&_battleModel->getLayerScene(), &LayerScene::layerRemoved, this, &EncounterBattle::handleLayersChanged, Qt::UniqueConnection);
+    connect(_battleModel, &BattleDialogModel::combatantListChanged, this, &EncounterBattle::handleLayersChanged, Qt::UniqueConnection);
+    connect(_battleModel, &BattleDialogModel::effectListChanged, this, &EncounterBattle::handleLayersChanged, Qt::UniqueConnection);
+    connectTokenLayers();
+}
+
+void EncounterBattle::connectTokenLayers()
+{
+    if(!_battleModel)
+        return;
+
+    QList<Layer*> tokenLayers = _battleModel->getLayerScene().getLayers(DMHelper::LayerType_Tokens);
+    for(Layer* layer : std::as_const(tokenLayers))
+    {
+        LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+        if(tokenLayer)
+            connect(tokenLayer, &LayerTokens::partyChanged, this, &EncounterBattle::handleLayersChanged, Qt::UniqueConnection);
+    }
+}
+
+void EncounterBattle::handleLayersChanged()
+{
+    connectTokenLayers();
+
+    // Adding tokens turns a map into a battle (and removing them turns it back): update the tree icon
+    if(_showsMapIcon == isMap())
+        return;
+
+    _showsMapIcon = isMap();
+    emit iconFileChanged(this);
 }
 
 QDomElement EncounterBattle::createOutputXML(QDomDocument &doc)
