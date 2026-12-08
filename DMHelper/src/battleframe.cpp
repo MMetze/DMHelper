@@ -14,7 +14,6 @@
 #include "campaign.h"
 #include "bestiary.h"
 #include "characterv2.h"
-#include "mapselectdialog.h"
 #include "combatantdialog.h"
 #include "unselectedpixmap.h"
 #include "battledialogmodel.h"
@@ -1250,78 +1249,6 @@ void BattleFrame::ribbonTabChanged()
 {
     _stateMachine.deactivateState();
 }
-
-bool BattleFrame::createNewBattle()
-{
-    if((!_battle) || (!_battle->getBattleDialogModel()))
-        return false;
-
-    Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-    if(!campaign)
-        return false;
-
-    LayerGrid* gridLayer = nullptr;
-    LayerTokens* monsterTokens = nullptr;
-    LayerTokens* pcTokens = nullptr;
-
-    qDebug() << "[Battle Frame] Selecting a new map...";
-
-    Map* battleMap = selectRelatedMap();
-    if(battleMap)
-    {
-        battleMap->initialize();
-
-        // Create a grid after the first image layer, a monster token layer before the FoW
-        for(int i = 0; i < battleMap->getLayerScene().layerCount(); ++i)
-        {
-            Layer* layer = battleMap->getLayerScene().layerAt(i);
-            if(layer)
-            {
-                if((!monsterTokens) && (layer->getFinalType() == DMHelper::LayerType_Fow))
-                {
-                    monsterTokens = new LayerTokens(_battle->getBattleDialogModel(), QString("Monster tokens"));
-                    _battle->getBattleDialogModel()->getLayerScene().appendLayer(monsterTokens);
-                }
-
-                _battle->getBattleDialogModel()->getLayerScene().appendLayer(new LayerReference(battleMap, layer, layer->getOrder()));
-
-                if((!gridLayer) && ((layer->getFinalType() == DMHelper::LayerType_Image) || (layer->getFinalType() == DMHelper::LayerType_Video)))
-                {
-                     gridLayer = new LayerGrid(QString("Grid"));
-                     _battle->getBattleDialogModel()->getLayerScene().appendLayer(gridLayer);
-                }
-            }
-        }
-    }
-
-    if(!gridLayer)
-        _battle->getBattleDialogModel()->getLayerScene().appendLayer(new LayerGrid(QString("Grid")));
-
-    if(!monsterTokens)
-    {
-        monsterTokens = new LayerTokens(_battle->getBattleDialogModel(), QString("Monster tokens"));
-        _battle->getBattleDialogModel()->getLayerScene().appendLayer(monsterTokens);
-    }
-
-    pcTokens = new LayerTokens(_battle->getBattleDialogModel(), QString("PC tokens"));
-    _battle->getBattleDialogModel()->getLayerScene().appendLayer(pcTokens);
-
-    // Add the active characters
-    _battle->getBattleDialogModel()->getLayerScene().setSelectedLayer(pcTokens);
-    QList<Characterv2*> activeCharacters = campaign->getActiveCharacters();
-    for(int i = 0; i < activeCharacters.count(); ++i)
-    {
-        BattleDialogModelCharacter* newCharacter = new BattleDialogModelCharacter(activeCharacters.at(i));
-        newCharacter->setPosition(QPointF(0.0, 0.0));
-        _battle->getBattleDialogModel()->appendCombatant(newCharacter);
-    }
-
-    // Select the monster layer as a default to add monsters
-    _battle->getBattleDialogModel()->getLayerScene().setSelectedLayer(monsterTokens);
-
-    return battleMap != nullptr;
-}
-
 
 void BattleFrame::addMonsters()
 {
@@ -4935,27 +4862,6 @@ void BattleFrame::setModel(BattleDialogModel* model)
 
     emitLairActionsState();
     emit modelChanged(_model);
-}
-
-Map* BattleFrame::selectRelatedMap()
-{
-    if(!_battle)
-        return nullptr;
-
-    Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-    if(!campaign)
-        return nullptr;
-
-    CampaignObjectBase* parentObject = dynamic_cast<CampaignObjectBase*>(_battle->parent());
-    if(!parentObject)
-        return nullptr;
-
-    MapSelectDialog mapSelectDlg(*campaign, _battle->getID());
-    connect(&mapSelectDlg, &MapSelectDialog::mapCreated, this, &BattleFrame::mapCreated);
-    if(mapSelectDlg.exec() != QDialog::Accepted)
-        return nullptr;
-    else
-        return mapSelectDlg.getSelectedMap();
 }
 
 void BattleFrame::selectAddCharacter(QList<Characterv2*> characters, const QString& title, const QString& label)

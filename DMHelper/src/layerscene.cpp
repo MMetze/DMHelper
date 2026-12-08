@@ -133,7 +133,7 @@ void LayerScene::postProcessXML(const QDomElement &element, bool isImport)
                 {
                     LayerReference* referenceLayer = dynamic_cast<LayerReference*>(_layers[i]);
                     if(referenceLayer)
-                        connect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed);
+                        connect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed, Qt::UniqueConnection);
                 }
             }
         }
@@ -343,6 +343,32 @@ void LayerScene::removeLayer(int position)
 
     updateLayerScales();
     handleLayerDirty();
+}
+
+Layer* LayerScene::takeLayer(int position)
+{
+    if((position < 0) || (position >= _layers.count()))
+    {
+        qDebug() << "[LayerScene] ERROR: invalid layer take, position: " << position;
+        return nullptr;
+    }
+
+    Layer* takenLayer = _layers.takeAt(position);
+    if(!takenLayer)
+        return nullptr;
+
+    // No layerRemoved signal: the layer is moved, not deleted, so nothing that listens for removals may act on it
+    disconnectLayer(takenLayer);
+    takenLayer->setLayerScene(nullptr);
+
+    resetLayerOrders();
+    if(_selected >= position)
+        --_selected;
+
+    updateLayerScales();
+    handleLayerDirty();
+
+    return takenLayer;
 }
 
 void LayerScene::clearLayers()
@@ -834,6 +860,10 @@ void LayerScene::connectLayer(Layer* layer)
     connect(layer, &Layer::layerResized, this, &LayerScene::sceneChanged);
     connect(layer, &Layer::layerVisibilityChanged, this, &LayerScene::layerVisibilityChanged);
     connect(layer, &Layer::layerScaleChanged, this, &LayerScene::handleLayerScaleChanged);
+
+    LayerReference* referenceLayer = dynamic_cast<LayerReference*>(layer);
+    if(referenceLayer)
+        connect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed, Qt::UniqueConnection);
 }
 
 void LayerScene::disconnectLayer(Layer* layer)
@@ -847,6 +877,10 @@ void LayerScene::disconnectLayer(Layer* layer)
     disconnect(layer, &Layer::layerResized, this, &LayerScene::sceneChanged);
     disconnect(layer, &Layer::layerVisibilityChanged, this, &LayerScene::layerVisibilityChanged);
     disconnect(layer, &Layer::layerScaleChanged, this, &LayerScene::handleLayerScaleChanged);
+
+    LayerReference* referenceLayer = dynamic_cast<LayerReference*>(layer);
+    if(referenceLayer)
+        disconnect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed);
 }
 
 void LayerScene::resetLayerOrders()

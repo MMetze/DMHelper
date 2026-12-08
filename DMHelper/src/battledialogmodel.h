@@ -86,6 +86,8 @@ public:
     int getGridScale() const;
 
     Map* getMap() const;
+    // Drops the legacy link to a Map (mapID) without any other change; used when maps are converted to battles
+    void clearLegacyMap();
     const QRect& getMapRect() const;
     const QRect& getPreviousMapRect() const;
     Map* getPreviousMap() const;

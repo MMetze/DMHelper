@@ -15,10 +15,11 @@ goes wrong.
 
 ## Options {#prefs-options}
 
-Click **Options** on the **DMHelper** tab to open **DMHelper Options**. It has three tabs:
+Click **Options** on the **DMHelper** tab to open **DMHelper Options**. It has four tabs:
 
-- **General** and **File Locations** are DMHelper's own settings. They apply to every campaign and are saved on your
-  computer, not in a campaign.
+- **General**, **File Locations** and **Network Sharing** are DMHelper's own settings. They apply to every campaign
+  and are saved on your computer, not in a campaign. **Network Sharing** is described in
+  [Network and quality](#share-quality).
 - **Campaign** is shown only while a campaign is open. Its settings belong to that campaign and are saved in the
   campaign file.
 
@@ -104,7 +105,9 @@ The `backup` folder inside the data folder holds:
 - copies of your bestiary and spellbook;
 - the rule files an update replaced, named with the old version number and the date;
 - your own versions of files that **Reset File Locations** replaced, with `reset` and the date in the name;
-- campaigns from before version 3, saved with `pre-v3` in the name the first time you save them in the new format.
+- campaigns from an older file version, saved the first time you save them in the new format: `pre-v3` in the name
+  for campaigns from before version 3, `pre-v3-1` for campaigns from before version 3.1 (when maps became battles).
+  Older versions of DMHelper can't open a campaign once it has been saved in the new format.
 
 Click **Help** on the **DMHelper** tab, then **Open Backup Directory...** to open it.
 
@@ -185,5 +188,5 @@ support asks you to.
 | Where | What |
 |---|---|
 | The campaign file | Everything in the campaign, and the **Campaign** tab of **Options** |
-| DMHelper's settings (on Windows, in the registry) | The **General** and **File Locations** tabs, recent campaigns, window and tool choices, grid lock |
+| DMHelper's settings (on Windows, in the registry) | The **General**, **File Locations** and **Network Sharing** tabs, recent campaigns, window and tool choices, grid lock |
 | The data folder | Bestiaries, spellbook, rule files, tables, calendar, equipment, shops, quick reference, images, backups and logs |

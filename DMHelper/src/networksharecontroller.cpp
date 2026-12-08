@@ -99,6 +99,12 @@ MediaMtxApiClient* NetworkShareController::apiClient() const
     return _mediaMtx->apiClient();
 }
 
+QString NetworkShareController::pathName() const
+{
+    const QString path = _mediaMtx->settings().pathName;
+    return path.isEmpty() ? MediaMtxConfig::defaultSettings().pathName : path;
+}
+
 void NetworkShareController::toggle()
 {
     if((_state == NetworkShareState_Off) || (_state == NetworkShareState_Error))

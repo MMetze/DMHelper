@@ -40,6 +40,9 @@ public:
     void prependLayer(Layer* layer);
     void appendLayer(Layer* layer);
     void removeLayer(int position);
+    // Removes the layer from this scene without deleting it, so it can be added to another scene. The layer must not
+    // be initialized (DM or player side).
+    Layer* takeLayer(int position);
     void clearLayers();
     void moveLayer(int from, int to);
     Layer* findLayer(QUuid id);

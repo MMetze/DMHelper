@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>695</width>
+    <width>731</width>
     <height>480</height>
    </rect>
   </property>
@@ -313,9 +313,6 @@
        <property name="frameShadow">
         <enum>QFrame::Shadow::Sunken</enum>
        </property>
-       <property name="currentIndex">
-        <number>0</number>
-       </property>
        <widget class="QWidget" name="page"/>
       </widget>
       <widget class="SidePanelFrame" name="panelRight">
@@ -541,7 +538,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>695</width>
+     <width>731</width>
      <height>22</height>
     </rect>
    </property>

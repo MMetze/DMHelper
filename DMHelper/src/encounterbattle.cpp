@@ -8,6 +8,9 @@
 #include "monster.h"
 #include "battledialogmodel.h"
 #include "layertokens.h"
+#include "layerimage.h"
+#include "layervideo.h"
+#include "layerreference.h"
 #include "battledialogmodeleffectfactory.h"
 #include "audiotrack.h"
 #include "encounterfactory.h"
@@ -99,6 +102,61 @@ bool EncounterBattle::isMap() const
     }
 
     return true;
+}
+
+Layer* EncounterBattle::getMapMediaLayer() const
+{
+    if(!_battleModel)
+        return nullptr;
+
+    QList<Layer*> layers = _battleModel->getLayerScene().getLayers();
+    for(Layer* layer : std::as_const(layers))
+    {
+        if(!layer)
+            continue;
+
+        // Through a reference, the referenced layer holds the file
+        LayerReference* referenceLayer = dynamic_cast<LayerReference*>(layer);
+        Layer* finalLayer = referenceLayer ? referenceLayer->getReferenceLayer() : layer;
+        if((finalLayer) && ((dynamic_cast<LayerImage*>(finalLayer)) || (dynamic_cast<LayerVideo*>(finalLayer))))
+            return finalLayer;
+    }
+
+    return nullptr;
+}
+
+QString EncounterBattle::getMapFileName() const
+{
+    Layer* mediaLayer = getMapMediaLayer();
+
+    LayerImage* imageLayer = dynamic_cast<LayerImage*>(mediaLayer);
+    if(imageLayer)
+        return imageLayer->getImageFile();
+
+    LayerVideo* videoLayer = dynamic_cast<LayerVideo*>(mediaLayer);
+    if(videoLayer)
+        return videoLayer->getVideoFile();
+
+    return QString();
+}
+
+QImage EncounterBattle::getMapPreviewImage() const
+{
+    Layer* mediaLayer = getMapMediaLayer();
+
+    LayerImage* imageLayer = dynamic_cast<LayerImage*>(mediaLayer);
+    if(imageLayer)
+    {
+        // Only loads the file if the battle has not been opened yet
+        imageLayer->initialize(QSize());
+        return imageLayer->getImage();
+    }
+
+    LayerVideo* videoLayer = dynamic_cast<LayerVideo*>(mediaLayer);
+    if(videoLayer)
+        return videoLayer->getScreenshot();
+
+    return QImage();
 }
 
 bool EncounterBattle::hasData() const

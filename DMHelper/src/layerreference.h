@@ -38,6 +38,9 @@ public:
     DMHelper::LayerType getReferencedType() const;
     Layer* getReferenceLayer() const;
     CampaignObjectBase* getReferenceObject() const;
+    // Points the reference at newObject if it currently points at oldObject (used when a legacy map, together with
+    // its layers, is replaced by a battle with the same id)
+    void replaceReferenceObject(CampaignObjectBase* oldObject, CampaignObjectBase* newObject);
     virtual void clearReference();
 
 public slots:

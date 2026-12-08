@@ -78,8 +78,8 @@ names for the selected files.
 **Use a map.**
 
 - **Create Entry...** adds the selected file to your campaign as a new map (under the entry selected in the tree).
-- **Add Layer...** adds the selected file as a new layer to the map that's open. This only works when a map (not a
-  battle) is selected in the campaign tree.
+- **Add Layer...** adds the selected file as a new picture layer to the map or battle selected in the campaign tree.
+  The new layer goes just above the map's existing pictures, so the grid, tokens and fog stay on top.
 
 The list of folders and your tags are saved with DMHelper's settings, not in any campaign, and your map files are
 never moved or changed. **Remove** (the folder button with the minus) takes a folder off the list without deleting

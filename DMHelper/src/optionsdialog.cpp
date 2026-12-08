@@ -10,6 +10,14 @@
 #include <QIntValidator>
 #include <QImageReader>
 #include "dmhmessagebox.h"
+#include "istreamencoder.h"
+#include "streamnetworkaddress.h"
+
+// Item order of the Network Sharing combo boxes in optionsdialog.ui
+static constexpr int SHARE_QUALITY_INDEX_720P = 0;
+static constexpr int SHARE_QUALITY_INDEX_1080P = 1;
+static constexpr int SHARE_FRAME_RATE_INDEX_30 = 0;
+static constexpr int SHARE_FRAME_RATE_INDEX_60 = 1;
 
 OptionsDialog::OptionsDialog(OptionsContainer* options, Campaign* campaign, QWidget *parent) :
     QDialog(parent),
@@ -127,7 +135,7 @@ OptionsDialog::OptionsDialog(OptionsContainer* options, Campaign* campaign, QWid
         }
         else
         {
-            ui->tabWidget->removeTab(3); // Remove the campaign tab
+            ui->tabWidget->removeTab(ui->tabWidget->indexOf(ui->tabCampaign));
         }
 
 #ifdef INCLUDE_NETWORK_SUPPORT
@@ -152,8 +160,31 @@ OptionsDialog::OptionsDialog(OptionsContainer* options, Campaign* campaign, QWid
         ui->edtInviteID->setEnabled(_options->getNetworkEnabled());
         ui->btnGenerateInvite->setEnabled(_options->getNetworkEnabled());
 #else
-        ui->tabWidget->removeTab(2); // Remove the network tab
+        ui->tabWidget->removeTab(ui->tabWidget->indexOf(ui->tabNetworkClient));
 #endif
+
+        // Share on network
+        ui->spinShareHttpPort->setValue(_options->getShareHttpPort());
+        ui->spinShareIcePort->setValue(_options->getShareIcePort());
+        ui->cmbShareQuality->setCurrentIndex(_options->getShareQualityPreset() == StreamQualityPreset_720p ? SHARE_QUALITY_INDEX_720P : SHARE_QUALITY_INDEX_1080P);
+        ui->cmbShareFrameRate->setCurrentIndex(_options->getShareFramesPerSecond() == StreamEncoderSettings::HIGH_FRAMES_PER_SECOND ? SHARE_FRAME_RATE_INDEX_60 : SHARE_FRAME_RATE_INDEX_30);
+        ui->spinShareBitrate->setValue(_options->getShareBitrateKbps());
+        ui->chkShareDebugClock->setChecked(_options->getShareDebugClock());
+        populateShareAdapters();
+
+        connect(ui->spinShareHttpPort, &QSpinBox::valueChanged, _options, &OptionsContainer::setShareHttpPort);
+        connect(ui->spinShareIcePort, &QSpinBox::valueChanged, _options, &OptionsContainer::setShareIcePort);
+        connect(ui->spinShareBitrate, &QSpinBox::valueChanged, _options, &OptionsContainer::setShareBitrateKbps);
+        connect(ui->chkShareDebugClock, &QAbstractButton::clicked, _options, &OptionsContainer::setShareDebugClock);
+        connect(ui->cmbShareQuality, &QComboBox::currentIndexChanged, this, [this](int index) {
+            _options->setShareQualityPreset(index == SHARE_QUALITY_INDEX_720P ? StreamQualityPreset_720p : StreamQualityPreset_1080p);
+        });
+        connect(ui->cmbShareFrameRate, &QComboBox::currentIndexChanged, this, [this](int index) {
+            _options->setShareFramesPerSecond(index == SHARE_FRAME_RATE_INDEX_60 ? StreamEncoderSettings::HIGH_FRAMES_PER_SECOND : StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND);
+        });
+        connect(ui->cmbShareAdapter, &QComboBox::currentIndexChanged, this, [this](int index) {
+            _options->setShareInterfaceName(ui->cmbShareAdapter->itemData(index).toString());
+        });
 
         connect(ui->fontComboBox, SIGNAL(currentFontChanged(const QFont &)), _options, SLOT(setFontFamilyFromFont(const QFont&)));
         connect(ui->spinBoxFontSize, SIGNAL(valueChanged(int)), _options, SLOT(setFontSize(int)));
@@ -642,6 +673,30 @@ void OptionsDialog::populateTokens()
     BestiaryPopulateTokensDialog* dlg = new BestiaryPopulateTokensDialog(*_options, this);
     dlg->exec();
     dlg->deleteLater();
+}
+
+void OptionsDialog::populateShareAdapters()
+{
+    // "Automatic" (the best ranked connection), then every usable connection of this computer, best first. A
+    // remembered connection that is not available now stays in the list so the choice is not lost.
+    const QString remembered = _options->getShareInterfaceName();
+    ui->cmbShareAdapter->addItem(QString("Automatic"), QString());
+
+    bool rememberedFound = remembered.isEmpty();
+    const QList<StreamNetworkChoice> ranked = StreamNetworkAddress::rank(StreamNetworkAddress::systemCandidates());
+    for(const StreamNetworkChoice& choice : ranked)
+    {
+        if(ui->cmbShareAdapter->findData(choice.interfaceName) >= 0)
+            continue; // one entry per connection, even with several addresses
+
+        ui->cmbShareAdapter->addItem(QString("%1 (%2)").arg(choice.humanReadableName, choice.address.toString()), choice.interfaceName);
+        rememberedFound = rememberedFound || (choice.interfaceName == remembered);
+    }
+
+    if(!rememberedFound)
+        ui->cmbShareAdapter->addItem(QString("%1 (not connected)").arg(remembered), remembered);
+
+    ui->cmbShareAdapter->setCurrentIndex(qMax(0, ui->cmbShareAdapter->findData(remembered)));
 }
 
 void OptionsDialog::updateFileLocations()

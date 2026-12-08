@@ -9,6 +9,7 @@ user-facing summary that the user guide and release notes take their wording fro
 | Topic | File |
 |---|---|
 | Data files: which shipped files are app-owned or user data, and when an update may replace them | [data-files.md](data-files.md) |
+| Campaign file version: refusing newer files, and why v3.1 renamed the campaign element | [campaign-file-version.md](campaign-file-version.md) |
 
 Related: feature specs in [../specs/](../specs/), implementation plans in [../plans/](../plans/). The user-docs
 rebuild is tracked in [../../docs-project/](../../docs-project/README.md).

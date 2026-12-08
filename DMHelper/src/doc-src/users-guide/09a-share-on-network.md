@@ -4,9 +4,9 @@
 Writer brief (2026-12-05). Source: dev/specs/mediamtx-network-share.md and plan Cycle Log (device tests by the user:
 PC browser and iPhone work, 0.5-1 s delay, 3 viewers, 1080p60 looks good). Code: networksharecontroller.cpp,
 mediamtxprocess.cpp, mediamtxconfig.cpp, streamnetworkaddress.cpp, optionscontainer.cpp (share* settings),
-mainwindow.cpp (temporary Ctrl+Shift+F9 trigger and message boxes).
-Interim state: the Share button, share panel, QR code and Options page wait for Qt Designer work (todos). Until then
-the chapter documents the shortcut and the stored settings; update the VERIFY markers when the UI lands.
+publishbuttonribbon.cpp (Share button), networkshareframe.cpp (share panel), shareqrdialog.cpp, optionsdialog.cpp
+(Network Sharing tab), mainwindow.cpp (handleShareNetworkClicked: network choice, start/stop).
+Updated 2026-12-08 for the share UI (ribbon button, panel, QR code, Options tab); the temporary shortcut is gone.
 Linux: K24 fixed and the Linux CI build (AppImage with MediaMTX) succeeded 2026-12-05, so the chapter lists Linux.
 Not yet run on a Linux or Mac machine (todos: "Share on network - manual validation"); VERIFY markers below.
 -->
@@ -26,23 +26,46 @@ and no account to create.
 ## Start and stop sharing {#share-start}
 
 1. Open the Player's Window and publish something, as usual (see [Player screen and privacy](#ch-player-screen)).
-2. In DMHelper's main window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>.
-3. After a few seconds a **Share on network** message shows the address, for example
-   `http://192.168.1.20:8889/table`. Give that address to your players.
+2. Click **Share** on the publish buttons at the right of the ribbon, next to **Player's Window**. The share panel opens
+   below the button. (The publish buttons are only shown in **PLAY** mode; sharing keeps running when you switch to
+   **PREP**.)
+3. After a few seconds the label under the button changes from **Starting** to **Live**, and the panel shows the
+   address, for example `http://192.168.1.20:8889/table`. Give that address to your players: click **Copy** to paste
+   it into a chat, or **QR Code...** to show a code players can scan with their phone camera.
 
-Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd> again to stop sharing. Sharing also stops when you close
-DMHelper. Nothing is shared, and nothing listens on the network, until you start it.
+The label under the button always shows where sharing is: **Share** (not sharing), **Starting**, **Live** or
+**Error**, and the button's picture lights up while you're live.
 
-<!-- VERIFY (user): replace the shortcut with the Share button on the publish strip, its state (Off, Starting, Live,
-     Error), Copy and QR code once the share UI exists (todos: "Share on network - Qt Designer work"). -->
+Click **Share** again to stop sharing. Sharing also stops when you close DMHelper. Nothing is shared, and nothing
+listens on the network, until you start it.
+
+To see the share panel again while you're sharing, click the small arrow on the **Share** button and choose **Show
+Share Panel...** (or click the label under the button). The panel closes when you click anywhere else. While you're
+live, the same arrow menu also has **Copy Address** and **Show QR Code...**, so you don't need to open the panel.
+
+If your computer is connected to more than one network (for example Wi-Fi and a network cable to a different
+network), DMHelper asks which one the players use the first time you share, and remembers your choice. You can change
+it later in **Options**, on the **Network Sharing** tab.
 
 The address stays the same from session to session, as long as your computer keeps the same address on your network,
 so players can save it as a bookmark.
 
+### Viewers {#share-viewers}
+
+While you're live, the share panel lists everyone watching, by their device's network address and the kind of device
+(for example `192.168.1.30 (iPhone)`), with the time they started watching. To stop someone watching, select them and
+click **Remove**. Anyone who still has the address can open it again, so stop sharing if someone shouldn't watch.
+
+A player who closes the page stays in the list for up to about 20 seconds.
+
+<!-- VERIFY (user): the panel's viewer list and Remove with two or more devices; the QR code opens the address on a
+     phone camera (iPhone and Android). -->
+
 ### The first time: allow the firewall {#share-firewall}
 
 The first time you share, your computer asks whether to allow network connections. The question is about
-**MediaMTX**, the small streaming server that ships with DMHelper, not about DMHelper itself.
+**MediaMTX**, the small streaming server that ships with DMHelper, not about DMHelper itself. The share panel shows a
+reminder about this until you click **OK** under it.
 
 - **Windows:** Windows Defender Firewall asks about `mediamtx.exe`. Allow it on **private networks** (home networks).
 - **macOS:** macOS asks whether `mediamtx` may accept incoming network connections. Click **Allow**.
@@ -75,7 +98,8 @@ Turning a phone sideways makes the picture bigger. Any number of players can wat
 
 - **Publishing something else**: viewers see it straight away, just like the TV.
 - **Unpublishing**: the Player's Window keeps a still picture (see [Stop publishing](#publish-stop)), and so do viewers.
-- **Hiding or minimising the Player's Window**: viewers keep the last picture until it's shown again.
+- **Hiding or minimising the Player's Window**: viewers keep the last picture until it's shown again. The share panel
+  reminds you while the window is hidden.
 - **Resizing the Player's Window**: if its shape changes, viewers' pictures pause for two or three seconds and then
   reconnect by themselves at the new shape. Nobody needs to reload the page.
 
@@ -92,26 +116,21 @@ check:
 The standard quality is 1080p at 60 frames per second. If the picture stutters on a busy network or a slower
 computer, use a lower setting:
 
-| Setting | Standard | Lower options | Effect |
+These settings are in **Options**, on the **Network Sharing** tab. Changes apply the next time you start sharing.
+
+| Setting | Standard | Other options | Effect |
 |---|---|---|---|
-| Quality | 1080p | 720p | 720p uses about 40 % less network and roughly half the encoding work; the picture is a little softer. |
-| Frame rate | 60 | 30 | 30 halves the encoding work; fast movement looks less smooth. |
-| Bitrate | Automatic (10 Mbit/s at 1080p, 6 Mbit/s at 720p) | Any value in kbit/s | Lower saves network; too low makes moving pictures blocky. |
-| Web port | 8889 | Any free port | Change it if another program already uses 8889. |
-| Video port | 8189 | Any free port | Change it if another program already uses 8189. |
+| **Quality** | 1080p | 720p | 720p uses about 40 % less network and roughly half the encoding work; the picture is a little softer. |
+| **Frame rate** | 60 frames per second | 30 frames per second | 30 halves the encoding work; fast movement looks less smooth. |
+| **Bitrate** | Automatic (10000 kbps at 1080p, 6000 kbps at 720p) | Any value in kbps | Lower saves network; too low makes moving pictures blocky. |
+| **Network connection** | Automatic | Any connection of your computer | The network the players use. Automatic picks your Wi-Fi or wired connection before VPNs and virtual adapters. |
+| **Web port (TCP)** | 8889 | Any free port | Change it if another program already uses 8889. |
+| **Video port (UDP and TCP)** | 8189 | Any free port | Change it if another program already uses 8189. |
 
-The **Options** window doesn't have these settings yet. If you need to change one, close DMHelper first, then edit
-its stored settings:
+If you change a port, allow the new port in your firewall too (see [The first time](#share-firewall)).
 
-- **Windows:** in the Registry Editor, under `HKEY_CURRENT_USER\Software\Glacial Software\DMHelper`, set
-  `shareQualityPreset` (`0` = 720p, `1` = 1080p), `shareFramesPerSecond` (`30` or `60`), `shareBitrateKbps` (`0` =
-  automatic), `shareHttpPort` or `shareIcePort`.
-- **macOS:** the same names in DMHelper's preferences file.
-- **Linux:** the same names in `~/.config/Glacial Software/DMHelper.conf`, a text file you can edit.
-
-<!-- VERIFY (user): replace this with Options > Network sharing once it exists; confirm the macOS preferences file
-     (expected ~/Library/Preferences/com.glacial-software.DMHelper.plist) and the Linux file (Qt QSettings default
-     for organisation "Glacial Software", application "DMHelper"). -->
+The tab also has **Show a millisecond clock on the Player's Window while sharing**, which helps measure the delay
+between the TV and the players' screens. Leave it off for games.
 
 ## Privacy {#share-privacy}
 
@@ -127,13 +146,16 @@ Window in your video call or streaming software, as described in [Put the window
 
 ## Troubleshooting {#share-troubleshooting}
 
+When something goes wrong, the label under **Share** shows **Error** and the share panel opens with the reason.
+Click **Restart** in the panel (or **Share** on the ribbon) to try again.
+
 | What you see | What to do |
 |---|---|
 | "Port 8889 (HTTP, TCP) is already in use by another program" (or another port) | Another program uses that port. Close it, or change the port (see [Network and quality](#share-quality)). |
 | "No network connection was found" | Connect your computer to the network the players use, then start sharing again. |
 | Players' browsers can't open the address | Check that they're on the same network (not a guest network, which often blocks devices from seeing each other), that the firewall allows MediaMTX ([The first time](#share-firewall)), and that a VPN on your computer isn't active. |
-| The address uses an unexpected network (for example a VPN or virtual adapter) | DMHelper picks your real Wi-Fi or wired connection first. Disconnect the VPN and start sharing again. |
-| "Sharing needs OpenGL 3.2 or later" or "...software rendering" | Your graphics driver doesn't support sharing. Update the graphics driver. |
-| "MediaMTX stopped unexpectedly" | Start sharing again. If it keeps happening, send your log to the Discord (see [Log files](#prefs-logs)). |
+| The address uses an unexpected network (for example a VPN or virtual adapter) | Choose the right one under **Network connection** in **Options**, on the **Network Sharing** tab, then start sharing again. |
+| "...needs OpenGL 3.2 or later" or "...software rendering" | Your graphics driver doesn't support sharing. Update the graphics driver. |
+| "MediaMTX stopped unexpectedly" | Click **Restart**. If it keeps happening, send your log to the Discord (see [Log files](#prefs-logs)). |
 | The picture freezes for everyone | Ask players to reload the page. If DMHelper was closed or crashed, start sharing again. |
 | The picture stutters | See [Network and quality](#share-quality): 5 GHz Wi-Fi, a cable for your computer, or a lower setting. |

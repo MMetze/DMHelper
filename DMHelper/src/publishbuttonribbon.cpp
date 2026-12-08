@@ -2,14 +2,27 @@
 #include "colorpushbutton.h"
 #include "layer.h"
 #include "ui_publishbuttonribbon.h"
+#include "networksharecontroller.h"
 #include <QKeyEvent>
+#include <QMouseEvent>
+#include <QSignalBlocker>
 #include <QMenu>
+
+static const char* const SHARE_ICON_LIVE = ":/img/data/icon_die_connected.png";
+static const char* const SHARE_ICON_NOT_LIVE = ":/img/data/icon_die_disconnected.png";
 
 PublishButtonRibbon::PublishButtonRibbon(QWidget *parent) :
     RibbonFrame(parent),
-    ui(new Ui::PublishButtonRibbon)
+    ui(new Ui::PublishButtonRibbon),
+    _shareState(NetworkShareState_Off),
+    _shareCopyAction(nullptr),
+    _shareQrCodeAction(nullptr)
 {
     ui->setupUi(this);
+
+    createShareMenu();
+    connect(ui->btnShareNetwork, &QAbstractButton::clicked, this, &PublishButtonRibbon::handleShareClicked);
+    ui->lblShareState->installEventFilter(this);
 
     connect(ui->btnPublish, SIGNAL(clicked(bool)), this, SLOT(handleClicked(bool)));
     connect(ui->btnPublish, SIGNAL(toggled(bool)), this, SLOT(handleToggle(bool)));
@@ -30,6 +43,7 @@ PublishButtonRibbon::PublishButtonRibbon(QWidget *parent) :
     setDefaults();
 
     setCheckable(true);
+    setShareState(NetworkShareState_Off);
 }
 
 PublishButtonRibbon::~PublishButtonRibbon()
@@ -151,6 +165,45 @@ void PublishButtonRibbon::setLayers(QList<Layer*> layers, int selected)
     selectLayerAction(newDefaultAction);
 }
 
+void PublishButtonRibbon::setShareState(int state)
+{
+    _shareState = state;
+
+    const bool sharing = (state == NetworkShareState_Starting) || (state == NetworkShareState_Live);
+    {
+        QSignalBlocker blocker(ui->btnShareNetwork);
+        ui->btnShareNetwork->setChecked(sharing);
+    }
+
+    ui->btnShareNetwork->setIcon(QIcon(QString(state == NetworkShareState_Live ? SHARE_ICON_LIVE : SHARE_ICON_NOT_LIVE)));
+
+    const bool live = (state == NetworkShareState_Live);
+    if(_shareCopyAction)
+        _shareCopyAction->setEnabled(live);
+    if(_shareQrCodeAction)
+        _shareQrCodeAction->setEnabled(live);
+
+    switch(state)
+    {
+        case NetworkShareState_Starting:
+            ui->lblShareState->setText(QString("Starting"));
+            ui->btnShareNetwork->setToolTip(QString("Sharing is starting. Click to stop sharing; use the arrow to show the share panel"));
+            break;
+        case NetworkShareState_Live:
+            ui->lblShareState->setText(QString("Live"));
+            ui->btnShareNetwork->setToolTip(QString("The Player's Window is shared on the network. Click to stop sharing; use the arrow for the address and viewers"));
+            break;
+        case NetworkShareState_Error:
+            ui->lblShareState->setText(QString("Error"));
+            ui->btnShareNetwork->setToolTip(QString("Sharing stopped with an error. Click to start sharing again; use the arrow to see the error"));
+            break;
+        default:
+            ui->lblShareState->setText(QString("Share"));
+            ui->btnShareNetwork->setToolTip(QString("Share the Player's Window on the network, so players can watch it in a web browser"));
+            break;
+    }
+}
+
 void PublishButtonRibbon::showEvent(QShowEvent *event)
 {
     RibbonFrame::showEvent(event);
@@ -158,6 +211,7 @@ void PublishButtonRibbon::showEvent(QShowEvent *event)
     int frameHeight = height();
 
     setStandardButtonSize(*ui->lblPublish, *ui->btnPublish, frameHeight);
+    setStandardButtonSize(*ui->lblShareState, *ui->btnShareNetwork, frameHeight);
 
     setLineHeight(*ui->line_2, frameHeight);
     setLineHeight(*ui->line_4, frameHeight);
@@ -172,6 +226,30 @@ void PublishButtonRibbon::showEvent(QShowEvent *event)
     setButtonSize(*ui->btnColor, buttonSize, buttonSize);
     setButtonSize(*ui->btnCCW, buttonSize, buttonSize);
     setWidgetSize(*ui->lblPlayersWindow, buttonSize * 4 + 10, labelHeight);
+}
+
+bool PublishButtonRibbon::eventFilter(QObject* watched, QEvent* event)
+{
+    // A click on the Share label opens the share panel (a click on the button starts or stops sharing)
+    if((event) && (event->type() == QEvent::MouseButtonRelease))
+    {
+        QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+        if((watched == ui->lblShareState) && (mouseEvent->button() == Qt::LeftButton))
+        {
+            emit shareNetworkPanelRequested(ui->btnShareNetwork);
+            return true;
+        }
+    }
+
+    return RibbonFrame::eventFilter(watched, event);
+}
+
+void PublishButtonRibbon::handleShareClicked(bool checked)
+{
+    emit shareNetworkClicked(checked, ui->btnShareNetwork);
+
+    // The button follows the sharing state, not the click: if nothing started (or stopped), put it back
+    setShareState(_shareState);
 }
 
 void PublishButtonRibbon::handleToggle(bool checked)
@@ -237,4 +315,23 @@ void PublishButtonRibbon::setDefaults()
     ui->btnCW->setDefault(false);
     ui->btnCCW->setDefault(false);
     ui->btnColor->setDefault(false);
+}
+
+void PublishButtonRibbon::createShareMenu()
+{
+    // The Share button's arrow (MenuButtonPopup in the .ui): the panel, plus quick access to the address while live
+    QMenu* shareMenu = new QMenu(this);
+
+    QAction* panelAction = shareMenu->addAction(QString("Show Share Panel..."));
+    connect(panelAction, &QAction::triggered, this, [this]() { emit shareNetworkPanelRequested(ui->btnShareNetwork); });
+
+    shareMenu->addSeparator();
+
+    _shareCopyAction = shareMenu->addAction(QString("Copy Address"));
+    connect(_shareCopyAction, &QAction::triggered, this, &PublishButtonRibbon::shareCopyAddressRequested);
+
+    _shareQrCodeAction = shareMenu->addAction(QString("Show QR Code..."));
+    connect(_shareQrCodeAction, &QAction::triggered, this, &PublishButtonRibbon::shareQrCodeRequested);
+
+    ui->btnShareNetwork->setMenu(shareMenu);
 }

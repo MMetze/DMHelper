@@ -27,8 +27,15 @@ public slots:
     void cancelPublish();
     void setPlayersWindow(bool checked);
     void setLayers(QList<Layer*> layers, int selected);
+    void setShareState(int state); // NetworkShareState
 
 signals:
+    void shareNetworkClicked(bool checked, QWidget* anchor);
+    void shareNetworkPanelRequested(QWidget* anchor);
+    void shareCopyAddressRequested();
+    void shareQrCodeRequested();
+    void shareSetShareState(int state);
+
     void clicked(bool checked = false);
     void layerSelected(int selected);
     void layersClicked();
@@ -53,6 +60,7 @@ protected slots:
 
 protected:
     int _rotation;
+    int _shareState;
 };
 
 #endif // PUBLISHBUTTONPROXY_H

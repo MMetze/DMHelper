@@ -1,9 +1,11 @@
 #include "publishbuttonproxy.h"
 #include "publishbuttonribbon.h"
+#include "networksharecontroller.h"
 
 PublishButtonProxy::PublishButtonProxy(QObject *parent) :
     QObject(parent),
-    _rotation(0)
+    _rotation(0),
+    _shareState(NetworkShareState_Off)
 {
     connect(this, SIGNAL(rotationChanged(int)), this, SLOT(internalSetRotation(int)));
     connect(this, SIGNAL(shareSetRotation(int)), this, SLOT(internalSetRotation(int)));
@@ -37,6 +39,13 @@ void PublishButtonProxy::addPublishButton(PublishButtonRibbon* publishButton)
     connect(this, SIGNAL(shareCancelPublish()), publishButton, SLOT(cancelPublish()));
     connect(this, SIGNAL(shareSetPlayersWindow(bool)), publishButton, SLOT(setPlayersWindow(bool)));
     connect(this, &PublishButtonProxy::shareSetLayers, publishButton, &PublishButtonRibbon::setLayers);
+
+    connect(publishButton, &PublishButtonRibbon::shareNetworkClicked, this, &PublishButtonProxy::shareNetworkClicked);
+    connect(publishButton, &PublishButtonRibbon::shareNetworkPanelRequested, this, &PublishButtonProxy::shareNetworkPanelRequested);
+    connect(publishButton, &PublishButtonRibbon::shareCopyAddressRequested, this, &PublishButtonProxy::shareCopyAddressRequested);
+    connect(publishButton, &PublishButtonRibbon::shareQrCodeRequested, this, &PublishButtonProxy::shareQrCodeRequested);
+    connect(this, &PublishButtonProxy::shareSetShareState, publishButton, &PublishButtonRibbon::setShareState);
+    publishButton->setShareState(_shareState);
 }
 
 void PublishButtonProxy::removePublishButton(PublishButtonRibbon* publishButton)
@@ -94,6 +103,12 @@ void PublishButtonProxy::setPlayersWindow(bool checked)
 void PublishButtonProxy::setLayers(QList<Layer*> layers, int selected)
 {
     emit shareSetLayers(layers, selected);
+}
+
+void PublishButtonProxy::setShareState(int state)
+{
+    _shareState = state;
+    emit shareSetShareState(state);
 }
 
 void PublishButtonProxy::internalSetRotation(int rotation)

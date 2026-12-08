@@ -14,7 +14,7 @@ namespace DMHelper
     // Minor increases are registered, but not considered incompatible and still loaded
 
     const int CAMPAIGN_MAJOR_VERSION = 3;
-    const int CAMPAIGN_MINOR_VERSION = 0;
+    const int CAMPAIGN_MINOR_VERSION = 1; // 3.1: maps are battles (LegacyMapConverter)
 
     const int BESTIARY_MAJOR_VERSION = 2;
     const int BESTIARY_MINOR_VERSION = 4;

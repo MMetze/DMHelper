@@ -3,6 +3,8 @@
 #include "dmversion.h"
 #include "publishwindow.h"
 #include "networksharecontroller.h"
+#include "networkshareframe.h"
+#include "streamnetworkaddress.h"
 #include "playerwindowframesource.h"
 #include "publishglframe.h"
 #include "dicerolldialog.h"
@@ -17,6 +19,7 @@
 #include "partyframe.h"
 #include "charactertemplateframe.h"
 #include "campaign.h"
+#include "legacymapconverter.h"
 #include "combatantfactory.h"
 #include "campaignobjectfactory.h"
 #include "map.h"
@@ -128,12 +131,17 @@
 #endif
 
 const int AUTOSAVE_TIMER_INTERVAL = 60000; // 1 minute
+// Campaign file version from which maps are stored as battles (older files are converted on load)
+static constexpr int MAPS_ARE_BATTLES_MAJOR_VERSION = 3;
+static constexpr int MAPS_ARE_BATTLES_MINOR_VERSION = 1;
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow),
     _pubWindow(nullptr),
     _networkShare(nullptr),
+    _networkShareFrame(nullptr),
+    _shareAnchor(),
     _dmScreenDlg(nullptr),
     _tableDlg(nullptr),
     _quickRefFrame(nullptr),
@@ -783,7 +791,7 @@ MainWindow::MainWindow(QWidget *parent) :
     QShortcut* searchShortcut = new QShortcut(QKeySequence(tr("Ctrl+F", "Search")), this);
     connect(searchShortcut, &QShortcut::activated, this, &MainWindow::handleOpenGlobalSearch);
 
-    // Share on network. Spike trigger until the ribbon toggle exists (plan chunk share-ui-ribbon-panel).
+    // Share on network: the Share button on the publish ribbon and its panel
     _networkShare = new NetworkShareController(this);
     PlayerWindowFrameSource* playerWindowSource = new PlayerWindowFrameSource(_pubWindow->getPublishFrame(), this);
     connect(_pubWindow, &PublishWindow::windowVisible, playerWindowSource, &PlayerWindowFrameSource::setWindowVisible);
@@ -801,32 +809,23 @@ MainWindow::MainWindow(QWidget *parent) :
     };
     applyShareSettings();
     connect(_options, &OptionsContainer::shareSettingsChanged, this, applyShareSettings);
-    QShortcut* shareShortcut = new QShortcut(QKeySequence(tr("Ctrl+Shift+F9", "Share on network")), this);
-    connect(shareShortcut, &QShortcut::activated, _networkShare, &NetworkShareController::toggle);
-    std::shared_ptr<bool> shareAnnounced = std::make_shared<bool>(false);
-    connect(_networkShare, &NetworkShareController::stateChanged, this, [this, shareAnnounced](NetworkShareState state) {
+
+    _networkShareFrame = new NetworkShareFrame(_networkShare, _options, this);
+    connect(_pubWindow, &PublishWindow::windowVisible, _networkShareFrame, &NetworkShareFrame::setPlayerWindowVisible);
+    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareNetworkClicked, this, &MainWindow::handleShareNetworkClicked);
+    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareNetworkPanelRequested, _networkShareFrame, &NetworkShareFrame::showAt);
+    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareCopyAddressRequested, _networkShareFrame, &NetworkShareFrame::copyViewerAddress);
+    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareQrCodeRequested, _networkShareFrame, &NetworkShareFrame::showQrCode);
+    connect(_networkShare, &NetworkShareController::stateChanged, this, [this](NetworkShareState state) {
+        _ribbon->getPublishRibbon()->setShareState(state);
+
+        // An error (for example MediaMTX stopping while live) is shown in the share panel, with Restart
+        if((state == NetworkShareState_Error) && (!_networkShareFrame->isVisible()))
+            _networkShareFrame->showAt(_shareAnchor);
+
         // Debug millisecond clock for delay measurement, while sharing (setting shareDebugClock).
         const bool sharing = (state == NetworkShareState_Starting) || (state == NetworkShareState_Live);
         _pubWindow->getPublishFrame()->setDebugClockVisible(sharing && _options->getShareDebugClock());
-        if(!sharing)
-            *shareAnnounced = false;
-
-        if((state == NetworkShareState_Live) && (!*shareAnnounced))
-        {
-            *shareAnnounced = true;
-            QMessageBox* box = new QMessageBox(QMessageBox::Information, tr("Share on network"),
-                                               tr("The player window is live at:\n%1\n\n%2").arg(_networkShare->viewerUrl(), _networkShare->encoderDescription()),
-                                               QMessageBox::Ok, this);
-            box->setAttribute(Qt::WA_DeleteOnClose);
-            box->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            box->open();
-        }
-        else if(state == NetworkShareState_Error)
-        {
-            QMessageBox* box = new QMessageBox(QMessageBox::Warning, tr("Share on network"), _networkShare->statusMessage(), QMessageBox::Ok, this);
-            box->setAttribute(Qt::WA_DeleteOnClose);
-            box->open();
-        }
     });
 
 
@@ -974,8 +973,12 @@ void MainWindow::openFileDialog()
 
 bool MainWindow::closeCampaign()
 {
+    // Every campaign starts in PREP, like the app: closing, opening or creating a campaign leaves PLAY
     if(!_campaign)
+    {
+        setWorkspaceMode(DMHelper::WorkspaceMode_Prep);
         return true;
+    }
 
     qDebug() << "[MainWindow] Closing Campaign: " << _campaignFileName;
 
@@ -1010,6 +1013,7 @@ bool MainWindow::closeCampaign()
         Bestiary::Instance()->closeBestiary();
 
     clearDirty();
+    setWorkspaceMode(DMHelper::WorkspaceMode_Prep);
 
     qDebug() << "[MainWindow] Campaign closed";
 
@@ -1946,16 +1950,18 @@ bool MainWindow::doSaveCampaign(QString defaultFile)
             return false;
     }
 
-    // One-time pre-v3 backup: if the loaded campaign was a pre-v3 file, copy
-    // the on-disk version aside before we overwrite it with the new format. The
-    // canonical "dmh:" key migration is read-only via CombatantTemplateAdapter
-    // alias, but the version stamp itself bumps and older DMHelper builds will
-    // refuse to load the result � the backup gives the user a safety net.
-    if((_campaign->getLoadedMajorVersion() > 0) && (_campaign->getLoadedMajorVersion() < DMHelper::CAMPAIGN_MAJOR_VERSION))
+    // One-time backup when the loaded campaign file is an older major or minor
+    // version (e.g. pre-v3: "dmh:" attribute keys; pre-v3.1: maps converted to
+    // battles): copy the on-disk version aside before we overwrite it with the
+    // new format. The version stamp bumps and older DMHelper builds will refuse
+    // to load the result, so the backup gives the user a safety net.
+    if(_campaign->isLoadedVersionOlder())
     {
-        qDebug() << "[MainWindow] Loaded campaign is pre-v" << DMHelper::CAMPAIGN_MAJOR_VERSION << " (was v" << _campaign->getLoadedMajorVersion() << "), writing pre-v" << DMHelper::CAMPAIGN_MAJOR_VERSION << " backup before save.";
-        _options->backupFile(_campaignFileName, QString("pre-v%1").arg(DMHelper::CAMPAIGN_MAJOR_VERSION));
-        _campaign->clearLoadedMajorVersion();
+        const QString currentVersion = Campaign::currentVersionString();
+        qDebug() << "[MainWindow] Loaded campaign is pre-v" << currentVersion << " (was v" << _campaign->getLoadedMajorVersion() << "." << _campaign->getLoadedMinorVersion() << "), writing pre-v" << currentVersion << " backup before save.";
+        // No dot in the label: backupFile() splits the name at the first dot
+        _options->backupFile(_campaignFileName, QString("pre-v%1-%2").arg(DMHelper::CAMPAIGN_MAJOR_VERSION).arg(DMHelper::CAMPAIGN_MINOR_VERSION));
+        _campaign->clearLoadedVersion();
     }
 
     qDebug() << "[MainWindow] Saving Campaign: " << _campaignFileName;
@@ -1969,7 +1975,7 @@ bool MainWindow::doSaveCampaign(QString defaultFile)
     QDir targetDir(fileInfo.absoluteDir());
     _campaign->outputXML(doc, root, targetDir, false);
 
-    QDomElement campaignElement = root.firstChildElement(QString("campaign"));
+    QDomElement campaignElement = Campaign::findCampaignElement(root);
     if(!campaignElement.isNull())
     {
         CampaignObjectBase* currentObject = ui->treeView->currentCampaignObject();
@@ -2131,10 +2137,9 @@ CampaignObjectBase* MainWindow::newEncounter(DMHelper::CampaignType encounterTyp
     if(newEntry)
     {
         addNewObjectToTarget(newEntry, targetObject);
-        if(dlg.getEntryType() == DMHelper::CampaignType_Battle)
+        // A new map is a battle without token layers: both start by sizing the grid (the token scale for a map)
+        if((dlg.getEntryType() == DMHelper::CampaignType_Battle) || (dlg.getEntryType() == DMHelper::CampaignType_Map))
             _battleFrame->resizeGrid();
-        else if(dlg.getEntryType() == DMHelper::CampaignType_Map)
-            _mapFrame->resizeGrid();
 
         return newEntry;
     }
@@ -2232,7 +2237,7 @@ void MainWindow::openCampaign(const QString& filename)
         return;
     }
 
-    QDomElement campaignElement = root.firstChildElement(QString("campaign"));
+    QDomElement campaignElement = Campaign::findCampaignElement(root);
     if(campaignElement.isNull())
     {
         DMHMessageBox::critical(this, QString("Campaign file open failed"),
@@ -2241,9 +2246,20 @@ void MainWindow::openCampaign(const QString& filename)
         return;
     }
 
-    // Character template compatibility check
+    // A file from a newer DMHelper must not be opened at all: it would be read as an empty campaign, and saving
+    // (or the autosave) would overwrite the file
     int majorVersion = campaignElement.attribute("majorVersion", QString::number(0)).toInt();
     int minorVersion = campaignElement.attribute("minorVersion", QString::number(0)).toInt();
+    if(!Campaign::isVersionSupported(majorVersion, minorVersion))
+    {
+        DMHMessageBox::critical(this, QString("Campaign file open failed"),
+                              QString("This campaign file was saved by a newer version of DM Helper (file version %1.%2) and cannot be opened by this version, which reads files up to version %3. Please update DM Helper.")
+                                  .arg(majorVersion).arg(minorVersion).arg(Campaign::currentVersionString()));
+        qDebug() << "[MainWindow] Loading Failed: campaign file version " << majorVersion << "." << minorVersion << " is newer than " << Campaign::currentVersionString();
+        return;
+    }
+
+    // Character template compatibility check
     if((majorVersion < 2) || ((majorVersion == 2) && (minorVersion < 4)))
     {
         qDebug() << "[Campaign] WARNING: Campaign file is an older format, informing user of character template conversion.";
@@ -2262,28 +2278,32 @@ void MainWindow::openCampaign(const QString& filename)
             return;
         }
     }
-    else if((majorVersion > 0) && (majorVersion < DMHelper::CAMPAIGN_MAJOR_VERSION))
+    else if(Campaign::isVersionOlder(majorVersion, minorVersion))
     {
-        // v2 -> v3 transition: combatant attribute keys are now namespaced
-        // ("dmh:health", "dmh:initiative", etc.). Older campaign files using
-        // the unprefixed pre-v3 names will be upgraded via XML
-        // compatibility-mode conversion (see
-        // CombatantTemplateAdapter::legacyAliasTable). On save the file's
-        // majorVersion attribute will be rewritten to the current value
-        // and older DMHelper builds will no longer open it. doSaveCampaign
-        // takes a pre-v3 backup automatically; warn the user up front so they
-        // know what to expect.
-        qDebug() << "[Campaign] INFO: Loading pre-v" << DMHelper::CAMPAIGN_MAJOR_VERSION << " campaign (v" << majorVersion << "." << minorVersion << "); user notified of one-way upgrade.";
+        // One-way upgrades. v2 -> v3: combatant attribute keys are now
+        // namespaced ("dmh:health", "dmh:initiative", etc.) and older names are
+        // upgraded via CombatantTemplateAdapter::legacyAliasTable. v3.0 -> v3.1:
+        // maps become battles without token layers (LegacyMapConverter). On
+        // save the file's version will be rewritten to the current value and
+        // older DMHelper builds will no longer open it. doSaveCampaign takes a
+        // backup automatically; warn the user up front so they know what to expect.
+        const QString currentVersion = Campaign::currentVersionString();
+        qDebug() << "[Campaign] INFO: Loading pre-v" << currentVersion << " campaign (v" << majorVersion << "." << minorVersion << "); user notified of one-way upgrade.";
+        QString upgradeMessage = QString("This campaign file is from an older version of DM Helper (v%1.%2). It can be opened, but saving will rewrite it in the new v%3 format and older versions of DM Helper will no longer be able to open it.")
+                                     .arg(majorVersion).arg(minorVersion).arg(currentVersion) + QChar::LineFeed + QChar::LineFeed;
+        if((majorVersion < MAPS_ARE_BATTLES_MAJOR_VERSION) ||
+           ((majorVersion == MAPS_ARE_BATTLES_MAJOR_VERSION) && (minorVersion < MAPS_ARE_BATTLES_MINOR_VERSION)))
+            upgradeMessage += QString("Maps are now battles without combatants: every map in this campaign will be converted to a battle that shows the same layers, markers and party icon.") + QChar::LineFeed + QChar::LineFeed;
+        upgradeMessage += QString("DM Helper will automatically write a backup of the original file the first time you save, but it is still strongly recommended that you back up your campaign and bestiary files yourself before continuing.") + QChar::LineFeed + QChar::LineFeed +
+                          QString("Do you want to continue opening this campaign file?");
+
         QMessageBox::StandardButton result = DMHMessageBox::warning(this,
                                                                   QString("Campaign file version check"),
-                                                                  QString("This campaign file is from an older version of DM Helper (v%1.%2). It can be opened, but saving will rewrite it in the new v%3 format and older versions of DM Helper will no longer be able to open it.")
-                                                                          .arg(majorVersion).arg(minorVersion).arg(DMHelper::CAMPAIGN_MAJOR_VERSION) + QChar::LineFeed + QChar::LineFeed +
-                                                                      QString("DM Helper will automatically write a pre-v%1 backup of the original file the first time you save, but it is still strongly recommended that you back up your campaign and bestiary files yourself before continuing.").arg(DMHelper::CAMPAIGN_MAJOR_VERSION) + QChar::LineFeed + QChar::LineFeed +
-                                                                      QString("Do you want to continue opening this campaign file?"),
+                                                                  upgradeMessage,
                                                                   QMessageBox::Yes | QMessageBox::No);
         if(result == QMessageBox::No)
         {
-            qDebug() << "[Campaign] INFO: User declined v" << majorVersion << " ? v" << DMHelper::CAMPAIGN_MAJOR_VERSION << " upgrade for: " << filename;
+            qDebug() << "[Campaign] INFO: User declined v" << majorVersion << "." << minorVersion << " -> v" << currentVersion << " upgrade for: " << filename;
             return;
         }
     }
@@ -2315,6 +2335,9 @@ void MainWindow::openCampaign(const QString& filename)
     _campaign->inputXML(campaignElement, false);
     _campaign->postProcessXML(campaignElement, false);
     Bestiary::Instance()->finishBatchProcessing();
+
+    // Maps are battles now: replace any legacy maps before anything is shown
+    int convertedMaps = LegacyMapConverter::convert(_campaign);
 
     if((!_campaign->getLastMonster().isEmpty()) && (Bestiary::Instance()->exists(_campaign->getLastMonster())))
         _bestiaryDlg.setMonster(_campaign->getLastMonster());
@@ -2349,6 +2372,10 @@ void MainWindow::openCampaign(const QString& filename)
         _options->getMRUHandler()->addMRUFile(filename);
 
     clearDirty();
+
+    // The conversion changed the campaign: it must be saved (the backup above is the original file)
+    if(convertedMaps > 0)
+        setDirty();
 }
 
 void MainWindow::reloadCampaign()
@@ -2869,6 +2896,51 @@ void MainWindow::handleOpenGlobalSearch()
     _globalSearchDlg->exec();
 }
 
+void MainWindow::handleShareNetworkClicked(bool checked, QWidget* anchor)
+{
+    if((!_networkShare) || (!_networkShareFrame))
+        return;
+
+    _shareAnchor = anchor;
+
+    if(!checked)
+    {
+        _networkShare->stop();
+        _networkShareFrame->hide();
+        return;
+    }
+
+    // With several real network connections and none chosen yet, the DM picks the one the players use (remembered)
+    const QList<StreamNetworkChoice> ranked = StreamNetworkAddress::rank(StreamNetworkAddress::systemCandidates());
+    if(StreamNetworkAddress::needsUserChoice(ranked, _options->getShareInterfaceName()))
+    {
+        QStringList choiceNames;
+        QStringList interfaceNames;
+        for(const StreamNetworkChoice& choice : ranked)
+        {
+            if((choice.isVirtual) || (interfaceNames.contains(choice.interfaceName)))
+                continue;
+
+            choiceNames.append(QString("%1 (%2)").arg(choice.humanReadableName, choice.address.toString()));
+            interfaceNames.append(choice.interfaceName);
+        }
+
+        bool ok = false;
+        const QString chosen = QInputDialog::getItem(this,
+                                                     QString("Share on network"),
+                                                     QString("This computer is connected to more than one network. Which one do the players use?") + QChar::LineFeed +
+                                                         QString("You can change this later in Options > Network Sharing."),
+                                                     choiceNames, 0, false, &ok);
+        if((!ok) || (choiceNames.indexOf(chosen) < 0))
+            return;
+
+        _options->setShareInterfaceName(interfaceNames.at(choiceNames.indexOf(chosen)));
+    }
+
+    _networkShare->start();
+    _networkShareFrame->showAt(anchor);
+}
+
 void MainWindow::handleAutoSaveExpired()
 {
     if((_campaign) && (_dirty) && (_options->getAutoSave()))
@@ -3130,14 +3202,6 @@ void MainWindow::openMapManager()
 
     dlg->setCampaignOpen(_campaign != nullptr);
 
-    bool hasLayerScene = false;
-    if(_campaign)
-    {
-        CampaignObjectBase* currentObject = ui->treeView->currentCampaignObject();
-        hasLayerScene = (dynamic_cast<Map*>(currentObject) != nullptr);
-    }
-    dlg->setLayerSceneAvailable(hasLayerScene);
-
     dlg->resize(qMax(dlg->width(), width() * 3 / 4), qMax(dlg->height(), height() * 3 / 4));
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->open();
@@ -3160,11 +3224,10 @@ void MainWindow::handleAddMapLayer(const QString& mapFile)
     if((!_campaign) || (mapFile.isEmpty()))
         return;
 
-    CampaignObjectBase* currentObject = ui->treeView->currentCampaignObject();
-    Map* currentMap = dynamic_cast<Map*>(currentObject);
-    if(!currentMap)
+    EncounterBattle* currentBattle = dynamic_cast<EncounterBattle*>(ui->treeView->currentCampaignObject());
+    if((!currentBattle) || (!currentBattle->getBattleDialogModel()))
     {
-        DMHMessageBox::warning(this, tr("Add Layer"), tr("Please select a Map entry in the campaign tree to add the layer to."));
+        DMHMessageBox::warning(this, tr("Add Layer"), tr("Please select a map or battle entry in the campaign tree to add the layer to."));
         return;
     }
 
@@ -3176,8 +3239,23 @@ void MainWindow::handleAddMapLayer(const QString& mapFile)
     else
         newLayer = new LayerImage(QString("Map Image: ") + QFileInfo(mapFile).fileName(), mapFile);
 
-    if(newLayer)
-        currentMap->getLayerScene().appendLayer(newLayer);
+    // The new picture goes directly above the topmost picture, so it stays under the grid, tokens and FoW
+    LayerScene& layerScene = currentBattle->getBattleDialogModel()->getLayerScene();
+    int insertPosition = 0;
+    for(int i = 0; i < layerScene.layerCount(); ++i)
+    {
+        Layer* layer = layerScene.layerAt(i);
+        if((layer) &&
+           ((layer->getFinalType() == DMHelper::LayerType_Image) ||
+            (layer->getFinalType() == DMHelper::LayerType_Video) ||
+            (layer->getFinalType() == DMHelper::LayerType_Blank)))
+            insertPosition = i + 1;
+    }
+
+    if(insertPosition < layerScene.layerCount())
+        layerScene.insertLayer(insertPosition, newLayer);
+    else
+        layerScene.appendLayer(newLayer);
 }
 
 void MainWindow::openAboutDialog()

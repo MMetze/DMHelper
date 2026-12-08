@@ -21,8 +21,7 @@
 #include "layerreference.h"
 #include "layerblank.h"
 #include "videoplayerscreenshot.h"
-#include "map.h"
-#include "mapfactory.h"
+#include "layerscene.h"
 #include "encounterbattle.h"
 #include "mapselectdialog.h"
 #include "mapblankdialog.h"
@@ -404,17 +403,7 @@ CampaignObjectBase* NewEntryDialog::createMediaEntry()
         return nullptr;
     }
 
-    Map* mediaMap = dynamic_cast<Map*>(MapFactory().createObject(DMHelper::CampaignType_Map, -1, getNewEntryName(), false));
-    if(!mediaMap)
-    {
-        delete mediaLayer;
-        return nullptr;
-    }
-
-    mediaMap->getLayerScene().appendLayer(mediaLayer);
-    mediaMap->getLayerScene().setScale(_gridSizeGuess);
-
-    return mediaMap;
+    return createMapBattle(mediaLayer, false);
 }
 
 CampaignObjectBase* NewEntryDialog::createMapEntry()
@@ -438,24 +427,44 @@ CampaignObjectBase* NewEntryDialog::createMapEntry()
         return nullptr;
     }
 
-    Map* mediaMap = dynamic_cast<Map*>(MapFactory().createObject(DMHelper::CampaignType_Map, -1, getNewEntryName(), false));
-    if(!mediaMap)
+    return createMapBattle(mediaLayer, ui->chkMapFow->isChecked());
+}
+
+CampaignObjectBase* NewEntryDialog::createMapBattle(Layer* mediaLayer, bool addFow)
+{
+    if(!mediaLayer)
+        return nullptr;
+
+    EncounterBattle* battle = dynamic_cast<EncounterBattle*>(EncounterFactory().createObject(DMHelper::CampaignType_Battle, -1, getNewEntryName(), false));
+    if(!battle)
     {
         delete mediaLayer;
         return nullptr;
     }
 
-    mediaMap->getLayerScene().appendLayer(mediaLayer);
-
-    if(ui->chkMapFow->isChecked())
+    battle->createBattleDialogModel();
+    BattleDialogModel* model = battle->getBattleDialogModel();
+    if(!model)
     {
-        LayerFow* fowLayer = new LayerFow(QString("FoW"));
-        mediaMap->getLayerScene().appendLayer(fowLayer);
+        delete mediaLayer;
+        delete battle;
+        return nullptr;
     }
 
-    mediaMap->getLayerScene().setScale(_gridSizeGuess);
+    // No token layer: the entry is shown and used as a map. Adding a combatant offers to create one.
+    mediaLayer->initialize(QSize());
+    model->getLayerScene().appendLayer(mediaLayer);
 
-    return mediaMap;
+    if(addFow)
+        model->getLayerScene().appendLayer(new LayerFow(QString("FoW")));
+
+    model->getLayerScene().setScale(_gridSizeGuess > 0 ? _gridSizeGuess : DMHelper::STARTING_GRID_SCALE);
+    model->getLayerScene().setSelectedLayer(mediaLayer);
+    model->setInitiativeType(DMHelper::InitiativeType_None);
+    model->setInitiativePanelCollapsed(true);
+    model->setMapRect(model->getLayerScene().boundingRect().toRect());
+
+    return battle;
 }
 
 CampaignObjectBase* NewEntryDialog::createBattleEntry()
@@ -474,28 +483,39 @@ CampaignObjectBase* NewEntryDialog::createBattleEntry()
     LayerTokens* monsterTokens = nullptr;
     LayerTokens* pcTokens = nullptr;
 
-    if(_referenceMap)
+    if((_referenceMap) && (_referenceMap->getBattleDialogModel()))
     {
-        // refer to an existing map entry
-        _referenceMap->initialize();
-        _gridSizeGuess = _referenceMap->getLayerScene().getScale();
+        // Refer to the layers of an existing map (a battle), never to its token layers: tokens belong to one battle
+        LayerScene& referenceScene = _referenceMap->getBattleDialogModel()->getLayerScene();
+        if(referenceScene.getScale() > 0)
+            _gridSizeGuess = referenceScene.getScale();
         battle->getBattleDialogModel()->getLayerScene().setScale(_gridSizeGuess);
-        //bool hasGrid = _referenceMap->getLayerScene().layerCount(DMHelper::LayerType_Grid) > 0;
 
-        // Create a grid after the first image layer, a monster token layer before the FoW
-        for(int i = 0; i < _referenceMap->getLayerScene().layerCount(); ++i)
+        // A monster token layer goes before the FoW
+        for(int i = 0; i < referenceScene.layerCount(); ++i)
         {
-            Layer* layer = _referenceMap->getLayerScene().layerAt(i);
-            if(layer)
-            {
-                if((!monsterTokens) && (layer->getFinalType() == DMHelper::LayerType_Fow))
-                {
-                    monsterTokens = new LayerTokens(battle->getBattleDialogModel(), QString("Monster tokens"));
-                    battle->getBattleDialogModel()->getLayerScene().appendLayer(monsterTokens);
-                }
+            Layer* layer = referenceScene.layerAt(i);
+            if((!layer) || (layer->getFinalType() == DMHelper::LayerType_Tokens))
+                continue;
 
-                battle->getBattleDialogModel()->getLayerScene().appendLayer(new LayerReference(_referenceMap, layer, layer->getOrder()));
+            // A reference in the source points at the original layer, so the new reference does too
+            CampaignObjectBase* referenceObject = _referenceMap;
+            LayerReference* sourceReference = dynamic_cast<LayerReference*>(layer);
+            if(sourceReference)
+            {
+                referenceObject = sourceReference->getReferenceObject();
+                layer = sourceReference->getReferenceLayer();
+                if((!referenceObject) || (!layer) || (layer->getType() == DMHelper::LayerType_Tokens))
+                    continue;
             }
+
+            if((!monsterTokens) && (layer->getType() == DMHelper::LayerType_Fow))
+            {
+                monsterTokens = new LayerTokens(battle->getBattleDialogModel(), QString("Monster tokens"));
+                battle->getBattleDialogModel()->getLayerScene().appendLayer(monsterTokens);
+            }
+
+            battle->getBattleDialogModel()->getLayerScene().appendLayer(new LayerReference(referenceObject, layer, layer->getOrder()));
         }
     }
     else if(!_primaryImageFile.isEmpty())
@@ -988,9 +1008,9 @@ void NewEntryDialog::selectCombatSource()
 
         suggestEntryName(_referenceMap->getName());
 
-        readNewFile(_referenceMap->getFileName(), ui->lblCombatPreview, ui->lblCombatPreview->width() - 20, ui->lblCombatPreview->height() - 20, QString(":/img/data/icon_combat.png"));
+        readNewFile(_referenceMap->getMapFileName(), ui->lblCombatPreview, ui->lblCombatPreview->width() - 20, ui->lblCombatPreview->height() - 20, QString(":/img/data/icon_combat.png"));
 
-        LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(_referenceMap->getLayerScene().getFirst(DMHelper::LayerType_Grid));
+        LayerGrid* gridLayer = _referenceMap->getBattleDialogModel() ? dynamic_cast<LayerGrid*>(_referenceMap->getBattleDialogModel()->getLayerScene().getFirst(DMHelper::LayerType_Grid)) : nullptr;
         ui->edtCombatGrid->setText(QString::number(gridLayer ? gridLayer->getConfig().getGridScale() : _gridSizeGuess));
         ui->chkCombatGrid->setEnabled(true);
 

@@ -269,6 +269,7 @@ set(DMHELPER_SOURCES
     layervideoeffect.cpp
     layervideoeffectsettings.cpp
     legaldialog.cpp
+    legacymapconverter.cpp
     localmediamtxpublisher.cpp
     main.cpp
     mainwindow.cpp
@@ -302,6 +303,7 @@ set(DMHELPER_SOURCES
     mruhandler.cpp
     networkcontroller.cpp
     networksharecontroller.cpp
+    networkshareframe.cpp
     newcampaigndialog.cpp
     newentrydialog.cpp
     objectfactory.cpp
@@ -394,6 +396,7 @@ set(DMHELPER_SOURCES
     selectstringdialog.cpp
     selectzoom.cpp
     shareqrcode.cpp
+    shareqrdialog.cpp
     sidepanelframe.cpp
     smoketestrunner.cpp
     smoketestrunnerstream.cpp
@@ -648,6 +651,7 @@ set(DMHELPER_HEADERS
     layervideoeffect.h
     layervideoeffectsettings.h
     legaldialog.h
+    legacymapconverter.h
     localmediamtxpublisher.h
     mainwindow.h
     modeswitch.h
@@ -681,6 +685,7 @@ set(DMHELPER_HEADERS
     mruhandler.h
     networkcontroller.h
     networksharecontroller.h
+    networkshareframe.h
     newcampaigndialog.h
     newentrydialog.h
     objectfactory.h
@@ -773,6 +778,7 @@ set(DMHELPER_HEADERS
     selectstringdialog.h
     selectzoom.h
     shareqrcode.h
+    shareqrdialog.h
     sidepanelframe.h
     smoketestrunner.h
     soundboardframe.h
@@ -896,6 +902,7 @@ set(DMHELPER_FORMS
     mapselectdialog.ui
     monsteractioneditdialog.ui
     monsteractionframe.ui
+    networkshareframe.ui
     newcampaigndialog.ui
     newentrydialog.ui
     objectimportdialog.ui
@@ -927,6 +934,7 @@ set(DMHELPER_FORMS
     selectitemdialog.ui
     selectstringdialog.ui
     selectzoom.ui
+    shareqrdialog.ui
     soundboardframe.ui
     soundboardgroupframe.ui
     soundboardtrackframe.ui

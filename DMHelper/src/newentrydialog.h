@@ -13,7 +13,8 @@ class OptionsContainer;
 class CampaignObjectBase;
 class QLabel;
 class VideoPlayerScreenshot;
-class Map;
+class EncounterBattle;
+class Layer;
 
 class NewEntryDialog : public QDialog
 {
@@ -42,6 +43,8 @@ protected:
     CampaignObjectBase* createCharacterEntry();
     CampaignObjectBase* createMediaEntry();
     CampaignObjectBase* createMapEntry();
+    // A map or media entry is a battle without token layers
+    CampaignObjectBase* createMapBattle(Layer* mediaLayer, bool addFow);
     CampaignObjectBase* createBattleEntry();
 
 protected slots:
@@ -104,7 +107,7 @@ private:
     DMHelper::FileType _imageType;
     int _gridSizeGuess;
 
-    Map* _referenceMap;
+    EncounterBattle* _referenceMap;
     QSize _imageSize;
     QColor _imageColor;
 };

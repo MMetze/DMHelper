@@ -8,6 +8,9 @@
 #include "battledialogmodel.h"
 #include "battledialogmodeleffect.h"
 #include "bestiary.h"
+#include "legacymapconverter.h"
+#include "layerimage.h"
+#include "layervideo.h"
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDomDocument>
@@ -74,9 +77,14 @@ bool ObjectImportWorker::doWork()
     if((rootObject.isNull()) || (rootObject.tagName() != "root"))
         return registerImportResult(false, QString("Loading failed: error reading XML - unable to find root entry"));
 
-    QDomElement campaignElement = rootObject.firstChildElement(QString("campaign"));
+    QDomElement campaignElement = Campaign::findCampaignElement(rootObject);
     if(campaignElement.isNull())
         return registerImportResult(false, QString("Loading failed: error reading XML - unable to find campaign entry"));
+
+    int majorVersion = campaignElement.attribute("majorVersion", QString::number(0)).toInt();
+    int minorVersion = campaignElement.attribute("minorVersion", QString::number(0)).toInt();
+    if(!Campaign::isVersionSupported(majorVersion, minorVersion))
+        return registerImportResult(false, QString("Loading failed: the file was saved by a newer version of DM Helper (file version %1.%2)").arg(majorVersion).arg(minorVersion));
 
     QFileInfo importFileInfo(_importFilename);
     QDir::setCurrent(importFileInfo.absolutePath());
@@ -92,6 +100,9 @@ bool ObjectImportWorker::doWork()
     _importCampaign->inputXML(campaignElement, true);
     _importCampaign->postProcessXML(campaignElement, true);
     Bestiary::Instance()->finishBatchProcessing();
+
+    // Maps are battles now: imported maps arrive as battles that already have their layers
+    LegacyMapConverter::convert(_importCampaign);
 
     if(!_importCampaign->isValid())
         return registerImportResult(false, QString("The imported file contains a campaign with an invalid structure"));
@@ -250,9 +261,32 @@ void ObjectImportWorker::importBattle(EncounterBattle* battle)
     if(!battle)
         return;
 
+    // Only battles converted from imported maps have their model at this point (the others are read later, in
+    // postProcessBattles): their image and video files are imported as the map's file used to be
     BattleDialogModel* model = battle->getBattleDialogModel();
     if(!model)
         return;
+
+    const QList<Layer*> layers = model->getLayerScene().getLayers();
+    for(Layer* layer : layers)
+    {
+        if(LayerImage* imageLayer = dynamic_cast<LayerImage*>(layer))
+        {
+            if(!imageLayer->getImageFile().isEmpty())
+            {
+                qDebug() << "[ObjectImportWorker] Importing image layer: " << imageLayer->getName() << ", file: " << imageLayer->getImageFile();
+                imageLayer->setFileName(importFile(imageLayer->getImageFile()));
+            }
+        }
+        else if(LayerVideo* videoLayer = dynamic_cast<LayerVideo*>(layer))
+        {
+            if(!videoLayer->getVideoFile().isEmpty())
+            {
+                qDebug() << "[ObjectImportWorker] Importing video layer: " << videoLayer->getName() << ", file: " << videoLayer->getVideoFile();
+                videoLayer->setVideoFile(importFile(videoLayer->getVideoFile()));
+            }
+        }
+    }
 
     QList<BattleDialogModelEffect*> effects = model->getEffectList();
     for(BattleDialogModelEffect* effect : effects)

@@ -118,6 +118,7 @@ void Campaign::inputXML(const QDomElement &element, bool isImport)
     // backup before rewriting the file under the new format. Cleared after the
     // first successful save to avoid stacking duplicate backups.
     _loadedMajorVersion = majorVersion;
+    _loadedMinorVersion = minorVersion;
 
     // Load the ruleset; without this we can't load the rest of the campaign
     if(!_ruleset.isInitialized())
@@ -607,7 +608,16 @@ void Campaign::handleInternalDirty()
 
 QDomElement Campaign::createOutputXML(QDomDocument &doc)
 {
-    return doc.createElement("campaign");
+    return doc.createElement(CAMPAIGN_ELEMENT_NAME);
+}
+
+QDomElement Campaign::findCampaignElement(const QDomElement& root)
+{
+    QDomElement result = root.firstChildElement(CAMPAIGN_ELEMENT_NAME);
+    if(result.isNull())
+        result = root.firstChildElement(LEGACY_CAMPAIGN_ELEMENT_NAME);
+
+    return result;
 }
 
 void Campaign::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport)
@@ -767,6 +777,11 @@ bool Campaign::validateSingleId(QList<QUuid>& knownIds, CampaignObjectBase* base
 
 bool Campaign::isVersionCompatible(int majorVersion, int minorVersion) const
 {
+    return isVersionSupported(majorVersion, minorVersion);
+}
+
+bool Campaign::isVersionSupported(int majorVersion, int minorVersion)
+{
     if(majorVersion > DMHelper::CAMPAIGN_MAJOR_VERSION)
         return false;
 
@@ -775,4 +790,18 @@ bool Campaign::isVersionCompatible(int majorVersion, int minorVersion) const
         return false;
 
     return true;
+}
+
+bool Campaign::isVersionOlder(int majorVersion, int minorVersion)
+{
+    if(majorVersion <= 0)
+        return false;
+
+    return (majorVersion < DMHelper::CAMPAIGN_MAJOR_VERSION) ||
+           ((majorVersion == DMHelper::CAMPAIGN_MAJOR_VERSION) && (minorVersion < DMHelper::CAMPAIGN_MINOR_VERSION));
+}
+
+QString Campaign::currentVersionString()
+{
+    return QString("%1.%2").arg(DMHelper::CAMPAIGN_MAJOR_VERSION).arg(DMHelper::CAMPAIGN_MINOR_VERSION);
 }

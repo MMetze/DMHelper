@@ -286,6 +286,8 @@
         <file>data/icon_overlaytimerbackground.png</file>
         <file>data/icon_overlay.png</file>
         <file>data/img/glass-heart.png</file>
+        <file>data/icon_die_connected.png</file>
+        <file>data/icon_die_disconnected.png</file>
     </qresource>
     <qresource prefix="/"/>
 </RCC>

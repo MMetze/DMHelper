@@ -1,51 +1,24 @@
 ﻿Changing hitpoint counts downward, reopen --- crash
-DONE Rename monster - selection weirdness
-DONE Removing monster in a group --- crash
 switching from video to combat --- crash
-DONE Check boxes in initiative are invisible in group only
-DONE Monster list boxes white
-DONE Marking stress changes it for all monsters and the bestiary!
-DONE Monster rollover gray text instead of black
-DONE Add click to open details of the rolled over feature
-DONE Release handling in the initiative row is currently duplicated because the event filter is installed recursively across child widgets, and cleanup should dedupe click actions without breaking drag bookkeeping.
 
 ==============================================================================
-Share on network - Qt Designer work (added 2026-12-05)
+Share on network - Qt Designer follow-ups (added 2026-12-08)
 ==============================================================================
-Blocks the Share UI (plan dev/plans/mediamtx-network-share.md, chunks
-share-settings, share-ui-ribbon-panel, share-ui-viewers-qr, share-ui-adapter-errors).
-Widget names must match exactly; the code is written against them. Details in
-dev/specs/mediamtx-network-share.md, section "UI (milestone 3)".
-
-- publishbuttonribbon.ui: next to "Player's Window", add
-    - btnShareNetwork   QPushButton/QToolButton, checkable ("Share")
-    - lblShareState     QLabel (shows Off / Starting / Live / Error)
-- NEW networkshareframe.ui (QFrame, shown as a popup from the Share button):
-    - lblStatus         QLabel (state and error text)
-    - editAddress       QLineEdit, read-only (viewer address)
-    - btnCopy           QPushButton ("Copy")
-    - btnQrCode         QPushButton ("QR code")
-    - lblViewerCount    QLabel
-    - listViewers       QListWidget (one row per viewer)
-    - btnRemoveViewer   QPushButton ("Remove")
-    - btnRestart        QPushButton ("Restart", shown in the Error state)
-    - frameFirewallNote QFrame (first-use note about the firewall prompt and ports)
-    - btnFirewallNoteOk QPushButton inside frameFirewallNote ("OK")
-- NEW shareqrdialog.ui (QDialog):
-    - lblQrCode         QLabel (large, the QR image)
-    - lblAddress        QLabel (the address as text)
-    - a QDialogButtonBox (Close)
-- optionsdialog.ui: new group "Network sharing" with
-    - spinShareHttpPort   QSpinBox 1-65535 (default 8889)
-    - spinShareIcePort    QSpinBox 1-65535 (default 8189)
-    - cmbShareAdapter     QComboBox ("Automatic" + adapters, filled from code)
-    - cmbShareQuality     QComboBox (720p, 1080p; default 1080p)
-    - cmbShareFrameRate   QComboBox (30, 60; default 60)
-    - spinShareBitrate    QSpinBox in kbps, 0 = automatic (10000 at 1080p, 6000 at 720p)
-    - chkShareDebugClock  QCheckBox ("Show a millisecond clock on the Player's Window while sharing")
-- After the Designer work, tell Claude: it wires the widgets, removes the temporary
-  Ctrl+Shift+F9 shortcut and the "live" message box, and updates the user guide chapter
-  "Share on network" (its VERIFY markers).
+The share UI is wired (plan dev/plans/mediamtx-network-share.md). Small Designer fixes:
+DONE - networkshareframe.ui: frameFirewallNote has no text and no layout (btnFirewallNoteOk is
+  placed by hand). Give the frame a layout and add a word-wrapped QLabel with the note, e.g.:
+  "The first time you share, your computer asks whether MediaMTX (DMHelper's streaming server)
+  may use the network. Allow it on private networks. Players need port 8889 (TCP) and 8189
+  (UDP and TCP)." Consider moving the "Firewall Notes" title (label_4) into the frame; the
+  code hides label_4 and the frame together after OK.
+DONE - publishbuttonribbon.ui: btnShareNetwork still has the Publish button's tooltip and the red
+  border style sheet copied from btnPublish (the code sets the tooltip at runtime, but the
+  style sheet should go).
+DONE - Optional: btnShareNetwork as a QToolButton with popupMode MenuButtonPopup (like
+  btnLayerTool), so the share panel has a visible arrow; today it opens with a right-click on
+  Share or a click on its label.
+DONE - optionsdialog.ui: Claude added the "Network Sharing" tab by hand (approved 2026-12-08); open
+  and save it once in Designer to normalise the XML.
 
 ==============================================================================
 Share on network - manual validation on Linux and Mac (added 2026-12-05)
@@ -62,16 +35,16 @@ Linux (x86-64, e.g. Ubuntu):
       under DMHelper's app-data folder in ~/.local/share).
 - [ ] Open a campaign with a video map (testdata "video test.xml"); video plays in
       DM view and Player's Window (confirms the matching VLC plugins, K24).
-- [ ] Open the Player's Window, publish, press Ctrl+Shift+F9: "Share on network"
-      message shows an address like http://<lan-ip>:8889/table.
+- [ ] Open the Player's Window, publish, click Share on the ribbon: the share panel
+      shows Live and an address like http://<lan-ip>:8889/table.
 - [ ] Open the address on a phone and a second computer: picture appears,
       delay about 0.5-1 s, smooth at 1080p60, Player's Window stays smooth.
 - [ ] Resize the Player's Window: viewers pause 2-3 s and reconnect by themselves.
 - [ ] Firewall: with ufw enabled, sharing works after allowing 8889/tcp and
       8189/udp+tcp; note whether anything prompts.
-- [ ] Settings file: confirm ~/.config/Glacial Software/DMHelper.conf holds the
-      share* values (e.g. change shareFramesPerSecond to 30, restart, share).
-- [ ] Ctrl+Shift+F9 again stops sharing; closing DMHelper leaves no mediamtx process
+- [ ] Settings: change Options > Network Sharing (e.g. 30 frames per second), restart,
+      share; confirm ~/.config/Glacial Software/DMHelper.conf holds the share* values.
+- [ ] Share again stops sharing; closing DMHelper leaves no mediamtx process
       (ps aux | grep mediamtx).
 
 Mac (Apple Silicon and, if available, Intel):
@@ -79,7 +52,7 @@ Mac (Apple Silicon and, if available, Intel):
       (ad-hoc signed; Gatekeeper may need right-click > Open the first time).
 - [ ] Run: DMHelper.app/Contents/MacOS/DMHelper --health-resource-test
       All checks pass, including the stream_* checks.
-- [ ] Publish, press Ctrl+Shift+F9: macOS asks whether mediamtx may accept incoming
+- [ ] Publish, click Share: macOS asks whether mediamtx may accept incoming
       connections; note the exact wording, click Allow.
 - [ ] Open the address on a phone and a second computer: picture, delay, smoothness
       as on Linux; Player's Window stays smooth.
@@ -118,9 +91,6 @@ ACTIVE BUGS
   token is moved. Moving the effect clears it but it re-activates on the next
   token move. This leaks information about hidden traps/status effects to
   players who can see tokens light up unexpectedly
-- Map Markers: only 1/4 of marker visible to players; right-click Edit and
-  Delete don't work; marker cannot be scaled small enough (becomes highly
-  pixelated); text becomes unreadable at appropriate map scale
 - Multiple monster tokens: clicking "Edit current token" always opens only the
   first image in the list, regardless of which token is selected (e.g. Bandit
   with multiple token images)
@@ -232,6 +202,11 @@ Layers
 
 Text / Export
 - EncounterText: complete import/export of extended text capabilities
+- Import/export overhaul (postponed 2026-12-08, Prep/Play plan Phase 5): exports should
+  write maps as battles; importing a map onto an existing entry with the same id does not
+  update the battle's layers (EncounterBattle::copyValues has no model); imported battles'
+  layer files are only copied for converted maps; the export dialog still adds a battle's
+  legacy linked map.
 
 
 ==============================================================================
@@ -400,8 +375,9 @@ Plan dev/plans/prep-play-layout.md, Phase 1 (side panels).
     - btnLeftPin / btnRightPin             (icon_pin, checkable: pinned on/off)
     - btnLeftEdgeTab / btnRightEdgeTab     (right_arrow / left_arrow, 24x24)
   Add the files to resources.qrc and set them in mainwindow.ui.
-- Open and save mainwindow.ui, optionsdialog.ui and battleframe.ui in Qt Designer once, to
-  normalise the XML that Claude edited by hand.
+- Representative icons (added 2026-12-06, from Phase 4 testing) instead of
+  arrows on the three expand tabs: campaign tree (btnLeftEdgeTab), toolbox
+  (btnRightEdgeTab) and initiative list (battle frame "show initiative" tab).
 - Upgrade map markers (added 2026-12-06): markers move into battles in Phase 4 of
   the Prep/Play plan as a straight port; a proper redesign is a separate task.
 - Upgrade audio playback (added 2026-12-06): a map's / battle's audio track is
@@ -410,9 +386,6 @@ Plan dev/plans/prep-play-layout.md, Phase 1 (side panels).
   Prep/Play plan the party icon became a token on a token layer as a quick port
   (party settings stored on LayerTokens, a "Party" layer created when needed);
   a proper design is a separate task.
-- Representative icons (added 2026-12-06, from Phase 4 testing) instead of
-  arrows on the three expand tabs: campaign tree (btnLeftEdgeTab), toolbox
-  (btnRightEdgeTab) and initiative list (battle frame "show initiative" tab).
 - One icon per player initiative display option on the Battle ribbon
   "Initiative" menu (added 2026-12-06): No Initiative, Icons Only, Icons and
   All Names, Icons and PC Names Only. The ribbon button should show the icon

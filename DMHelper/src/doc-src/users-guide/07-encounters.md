@@ -19,8 +19,9 @@ statistics. Area effects and spells have their own chapter, [Effects, spells and
 2. On the **Campaign** tab, click **Combat**. The **New Entry** dialog opens on its combat page.
 3. Type a **Name**.
 4. Choose the **Combat Source**, the map the battle takes place on:
-   - **Select Source...** picks a map that's already in your campaign. The battle *shares* that map and its fog, so
-     anything revealed on the map is revealed in the battle too. You can also choose to make a blank map here.
+   - **Select Source...** picks a map or battle that's already in your campaign. The new battle *shares* its pictures
+     and fog, so anything revealed there is revealed in the new battle too. Tokens are never shared: the new battle
+     gets its own. You can also choose to make a blank map here.
    - **Browse...** picks a picture or video file.
 5. Tick **Add Fow Layer** for fog of war on the battle. (Leave it unticked when you've picked a map that already has
    fog.)

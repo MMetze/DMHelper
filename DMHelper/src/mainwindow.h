@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QList>
 #include <QMultiMap>
+#include <QPointer>
 #include <QUuid>
 
 class PublishWindow;
@@ -47,6 +48,7 @@ class BattleFrame;
 class MapFrame;
 class CharacterTemplateFrame;
 class NetworkShareController;
+class NetworkShareFrame;
 class ModeSwitch;
 #ifdef INCLUDE_NETWORK_SUPPORT
 class NetworkController;
@@ -195,6 +197,7 @@ protected slots:
     void handleOpenCalendar();
     void handleOpenCountdown();
     void handleOpenGlobalSearch();
+    void handleShareNetworkClicked(bool checked, QWidget* anchor);
 
     void handleAutoSaveExpired();
     void handleAutoSaveChanged();
@@ -239,6 +242,8 @@ private:
 
     PublishWindow* _pubWindow;
     NetworkShareController* _networkShare;
+    NetworkShareFrame* _networkShareFrame;
+    QPointer<QWidget> _shareAnchor; // the Share button last clicked, to place the share panel
     QDialog* _dmScreenDlg;
     QDialog* _tableDlg;
     QuickRefFrame* _quickRefFrame;

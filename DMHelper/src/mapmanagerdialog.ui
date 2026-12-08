@@ -198,7 +198,7 @@
      <item>
       <widget class="QFrame" name="frame">
        <property name="styleSheet">
-        <string notr="true">background: transparent;</string>
+        <string notr="true">QFrame#frame { background: transparent; }</string>
        </property>
        <property name="frameShape">
         <enum>QFrame::Shape::StyledPanel</enum>
@@ -206,7 +206,7 @@
        <property name="frameShadow">
         <enum>QFrame::Shadow::Raised</enum>
        </property>
-       <layout class="QVBoxLayout" name="verticalLayout_3" stretch="4,1,0">
+       <layout class="QVBoxLayout" name="verticalLayout_3" stretch="4,0,1,0">
         <item>
          <widget class="QLabel" name="lblPreview">
           <property name="styleSheet">
@@ -220,6 +220,13 @@
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="label_2">
+          <property name="text">
+           <string>Tags:</string>
           </property>
          </widget>
         </item>

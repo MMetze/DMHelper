@@ -142,7 +142,6 @@ public slots:
     void ribbonTabChanged();
 
     // Public for connection to battle ribbon
-    bool createNewBattle();
     void addMonsters();
     void addCharacter();
     void addNPC();
@@ -387,7 +386,6 @@ private slots:
     void gridSizerRejected();
 
     void setModel(BattleDialogModel* model);
-    Map* selectRelatedMap();
     void selectAddCharacter(QList<Characterv2*> characters, const QString& title, const QString& label);
 
     void setEditMode();

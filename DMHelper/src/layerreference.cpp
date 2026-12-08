@@ -199,6 +199,12 @@ CampaignObjectBase* LayerReference::getReferenceObject() const
     return _referenceObject;
 }
 
+void LayerReference::replaceReferenceObject(CampaignObjectBase* oldObject, CampaignObjectBase* newObject)
+{
+    if((oldObject) && (_referenceObject == oldObject))
+        _referenceObject = newObject;
+}
+
 void LayerReference::clearReference()
 {
     disconnect(_referenceLayer, &Layer::layerDestroyed, this, &LayerReference::handleReferenceDestroyed);

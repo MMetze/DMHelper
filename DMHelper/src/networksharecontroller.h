@@ -54,6 +54,8 @@ public:
     QString encoderDescription() const;
     QString interfaceName() const;
     MediaMtxApiClient* apiClient() const;
+    // The MediaMTX path viewers watch (sessions on other paths are not viewers)
+    QString pathName() const;
 
 public slots:
     void start();

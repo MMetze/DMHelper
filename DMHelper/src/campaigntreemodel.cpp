@@ -2,6 +2,7 @@
 #include "combatant.h"
 #include "characterv2.h"
 #include "map.h"
+#include "encounterbattle.h"
 #include "party.h"
 #include "campaigntreeitem.h"
 #include "dmconstants.h"
@@ -284,7 +285,33 @@ void CampaignTreeModel::handleObjectIconChanged(CampaignObjectBase* object)
 
     CampaignTreeItem* item = getObjectItem(object->getID());
     if(item)
+    {
         item->updateVisualization();
+        updateToolTip(item, object); // a battle becomes a map (or back) when its tokens change
+    }
+}
+
+void CampaignTreeModel::updateToolTip(CampaignTreeItem* item, CampaignObjectBase* object)
+{
+    if((!item) || (!object))
+        return;
+
+    // A map (a battle without token layers) shows the file of its picture
+    QString toolTip;
+    if(object->getObjectType() == DMHelper::CampaignType_Map)
+    {
+        Map* mapObject = dynamic_cast<Map*>(object);
+        if(mapObject)
+            toolTip = mapObject->getFileName();
+    }
+    else if(object->getObjectType() == DMHelper::CampaignType_Battle)
+    {
+        EncounterBattle* battle = dynamic_cast<EncounterBattle*>(object);
+        if((battle) && (battle->isMap()))
+            toolTip = battle->getMapFileName();
+    }
+
+    item->setToolTip(toolTip);
 }
 
 void CampaignTreeModel::updateCampaignEntries()
@@ -326,13 +353,9 @@ QStandardItem* CampaignTreeModel::createTreeEntry(CampaignObjectBase* object, QS
     treeEntry->setCampaignItemType(object->getObjectType());
     treeEntry->setCampaignItemId(object->getID());
 
-    if(object->getObjectType() == DMHelper::CampaignType_Map)
-    {
-        Map* mapObject = dynamic_cast<Map*>(object);
-        if(mapObject)
-            treeEntry->setToolTip(mapObject->getFileName());
-    }
-    else if(object->getObjectType() == DMHelper::CampaignType_Combatant)
+    updateToolTip(treeEntry, object);
+
+    if(object->getObjectType() == DMHelper::CampaignType_Combatant)
     {
         Characterv2* characterObject = dynamic_cast<Characterv2*>(object);
         if(characterObject)

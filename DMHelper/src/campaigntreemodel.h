@@ -52,6 +52,7 @@ protected:
     void updateCampaignEntries();
     QStandardItem* createTreeEntry(CampaignObjectBase* object, QStandardItem* parentEntry);
     void addTreeEntry(CampaignTreeItem* objectEntry, QStandardItem* parentEntry);
+    static void updateToolTip(CampaignTreeItem* item, CampaignObjectBase* object);
     void validateChildStructure(QStandardItem* parentItem);
     void validateIndividualChild(QStandardItem* parentItem, int row);
     void validateIndividualChild(QStandardItem* parentItem, QStandardItem* childItem);

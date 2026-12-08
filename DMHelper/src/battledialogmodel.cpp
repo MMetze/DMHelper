@@ -1015,6 +1015,17 @@ const LayerScene& BattleDialogModel::getLayerScene() const
     return _layerScene;
 }
 
+void BattleDialogModel::clearLegacyMap()
+{
+    if(_map)
+        disconnect(_map, &CampaignObjectBase::campaignObjectDestroyed, this, &BattleDialogModel::mapDestroyed);
+    if(_previousMap)
+        disconnect(_previousMap, &CampaignObjectBase::campaignObjectDestroyed, this, &BattleDialogModel::mapDestroyed);
+
+    _map = nullptr;
+    _previousMap = nullptr;
+}
+
 void BattleDialogModel::setMap(Map* map, const QRect& mapRect)
 {
     if(_map == map)

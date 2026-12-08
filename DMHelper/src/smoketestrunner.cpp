@@ -1029,7 +1029,7 @@ void SmokeTestRunner::checkSmokeFixtures()
     // Campaign: load, save, load again
     QDomDocument campaignDoc;
     const QString campaignProblem = readXmlFile(fixtureDir.filePath(QString::fromLatin1(TEST_FIXTURE_CAMPAIGN)), campaignDoc);
-    const QDomElement campaignElement = campaignDoc.documentElement().firstChildElement(QStringLiteral("campaign"));
+    const QDomElement campaignElement = Campaign::findCampaignElement(campaignDoc.documentElement());
     if((!campaignProblem.isEmpty()) || (campaignElement.isNull()))
     {
         addResult(QStringLiteral("smoke_fixture_campaign_load"), false, campaignProblem.isEmpty() ? QStringLiteral("no campaign element") : campaignProblem);

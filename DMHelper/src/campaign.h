@@ -71,12 +71,27 @@ public:
     bool isValid() const;
     void cleanupCampaign(bool deleteAll);
 
-    // Major version of the campaign file that was last loaded into this object
+    // Version of the campaign file that was last loaded into this object
     // (zero if this campaign was created from scratch and has never been read
     // from disk). MainWindow uses this to decide whether to write a one-time
-    // pre-v3 backup before the first save under the new format.
+    // backup before the first save under a newer format (major or minor).
     int getLoadedMajorVersion() const { return _loadedMajorVersion; }
-    void clearLoadedMajorVersion() { _loadedMajorVersion = 0; }
+    int getLoadedMinorVersion() const { return _loadedMinorVersion; }
+    bool isLoadedVersionOlder() const { return isVersionOlder(_loadedMajorVersion, _loadedMinorVersion); }
+    void clearLoadedVersion() { _loadedMajorVersion = 0; _loadedMinorVersion = 0; }
+
+    // True for a known (non-zero) file version older than the current campaign file version
+    static bool isVersionOlder(int majorVersion, int minorVersion);
+    // False for a file written by a newer DMHelper: it must not be opened (reading it would lose its contents)
+    static bool isVersionSupported(int majorVersion, int minorVersion);
+
+    // The campaign element under <root>. Files from v3.1 on use CAMPAIGN_ELEMENT_NAME, which DMHelper builds before
+    // v3.1 cannot find, so they refuse the file instead of opening it as an empty campaign (and saving over it).
+    // Older files use LEGACY_CAMPAIGN_ELEMENT_NAME; both are read.
+    static constexpr const char* CAMPAIGN_ELEMENT_NAME = "campaign-v3";
+    static constexpr const char* LEGACY_CAMPAIGN_ELEMENT_NAME = "campaign";
+    static QDomElement findCampaignElement(const QDomElement& root);
+    static QString currentVersionString();
 
 signals:
     void dateChanged(const BasicDate& date);
@@ -132,6 +147,7 @@ protected:
 
     // See getLoadedMajorVersion(). Set during inputXML(); not serialised.
     int _loadedMajorVersion = 0;
+    int _loadedMinorVersion = 0;
 };
 
 #endif // CAMPAIGN_H

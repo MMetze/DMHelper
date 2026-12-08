@@ -1,23 +1,29 @@
 #include "mapselectdialog.h"
 #include "ui_mapselectdialog.h"
-#include "map.h"
+#include "encounterbattle.h"
 #include "campaign.h"
 #include "mapblankdialog.h"
 #include "layerblank.h"
 #include <QBrush>
+
+// The plain picture shown for "Load New Map Image..." and "Create Blank Map..."
+static constexpr int BLANK_PREVIEW_WIDTH = 400;
+static constexpr int BLANK_PREVIEW_HEIGHT = 300;
 
 MapSelectDialog::MapSelectDialog(Campaign& campaign, const QUuid& currentId, QWidget *parent) :
     QDialog(parent),
     ui(new Ui::MapSelectDialog),
     _currentItem(nullptr),
     _createBlankMap(nullptr),
-    _loadNewMap(nullptr),
-    _blankMap(nullptr)
+    _loadNewMap(nullptr)
 {
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
     connect(ui->lstMaps, &QTreeWidget::currentItemChanged, this, &MapSelectDialog::handleItemChanged);
-    connect(ui->lstMaps, &QTreeWidget::itemDoubleClicked, this, &MapSelectDialog::accept);
+    connect(ui->lstMaps, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
+        if((item == _loadNewMap) || (item == _createBlankMap) || (getItemMap(item)))
+            accept();
+    });
     setupSelectTree(campaign, currentId);
 }
 
@@ -28,17 +34,12 @@ MapSelectDialog::~MapSelectDialog()
 
 bool MapSelectDialog::isMapSelected() const
 {
-    QTreeWidgetItem* currentItem = ui->lstMaps->currentItem();
-    return ((currentItem) && (currentItem != _createBlankMap) && (currentItem != _loadNewMap));
+    return getSelectedMap() != nullptr;
 }
 
-Map* MapSelectDialog::getSelectedMap() const
+EncounterBattle* MapSelectDialog::getSelectedMap() const
 {
-    QTreeWidgetItem* currentItem = ui->lstMaps->currentItem();
-    if(!currentItem)
-        return nullptr;
-
-    return currentItem->data(0, Qt::UserRole).value<Map*>();
+    return getItemMap(ui->lstMaps->currentItem());
 }
 
 bool MapSelectDialog::isBlankMap() const
@@ -68,22 +69,6 @@ bool MapSelectDialog::isNewMapImage() const
     return ((currentItem) && (currentItem == _loadNewMap));
 }
 
-Layer* MapSelectDialog::getNewImageLayer() const
-{
-    return nullptr;
-}
-
-/*
-void MapSelectDialog::accept()
-{
-    QTreeWidgetItem* currentItem = ui->lstMaps->currentItem();
-    if((currentItem) && (currentItem == _createNewMapEntry))
-        createBlankMap();
-
-    QDialog::accept();
-}
-*/
-
 void MapSelectDialog::handleItemChanged(QTreeWidgetItem *current, QTreeWidgetItem *previous)
 {
     Q_UNUSED(previous);
@@ -96,20 +81,14 @@ void MapSelectDialog::handleItemChanged(QTreeWidgetItem *current, QTreeWidgetIte
     if((current == _loadNewMap) || (current == _createBlankMap))
     {
         // Show a generic blank map
-        image = QImage(400, 300, QImage::Format_ARGB32);
+        image = QImage(BLANK_PREVIEW_WIDTH, BLANK_PREVIEW_HEIGHT, QImage::Format_ARGB32);
         image.fill(Qt::white);
     }
     else
     {
-        // Read the data from the selected map
-        Map* map = current->data(0, Qt::UserRole).value<Map*>();
-        if(map)
-        {
-            if(!map->isInitialized())
-                map->initialize();
-
-            image = map->getPreviewImage();
-        }
+        EncounterBattle* battle = getItemMap(current);
+        if(battle)
+            image = battle->getMapPreviewImage();
     }
 
     ui->lblPreview->setPixmap(image.isNull() ? QPixmap() : QPixmap::fromImage(image).scaled(ui->lblPreview->size(), Qt::KeepAspectRatio));
@@ -136,27 +115,31 @@ void MapSelectDialog::setupSelectTree(Campaign& campaign, const QUuid& currentId
     }
 
     ui->lstMaps->expandAll();
-    // Find the best guess of a map, either parent or first map child
+
+    // Find the best guess of a map: this entry if it is one, else its parent, else its first map child
     if(_currentItem)
     {
-        // Is the parent a map?
-        if((_currentItem->parent()) && (_currentItem->parent()->data(0, Qt::UserRole).value<Map*>() != nullptr))
+        if(getItemMap(_currentItem))
+        {
+            ui->lstMaps->setCurrentItem(_currentItem);
+            return;
+        }
+
+        if((_currentItem->parent()) && (getItemMap(_currentItem->parent())))
         {
             ui->lstMaps->setCurrentItem(_currentItem->parent());
             return;
         }
 
-        // Is there a child map?
         for(int i = 0; i < _currentItem->childCount(); ++i)
         {
-            if((_currentItem->child(i)) && (_currentItem->child(i)->data(0, Qt::UserRole).value<Map*>() != nullptr))
+            if(getItemMap(_currentItem->child(i)))
             {
                 ui->lstMaps->setCurrentItem(_currentItem->child(i));
                 return;
             }
         }
 
-        // Just select this item
         ui->lstMaps->setCurrentItem(_currentItem);
     }
 }
@@ -171,10 +154,14 @@ bool MapSelectDialog::insertObject(CampaignObjectBase* object, QTreeWidgetItem* 
     QTreeWidgetItem* newItem = new QTreeWidgetItem();
     newItem->setText(0, object->getName());
     decorateItem(newItem, object);
-    if(object->getObjectType() == DMHelper::CampaignType_Map)
+
+    // Every battle with a picture can be used as a map, except the entry being created or changed
+    EncounterBattle* battle = dynamic_cast<EncounterBattle*>(object);
+    if((battle) && (object->getID() != currentId) && (battle->getMapMediaLayer()))
     {
         hasMap = true;
-        newItem->setData(0, Qt::UserRole, QVariant::fromValue(dynamic_cast<Map*>(object)));
+        newItem->setData(0, Qt::UserRole, QVariant::fromValue(battle));
+        newItem->setToolTip(0, battle->getMapFileName());
     }
     else
     {
@@ -185,7 +172,6 @@ bool MapSelectDialog::insertObject(CampaignObjectBase* object, QTreeWidgetItem* 
     {
         hasMap = true;
         _currentItem = newItem;
-        _currentItem->setData(0, Qt::UserRole + 1, QVariant::fromValue(dynamic_cast<CampaignObjectBase*>(object)));
     }
 
     QList<CampaignObjectBase*> childObjects = object->getChildObjects();
@@ -209,4 +195,9 @@ void MapSelectDialog::decorateItem(QTreeWidgetItem* item, CampaignObjectBase* ob
         return;
 
     item->setIcon(0, object->getIcon());
+}
+
+EncounterBattle* MapSelectDialog::getItemMap(const QTreeWidgetItem* item)
+{
+    return item ? item->data(0, Qt::UserRole).value<EncounterBattle*>() : nullptr;
 }

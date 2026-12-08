@@ -19,7 +19,7 @@ libvlc (see Cycle Log). Defaults: 1080p, 60 fps, 10 Mbps, x264 `faster`. Remaini
 
 | Open item | Waiting on |
 |---|---|
-| Share UI: ribbon toggle, share panel, QR dialog, viewer list, adapter picker, Options page; then remove the Ctrl+Shift+F9 spike trigger and update the guide's VERIFY markers | Qt Designer work (`todos`: "Share on network - Qt Designer work") |
+| Share UI: ~~ribbon toggle, share panel, QR dialog, viewer list, adapter picker, Options page, spike trigger removed, guide updated~~ **built 2026-12-08** (see Cycle Log `share-ui`). Open: user test in the app; small Designer fixes (`todos`: "Share on network - Qt Designer follow-ups") | User test |
 | macOS: build, `Contents/Helpers/mediamtx`, ad-hoc signing, firewall prompt, streaming and smoke checks | A Mac run (CI + manual; `todos`: "Share on network - manual validation") |
 | Linux: ~~CI build~~ **done 2026-12-05** (AppImage with the matching VLC snap and MediaMTX). Still open: `--health-resource-test` and a real sharing session on a Linux machine (the Linux workflow has no smoke step) | Manual Linux test (`todos`: "Share on network - manual validation") |
 | Windows x64 and Release builds | CI + a Release test (all tests so far: Windows ARM64 Debug) |
@@ -577,7 +577,29 @@ rather than reopen the decision.
 
 ## share-ui-ribbon-panel, share-ui-adapter-errors
 
-- Blocked on the Designer steps (`publishbuttonribbon.ui`, `networkshareframe.ui`).
+- Blocked on the Designer steps (`publishbuttonribbon.ui`, `networkshareframe.ui`) until 2026-12-08.
+
+## share-ui (chunks 12–15 together)
+
+### Cycle 1 — 2026-12-08
+- **executor_build_status**: success (Windows ARM64 Debug; `health-resources` passes)
+- **executor_handoff_summary**: Designer files by the user (`publishbuttonribbon.ui`, `networkshareframe.ui` with
+  `edtAddress` instead of the spec's `editAddress`, `shareqrdialog.ui` with an extra `btnCopy`). `optionsdialog.ui`
+  "Network Sharing" tab added by Claude (user-approved): `cmbShareQuality`, `cmbShareFrameRate`, `spinShareBitrate`
+  (0 = "Automatic"), `cmbShareAdapter`, `spinShareHttpPort`, `spinShareIcePort`, `chkShareDebugClock`; bound in
+  `OptionsDialog` (adapters from `StreamNetworkAddress::rank`, a remembered but absent one kept as "(not connected)";
+  tab removal now by `indexOf`). `PublishButtonRibbon`: `btnShareNetwork` click → `shareNetworkClicked(checked,
+  anchor)`; right-click or a click on `lblShareState` → `shareNetworkPanelRequested`; `setShareState` sets checked
+  (blocked signals), icon (`icon_die_connected` only when Live) and label Share / Starting / Live / Error; forwarded
+  through `PublishButtonProxy` to every ribbon tab. New `NetworkShareFrame` (popup; status, address, Copy, QR code,
+  viewers polled every 2 s while shown and Live, Remove = kick, Restart in Error, firewall note until OK =
+  `shareFirstUseShown`, hidden-player-window note) and `ShareQrDialog` (whole-pixel modules sized to `lblQrCode`,
+  Copy). `MainWindow::handleShareNetworkClicked`: asks for the network with `QInputDialog` when
+  `needsUserChoice`, then starts and shows the panel; an Error opens the panel at the last Share button. Ctrl+Shift+F9
+  and both message boxes removed. Guide chapter updated (VERIFY markers for the UI removed; viewer list / QR VERIFY
+  added). Note: `PublishButtonProxy::sharePublishEnabled` disables the whole publish ribbon (Share included) when the
+  current entry cannot publish — existing behaviour, left as is.
+- **next_action**: user test
 
 ## share-ui-viewers-qr
 
