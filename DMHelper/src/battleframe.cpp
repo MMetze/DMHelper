@@ -112,6 +112,8 @@ static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
 static const char* const DEFAULT_COMBATANT_UI_FILE = "./ui/combatant5e.ui";
 static const char* const LAIR_ACTIONS_EVENT_NAME = "Lair Actions";
 static const char* const PARTY_LAYER_NAME = "Party";
+// The World Map ribbon's "Default Icon", used when Show Party is turned on before an icon is chosen
+static const char* const DEFAULT_PARTY_ICON = ":/img/data/icon_contentparty.png";
 static constexpr int MARKER_DEFAULT_ICON_SCALE = 100; // a new marker is one grid square, the size of a medium token
 
 static void applyCombatantVisualState(QGraphicsItem* item, BattleDialogModelCombatant* combatant)
@@ -1935,6 +1937,9 @@ void BattleFrame::setParty(Party* party)
         return;
 
     partyLayer->setParty(party);
+
+    // Choosing a party shows it. Safe to tell the ribbon: Show Party only echoes back to setShowParty, which emits nothing.
+    emit showPartyChanged(partyLayer->getShowParty());
 }
 
 void BattleFrame::setPartyIcon(const QString& partyIcon)
@@ -1944,13 +1949,18 @@ void BattleFrame::setPartyIcon(const QString& partyIcon)
         return;
 
     partyLayer->setPartyIcon(partyIcon);
+    emit showPartyChanged(partyLayer->getShowParty());
 }
 
 void BattleFrame::setShowParty(bool showParty)
 {
-    LayerTokens* partyLayer = getPartyLayer(false);
+    // Turning Show Party on where there is no party icon yet adds the default party icon
+    LayerTokens* partyLayer = getPartyLayer(showParty);
     if(!partyLayer)
         return;
+
+    if((showParty) && (!partyLayer->hasPartyIcon()))
+        partyLayer->setPartyIcon(QString(DEFAULT_PARTY_ICON));
 
     partyLayer->setShowParty(showParty);
 }
@@ -2093,7 +2103,8 @@ void BattleFrame::applyWorldMapSettings()
     else
         emit partyIconChanged(partyLayer ? partyLayer->getPartyAltIcon() : QString());
 
-    emit showPartyChanged(partyLayer ? partyLayer->getShowParty() : true);
+    // No party icon on this map or battle: Show Party starts off
+    emit showPartyChanged(partyLayer ? partyLayer->getShowParty() : false);
     emit partyScaleChanged(getCurrentGridScale());
     emit showMarkersChanged(_model->getShowMarkers());
 }

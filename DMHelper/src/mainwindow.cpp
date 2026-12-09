@@ -23,7 +23,6 @@
 #include "combatantfactory.h"
 #include "campaignobjectfactory.h"
 #include "map.h"
-#include "mapframe.h"
 #include "battleframemapdrawer.h"
 #include "mruhandler.h"
 #include "encounterfactory.h"
@@ -80,7 +79,6 @@
 #include "ribbontabbattleview.h"
 #include "ribbontabbattle.h"
 #include "ribbontabtext.h"
-#include "ribbontabmap.h"
 #include "ribbontabworldmap.h"
 #include "ribbontabaudio.h"
 #include "dmhcache.h"
@@ -184,11 +182,9 @@ MainWindow::MainWindow(QWidget *parent) :
     _ribbonTabBattleView(nullptr),
     _ribbonTabBattle(nullptr),
     _ribbonTabText(nullptr),
-    _ribbonTabMap(nullptr),
     _ribbonTabWorldMap(nullptr),
     _ribbonTabAudio(nullptr),
     _battleFrame(nullptr),
-    _mapFrame(nullptr),
     _characterFrame(nullptr)
 {
     qDebug() << "[MainWindow] Initializing Main";
@@ -680,45 +676,8 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(this, SIGNAL(characterChanged(QUuid)), partyFrame, SLOT(handleCharacterChanged(QUuid)));
     connect(partyFrame, SIGNAL(characterSelected(QUuid)), this, SLOT(openCharacter(QUuid)));
 
-    // EncounterType_Map
-    _mapFrame = new MapFrame;
-    ui->stackedWidgetEncounter->addFrame(DMHelper::CampaignType_Map, _mapFrame);
-    qDebug() << "[MainWindow]     Adding Map Frame widget as page #" << ui->stackedWidgetEncounter->count() - 1;
-    _mapFrame->setPointerFile(_options->getPointerFile());
-    connect(_mapFrame, SIGNAL(showPublishWindow()), this, SLOT(showPublishWindow()));
-    connect(_mapFrame, SIGNAL(registerRenderer(PublishGLRenderer*)), _pubWindow, SLOT(setRenderer(PublishGLRenderer*)));
-    connect(_pubWindow, SIGNAL(frameResized(QSize)), _mapFrame, SLOT(targetResized(QSize)));
-    connect(_mapFrame, SIGNAL(encounterSelected(QUuid)), this, SLOT(openEncounter(QUuid)));
-
-    connect(_ribbonTabMap, SIGNAL(editFileClicked()), _mapFrame, SLOT(editMapFile()));
-
-    connect(_ribbonTabMap, SIGNAL(mapEditClicked(bool)), _mapFrame, SLOT(setMapEdit(bool)));
-    connect(_mapFrame, SIGNAL(mapEditChanged(bool)), _ribbonTabMap, SLOT(setMapEdit(bool)));
-
-    connect(_ribbonTabMap, SIGNAL(drawEraseClicked(bool)), _mapFrame, SLOT(setErase(bool)));
-    connect(_ribbonTabMap, SIGNAL(smoothClicked(bool)), _mapFrame, SLOT(setSmooth(bool)));
-    connect(_ribbonTabMap, SIGNAL(brushSizeChanged(int)), _mapFrame, SLOT(brushSizeChanged(int)));
-    connect(_ribbonTabMap, SIGNAL(fillFoWClicked()), _mapFrame, SLOT(fillFoW()));
-    connect(_ribbonTabMap, SIGNAL(colorizeClicked()), _mapFrame, SLOT(colorize()));
-    connect(_ribbonTabMap, SIGNAL(brushModeChanged(int)), _mapFrame, SLOT(setBrushMode(int)));
-    connect(_mapFrame, SIGNAL(brushModeSet(int)), _ribbonTabMap, SLOT(setBrushMode(int)));
-
-    // The world map ribbon is connected to the map or battle frame in connectBattleView
-    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::layerSelected, _mapFrame, &MapFrame::layerSelected);
-    connect(_mapFrame, &MapFrame::setLayers, _ribbon->getPublishRibbon(), &PublishButtonProxy::setLayers);
-
-    connect(_options, SIGNAL(pointerFileNameChanged(const QString&)), _mapFrame, SLOT(setPointerFile(const QString&)));
-
-    connect(this, SIGNAL(cancelSelect()), _mapFrame, SLOT(cancelSelect()));
-    connect(_ribbon, &QTabWidget::currentChanged, _mapFrame, &MapFrame::ribbonTabChanged);
-
-    connect(_pubWindow, SIGNAL(labelResized(QSize)), _mapFrame, SLOT(setTargetLabelSize(QSize)));
-    connect(_pubWindow, SIGNAL(publishMouseDown(const QPointF&)), _mapFrame, SLOT(publishWindowMouseDown(const QPointF&)));
-    connect(_pubWindow, SIGNAL(publishMouseMove(const QPointF&)), _mapFrame, SLOT(publishWindowMouseMove(const QPointF&)));
-    connect(_pubWindow, SIGNAL(publishMouseRelease(const QPointF&)), _mapFrame, SLOT(publishWindowMouseRelease(const QPointF&)));
-
-    // Connect the battle view ribbon to the battle frame and map frame
-    connectBattleView(false); // initialize to false (default in the class is true) to ensure all connections are made
+    // The View and World Map ribbons drive the battle frame (maps are battles)
+    connectBattleView();
 
     // EncounterType_AudioTrack
     AudioTrackEdit* audioTrackEdit = new AudioTrackEdit;
@@ -1712,8 +1671,6 @@ void MainWindow::setupRibbonBar()
     _ribbonTabBattle->hide();
     _ribbonTabText = new RibbonTabText(this);
     _ribbonTabText->hide();
-    _ribbonTabMap = new RibbonTabMap(this);
-    _ribbonTabMap->hide();
     _ribbonTabWorldMap = new RibbonTabWorldMap(this);
     _ribbonTabWorldMap->hide();
     _ribbonTabAudio = new RibbonTabAudio(this);
@@ -1727,197 +1684,58 @@ void MainWindow::setupRibbonBar()
     setMenuWidget(_ribbon);
 }
 
-void MainWindow::connectWorldMapRibbon(bool toBattle)
+void MainWindow::connectBattleView()
 {
-    if(!_ribbonTabWorldMap)
+    if((!_ribbonTabBattleView) || (!_ribbonTabWorldMap))
         return;
 
-    // Disconnect both frames first so that a connection is never made twice
-    disconnect(_ribbonTabWorldMap, nullptr, _battleFrame, nullptr);
-    disconnect(_battleFrame, &BattleFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
-    disconnect(_battleFrame, &BattleFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
-    disconnect(_battleFrame, &BattleFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
-    disconnect(_battleFrame, &BattleFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
-    disconnect(_battleFrame, &BattleFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
-    disconnect(_ribbonTabWorldMap, nullptr, _mapFrame, nullptr);
-    disconnect(_mapFrame, &MapFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
-    disconnect(_mapFrame, &MapFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
-    disconnect(_mapFrame, &MapFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
-    disconnect(_mapFrame, &MapFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
-    disconnect(_mapFrame, &MapFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
+    // Maps are battles: the View and World Map ribbons always drive the battle frame
+    _ribbonTabBattleView->setIsBattle(true);
+    _ribbonTabBattleView->setGridLocked(_options->getGridLocked());
 
-    if(toBattle)
-    {
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partySelected, _battleFrame, &BattleFrame::setParty);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partyIconSelected, _battleFrame, &BattleFrame::setPartyIcon);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showPartyClicked, _battleFrame, &BattleFrame::setShowParty);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::scaleChanged, _battleFrame, &BattleFrame::setPartyScale);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::gridResizeClicked, _battleFrame, &BattleFrame::resizeGrid);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showMarkersClicked, _battleFrame, &BattleFrame::setShowMarkers);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::addMarkerClicked, _battleFrame, &BattleFrame::addNewMarker);
-        connect(_battleFrame, &BattleFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
-        connect(_battleFrame, &BattleFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
-        connect(_battleFrame, &BattleFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
-        connect(_battleFrame, &BattleFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
-        connect(_battleFrame, &BattleFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
-    }
-    else
-    {
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partySelected, _mapFrame, &MapFrame::setParty);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partyIconSelected, _mapFrame, &MapFrame::setPartyIcon);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showPartyClicked, _mapFrame, &MapFrame::setShowParty);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::scaleChanged, _mapFrame, &MapFrame::setPartyScale);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::gridResizeClicked, _mapFrame, &MapFrame::resizeGrid);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showMarkersClicked, _mapFrame, &MapFrame::setShowMarkers);
-        connect(_ribbonTabWorldMap, &RibbonTabWorldMap::addMarkerClicked, _mapFrame, &MapFrame::addNewMarker);
-        connect(_mapFrame, &MapFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
-        connect(_mapFrame, &MapFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
-        connect(_mapFrame, &MapFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
-        connect(_mapFrame, &MapFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
-        connect(_mapFrame, &MapFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
-    }
-}
+    connect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _battleFrame, SLOT(zoomIn()));
+    connect(_ribbonTabBattleView, SIGNAL(zoomOutClicked()), _battleFrame, SLOT(zoomOut()));
+    connect(_ribbonTabBattleView, SIGNAL(zoomFullClicked()), _battleFrame, SLOT(zoomFit()));
+    connect(_ribbonTabBattleView, SIGNAL(zoomSelectClicked(bool)), _battleFrame, SLOT(zoomSelect(bool)));
+    connect(_battleFrame, SIGNAL(zoomSelectToggled(bool)), _ribbonTabBattleView, SLOT(setZoomSelect(bool)));
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraCoupleClicked, _battleFrame, &BattleFrame::setCameraCouple);
+    connect(_ribbonTabBattleView, SIGNAL(cameraZoomClicked()), _battleFrame, SLOT(setCameraMap()));
+    connect(_ribbonTabBattleView, SIGNAL(cameraSelectClicked(bool)), _battleFrame, SLOT(setCameraSelect(bool)));
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraVisibleClicked, _battleFrame, &BattleFrame::setCameraVisible);
+    connect(_battleFrame, SIGNAL(cameraSelectToggled(bool)), _ribbonTabBattleView, SLOT(setCameraSelect(bool)));
+    connect(_ribbonTabBattleView, SIGNAL(cameraEditClicked(bool)), _battleFrame, SLOT(setCameraEdit(bool)));
+    connect(_battleFrame, SIGNAL(cameraEditToggled(bool)), _ribbonTabBattleView, SLOT(setCameraEdit(bool)));
+    connect(_ribbonTabBattleView, SIGNAL(heightChanged(bool, qreal)), _battleFrame, SLOT(setDistanceHeight(bool, qreal)));
+    connect(_ribbonTabBattleView, SIGNAL(pointerClicked(bool)), _battleFrame, SLOT(setPointerOn(bool)));
+    connect(_battleFrame, SIGNAL(pointerToggled(bool)), _ribbonTabBattleView, SLOT(setPointerOn(bool)));
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::drawClicked, _battleFrame, &BattleFrame::setDrawOn);
+    connect(_battleFrame, &BattleFrame::drawToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDrawOn);
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceClicked, _battleFrame, &BattleFrame::setDistance);
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::freeDistanceClicked, _battleFrame, &BattleFrame::setFreeDistance);
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineColorChanged, _battleFrame, &BattleFrame::setDistanceLineColor);
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineTypeChanged, _battleFrame, &BattleFrame::setDistanceLineType);
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineWidthChanged, _battleFrame, &BattleFrame::setDistanceLineWidth);
+    connect(_battleFrame, &BattleFrame::distanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
+    connect(_battleFrame, &BattleFrame::freeDistanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
+    connect(_battleFrame, &BattleFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
+    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _battleFrame, &BattleFrame::setDistanceScale);
+    connect(_battleFrame, &BattleFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
+    connect(_battleFrame, &BattleFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
+    connect(_battleFrame, &BattleFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
+    connect(_battleFrame, &BattleFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
 
-void MainWindow::connectBattleView(bool toBattle)
-{
-    if((!_ribbonTabBattleView) || (_ribbonTabBattleView->getIsBattle() == toBattle))
-        return;
-
-    _ribbonTabBattleView->setIsBattle(toBattle);
-    _ribbonTabBattleView->setGridLocked(_options->getGridLocked() && toBattle);
-
-    if(toBattle)
-    {
-        // Battle
-        connect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _battleFrame, SLOT(zoomIn()));
-        connect(_ribbonTabBattleView, SIGNAL(zoomOutClicked()), _battleFrame, SLOT(zoomOut()));
-        connect(_ribbonTabBattleView, SIGNAL(zoomFullClicked()), _battleFrame, SLOT(zoomFit()));
-        connect(_ribbonTabBattleView, SIGNAL(zoomSelectClicked(bool)), _battleFrame, SLOT(zoomSelect(bool)));
-        connect(_battleFrame, SIGNAL(zoomSelectToggled(bool)), _ribbonTabBattleView, SLOT(setZoomSelect(bool)));
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraCoupleClicked, _battleFrame, &BattleFrame::setCameraCouple);
-        connect(_ribbonTabBattleView, SIGNAL(cameraZoomClicked()), _battleFrame, SLOT(setCameraMap()));
-        connect(_ribbonTabBattleView, SIGNAL(cameraSelectClicked(bool)), _battleFrame, SLOT(setCameraSelect(bool)));
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraVisibleClicked, _battleFrame, &BattleFrame::setCameraVisible);
-        connect(_battleFrame, SIGNAL(cameraSelectToggled(bool)), _ribbonTabBattleView, SLOT(setCameraSelect(bool)));
-        connect(_ribbonTabBattleView, SIGNAL(cameraEditClicked(bool)), _battleFrame, SLOT(setCameraEdit(bool)));
-        connect(_battleFrame, SIGNAL(cameraEditToggled(bool)), _ribbonTabBattleView, SLOT(setCameraEdit(bool)));
-        connect(_ribbonTabBattleView, SIGNAL(heightChanged(bool, qreal)), _battleFrame, SLOT(setDistanceHeight(bool, qreal)));
-        connect(_ribbonTabBattleView, SIGNAL(pointerClicked(bool)), _battleFrame, SLOT(setPointerOn(bool)));
-        connect(_battleFrame, SIGNAL(pointerToggled(bool)), _ribbonTabBattleView, SLOT(setPointerOn(bool)));
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::drawClicked, _battleFrame, &BattleFrame::setDrawOn);
-        connect(_battleFrame, &BattleFrame::drawToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDrawOn);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceClicked, _battleFrame, &BattleFrame::setDistance);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::freeDistanceClicked, _battleFrame, &BattleFrame::setFreeDistance);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineColorChanged, _battleFrame, &BattleFrame::setDistanceLineColor);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineTypeChanged, _battleFrame, &BattleFrame::setDistanceLineType);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineWidthChanged, _battleFrame, &BattleFrame::setDistanceLineWidth);
-        connect(_battleFrame, &BattleFrame::distanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
-        connect(_battleFrame, &BattleFrame::freeDistanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
-        connect(_battleFrame, &BattleFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _battleFrame, &BattleFrame::setDistanceScale);
-        connect(_battleFrame, &BattleFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
-        connect(_battleFrame, &BattleFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
-        connect(_battleFrame, &BattleFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
-        connect(_battleFrame, &BattleFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
-        connectWorldMapRibbon(true);
-
-        // Map
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _mapFrame, SLOT(zoomIn()));
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomOutClicked()), _mapFrame, SLOT(zoomOut()));
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomFullClicked()), _mapFrame, SLOT(zoomFit()));
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomSelectClicked(bool)), _mapFrame, SLOT(zoomSelect(bool)));
-        disconnect(_mapFrame, SIGNAL(zoomSelectChanged(bool)), _ribbonTabBattleView, SLOT(setZoomSelect(bool)));
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::cameraCoupleClicked, _mapFrame, &MapFrame::setCameraCouple);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::cameraZoomClicked, _mapFrame, &MapFrame::setCameraMap);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::cameraVisibleClicked, _mapFrame, &MapFrame::setCameraVisible);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::cameraSelectClicked, _mapFrame, &MapFrame::setCameraSelect);
-        disconnect(_mapFrame, &MapFrame::cameraSelectToggled, _ribbonTabBattleView, &RibbonTabBattleView::setCameraSelect);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::cameraEditClicked, _mapFrame, &MapFrame::setCameraEdit);
-        disconnect(_mapFrame, &MapFrame::cameraEditToggled, _ribbonTabBattleView, &RibbonTabBattleView::setCameraEdit);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::pointerClicked, _mapFrame, &MapFrame::setPointerOn);
-        disconnect(_mapFrame, &MapFrame::pointerToggled, _ribbonTabBattleView, &RibbonTabBattleView::setPointerOn);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::drawClicked, _mapFrame, &MapFrame::setDrawOn);
-        disconnect(_mapFrame, &MapFrame::drawToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDrawOn);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceClicked, _mapFrame, &MapFrame::setDistance);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::freeDistanceClicked, _mapFrame, &MapFrame::setFreeDistance);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _mapFrame, &MapFrame::setDistanceScale);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineColorChanged, _mapFrame, &MapFrame::setDistanceLineColor);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineTypeChanged, _mapFrame, &MapFrame::setDistanceLineType);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineWidthChanged, _mapFrame, &MapFrame::setDistanceLineWidth);
-        disconnect(_mapFrame, &MapFrame::showDistanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
-        disconnect(_mapFrame, &MapFrame::showFreeDistanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
-        disconnect(_mapFrame, &MapFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
-        disconnect(_mapFrame, &MapFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
-        disconnect(_mapFrame, &MapFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
-        disconnect(_mapFrame, &MapFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
-        disconnect(_mapFrame, &MapFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
-    }
-    else
-    {
-        // Battle
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _battleFrame, SLOT(zoomIn()));
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomOutClicked()), _battleFrame, SLOT(zoomOut()));
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomFullClicked()), _battleFrame, SLOT(zoomFit()));
-        disconnect(_ribbonTabBattleView, SIGNAL(zoomSelectClicked(bool)), _battleFrame, SLOT(zoomSelect(bool)));
-        disconnect(_battleFrame, SIGNAL(zoomSelectToggled(bool)), _ribbonTabBattleView, SLOT(setZoomSelect(bool)));
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::cameraCoupleClicked, _battleFrame, &BattleFrame::setCameraCouple);
-        disconnect(_ribbonTabBattleView, SIGNAL(cameraZoomClicked()), _battleFrame, SLOT(setCameraMap()));
-        disconnect(_ribbonTabBattleView, SIGNAL(cameraSelectClicked(bool)), _battleFrame, SLOT(setCameraSelect(bool)));
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::cameraVisibleClicked, _battleFrame, &BattleFrame::setCameraVisible);
-        disconnect(_battleFrame, SIGNAL(cameraSelectToggled(bool)), _ribbonTabBattleView, SLOT(setCameraSelect(bool)));
-        disconnect(_ribbonTabBattleView, SIGNAL(cameraEditClicked(bool)), _battleFrame, SLOT(setCameraEdit(bool)));
-        disconnect(_battleFrame, SIGNAL(cameraEditToggled(bool)), _ribbonTabBattleView, SLOT(setCameraEdit(bool)));
-        disconnect(_ribbonTabBattleView, SIGNAL(heightChanged(bool, qreal)), _battleFrame, SLOT(setDistanceHeight(bool, qreal)));
-        disconnect(_ribbonTabBattleView, SIGNAL(pointerClicked(bool)), _battleFrame, SLOT(setPointerOn(bool)));
-        disconnect(_battleFrame, SIGNAL(pointerToggled(bool)), _ribbonTabBattleView, SLOT(setPointerOn(bool)));
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::drawClicked, _battleFrame, &BattleFrame::setDrawOn);
-        disconnect(_battleFrame, &BattleFrame::drawToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDrawOn);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceClicked, _battleFrame, &BattleFrame::setDistance);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::freeDistanceClicked, _battleFrame, &BattleFrame::setFreeDistance);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineColorChanged, _battleFrame, &BattleFrame::setDistanceLineColor);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineTypeChanged, _battleFrame, &BattleFrame::setDistanceLineType);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineWidthChanged, _battleFrame, &BattleFrame::setDistanceLineWidth);
-        disconnect(_battleFrame, &BattleFrame::distanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
-        disconnect(_battleFrame, &BattleFrame::freeDistanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
-        disconnect(_battleFrame, &BattleFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
-        disconnect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _battleFrame, &BattleFrame::setDistanceScale);
-        disconnect(_battleFrame, &BattleFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
-        disconnect(_battleFrame, &BattleFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
-        disconnect(_battleFrame, &BattleFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
-        disconnect(_battleFrame, &BattleFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
-        connectWorldMapRibbon(false);
-
-        // Map
-        connect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _mapFrame, SLOT(zoomIn()));
-        connect(_ribbonTabBattleView, SIGNAL(zoomOutClicked()), _mapFrame, SLOT(zoomOut()));
-        connect(_ribbonTabBattleView, SIGNAL(zoomFullClicked()), _mapFrame, SLOT(zoomFit()));
-        connect(_ribbonTabBattleView, SIGNAL(zoomSelectClicked(bool)), _mapFrame, SLOT(zoomSelect(bool)));
-        connect(_mapFrame, SIGNAL(zoomSelectChanged(bool)), _ribbonTabBattleView, SLOT(setZoomSelect(bool)));
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraCoupleClicked, _mapFrame, &MapFrame::setCameraCouple);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraZoomClicked, _mapFrame, &MapFrame::setCameraMap);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraVisibleClicked, _mapFrame, &MapFrame::setCameraVisible);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraSelectClicked, _mapFrame, &MapFrame::setCameraSelect);
-        connect(_mapFrame, &MapFrame::cameraSelectToggled, _ribbonTabBattleView, &RibbonTabBattleView::setCameraSelect);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraEditClicked, _mapFrame, &MapFrame::setCameraEdit);
-        connect(_mapFrame, &MapFrame::cameraEditToggled, _ribbonTabBattleView, &RibbonTabBattleView::setCameraEdit);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::pointerClicked, _mapFrame, &MapFrame::setPointerOn);
-        connect(_mapFrame, &MapFrame::pointerToggled, _ribbonTabBattleView, &RibbonTabBattleView::setPointerOn);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::drawClicked, _mapFrame, &MapFrame::setDrawOn);
-        connect(_mapFrame, &MapFrame::drawToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDrawOn);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceClicked, _mapFrame, &MapFrame::setDistance);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::freeDistanceClicked, _mapFrame, &MapFrame::setFreeDistance);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _mapFrame, &MapFrame::setDistanceScale);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineColorChanged, _mapFrame, &MapFrame::setDistanceLineColor);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineTypeChanged, _mapFrame, &MapFrame::setDistanceLineType);
-        connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineWidthChanged, _mapFrame, &MapFrame::setDistanceLineWidth);
-        connect(_mapFrame, &MapFrame::showDistanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
-        connect(_mapFrame, &MapFrame::showFreeDistanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
-        connect(_mapFrame, &MapFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
-        connect(_mapFrame, &MapFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
-        connect(_mapFrame, &MapFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
-        connect(_mapFrame, &MapFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
-        connect(_mapFrame, &MapFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
-    }
+    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partySelected, _battleFrame, &BattleFrame::setParty);
+    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partyIconSelected, _battleFrame, &BattleFrame::setPartyIcon);
+    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showPartyClicked, _battleFrame, &BattleFrame::setShowParty);
+    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::scaleChanged, _battleFrame, &BattleFrame::setPartyScale);
+    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::gridResizeClicked, _battleFrame, &BattleFrame::resizeGrid);
+    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showMarkersClicked, _battleFrame, &BattleFrame::setShowMarkers);
+    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::addMarkerClicked, _battleFrame, &BattleFrame::addNewMarker);
+    connect(_battleFrame, &BattleFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
+    connect(_battleFrame, &BattleFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
+    connect(_battleFrame, &BattleFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
+    connect(_battleFrame, &BattleFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
+    connect(_battleFrame, &BattleFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
 }
 
 bool MainWindow::doSaveCampaign(QString defaultFile)
@@ -2686,13 +2504,6 @@ void MainWindow::handleCustomContextMenu(const QPoint& point)
         contextMenu->addAction(previewWindowItem);
     }
 
-    if(campaignObject->getObjectType() == DMHelper::CampaignType_Map)
-    {
-        QAction* editFileAction = new QAction(QIcon(":/img/data/icon_edit.png"), QString("Edit File..."), contextMenu);
-        connect(editFileAction, &QAction::triggered, _mapFrame, &MapFrame::editMapFile);
-        contextMenu->addAction(editFileAction);
-    }
-
     QAction* importItem = new QAction(QIcon(":/img/data/icon_importitem.png"), QString("Import Item..."));
     connect(importItem, SIGNAL(triggered()), this, SLOT(importItem()));
     contextMenu->addAction(importItem);
@@ -3436,22 +3247,10 @@ void MainWindow::setRibbonToType(int objectType)
     {
         case DMHelper::CampaignType_Battle:
         case DMHelper::CampaignType_BattleContent:
-            _ribbon->enableTab(_ribbonTabBattleView); // note: order is important vs map and reuse
-            connectBattleView(true);
+            _ribbon->enableTab(_ribbonTabBattleView);
             _ribbon->enableTab(_ribbonTabBattleMap);
             _ribbon->enableTab(_ribbonTabBattle);
             _ribbon->enableTab(_ribbonTabWorldMap); // party icon and markers
-            _ribbon->disableTab(_ribbonTabMap);
-            _ribbon->disableTab(_ribbonTabText);
-            _ribbon->disableTab(_ribbonTabAudio);
-            break;
-        case DMHelper::CampaignType_Map:
-            _ribbon->enableTab(_ribbonTabBattleView); // note: order is important vs battle and reuse
-            connectBattleView(false);
-            _ribbon->enableTab(_ribbonTabMap);
-            _ribbon->enableTab(_ribbonTabWorldMap);
-            _ribbon->disableTab(_ribbonTabBattleMap);
-            _ribbon->disableTab(_ribbonTabBattle);
             _ribbon->disableTab(_ribbonTabText);
             _ribbon->disableTab(_ribbonTabAudio);
             break;
@@ -3462,7 +3261,6 @@ void MainWindow::setRibbonToType(int objectType)
             _ribbon->disableTab(_ribbonTabBattleMap);
             _ribbon->disableTab(_ribbonTabBattleView);
             _ribbon->disableTab(_ribbonTabBattle);
-            _ribbon->disableTab(_ribbonTabMap);
             _ribbon->disableTab(_ribbonTabWorldMap);
             _ribbon->disableTab(_ribbonTabAudio);
             break;
@@ -3471,7 +3269,6 @@ void MainWindow::setRibbonToType(int objectType)
             _ribbon->disableTab(_ribbonTabBattleMap);
             _ribbon->disableTab(_ribbonTabBattleView);
             _ribbon->disableTab(_ribbonTabBattle);
-            _ribbon->disableTab(_ribbonTabMap);
             _ribbon->disableTab(_ribbonTabWorldMap);
             _ribbon->disableTab(_ribbonTabText);
             break;
@@ -3484,7 +3281,6 @@ void MainWindow::setRibbonToType(int objectType)
             _ribbon->disableTab(_ribbonTabBattleMap);
             _ribbon->disableTab(_ribbonTabBattleView);
             _ribbon->disableTab(_ribbonTabBattle);
-            _ribbon->disableTab(_ribbonTabMap);
             _ribbon->disableTab(_ribbonTabWorldMap);
             _ribbon->disableTab(_ribbonTabText);
             _ribbon->disableTab(_ribbonTabAudio);

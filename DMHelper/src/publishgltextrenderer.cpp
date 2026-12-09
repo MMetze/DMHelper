@@ -500,7 +500,7 @@ void PublishGLTextRenderer::createShaders()
     if(!success)
     {
         f->glGetShaderInfoLog(vertexShaderRGB, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -523,7 +523,7 @@ void PublishGLTextRenderer::createShaders()
     if(!success)
     {
         f->glGetShaderInfoLog(fragmentShaderRGB, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -537,7 +537,7 @@ void PublishGLTextRenderer::createShaders()
     f->glGetProgramiv(_shaderProgramRGB, GL_LINK_STATUS, &success);
     if(!success) {
         f->glGetProgramInfoLog(_shaderProgramRGB, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::PROGRAM::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::PROGRAM::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -577,7 +577,7 @@ void PublishGLTextRenderer::createShaders()
     if(!success)
     {
         f->glGetShaderInfoLog(vertexShaderRGBA, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -600,7 +600,7 @@ void PublishGLTextRenderer::createShaders()
     if(!success)
     {
         f->glGetShaderInfoLog(fragmentShaderRGBA, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -614,7 +614,7 @@ void PublishGLTextRenderer::createShaders()
     f->glGetProgramiv(_shaderProgramRGBA, GL_LINK_STATUS, &success);
     if(!success) {
         f->glGetProgramInfoLog(_shaderProgramRGBA, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::PROGRAM::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::PROGRAM::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -656,7 +656,7 @@ void PublishGLTextRenderer::createShaders()
     if(!success)
     {
         f->glGetShaderInfoLog(vertexShaderRGBColor, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -679,7 +679,7 @@ void PublishGLTextRenderer::createShaders()
     if(!success)
     {
         f->glGetShaderInfoLog(fragmentShaderRGBColor, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
         return;
     }
 
@@ -693,7 +693,7 @@ void PublishGLTextRenderer::createShaders()
     f->glGetProgramiv(_shaderProgramRGBColor, GL_LINK_STATUS, &success);
     if(!success) {
         f->glGetProgramInfoLog(_shaderProgramRGBColor, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::PROGRAM::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[PublishGLTextRenderer] ERROR::SHADER::PROGRAM::COMPILATION_FAILED: " << infoLog;
         return;
     }
 

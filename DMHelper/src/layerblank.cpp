@@ -284,7 +284,7 @@ bool LayerBlank::createShadersGL()
     if(!success)
     {
         f->glGetShaderInfoLog(vertexShaderRGB, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[LayerBlank] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
         return false;
     }
 
@@ -305,7 +305,7 @@ bool LayerBlank::createShadersGL()
     if(!success)
     {
         f->glGetShaderInfoLog(fragmentShaderRGB, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[LayerBlank] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
         return false;
     }
 

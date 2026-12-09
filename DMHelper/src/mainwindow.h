@@ -41,11 +41,9 @@ class RibbonTabBattleView;
 class RibbonTabBattle;
 class RibbonTabText;
 class BattleDialogModel;
-class RibbonTabMap;
 class RibbonTabWorldMap;
 class RibbonTabAudio;
 class BattleFrame;
-class MapFrame;
 class CharacterTemplateFrame;
 class NetworkShareController;
 class NetworkShareFrame;
@@ -153,8 +151,7 @@ protected:
     void dropEvent(QDropEvent *event);
 
     void setupRibbonBar();
-    void connectBattleView(bool toBattle);
-    void connectWorldMapRibbon(bool toBattle);
+    void connectBattleView();
 
     void showSidePanels(bool show);
     void storeSidePanelLayout();
@@ -296,12 +293,10 @@ private:
     RibbonTabBattle* _ribbonTabBattle;
     QList<QMetaObject::Connection> _battleModelFilterConnections; // ribbon filter buttons -> current battle model only
     RibbonTabText* _ribbonTabText;
-    RibbonTabMap* _ribbonTabMap;
     RibbonTabWorldMap* _ribbonTabWorldMap;
     RibbonTabAudio* _ribbonTabAudio;
 
     BattleFrame* _battleFrame;
-    MapFrame* _mapFrame;
     CharacterTemplateFrame* _characterFrame;
 };
 
