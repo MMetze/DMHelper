@@ -38,6 +38,9 @@ public:
     void setActive(bool active);
     bool isActive() const { return _active; }
 
+    // Rule sets without initiative (e.g. Daggerheart) don't show the group's initiative
+    void setInitiativeVisible(bool visible);
+
     void updateMasterCheckboxes();
 
 signals:

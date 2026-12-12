@@ -5,6 +5,7 @@
 #include <QList>
 
 class SidePanelFrame;
+class StagingPanelFrame;
 class QAbstractButton;
 class QVariantAnimation;
 
@@ -23,10 +24,18 @@ public:
     void setCentralPane(QWidget* centralPane);
     void setLeftPanel(SidePanelFrame* panel);
     void setRightPanel(SidePanelFrame* panel);
+    // The PLAY mode staging overlay: placed over the central pane, above it but below the overlay side panels
+    void setStagingPanel(StagingPanelFrame* staging);
 
     // Further edge tabs (e.g. the battle's collapsed initiative list) stacked below the side panel's own edge tab,
     // in the same column. Each one is placed whenever it is shown and takes no space while hidden.
     void addEdgeTab(Qt::Edge side, QAbstractButton* edgeTab);
+
+    // A button in the top-right corner of the central pane (of the part staging doesn't cover), shown only while the
+    // owner makes it available and the mouse is near that corner. Used for "show the initiative list" when the
+    // central battle's list is collapsed.
+    void setCornerButton(QAbstractButton* button);
+    void setCornerButtonAvailable(bool available);
 
     virtual QSize minimumSizeHint() const override;
 
@@ -66,12 +75,20 @@ private:
     void updateStacking();
     // While an unpinned (overlay) panel is open, watch the application's mouse presses to close it on a click outside
     void updateOutsideClickFilter();
+    // The application event filter is installed while either an overlay panel is open or the corner button is available
+    void updateApplicationFilter();
+    void updateCornerButton();
 
     QWidget* _centralPane;
+    StagingPanelFrame* _staging;
     SideData _left;
     SideData _right;
     bool _animationEnabled;
-    bool _outsideClickFilterInstalled;
+    bool _overlayOpen;
+    bool _applicationFilterInstalled;
+    QAbstractButton* _cornerButton;
+    bool _cornerButtonAvailable;
+    QRect _centralRect;
 };
 
 #endif // WORKSPACEFRAME_H

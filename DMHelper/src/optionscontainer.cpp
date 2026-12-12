@@ -42,6 +42,12 @@ static constexpr int DEFAULT_LEFT_PANEL_STATE = DMHelper::SidePanelState_Pinned;
 static constexpr int DEFAULT_RIGHT_PANEL_STATE = DMHelper::SidePanelState_Collapsed;
 static constexpr int DEFAULT_PANEL_OPEN_STATE = DMHelper::SidePanelState_Pinned;
 static constexpr int DEFAULT_PANEL_WIDTH = 250;
+static constexpr int DEFAULT_STAGING_SIDE = Qt::RightEdge;
+static constexpr qreal DEFAULT_STAGING_WIDTH_FRACTION = 0.5;
+static constexpr bool DEFAULT_SHOW_COUNTDOWN = false;
+// The first start of each new version up to and including this one turns the countdown timer off
+static constexpr int COUNTDOWN_RESET_LAST_MAJOR = 4;
+static constexpr int COUNTDOWN_RESET_LAST_MINOR = 0;
 
 // The 3.5e bestiary shipped in an unloadable format before v3.11.1 (K11).
 // Bestiaries are user data, so instead of a version refresh an AppData copy
@@ -73,6 +79,8 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _rightPanelState(DEFAULT_RIGHT_PANEL_STATE),
     _rightPanelOpenState(DEFAULT_PANEL_OPEN_STATE),
     _rightPanelWidth(DEFAULT_PANEL_WIDTH),
+    _stagingSide(DEFAULT_STAGING_SIDE),
+    _stagingWidthFraction(DEFAULT_STAGING_WIDTH_FRACTION),
     _fontFamily("Trebuchet MS"),
     _fontSize(12),
     _logicalDPI(0.0),
@@ -81,7 +89,7 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _initiativeType(DMHelper::InitiativeType_None),
     _initiativeScale(1.0),
     _combatantTokenType(DMHelper::CombatantTokenType_CharactersAndMonsters),
-    _showCountdown(true),
+    _showCountdown(DEFAULT_SHOW_COUNTDOWN),
     _countdownDuration(15),
     _shareHttpPort(MediaMtxConfig::DEFAULT_HTTP_PORT),
     _shareIcePort(MediaMtxConfig::DEFAULT_ICE_PORT),
@@ -244,6 +252,16 @@ int OptionsContainer::getRightPanelOpenState() const
 int OptionsContainer::getRightPanelWidth() const
 {
     return _rightPanelWidth;
+}
+
+int OptionsContainer::getStagingSide() const
+{
+    return _stagingSide;
+}
+
+qreal OptionsContainer::getStagingWidthFraction() const
+{
+    return _stagingWidthFraction;
 }
 
 QString OptionsContainer::getFontFamily() const
@@ -621,6 +639,8 @@ void OptionsContainer::readSettings()
     setRightPanelLayout(settings.value("rightPanelState", QVariant(DEFAULT_RIGHT_PANEL_STATE)).toInt(),
                         settings.value("rightPanelOpenState", QVariant(DEFAULT_PANEL_OPEN_STATE)).toInt(),
                         settings.value("rightPanelWidth", QVariant(DEFAULT_PANEL_WIDTH)).toInt());
+    setStagingLayout(settings.value("stagingSide", QVariant(DEFAULT_STAGING_SIDE)).toInt(),
+                     settings.value("stagingWidthFraction", QVariant(DEFAULT_STAGING_WIDTH_FRACTION)).toReal());
     setFontFamily(settings.value("fontFamily", "Trebuchet MS").toString());
 
     //12*96/72 = 16 Pixels
@@ -638,7 +658,12 @@ void OptionsContainer::readSettings()
         setInitiativeType(settings.value("showOnDeck", QVariant(true)).toBool() ? DMHelper::InitiativeType_ImageName : DMHelper::InitiativeType_None);
     setInitiativeScale(settings.value("initiativeScale", QVariant(1.0)).toReal());
     setCombatantTokenType(settings.value("combatantTokenType", QVariant(DMHelper::CombatantTokenType_CharactersAndMonsters)).toInt());
-    setShowCountdown(settings.value("showCountdown", QVariant(true)).toBool());
+    // The countdown timer is off by default. The first start of a new version up to COUNTDOWN_RESET_LAST_VERSION turns
+    // it off once, also for users who had it on; they can turn it on again in the options.
+    if((versionChanged) && (isCurrentVersionUpTo(COUNTDOWN_RESET_LAST_MAJOR, COUNTDOWN_RESET_LAST_MINOR)))
+        setShowCountdown(DEFAULT_SHOW_COUNTDOWN);
+    else
+        setShowCountdown(settings.value("showCountdown", QVariant(DEFAULT_SHOW_COUNTDOWN)).toBool());
     setCountdownDuration(settings.value("countdownDuration", QVariant(15)).toInt());
     setShareHttpPort(settings.value("shareHttpPort", QVariant(MediaMtxConfig::DEFAULT_HTTP_PORT)).toInt());
     setShareIcePort(settings.value("shareIcePort", QVariant(MediaMtxConfig::DEFAULT_ICE_PORT)).toInt());
@@ -730,6 +755,8 @@ void OptionsContainer::writeSettings()
     settings.setValue("rightPanelState", getRightPanelState());
     settings.setValue("rightPanelOpenState", getRightPanelOpenState());
     settings.setValue("rightPanelWidth", getRightPanelWidth());
+    settings.setValue("stagingSide", getStagingSide());
+    settings.setValue("stagingWidthFraction", getStagingWidthFraction());
     settings.setValue("fontFamily", getFontFamily());
     settings.setValue("fontSize", getFontSize());
     settings.setValue("pasteRich", getPasteRich());
@@ -1110,6 +1137,12 @@ void OptionsContainer::retireUnloadableCoreData(const QString& filename, const Q
     installAppFile(getAppFile(filename), userFile, true, backupPath, QString::fromLatin1(BACKUP_TAG_UNLOADABLE));
 }
 
+bool OptionsContainer::isCurrentVersionUpTo(int major, int minor)
+{
+    return (DMHelper::DMHELPER_MAJOR_VERSION < major) ||
+           ((DMHelper::DMHELPER_MAJOR_VERSION == major) && (DMHelper::DMHELPER_MINOR_VERSION <= minor));
+}
+
 QString OptionsContainer::getCurrentAppVersion()
 {
     return QString("%1.%2.%3").arg(DMHelper::DMHELPER_MAJOR_VERSION)
@@ -1385,6 +1418,12 @@ void OptionsContainer::setRightPanelLayout(int state, int openState, int width)
     _rightPanelState = state;
     _rightPanelOpenState = openState;
     _rightPanelWidth = width;
+}
+
+void OptionsContainer::setStagingLayout(int side, qreal widthFraction)
+{
+    _stagingSide = (side == Qt::LeftEdge) ? Qt::LeftEdge : Qt::RightEdge;
+    _stagingWidthFraction = widthFraction;
 }
 
 void OptionsContainer::setFontFamily(const QString& fontFamily)

@@ -56,6 +56,12 @@
 #include "undomarker.h"
 #include "mapmarkergraphicsitem.h"
 #include "mapmarkerdialog.h"
+#include "controlhub.h"
+#include "ribbonmain.h"
+#include "ribbontabbattle.h"
+#include "ribbontabbattlemap.h"
+#include "ribbontabbattleview.h"
+#include "ribbontabworldmap.h"
 #include <QDebug>
 #include <QVBoxLayout>
 #include <QKeyEvent>
@@ -198,6 +204,8 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _renderer(nullptr),
     _initiativeType(DMHelper::InitiativeType_ImageName),
     _initiativeScale(1.0),
+    _initiativeViewOverride(false),
+    _initiativeViewCollapsed(false),
     _combatantTokenType(DMHelper::CombatantTokenType_CharactersAndMonsters),
     _showCountdown(true),
     _countdownDuration(15),
@@ -394,6 +402,215 @@ void BattleFrame::deactivateObject()
     applyInitiativePanelState(); // no battle: the main window hides the initiative edge tab
 }
 
+void BattleFrame::bindControls(ControlHub* hub)
+{
+    CampaignObjectFrame::bindControls(hub);
+    if(!hub)
+        return;
+
+    // Battle tab: combat, tokens and effects
+    RibbonTabBattle* battleControls = hub->getBattleControls();
+    if(battleControls)
+    {
+        addControlConnection(connect(this, &BattleFrame::initiativeActiveChanged, battleControls, &RibbonTabBattle::setLairActionsVisible));
+        addControlConnection(connect(this, &BattleFrame::lairActionsEnabledChanged, battleControls, &RibbonTabBattle::setLairActionsChecked));
+        addControlConnection(connect(battleControls, SIGNAL(addCharacterClicked()), this, SLOT(addCharacter())));
+        addControlConnection(connect(battleControls, SIGNAL(addMonsterClicked()), this, SLOT(addMonsters())));
+        addControlConnection(connect(battleControls, SIGNAL(addNPCClicked()), this, SLOT(addNPC())));
+        addControlConnection(connect(battleControls, SIGNAL(addObjectClicked()), this, SLOT(addEffectObject())));
+        addControlConnection(connect(battleControls, SIGNAL(castSpellClicked()), this, SLOT(castSpell())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectRadiusClicked()), this, SLOT(addEffectRadius())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectConeClicked()), this, SLOT(addEffectCone())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectCubeClicked()), this, SLOT(addEffectCube())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectLineClicked()), this, SLOT(addEffectLine())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectSmokeClicked()), this, SLOT(addEffectSmoke())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectFireClicked()), this, SLOT(addEffectFire())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectSparksClicked()), this, SLOT(addEffectSparks())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectLightClicked()), this, SLOT(addEffectLight())));
+        addControlConnection(connect(battleControls, SIGNAL(duplicateClicked()), this, SLOT(duplicateSelection())));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::lairActionsClicked, this, &BattleFrame::setLairActionsEventEnabled));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::initiativeTypeSelected, this, &BattleFrame::setBattleInitiativeType));
+        addControlConnection(connect(this, &BattleFrame::initiativeTypeChanged, battleControls, &RibbonTabBattle::setInitiativeType));
+        addControlConnection(connect(battleControls, SIGNAL(addEventClicked()), this, SLOT(addInitiativeEvent())));
+        addControlConnection(connect(battleControls, SIGNAL(statisticsClicked()), this, SLOT(showStatistics())));
+    }
+
+    // The battle tab's filter buttons drive the current battle model only
+    addControlConnection(connect(this, &BattleFrame::modelChanged, this, &BattleFrame::bindModelControls));
+
+    // Map tab: grid and fog of war
+    RibbonTabBattleMap* battleMapControls = hub->getBattleMapControls();
+    if(battleMapControls)
+    {
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridTypeChanged, this, &BattleFrame::setGridType));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridScaleChanged(int)), this, SLOT(setGridScale(int))));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridResizeClicked, this, &BattleFrame::resizeGrid));
+        addControlConnection(connect(this, &BattleFrame::gridConfigChanged, battleMapControls, &RibbonTabBattleMap::setGridConfig));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridScaleSetClicked, this, &BattleFrame::selectGridCount));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridAngleChanged(int)), this, SLOT(setGridAngle(int))));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridXOffsetChanged(int)), this, SLOT(setXOffset(int))));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridYOffsetChanged(int)), this, SLOT(setYOffset(int))));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridWidthChanged, this, &BattleFrame::setGridWidth));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridColorChanged, this, &BattleFrame::setGridColor));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::snapToGridClicked, this, &BattleFrame::setSnapToGrid));
+
+        addControlConnection(connect(battleMapControls, SIGNAL(editFoWClicked(bool)), this, SLOT(setFoWEdit(bool))));
+        addControlConnection(connect(this, SIGNAL(foWEditToggled(bool)), battleMapControls, SLOT(setEditFoW(bool))));
+        addControlConnection(connect(battleMapControls, SIGNAL(selectFoWClicked(bool)), this, SLOT(setFoWSelect(bool))));
+        addControlConnection(connect(this, SIGNAL(foWSelectToggled(bool)), battleMapControls, SLOT(setSelectFoW(bool))));
+        BattleFrameMapDrawer* mapDrawer = getMapDrawer();
+        if(mapDrawer)
+        {
+            addControlConnection(connect(battleMapControls, SIGNAL(drawEraseClicked(bool)), mapDrawer, SLOT(setErase(bool))));
+            addControlConnection(connect(battleMapControls, SIGNAL(smoothClicked(bool)), mapDrawer, SLOT(setSmooth(bool))));
+            addControlConnection(connect(battleMapControls, SIGNAL(brushSizeChanged(int)), mapDrawer, SLOT(setSize(int))));
+            addControlConnection(connect(battleMapControls, SIGNAL(fillFoWClicked()), mapDrawer, SLOT(fillFoW())));
+            addControlConnection(connect(battleMapControls, SIGNAL(brushModeChanged(int)), mapDrawer, SLOT(setBrushMode(int))));
+        }
+    }
+
+    // View tab: zoom, camera, pointer, drawing and distance
+    RibbonTabBattleView* battleViewControls = hub->getBattleViewControls();
+    if(battleViewControls)
+    {
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomInClicked()), this, SLOT(zoomIn())));
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomOutClicked()), this, SLOT(zoomOut())));
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomFullClicked()), this, SLOT(zoomFit())));
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomSelectClicked(bool)), this, SLOT(zoomSelect(bool))));
+        addControlConnection(connect(this, SIGNAL(zoomSelectToggled(bool)), battleViewControls, SLOT(setZoomSelect(bool))));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::cameraCoupleClicked, this, &BattleFrame::setCameraCouple));
+        addControlConnection(connect(battleViewControls, SIGNAL(cameraZoomClicked()), this, SLOT(setCameraMap())));
+        addControlConnection(connect(battleViewControls, SIGNAL(cameraSelectClicked(bool)), this, SLOT(setCameraSelect(bool))));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::cameraVisibleClicked, this, &BattleFrame::setCameraVisible));
+        addControlConnection(connect(this, SIGNAL(cameraSelectToggled(bool)), battleViewControls, SLOT(setCameraSelect(bool))));
+        addControlConnection(connect(battleViewControls, SIGNAL(cameraEditClicked(bool)), this, SLOT(setCameraEdit(bool))));
+        addControlConnection(connect(this, SIGNAL(cameraEditToggled(bool)), battleViewControls, SLOT(setCameraEdit(bool))));
+        addControlConnection(connect(battleViewControls, SIGNAL(heightChanged(bool, qreal)), this, SLOT(setDistanceHeight(bool, qreal))));
+        addControlConnection(connect(battleViewControls, SIGNAL(pointerClicked(bool)), this, SLOT(setPointerOn(bool))));
+        addControlConnection(connect(this, SIGNAL(pointerToggled(bool)), battleViewControls, SLOT(setPointerOn(bool))));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::drawClicked, this, &BattleFrame::setDrawOn));
+        addControlConnection(connect(this, &BattleFrame::drawToggled, battleViewControls, &RibbonTabBattleView::setDrawOn));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceClicked, this, &BattleFrame::setDistance));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::freeDistanceClicked, this, &BattleFrame::setFreeDistance));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineColorChanged, this, &BattleFrame::setDistanceLineColor));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineTypeChanged, this, &BattleFrame::setDistanceLineType));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineWidthChanged, this, &BattleFrame::setDistanceLineWidth));
+        addControlConnection(connect(this, &BattleFrame::distanceToggled, battleViewControls, &RibbonTabBattleView::setDistanceOn));
+        addControlConnection(connect(this, &BattleFrame::freeDistanceToggled, battleViewControls, &RibbonTabBattleView::setFreeDistanceOn));
+        addControlConnection(connect(this, &BattleFrame::distanceChanged, battleViewControls, &RibbonTabBattleView::setDistance));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceScaleChanged, this, &BattleFrame::setDistanceScale));
+        addControlConnection(connect(this, &BattleFrame::distanceScaleChanged, battleViewControls, &RibbonTabBattleView::setDistanceScale));
+        addControlConnection(connect(this, &BattleFrame::distanceLineColorChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineColor));
+        addControlConnection(connect(this, &BattleFrame::distanceLineTypeChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineType));
+        addControlConnection(connect(this, &BattleFrame::distanceLineWidthChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineWidth));
+    }
+
+    // World Map tab: party icon and markers
+    RibbonTabWorldMap* worldMapControls = hub->getWorldMapControls();
+    if(worldMapControls)
+    {
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::partySelected, this, &BattleFrame::setParty));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::partyIconSelected, this, &BattleFrame::setPartyIcon));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::showPartyClicked, this, &BattleFrame::setShowParty));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::scaleChanged, this, &BattleFrame::setPartyScale));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::gridResizeClicked, this, &BattleFrame::resizeGrid));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::showMarkersClicked, this, &BattleFrame::setShowMarkers));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::addMarkerClicked, this, &BattleFrame::addNewMarker));
+        addControlConnection(connect(this, &BattleFrame::partyChanged, worldMapControls, &RibbonTabWorldMap::setParty));
+        addControlConnection(connect(this, &BattleFrame::partyIconChanged, worldMapControls, &RibbonTabWorldMap::setPartyIcon));
+        addControlConnection(connect(this, &BattleFrame::showPartyChanged, worldMapControls, &RibbonTabWorldMap::setShowParty));
+        addControlConnection(connect(this, &BattleFrame::partyScaleChanged, worldMapControls, &RibbonTabWorldMap::setScale));
+        addControlConnection(connect(this, &BattleFrame::showMarkersChanged, worldMapControls, &RibbonTabWorldMap::setShowMarkers));
+    }
+
+
+    // Switching ribbon tabs ends the current tool mode
+    if(hub->getRibbon())
+        addControlConnection(connect(hub->getRibbon(), &QTabWidget::currentChanged, this, &BattleFrame::ribbonTabChanged));
+}
+
+void BattleFrame::unbindControls()
+{
+    // A frame without the controls is always in the plain selection mode: end any tool (FoW, camera, distance,
+    // pointer, ...) while the ribbon still listens, so the ribbon shows the tools as off
+    if(_battle)
+        cancelSelect();
+
+    releaseModelControls();
+    CampaignObjectFrame::unbindControls();
+}
+
+void BattleFrame::refreshControls()
+{
+    if(!_model)
+        return;
+
+    emit initiativeActiveChanged(isInitiativeRuleActive());
+    emitLairActionsState();
+    applyInitiativeType();
+    applyDistanceSettings();
+    applyWorldMapSettings();
+    bindModelControls(_model);
+}
+
+bool BattleFrame::isInitiativeRuleActive() const
+{
+    if(!_battle)
+        return true;
+
+    Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
+    if(!campaign)
+        return true;
+
+    RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
+    return (!ruleInitiative) || (ruleInitiative->getInitiativeType() != RuleInitiativeNone::InitiativeType);
+}
+
+bool BattleFrame::isPublishing() const
+{
+    return (_isPublishing) && (_renderer != nullptr);
+}
+
+void BattleFrame::bindModelControls(BattleDialogModel* model)
+{
+    // The filter buttons must only drive the battle currently shown. Drop the connections to the previous model (if
+    // any) before wiring the new one, so toggles never change, or dirty, battles visited earlier in the session.
+    releaseModelControls();
+
+    ControlHub* hub = getControlHub();
+    if((!model) || (!hub))
+        return;
+
+    RibbonTabBattle* battleControls = hub->getBattleControls();
+    if(battleControls)
+    {
+        battleControls->setShowDead(model->getShowDead());
+        battleControls->setShowLiving(model->getShowAlive());
+        battleControls->setShowEffects(model->getShowEffects());
+        battleControls->setShowMovement(model->getShowMovement());
+        _modelControlConnections.append(connect(battleControls, SIGNAL(showLivingClicked(bool)), model, SLOT(setShowAlive(bool))));
+        _modelControlConnections.append(connect(battleControls, SIGNAL(showDeadClicked(bool)), model, SLOT(setShowDead(bool))));
+        _modelControlConnections.append(connect(battleControls, SIGNAL(showEffectsClicked(bool)), model, SLOT(setShowEffects(bool))));
+        _modelControlConnections.append(connect(battleControls, SIGNAL(showMovementClicked(bool)), model, SLOT(setShowMovement(bool))));
+    }
+
+    RibbonTabBattleMap* battleMapControls = hub->getBattleMapControls();
+    if(battleMapControls)
+    {
+        Layer* selectedLayer = model->getLayerScene().getSelectedLayer();
+        LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(model->getLayerScene().getNearest(selectedLayer, DMHelper::LayerType_Grid));
+        if(gridLayer)
+            battleMapControls->setGridConfig(gridLayer->getConfig());
+    }
+}
+
+void BattleFrame::releaseModelControls()
+{
+    for(const QMetaObject::Connection& connection : std::as_const(_modelControlConnections))
+        disconnect(connection);
+    _modelControlConnections.clear();
+}
+
 void BattleFrame::setBattle(EncounterBattle* battle)
 {
     if(_battle == battle)
@@ -407,7 +624,6 @@ void BattleFrame::setBattle(EncounterBattle* battle)
         Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
         if(campaign)
         {
-            ui->lblClear->setVisible(campaign->getRuleset().getCombatantDoneCheckbox());
             ui->btnClear->setVisible(campaign->getRuleset().getCombatantDoneCheckbox());
         }
     }
@@ -1036,8 +1252,21 @@ void BattleFrame::setBattleInitiativeType(int initiativeType)
 
 void BattleFrame::setInitiativePanelCollapsed(bool collapsed)
 {
-    if(_model)
+    // In a pane with a view-only state (staging) the battle's saved state stays untouched
+    if(_initiativeViewOverride)
+        _initiativeViewCollapsed = collapsed;
+    else if(_model)
         _model->setInitiativePanelCollapsed(collapsed);
+
+    applyInitiativePanelState();
+}
+
+void BattleFrame::setInitiativeViewOverride(bool override)
+{
+    // Turning it on always starts collapsed, so every battle shown in staging leaves the space to the map
+    _initiativeViewOverride = override;
+    if(_initiativeViewOverride)
+        _initiativeViewCollapsed = true;
 
     applyInitiativePanelState();
 }
@@ -1061,7 +1290,10 @@ void BattleFrame::applyInitiativeType()
 
 bool BattleFrame::isInitiativePanelCollapsed() const
 {
-    return (_model) && (_model->getInitiativePanelCollapsed());
+    if(!_model)
+        return false;
+
+    return _initiativeViewOverride ? _initiativeViewCollapsed : _model->getInitiativePanelCollapsed();
 }
 
 void BattleFrame::applyInitiativePanelState()
@@ -1097,7 +1329,6 @@ void BattleFrame::setShowCountdown(bool showCountdown)
 {
     _showCountdown = showCountdown;
 
-    ui->lblCountdown->setVisible(_showCountdown);
     ui->edtCountdown->setVisible(_showCountdown);
 
     if(_renderer)
@@ -1223,6 +1454,9 @@ void BattleFrame::zoomFit()
 
     qreal widthFactor = static_cast<qreal>(ui->graphicsView->viewport()->width()) / _scene->width();
     qreal heightFactor = static_cast<qreal>(ui->graphicsView->viewport()->height()) / _scene->height();
+    // The whole map is what the DM wants to see, in whatever space the view gets later. Stored before the zoom, which
+    // then keeps it.
+    setMapRectFromView(_scene->sceneRect());
     setScale(qMin(widthFactor, heightFactor));
 }
 
@@ -2594,90 +2828,6 @@ void BattleFrame::showEvent(QShowEvent *event)
 
     if(_targetLabelSize.isEmpty())
         _targetLabelSize = (QSizeF(primary->availableSize()) * primary->devicePixelRatio()).toSize();
-
-    int ribbonHeight = primary->availableSize().height() / 15;
-    QFontMetrics metrics = ui->lblNext->fontMetrics();
-
-    int labelHeight = metrics.height() + (ribbonHeight / 10);
-    int iconDim = ribbonHeight - labelHeight;
-    int newWidth = qMax(metrics.horizontalAdvance(ui->lblCountdown->text()), iconDim);
-
-    ui->lblNext->setMinimumWidth(newWidth);
-    ui->lblNext->setMaximumWidth(newWidth);
-    ui->lblNext->setMinimumHeight(labelHeight);
-    ui->lblNext->setMaximumHeight(labelHeight);
-
-    ui->lblTop->setMinimumWidth(newWidth);
-    ui->lblTop->setMaximumWidth(newWidth);
-    ui->lblTop->setMinimumHeight(labelHeight);
-    ui->lblTop->setMaximumHeight(labelHeight);
-
-    ui->lblSort->setMinimumWidth(newWidth);
-    ui->lblSort->setMaximumWidth(newWidth);
-    ui->lblSort->setMinimumHeight(labelHeight);
-    ui->lblSort->setMaximumHeight(labelHeight);
-
-    ui->lblRoll->setMinimumWidth(newWidth);
-    ui->lblRoll->setMaximumWidth(newWidth);
-    ui->lblRoll->setMinimumHeight(labelHeight);
-    ui->lblRoll->setMaximumHeight(labelHeight);
-
-    ui->lblClear->setMinimumWidth(newWidth);
-    ui->lblClear->setMaximumWidth(newWidth);
-    ui->lblClear->setMinimumHeight(labelHeight);
-    ui->lblClear->setMaximumHeight(labelHeight);
-
-    ui->lblRound->setMinimumWidth(newWidth);
-    ui->lblRound->setMaximumWidth(newWidth);
-    ui->lblRound->setMinimumHeight(labelHeight);
-    ui->lblRound->setMaximumHeight(labelHeight);
-
-    ui->edtRounds->setMinimumWidth(newWidth);
-    ui->edtRounds->setMaximumWidth(newWidth);
-    ui->edtRounds->setMinimumHeight(iconDim);
-    ui->edtRounds->setMaximumHeight(iconDim);
-
-    ui->lblCountdown->setMinimumWidth(newWidth);
-    ui->lblCountdown->setMaximumWidth(newWidth);
-    ui->lblCountdown->setMinimumHeight(labelHeight);
-    ui->lblCountdown->setMaximumHeight(labelHeight);
-
-    ui->edtCountdown->setMinimumWidth(newWidth);
-    ui->edtCountdown->setMaximumWidth(newWidth);
-    ui->edtCountdown->setMinimumHeight(iconDim);
-    ui->edtCountdown->setMaximumHeight(iconDim);
-
-    ui->btnNext->setMinimumWidth(newWidth);
-    ui->btnNext->setMaximumWidth(newWidth);
-    ui->btnNext->setMinimumHeight(iconDim);
-    ui->btnNext->setMaximumHeight(iconDim);
-
-    ui->btnTop->setMinimumWidth(newWidth);
-    ui->btnTop->setMaximumWidth(newWidth);
-    ui->btnTop->setMinimumHeight(iconDim);
-    ui->btnTop->setMaximumHeight(iconDim);
-
-    ui->btnSort->setMinimumWidth(newWidth);
-    ui->btnSort->setMaximumWidth(newWidth);
-    ui->btnSort->setMinimumHeight(iconDim);
-    ui->btnSort->setMaximumHeight(iconDim);
-
-    ui->btnRoll->setMinimumWidth(newWidth);
-    ui->btnRoll->setMaximumWidth(newWidth);
-    ui->btnRoll->setMinimumHeight(iconDim);
-    ui->btnRoll->setMaximumHeight(iconDim);
-
-    ui->btnClear->setMinimumWidth(newWidth);
-    ui->btnClear->setMaximumWidth(newWidth);
-    ui->btnClear->setMinimumHeight(iconDim);
-    ui->btnClear->setMaximumHeight(iconDim);
-
-    int iconSize = qMin(newWidth, iconDim) * 4 / 5;
-    ui->btnNext->setIconSize(QSize(iconSize, iconSize));
-    ui->btnTop->setIconSize(QSize(iconSize, iconSize));
-    ui->btnSort->setIconSize(QSize(iconSize, iconSize));
-    ui->btnRoll->setIconSize(QSize(iconSize, iconSize));
-    ui->btnClear->setIconSize(QSize(iconSize, iconSize));
 }
 
 void BattleFrame::updateCombatantVisibility()
@@ -2717,12 +2867,6 @@ void BattleFrame::updateMap()
     _mapDrawer->setScene(&_model->getLayerScene());
 
     initializeMarkers();
-}
-
-void BattleFrame::updateRounds()
-{
-    if(_logger)
-        ui->edtRounds->setText(QString::number(_logger->getRounds()));
 }
 
 void BattleFrame::handleContextMenu(BattleDialogModelCombatant* combatant, const QPoint& position)
@@ -3123,15 +3267,20 @@ void BattleFrame::publishClicked(bool checked)
     if((!_model) || ((_isPublishing == checked) && (_renderer) && (_renderer->getObject() == _battle)))
         return;
 
+    // Drop an old renderer first. It is detached before the player's window lets it go, so its deactivation is not
+    // taken as another entry taking over the player's window.
+    if((checked) && (_renderer))
+    {
+        rendererDeactivated();
+        emit registerRenderer(nullptr);
+    }
+
     _isPublishing = checked;
     if(_cameraRect)
         _cameraRect->setPublishing(_isPublishing);
 
     if(_isPublishing)
     {
-        if(_renderer)
-            emit registerRenderer(nullptr);
-
         PublishGLBattleRenderer* newRenderer;
         if(_isVideo)
             newRenderer = new PublishGLBattleVideoRenderer(_model);
@@ -4540,8 +4689,10 @@ void BattleFrame::handleRubberBandChanged(QRect rubberBandRect, QPointF fromScen
     {
         if(_stateMachine.getCurrentStateId() == DMHelper::BattleFrameState_ZoomSelect)
         {
-            ui->graphicsView->fitInView(ui->graphicsView->mapToScene(_rubberBandRect).boundingRect(), Qt::KeepAspectRatio);
+            const QRectF zoomRect = ui->graphicsView->mapToScene(_rubberBandRect).boundingRect();
+            ui->graphicsView->fitInView(zoomRect, Qt::KeepAspectRatio);
             _scale = ui->graphicsView->transform().m11();
+            setMapRectFromView(zoomRect);
         }
         else if(_stateMachine.getCurrentStateId() == DMHelper::BattleFrameState_CameraSelect)
         {
@@ -4666,15 +4817,46 @@ void BattleFrame::storeViewRect()
     if(_fittingView)
         return;
 
-    // A changed viewport size means the view was resized, not scrolled or zoomed. Storing the resized view would
-    // zoom out a little more on every resize (e.g. while a side panel slides), so fit the stored rect instead.
+    // A changed viewport size means the view was resized, not scrolled or zoomed: show the same part of the map again
     if(ui->graphicsView->viewport()->size() != _fittedViewportSize)
     {
         fitViewToMapRect();
         return;
     }
 
-    _model->setMapRect(ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect().toAlignedRect());
+    // The map rect is the part of the map the DM wants to see, and only the DM's scrolling and zooming change it. The
+    // visible area is not stored as it is: in a view much narrower than the map rect (staging) it would replace the
+    // map rect with its own tall shape, and a wider view would then zoom far out to fit that shape. Instead the map
+    // rect keeps its shape, follows the view's centre and is scaled by the zoom since it was last fitted.
+    const QRectF visibleRect = ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect();
+    const QRectF mapRect = _model->getMapRect();
+    const QSize viewportSize = ui->graphicsView->viewport()->size();
+    const qreal currentScale = ui->graphicsView->transform().m11();
+    if((!mapRect.isValid()) || (viewportSize.isEmpty()) || (currentScale <= 0.0))
+    {
+        _model->setMapRect(visibleRect.toRect());
+        return;
+    }
+
+    const qreal fittedScale = qMin(static_cast<qreal>(viewportSize.width()) / mapRect.width(),
+                                   static_cast<qreal>(viewportSize.height()) / mapRect.height());
+    const qreal sizeFactor = fittedScale / currentScale;
+    QRectF newMapRect(QPointF(), mapRect.size() * sizeFactor);
+    newMapRect.moveCenter(visibleRect.center());
+
+    // Rounded, not aligned outwards: aligning would grow the rect by a pixel on every scroll step
+    const QRect storedRect = newMapRect.toRect();
+    if((storedRect.isValid()) && (storedRect != _model->getMapRect()))
+        _model->setMapRect(storedRect);
+}
+
+void BattleFrame::setMapRectFromView(const QRectF& mapRect)
+{
+    if((!_model) || (!mapRect.isValid()))
+        return;
+
+    _model->setMapRect(mapRect.toRect());
+    _fittedViewportSize = ui->graphicsView->viewport()->size();
 }
 
 void BattleFrame::fitViewToMapRect()
@@ -4778,26 +4960,14 @@ void BattleFrame::setModel(BattleDialogModel* model)
     ui->btnSort->setEnabled(_model != nullptr);
     ui->btnTop->setEnabled(_model != nullptr);
     ui->btnNext->setEnabled(_model != nullptr);
-    ui->edtRounds->setEnabled(_model != nullptr);
     ui->edtCountdown->setEnabled(_model != nullptr);
     updatePublishEnable();
     ui->graphicsView->setEnabled(_model != nullptr);
 
-    bool initiativeActive = true;
-    if(_battle)
-    {
-        Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-        if(campaign)
-        {
-            RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
-            if(ruleInitiative)
-                initiativeActive = (ruleInitiative->getInitiativeType() != RuleInitiativeNone::InitiativeType);
-        }
-    }
+    const bool initiativeActive = isInitiativeRuleActive();
+
     ui->btnRoll->setVisible(initiativeActive);
-    ui->lblRoll->setVisible(initiativeActive);
     ui->btnSort->setVisible(initiativeActive);
-    ui->lblSort->setVisible(initiativeActive);
     emit initiativeActiveChanged(initiativeActive);
 
     if(_model)
@@ -4867,8 +5037,6 @@ void BattleFrame::setModel(BattleDialogModel* model)
         if(_logger)
             disconnect(_logger, nullptr, this, nullptr);
         _logger = &_model->getLogger();
-        connect(_logger, &BattleDialogLogger::roundsChanged, this, &BattleFrame::updateRounds);
-        updateRounds();
     }
 
     emitLairActionsState();
@@ -5150,7 +5318,7 @@ void BattleFrame::rendererActivated(PublishGLBattleRenderer* renderer)
     connect(this, &BattleFrame::pointerFileNameChanged, renderer, &PublishGLRenderer::setPointerFileName);
     connect(this, &BattleFrame::movementChanged, renderer, &PublishGLBattleRenderer::movementChanged);
     connect(_mapDrawer, &BattleFrameMapDrawer::fowPointAdded, renderer, &PublishGLRenderer::updateRender);
-    connect(renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::rendererDeactivated);
+    connect(renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::handleRendererDeactivated);
 
     renderer->setPointerFileName(_pointerFile);
     renderer->setActiveToken(_activeFile);
@@ -5185,11 +5353,24 @@ void BattleFrame::rendererDeactivated()
     disconnect(this, &BattleFrame::pointerFileNameChanged, _renderer, &PublishGLRenderer::setPointerFileName);
     disconnect(this, &BattleFrame::movementChanged, _renderer, &PublishGLBattleRenderer::movementChanged);
     disconnect(_mapDrawer, &BattleFrameMapDrawer::fowPointAdded, _renderer, &PublishGLRenderer::updateRender);
-    disconnect(_renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::rendererDeactivated);
+    disconnect(_renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::handleRendererDeactivated);
 
     _renderer = nullptr;
 }
 
+void BattleFrame::handleRendererDeactivated()
+{
+    // The player's window dropped this battle's renderer: another entry was published, possibly from the other editor
+    // pane while this battle stays open. This battle no longer publishes and must ignore the player's window input.
+    if((!_renderer) || (sender() != _renderer))
+        return;
+
+    rendererDeactivated();
+    _isPublishing = false;
+    if(_cameraRect)
+        _cameraRect->setPublishing(false);
+    emit checkedChanged(false);
+}
 void BattleFrame::stateUpdated()
 {
     BattleFrameState* currentState = _stateMachine.getCurrentState();
@@ -5327,6 +5508,7 @@ void BattleFrame::buildCombatantWidgets()
 
         qDebug() << "[Battle Frame]   creating group widget for: " << group->getName() << " id: " << group->getId();
         CombatantGroupWidget* groupWidget = new CombatantGroupWidget(group, ui->scrollAreaWidgetContents);
+        groupWidget->setInitiativeVisible(isInitiativeRuleActive());
         connect(groupWidget, &CombatantGroupWidget::contextMenu, this, &BattleFrame::handleGroupContextMenu);
         connect(groupWidget, &CombatantGroupWidget::clicked, this, &BattleFrame::handleGroupClicked);
         _groupWidgets.insert(group->getId(), groupWidget);

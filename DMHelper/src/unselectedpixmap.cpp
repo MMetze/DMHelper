@@ -7,10 +7,7 @@
 #include <QStyle>
 #include <QStyleOptionGraphicsItem>
 #include <QGraphicsScene>
-
-#ifdef DEBUG_FILL_BOUNDING_RECTS
-    #include <QPainter>
-#endif
+#include <QPainter>
 
 UnselectedPixmap::UnselectedPixmap(BattleDialogModelObject* object, QGraphicsItem *parent) :
     QGraphicsPixmapItem(parent),
@@ -38,7 +35,19 @@ void UnselectedPixmap::paint(QPainter *painter, const QStyleOptionGraphicsItem *
 #ifndef DEBUG_FILL_BOUNDING_RECTS
         myoption.state &= ~QStyle::State_Selected;
 #endif
+
+        // Qt's fast path for rotated, non-antialiased images (qt_transform_image) overflows its 16.16 fixed-point
+        // texture origin when the image is strongly downscaled far from the device origin, e.g. a large rotated token in
+        // a zoomed-out view on the right of the window, which asserts in qCeil. Antialiasing takes the general path.
+        const bool rotated = (painter) && (painter->worldTransform().type() > QTransform::TxScale);
+        const bool wasAntialiased = (painter) && (painter->testRenderHint(QPainter::Antialiasing));
+        if((rotated) && (!wasAntialiased))
+            painter->setRenderHint(QPainter::Antialiasing, true);
+
         QGraphicsPixmapItem::paint(painter, &myoption, widget);
+
+        if((rotated) && (!wasAntialiased))
+            painter->setRenderHint(QPainter::Antialiasing, false);
 
 #ifdef DEBUG_FILL_BOUNDING_RECTS
         if(painter)

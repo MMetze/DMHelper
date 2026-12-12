@@ -28,6 +28,9 @@ public:
     virtual void activateObject(CampaignObjectBase* object, PublishGLRenderer* currentRenderer) override;
     virtual void deactivateObject() override;
 
+    virtual void bindControls(ControlHub* hub) override;
+    virtual void refreshControls() override;
+
     void setKeys(const QList<QString>& keys);
     QList<QString> keys();
 
@@ -66,7 +69,7 @@ public slots:
     void setTranslated(bool translated);
     void setCodeView(bool active);
 
-    void layerSelected(int selected);
+    virtual void layerSelected(int selected) override;
 
     // Publish slots from CampaignObjectFrame
     virtual void publishClicked(bool checked) override;
@@ -99,7 +102,6 @@ signals:
     void codeViewVisible(bool visible);
 
     void registerRenderer(PublishGLRenderer* renderer);
-    void setLayers(QList<Layer*> layers, int selected);
 
     void publishImage(QImage image);
     void showPublishWindow();
@@ -125,6 +127,8 @@ protected slots:
 
 private slots:
     void onFormatterChanged();
+    // The player's window dropped this editor's renderer (another entry was published)
+    void handleRendererDeactivated();
 
 protected:
     virtual void resizeEvent(QResizeEvent *event) override;
@@ -144,6 +148,9 @@ protected:
     void applyScrollPosition();
 
     void cancelTimers();
+    bool isCodeViewAvailable() const;
+    void connectRenderer();
+    void disconnectRenderer();
 
     Ui::EncounterTextEdit *ui;
 

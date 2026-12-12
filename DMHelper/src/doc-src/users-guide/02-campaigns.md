@@ -95,13 +95,16 @@ You can open campaigns made with older versions of DMHelper. If the file is from
 you that saving will convert it to the new format, which older versions can't open. The first time you save it,
 DMHelper puts a copy of the original in the backup folder, with `pre-v3` in its name.
 
+Campaigns from before version 3.1 are converted in the same way: every map becomes a battle with no combatants (see
+[Maps from older versions](#maps-older)), and the backup has `pre-v3-1` in its name.
+
 A campaign saved by a *newer* version of DMHelper than yours may not open; update DMHelper first.
 
 ## The campaign tree {#campaign-tree}
 
 The campaign tree on the left shows everything in your campaign. Click an entry to open it on the right. The ribbon
-changes to match: a map brings up the **Map** and **View** tabs, a battle the **Combat**, **Map** and **View** tabs, a
-text entry the **Entry** tab, and so on.
+changes to match: a map or a battle brings up the **View**, **Map**, **Combat** and **World Map** tabs, a text entry
+the **Entry** tab, and so on.
 
 ### Add entries {#campaign-add}
 

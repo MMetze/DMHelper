@@ -1,4 +1,5 @@
 #include "dmhlogger.h"
+#include "dmhcrashhandler.h"
 #include <QTextStream>
 #include <QFile>
 #include <QDir>
@@ -183,6 +184,9 @@ void DMHLogger::writeOutput(QtMsgType type, const QMessageLogContext &context, c
 
     if (QtFatalMsg == type)
     {
+        // abort() exits without raising an exception, so the crash handler's
+        // filter never sees it: write the dump explicitly first.
+        DMHCrashHandler::writeFatalDump();
         abort();
     }
 }

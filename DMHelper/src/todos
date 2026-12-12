@@ -393,3 +393,8 @@ Plan dev/plans/prep-play-layout.md, Phase 1 (side panels).
 - Optimise the performance of loading a combat (added 2026-12-06): opening a
   battle with many combatants is slow (each combatant widget loads its UI
   template from file, see TemplateFactory::loadUITemplate in the log).
+- Combatant row value icons (added 2026-12-12): the small icons in front of the
+  fields in resources/ui/combatant5e.ui and combatant-daggerheart.ui reuse
+  condition icons as placeholders (crossed-swords = initiative, glass-heart =
+  HP, shield = AC/Evasion, wingfoot = movement, cracked-shield = thresholds,
+  worried-eyes = stress). Replace them with dedicated small icons.

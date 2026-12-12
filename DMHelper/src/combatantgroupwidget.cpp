@@ -31,8 +31,8 @@ CombatantGroupWidget::CombatantGroupWidget(BattleDialogModelCombatantGroup* grou
     connect(ui->btnCollapse, &QToolButton::toggled, this, &CombatantGroupWidget::handleCollapseToggled);
     connect(ui->edtGroupName, &QLineEdit::textChanged, this, &CombatantGroupWidget::handleNameChanged);
     connect(ui->edtGroupInit, &QLineEdit::textChanged, this, &CombatantGroupWidget::handleInitiativeChanged);
-    connect(ui->chkVisible, &QCheckBox::clicked, this, &CombatantGroupWidget::handleVisibleClicked);
-    connect(ui->chkKnown, &QCheckBox::clicked, this, &CombatantGroupWidget::handleKnownClicked);
+    connect(ui->chkVisible, &QAbstractButton::clicked, this, &CombatantGroupWidget::handleVisibleClicked);
+    connect(ui->chkKnown, &QAbstractButton::clicked, this, &CombatantGroupWidget::handleKnownClicked);
 
     // Active-group cue is painted by overpainting btnCollapse via eventFilter
     // (see eventFilter / setActive). Stylesheets on a child of the parchment
@@ -44,6 +44,12 @@ CombatantGroupWidget::CombatantGroupWidget(BattleDialogModelCombatantGroup* grou
 CombatantGroupWidget::~CombatantGroupWidget()
 {
     delete ui;
+}
+
+void CombatantGroupWidget::setInitiativeVisible(bool visible)
+{
+    ui->label_2->setVisible(visible);
+    ui->edtGroupInit->setVisible(visible);
 }
 
 BattleDialogModelCombatantGroup* CombatantGroupWidget::getGroup() const

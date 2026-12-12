@@ -107,8 +107,7 @@ More tabs appear depending on what's selected:
 
 | Selected | Extra tabs |
 |---|---|
-| A map | **Map** (fog, colourise), **World Map** (party token, markers), **View** (zoom, camera, measuring, pointer) |
-| A battle | **Combat** (combatants, effects, turn tools), **Map** (grid and fog), **View** |
+| A map or a battle | **View** (zoom, camera, measuring, pointer), **Map** (grid and fog), **Combat** (combatants, effects, turn tools), **World Map** (party token, markers) |
 | A text entry | **Entry** (formatting, links, animation, translation) |
 | A sound | **Track** (play, pause, stop, repeat, volume) |
 

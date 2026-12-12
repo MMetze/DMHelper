@@ -32,22 +32,16 @@ class QItemSelection;
 class AudioTrack;
 class PublishFrame;
 class QuickRefFrame;
-class RibbonMain;
-class RibbonTabFile;
-class RibbonTabCampaign;
-class RibbonTabTools;
-class RibbonTabBattleMap;
-class RibbonTabBattleView;
-class RibbonTabBattle;
-class RibbonTabText;
+class ControlHub;
 class BattleDialogModel;
-class RibbonTabWorldMap;
-class RibbonTabAudio;
 class BattleFrame;
 class CharacterTemplateFrame;
 class NetworkShareController;
 class NetworkShareFrame;
 class ModeSwitch;
+class FrameHost;
+class StagingPanelFrame;
+class PlayModeController;
 #ifdef INCLUDE_NETWORK_SUPPORT
 class NetworkController;
 #endif
@@ -151,7 +145,6 @@ protected:
     void dropEvent(QDropEvent *event);
 
     void setupRibbonBar();
-    void connectBattleView();
 
     void showSidePanels(bool show);
     void storeSidePanelLayout();
@@ -227,12 +220,7 @@ protected slots:
 
     QDialog* createDialog(QWidget* contents, const QSize& dlgSize = QSize());
 
-    void battleModelChanged(BattleDialogModel* model);
-    void updateInitiativeEdgeTab();
-    void activateObject(CampaignObjectBase* object);
-    void deactivateObject();
-    void activateWidget(int objectType, CampaignObjectBase* object = nullptr);
-    void setRibbonToType(int objectType);
+    void updateInitiativeButtons();
 
 private:
     Ui::MainWindow *ui;
@@ -252,7 +240,10 @@ private:
     GlobalSearchFrame* _globalSearchFrame;
     QDialog* _globalSearchDlg;
 
-    EncounterTextEdit* _encounterTextEdit;
+    FrameHost* _centralHost;   // the central pane's editor frames
+    FrameHost* _stagingHost;   // the staging panel's editor frames (PLAY)
+    StagingPanelFrame* _stagingPanel;
+    PlayModeController* _playController;
 
     CampaignTreeModel* _treeModel;
     CampaignTreeActiveStack* _activeItems;
@@ -277,6 +268,7 @@ private:
     QAction* _redoAction;
 
     bool _recoveryMode;
+    bool _treeRebuilding; // selection changes caused by rebuilding the campaign tree are ignored
     int _workspaceMode; // DMHelper::WorkspaceMode
     ModeSwitch* _modeSwitch;
     bool _sidePanelsShown;
@@ -284,20 +276,7 @@ private:
     bool _dirty;
     int _animationFrameCount;
 
-    RibbonMain* _ribbon;
-    RibbonTabFile* _ribbonTabFile;
-    RibbonTabCampaign* _ribbonTabCampaign;
-    RibbonTabTools* _ribbonTabTools;
-    RibbonTabBattleMap* _ribbonTabBattleMap;
-    RibbonTabBattleView* _ribbonTabBattleView;
-    RibbonTabBattle* _ribbonTabBattle;
-    QList<QMetaObject::Connection> _battleModelFilterConnections; // ribbon filter buttons -> current battle model only
-    RibbonTabText* _ribbonTabText;
-    RibbonTabWorldMap* _ribbonTabWorldMap;
-    RibbonTabAudio* _ribbonTabAudio;
-
-    BattleFrame* _battleFrame;
-    CharacterTemplateFrame* _characterFrame;
+    ControlHub* _controlHub; // the ribbon tabs and their binding to the active editor frame
 };
 
 #endif // MAINWINDOW_H

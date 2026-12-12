@@ -441,7 +441,11 @@ A format, with parts separated by semicolons:
 - `min..max`: limit a number to a range;
 - `signed`: always show `+` on positive numbers;
 - `pad:N`: pad a number to N digits;
-- `prefix:TEXT`, `suffix:TEXT`: text before or after the value.
+- `prefix:TEXT`, `suffix:TEXT`: text before or after the value;
+- `separator:TEXT`: show each `/` in a text value as TEXT, for example `separator:|` shows thresholds `7/14` as
+  `7|14`;
+- `resource:current`, `resource:max`: for a resource field (a current and a maximum, such as hit points `5/7`), show
+  and edit only the current value, or only the maximum.
 
 The format is applied for display and removed before the value is stored: you see `AC 15`, the field holds `15`.
 

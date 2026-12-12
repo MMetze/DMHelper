@@ -70,6 +70,10 @@
 #include "legaldialog.h"
 #include "updatechecker.h"
 #include "ribbonmain.h"
+#include "controlhub.h"
+#include "framehost.h"
+#include "stagingpanelframe.h"
+#include "playmodecontroller.h"
 #include "modeswitch.h"
 #include "battledialogmodel.h"
 #include "ribbontabfile.h"
@@ -150,7 +154,10 @@ MainWindow::MainWindow(QWidget *parent) :
     _countdownDlg(nullptr),
     _globalSearchFrame(nullptr),
     _globalSearchDlg(nullptr),
-    _encounterTextEdit(nullptr),
+    _centralHost(nullptr),
+    _stagingHost(nullptr),
+    _stagingPanel(nullptr),
+    _playController(nullptr),
     _treeModel(nullptr),
     _activeItems(nullptr),
     _characterLayout(nullptr),
@@ -168,24 +175,14 @@ MainWindow::MainWindow(QWidget *parent) :
     _undoAction(nullptr),
     _redoAction(nullptr),
     _recoveryMode(true),
+    _treeRebuilding(false),
     _workspaceMode(DMHelper::WorkspaceMode_Prep),
     _modeSwitch(nullptr),
     _sidePanelsShown(false),
     _initialized(false),
     _dirty(false),
     _animationFrameCount(DMHelper::ANIMATION_TIMER_PREVIEW_FRAMES),
-    _ribbon(nullptr),
-    _ribbonTabFile(nullptr),
-    _ribbonTabCampaign(nullptr),
-    _ribbonTabTools(nullptr),
-    _ribbonTabBattleMap(nullptr),
-    _ribbonTabBattleView(nullptr),
-    _ribbonTabBattle(nullptr),
-    _ribbonTabText(nullptr),
-    _ribbonTabWorldMap(nullptr),
-    _ribbonTabAudio(nullptr),
-    _battleFrame(nullptr),
-    _characterFrame(nullptr)
+    _controlHub(nullptr)
 {
     qDebug() << "[MainWindow] Initializing Main";
 
@@ -310,9 +307,8 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->workspace->setCentralPane(ui->stackedWidgetEncounter);
     ui->workspace->setLeftPanel(ui->panelLeft);
     ui->workspace->setRightPanel(ui->panelRight);
-    // The battle's collapsed initiative list shares the right edge column, below the toolbox tab
-    ui->btnInitiativeEdgeTab->hide();
-    ui->workspace->addEdgeTab(Qt::RightEdge, ui->btnInitiativeEdgeTab);
+    // Reopens the central battle's collapsed initiative list; shown on hover over the central pane's top-right corner
+    ui->workspace->setCornerButton(ui->btnShowInitiative);
 
     if(screen)
     {
@@ -321,7 +317,7 @@ MainWindow::MainWindow(QWidget *parent) :
     setupRibbonBar();
 
     // Set the MRU menu to the created menu bar
-    mruHandler->setActionsMenu(_ribbonTabFile->getMRUMenu());
+    mruHandler->setActionsMenu(_controlHub->getFileControls()->getMRUMenu());
 
     // PREP / PLAY switch in the bottom-right corner. Created here because Qt Designer cannot place widgets in a
     // status bar. The app always starts in PREP.
@@ -331,6 +327,7 @@ MainWindow::MainWindow(QWidget *parent) :
         setWorkspaceMode(checked ? DMHelper::WorkspaceMode_Play : DMHelper::WorkspaceMode_Prep);
     });
     setWorkspaceMode(DMHelper::WorkspaceMode_Prep);
+    _modeSwitch->hide(); // Shown once a campaign is open (handleCampaignLoaded)
 
     qDebug() << "[MainWindow] Initializing Bestiary";
     Bestiary::Initialize();
@@ -361,67 +358,67 @@ MainWindow::MainWindow(QWidget *parent) :
     qDebug() << "[MainWindow] EquipmentServer Initialized";
 
     // File Menu
-    connect(_ribbonTabFile, SIGNAL(newClicked()), this, SLOT(newCampaign()));
-    connect(_ribbonTabFile, SIGNAL(openClicked()), this, SLOT(openFileDialog()));
+    connect(_controlHub->getFileControls(), SIGNAL(newClicked()), this, SLOT(newCampaign()));
+    connect(_controlHub->getFileControls(), SIGNAL(openClicked()), this, SLOT(openFileDialog()));
     QShortcut* openShortcut = new QShortcut(QKeySequence(tr("Ctrl+O", "Open")), this);
     connect(openShortcut, SIGNAL(activated()), this, SLOT(openFileDialog()));
-    connect(_ribbonTabFile, &RibbonTabFile::saveClicked, this, &MainWindow::saveCampaign);
+    connect(_controlHub->getFileControls(), &RibbonTabFile::saveClicked, this, &MainWindow::saveCampaign);
     QShortcut* saveShortcut = new QShortcut(QKeySequence(tr("Ctrl+S", "Save")), this);
     connect(saveShortcut, &QShortcut::activated, this, &MainWindow::saveCampaign);
-    connect(_ribbonTabFile, SIGNAL(saveAsClicked()), this, SLOT(saveCampaignAs()));
-    connect(_ribbonTabFile, &RibbonTabFile::optionsClicked, this, &MainWindow::handleEditSettings);
-    connect(_ribbonTabFile, SIGNAL(closeClicked()), this, SLOT(closeCampaign()));
+    connect(_controlHub->getFileControls(), SIGNAL(saveAsClicked()), this, SLOT(saveCampaignAs()));
+    connect(_controlHub->getFileControls(), &RibbonTabFile::optionsClicked, this, &MainWindow::handleEditSettings);
+    connect(_controlHub->getFileControls(), SIGNAL(closeClicked()), this, SLOT(closeCampaign()));
     QShortcut* quitShortcut = new QShortcut(QKeySequence(tr("Ctrl+Q", "Quit")), this);
     connect(quitShortcut, SIGNAL(activated()), this, SLOT(close()));
     connect(ui->actionE_xit, SIGNAL(triggered()), this, SLOT(close()));
 
     // Campaign Menu
     connect(this, SIGNAL(campaignLoaded(Campaign*)), this, SLOT(handleCampaignLoaded(Campaign*)));
-    connect(_ribbonTabCampaign, SIGNAL(newPartyClicked()), this, SLOT(newParty()));
-    connect(_ribbonTabCampaign, SIGNAL(newCharacterClicked()), this, SLOT(newCharacter()));
-    connect(_ribbonTabCampaign, SIGNAL(newMapClicked()), this, SLOT(newMap()));
-    connect(_ribbonTabCampaign, SIGNAL(newMediaClicked()), this, SLOT(newMedia()));
-    connect(_ribbonTabCampaign, SIGNAL(newTextClicked()), this, SLOT(newTextEncounter()));
-    connect(_ribbonTabCampaign, SIGNAL(newLinkedClicked()), this, SLOT(newLinkedText()));
-    connect(_ribbonTabCampaign, SIGNAL(newBattleClicked()), this, SLOT(newBattleEncounter()));
-    connect(_ribbonTabCampaign, SIGNAL(newSoundClicked()), this, SLOT(newAudioEntry()));
-    connect(_ribbonTabCampaign, SIGNAL(newSyrinscapeClicked()), this, SLOT(newSyrinscapeEntry()));
-    connect(_ribbonTabCampaign, SIGNAL(newSyrinscapeOnlineClicked()), this, SLOT(newSyrinscapeOnlineEntry()));
-    connect(_ribbonTabCampaign, SIGNAL(newYoutubeClicked()), this, SLOT(newYoutubeEntry()));
-    connect(_ribbonTabCampaign, SIGNAL(removeItemClicked()), this, SLOT(removeCurrentItem()));
-    connect(_ribbonTabCampaign, SIGNAL(showNotesClicked()), this, SLOT(showNotes()));
-    connect(_ribbonTabCampaign, SIGNAL(showOverlaysClicked()), this, SLOT(showOverlays()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newPartyClicked()), this, SLOT(newParty()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newCharacterClicked()), this, SLOT(newCharacter()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newMapClicked()), this, SLOT(newMap()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newMediaClicked()), this, SLOT(newMedia()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newTextClicked()), this, SLOT(newTextEncounter()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newLinkedClicked()), this, SLOT(newLinkedText()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newBattleClicked()), this, SLOT(newBattleEncounter()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newSoundClicked()), this, SLOT(newAudioEntry()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newSyrinscapeClicked()), this, SLOT(newSyrinscapeEntry()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newSyrinscapeOnlineClicked()), this, SLOT(newSyrinscapeOnlineEntry()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(newYoutubeClicked()), this, SLOT(newYoutubeEntry()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(removeItemClicked()), this, SLOT(removeCurrentItem()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(showNotesClicked()), this, SLOT(showNotes()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(showOverlaysClicked()), this, SLOT(showOverlays()));
     QShortcut* notesShortcut = new QShortcut(QKeySequence(tr("Ctrl+Alt+N", "Add Note")), this);
     connect(notesShortcut, SIGNAL(activated()), this, SLOT(addNote()));
-    connect(_ribbonTabCampaign, SIGNAL(exportItemClicked()), this, SLOT(exportCurrentItem()));
-    connect(_ribbonTabCampaign, SIGNAL(importItemClicked()), this, SLOT(importItem()));
-    connect(_ribbonTabCampaign, SIGNAL(importCharacterClicked()), this, SLOT(importCharacter()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(exportItemClicked()), this, SLOT(exportCurrentItem()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(importItemClicked()), this, SLOT(importItem()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(importCharacterClicked()), this, SLOT(importCharacter()));
     enableCampaignMenu();
 
     // Tools Menu
-    connect(_ribbonTabTools, SIGNAL(bestiaryClicked()), this, SLOT(openBestiary()));
+    connect(_controlHub->getToolsControls(), SIGNAL(bestiaryClicked()), this, SLOT(openBestiary()));
     QShortcut* bestiaryShortcut = new QShortcut(QKeySequence(tr("Ctrl+M", "Open Bestiary")), this);
     connect(bestiaryShortcut, SIGNAL(activated()), this, SLOT(openBestiary()));
-    connect(_ribbonTabTools, SIGNAL(exportBestiaryClicked()), this, SLOT(exportBestiary()));
-    connect(_ribbonTabTools, SIGNAL(importBestiaryClicked()), this, SLOT(importBestiary()));
-    connect(_ribbonTabTools, SIGNAL(spellbookClicked()), this, SLOT(openSpellbook()));
+    connect(_controlHub->getToolsControls(), SIGNAL(exportBestiaryClicked()), this, SLOT(exportBestiary()));
+    connect(_controlHub->getToolsControls(), SIGNAL(importBestiaryClicked()), this, SLOT(importBestiary()));
+    connect(_controlHub->getToolsControls(), SIGNAL(spellbookClicked()), this, SLOT(openSpellbook()));
     QShortcut* openSpellbookShortcut = new QShortcut(QKeySequence(tr("Ctrl+H", "Open Spellbook")), this);
     connect(openSpellbookShortcut, SIGNAL(activated()), this, SLOT(openSpellbook()));
-    connect(_ribbonTabTools, SIGNAL(mapManagerClicked()), this, SLOT(openMapManager()));
-    connect(_ribbonTabTools, SIGNAL(rollDiceClicked()), this, SLOT(openDiceDialog()));
+    connect(_controlHub->getToolsControls(), SIGNAL(mapManagerClicked()), this, SLOT(openMapManager()));
+    connect(_controlHub->getToolsControls(), SIGNAL(rollDiceClicked()), this, SLOT(openDiceDialog()));
     QShortcut* diceRollShortcut = new QShortcut(QKeySequence(tr("Ctrl+D", "Roll Dice")), this);
     connect(diceRollShortcut, SIGNAL(activated()), this, SLOT(openDiceDialog()));
-    connect(_ribbonTabTools, SIGNAL(randomMarketClicked()), this, SLOT(openRandomMarkets()));
-    _ribbonTabTools->setRatioLocked(_options->getRatioLocked());
-    connect(_ribbonTabTools, &RibbonTabTools::lockRatioClicked, _options, &OptionsContainer::setRatioLocked);
-    _ribbonTabTools->setGridLocked(_options->getGridLocked());
-    connect(_ribbonTabTools, &RibbonTabTools::lockGridClicked, _options, &OptionsContainer::setGridLocked);
-    connect(_ribbonTabTools, &RibbonTabTools::configureGridClicked, this, &MainWindow::configureGridLock);
+    connect(_controlHub->getToolsControls(), SIGNAL(randomMarketClicked()), this, SLOT(openRandomMarkets()));
+    _controlHub->getToolsControls()->setRatioLocked(_options->getRatioLocked());
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::lockRatioClicked, _options, &OptionsContainer::setRatioLocked);
+    _controlHub->getToolsControls()->setGridLocked(_options->getGridLocked());
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::lockGridClicked, _options, &OptionsContainer::setGridLocked);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::configureGridClicked, this, &MainWindow::configureGridLock);
 
     // Help Menu
-    connect(_ribbonTabFile, SIGNAL(checkForUpdatesClicked()), this, SLOT(checkForUpdates()));
-    connect(_ribbonTabFile, SIGNAL(aboutClicked()), this, SLOT(openAboutDialog()));
-    connect(_ribbonTabFile, SIGNAL(helpClicked()), this, SLOT(openHelpDialog()));
+    connect(_controlHub->getFileControls(), SIGNAL(checkForUpdatesClicked()), this, SLOT(checkForUpdates()));
+    connect(_controlHub->getFileControls(), SIGNAL(aboutClicked()), this, SLOT(openAboutDialog()));
+    connect(_controlHub->getFileControls(), SIGNAL(helpClicked()), this, SLOT(openHelpDialog()));
     connect(ui->treeView, SIGNAL(expanded(QModelIndex)), this, SLOT(handleTreeItemExpanded(QModelIndex)));
     connect(ui->treeView, SIGNAL(collapsed(QModelIndex)), this, SLOT(handleTreeItemCollapsed(QModelIndex)));
 
@@ -431,8 +428,9 @@ MainWindow::MainWindow(QWidget *parent) :
     // Battle Map Menu
 
     // Battle View Menu
-    connect(_options, SIGNAL(pointerFileNameChanged(QString)), _ribbonTabBattleView, SLOT(setPointerFile(QString)));
-    _ribbonTabBattleView->setPointerFile(_options->getPointerFile());
+    connect(_options, SIGNAL(pointerFileNameChanged(QString)), _controlHub->getBattleViewControls(), SLOT(setPointerFile(QString)));
+    _controlHub->getBattleViewControls()->setPointerFile(_options->getPointerFile());
+    _controlHub->getBattleViewControls()->setGridLocked(_options->getGridLocked());
 
     // Mini Map Menu
     // connections set up elsewhere
@@ -443,8 +441,8 @@ MainWindow::MainWindow(QWidget *parent) :
     qDebug() << "[MainWindow] Creating Player's Window";
     _pubWindow = new PublishWindow(QString("DMHelper Player's Window"));
     _pubWindow->resize(width() * 9 / 10, height() * 9 / 10);
-    connect(_pubWindow, SIGNAL(windowVisible(bool)), _ribbon->getPublishRibbon(), SLOT(setPlayersWindow(bool)));
-    connect(_ribbon->getPublishRibbon(), SIGNAL(colorChanged(const QColor&)), _pubWindow, SLOT(setBackgroundColor(const QColor&)));
+    connect(_pubWindow, SIGNAL(windowVisible(bool)), _controlHub->getPublishControls(), SLOT(setPlayersWindow(bool)));
+    connect(_controlHub->getPublishControls(), SIGNAL(colorChanged(const QColor&)), _pubWindow, SLOT(setBackgroundColor(const QColor&)));
     qDebug() << "[MainWindow] Player's Window Created";
 
     qDebug() << "[MainWindow] Creating Tree Model";
@@ -496,7 +494,7 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(this, SIGNAL(dispatchPublishImage(QImage)), _pubWindow, SLOT(setImage(QImage)));
     connect(this, SIGNAL(dispatchPublishImage(QImage, const QColor&)), _pubWindow, SLOT(setImage(QImage, const QColor&)));
 
-    connect(&_bestiaryDlg, &BestiaryTemplateDialog::publishMonsterImage, _ribbon->getPublishRibbon(), &PublishButtonProxy::cancelPublish);
+    connect(&_bestiaryDlg, &BestiaryTemplateDialog::publishMonsterImage, _controlHub->getPublishControls(), &PublishButtonProxy::cancelPublish);
     connect(&_bestiaryDlg, &BestiaryTemplateDialog::publishMonsterImage, this, QOverload<QImage, const QColor&>::of(&MainWindow::dispatchPublishImage));
     connect(&_bestiaryDlg, &BestiaryTemplateDialog::dialogClosed, this, &MainWindow::writeBestiary);
 
@@ -507,204 +505,88 @@ MainWindow::MainWindow(QWidget *parent) :
     // Add the encounter pages to the stacked widget - implicit mapping to EncounterType enum values
     qDebug() << "[MainWindow] Creating Encounter Pages";
 
-    // Empty Campaign Page
-    ui->stackedWidgetEncounter->addFrame(DMHelper::CampaignType_Base, new EmptyCampaignFrame);
+    // The editor panes: the central pane, and staging (PLAY). Each has its own complete set of editor frames. The
+    // ribbon is bound to the frames of the pane the DM works in (FrameHost / ControlHub).
+    // The paste mode of the text ribbon is stored in the options.
+    connect(_controlHub->getTextControls(), &RibbonTabText::pasteRichChanged, _options, &OptionsContainer::setPasteRich);
+    _controlHub->getTextControls()->setPasteRich(_options->getPasteRich());
+    connect(_options, SIGNAL(gridLockedChanged(bool)), _controlHub->getBattleViewControls(), SLOT(setGridLocked(bool)));
+    // The tree marks the entry the publish controls act on: the central pane's entry
+    connect(_controlHub->getPublishControls(), &PublishButtonProxy::clicked, this, [this](bool checked) {
+        if(!_treeModel)
+            return;
 
-    // EncounterType_Text
-    _encounterTextEdit = new EncounterTextEdit;
-    connect(_encounterTextEdit, SIGNAL(anchorClicked(QUrl)), this, SLOT(linkActivated(QUrl)));
-    connect(_encounterTextEdit, SIGNAL(publishImage(QImage)), this, SIGNAL(dispatchPublishImage(QImage)));
-    connect(_encounterTextEdit, SIGNAL(showPublishWindow()), this, SLOT(showPublishWindow()));
-    connect(_encounterTextEdit, SIGNAL(registerRenderer(PublishGLRenderer*)), _pubWindow, SLOT(setRenderer(PublishGLRenderer*)));
-    connect(_ribbonTabText, SIGNAL(animationClicked(bool)), _encounterTextEdit, SLOT(setAnimated(bool)));
-    connect(_ribbonTabText, SIGNAL(speedChanged(int)), _encounterTextEdit, SLOT(setScrollSpeed(int)));
-    connect(_ribbonTabText, SIGNAL(widthChanged(int)), _encounterTextEdit, SLOT(setTextWidth(int)));
-    connect(_ribbonTabText, SIGNAL(rewindClicked()), _encounterTextEdit, SLOT(rewind()));
-    connect(_ribbonTabText, &RibbonTabText::playPauseClicked, _encounterTextEdit, &EncounterTextEdit::playPause);
-    connect(_encounterTextEdit, &EncounterTextEdit::playPauseChanged, _ribbonTabText, &RibbonTabText::setPlaying);
-    connect(_encounterTextEdit, SIGNAL(animatedChanged(bool)), _ribbonTabText, SLOT(setAnimation(bool)));
-    connect(_encounterTextEdit, SIGNAL(scrollSpeedChanged(int)), _ribbonTabText, SLOT(setSpeed(int)));
-    connect(_encounterTextEdit, SIGNAL(textWidthChanged(int)), _ribbonTabText, SLOT(setWidth(int)));
-    connect(_ribbonTabText, SIGNAL(colorChanged(const QColor&)), _encounterTextEdit, SLOT(setColor(const QColor&)));
-    connect(_ribbonTabText, SIGNAL(fontFamilyChanged(const QString&)), _encounterTextEdit, SLOT(setFont(const QString&)));
-    connect(_ribbonTabText, SIGNAL(fontSizeChanged(int)), _encounterTextEdit, SLOT(setFontSize(int)));
-    connect(_ribbonTabText, SIGNAL(fontBoldChanged(bool)), _encounterTextEdit, SLOT(setBold(bool)));
-    connect(_ribbonTabText, SIGNAL(fontItalicsChanged(bool)), _encounterTextEdit, SLOT(setItalics(bool)));
-    connect(_ribbonTabText, SIGNAL(fontUnderlineChanged(bool)), _encounterTextEdit, SLOT(setUnderline(bool)));
-    connect(_ribbonTabText, SIGNAL(alignmentChanged(Qt::Alignment)), _encounterTextEdit, SLOT(setAlignment(Qt::Alignment)));
-    connect(_ribbonTabText, SIGNAL(pasteRichChanged(bool)), _encounterTextEdit, SLOT(setPasteRich(bool)));
-    connect(_ribbonTabText, SIGNAL(pasteRichChanged(bool)), _options, SLOT(setPasteRich(bool)));
-    _ribbonTabText->setPasteRich(_options->getPasteRich());
-    connect(_ribbonTabText, SIGNAL(hyperlinkClicked()), _encounterTextEdit, SLOT(hyperlinkClicked()));
-    connect(_ribbonTabText, SIGNAL(checkboxClicked()), _encounterTextEdit, SLOT(toggleCheckbox()));
-    connect(_ribbonTabText, SIGNAL(translateTextClicked(bool)), _encounterTextEdit, SLOT(setTranslated(bool)));
-    connect(_ribbonTabText, SIGNAL(codeViewClicked(bool)), _encounterTextEdit, SLOT(setCodeView(bool)));
-    //translate - both directions, get rid of previous button & link, make dialog bigger, better, apply, clear
-    // remove text publish dialog
-    connect(_encounterTextEdit, SIGNAL(colorChanged(const QColor&)), _ribbonTabText, SLOT(setColor(const QColor&)));
-    connect(_encounterTextEdit, SIGNAL(fontFamilyChanged(const QString&)), _ribbonTabText, SLOT(setFontFamily(const QString&)));
-    connect(_encounterTextEdit, SIGNAL(fontSizeChanged(int)), _ribbonTabText, SLOT(setFontSize(int)));
-    connect(_encounterTextEdit, SIGNAL(fontBoldChanged(bool)), _ribbonTabText, SLOT(setFontBold(bool)));
-    connect(_encounterTextEdit, SIGNAL(fontItalicsChanged(bool)), _ribbonTabText, SLOT(setFontItalics(bool)));
-    connect(_encounterTextEdit, SIGNAL(fontUnderlineChanged(bool)), _ribbonTabText, SLOT(setFontUnderline(bool)));
-    connect(_encounterTextEdit, SIGNAL(alignmentChanged(Qt::Alignment)), _ribbonTabText, SLOT(setAlignment(Qt::Alignment)));
-    connect(_encounterTextEdit, SIGNAL(setHyperlinkActive(bool)), _ribbonTabText, SLOT(setHyperlinkActive(bool)));
-    connect(_encounterTextEdit, SIGNAL(translatedChanged(bool)), _ribbonTabText, SLOT(setTranslationActive(bool)));
-    connect(_encounterTextEdit, SIGNAL(codeViewChanged(bool)), _ribbonTabText, SLOT(setCodeView(bool)));
-    connect(_encounterTextEdit, SIGNAL(codeViewVisible(bool)), _ribbonTabText, SLOT(showCodeView(bool)));
-    connect(_encounterTextEdit, &EncounterTextEdit::setLayers, _ribbon->getPublishRibbon(), &PublishButtonProxy::setLayers);
-    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::layerSelected, _encounterTextEdit, &EncounterTextEdit::layerSelected);
-    ui->stackedWidgetEncounter->addFrames(QList<int>({DMHelper::CampaignType_Campaign,
-                                                      DMHelper::CampaignType_Text,
-                                                      DMHelper::CampaignType_LinkedText,
-                                                      DMHelper::CampaignType_Placeholder}), _encounterTextEdit);
-    qDebug() << "[MainWindow]     Adding Text Encounter widget as page #" << ui->stackedWidgetEncounter->count() - 1;
+        FrameHost* centralHost = _playController ? _playController->getCentralHost() : nullptr;
+        CampaignObjectBase* publishObject = centralHost ? centralHost->getObject() : nullptr;
+        const QModelIndex publishIndex = publishObject ? _treeModel->getObjectIndex(publishObject->getID()) : QModelIndex();
+        if((publishIndex.isValid()) || (!checked))
+            _treeModel->setPublishIndex(publishIndex, checked);
+    });
 
-    // EncounterType_Battle
-    _battleFrame = new BattleFrame;
-    _battleFrame->setInitiativeType(_options->getInitiativeType());
-    _battleFrame->setInitiativeScale(_options->getInitiativeScale());
-    _battleFrame->setCombatantTokenType(_options->getCombatantTokenType());
-    _battleFrame->setShowCountdown(_options->getShowCountdown());
-    _battleFrame->setCountdownDuration(_options->getCountdownDuration());
-    _battleFrame->setPointerFile(_options->getPointerFile());
-    _battleFrame->setSelectedIcon(_options->getSelectedIcon());
-    _battleFrame->setActiveIcon(_options->getActiveIcon());
-    _battleFrame->setCombatantFrame(_options->getCombatantFrame());
-    _battleFrame->setCountdownFrame(_options->getCountdownFrame());
-    _battleFrame->setRatioLocked(_options->getRatioLocked());
-    _battleFrame->setGridLocked(_options->getGridLocked());
-    _battleFrame->setGridLockScale(_options->getGridLockScale());
-    connect(_options, SIGNAL(initiativeTypeChanged(int)), _battleFrame, SLOT(setInitiativeType(int)));
-    connect(_options, SIGNAL(initiativeScaleChanged(qreal)), _battleFrame, SLOT(setInitiativeScale(qreal)));
-    connect(_options, SIGNAL(combatantTokenTypeChanged(int)), _battleFrame, SLOT(setCombatantTokenType(int)));
-    connect(_options, SIGNAL(showCountdownChanged(bool)), _battleFrame, SLOT(setShowCountdown(bool)));
-    connect(_options, SIGNAL(countdownDurationChanged(int)), _battleFrame, SLOT(setCountdownDuration(int)));
-    connect(_options, SIGNAL(pointerFileNameChanged(const QString&)), _battleFrame, SLOT(setPointerFile(const QString&)));
-    connect(_options, SIGNAL(selectedIconChanged(const QString&)), _battleFrame, SLOT(setSelectedIcon(const QString&)));
-    connect(_options, SIGNAL(activeIconChanged(const QString&)), _battleFrame, SLOT(setActiveIcon(const QString&)));
-    connect(_options, SIGNAL(combatantFrameChanged(const QString&)), _battleFrame, SLOT(setCombatantFrame(const QString&)));
-    connect(_options, SIGNAL(countdownFrameChanged(const QString&)), _battleFrame, SLOT(setCountdownFrame(const QString&)));
-    connect(_options, SIGNAL(ratioLockedChanged(bool)), _battleFrame, SLOT(setRatioLocked(bool)));
-    connect(_options, SIGNAL(gridLockedChanged(bool)), _battleFrame, SLOT(setGridLocked(bool)));
-    connect(_options, SIGNAL(gridLockedChanged(bool)), _ribbonTabBattleView, SLOT(setGridLocked(bool)));
-    connect(_options, SIGNAL(gridLockScaleChanged(qreal)), _battleFrame, SLOT(setGridLockScale(qreal)));
-    connect(_pubWindow, SIGNAL(frameResized(QSize)), _battleFrame, SLOT(setTargetSize(QSize)));
-    connect(_pubWindow, SIGNAL(labelResized(QSize)), _battleFrame, SLOT(setTargetLabelSize(QSize)));
-    connect(_pubWindow, SIGNAL(publishMouseDown(const QPointF&)), _battleFrame, SLOT(publishWindowMouseDown(const QPointF&)));
-    connect(_pubWindow, SIGNAL(publishMouseMove(const QPointF&)), _battleFrame, SLOT(publishWindowMouseMove(const QPointF&)));
-    connect(_pubWindow, SIGNAL(publishMouseRelease(const QPointF&)), _battleFrame, SLOT(publishWindowMouseRelease(const QPointF&)));
-    connect(_battleFrame, SIGNAL(characterSelected(QUuid)), this, SLOT(openCharacter(QUuid)));
-    connect(_battleFrame, SIGNAL(encounterSelected(QUuid)), this, SLOT(openEncounter(QUuid)));
-    connect(_battleFrame, SIGNAL(monsterSelected(QString)), this, SLOT(openMonster(QString)));
-    connect(_battleFrame, SIGNAL(registerRenderer(PublishGLRenderer*)), _pubWindow, SLOT(setRenderer(PublishGLRenderer*)));
-    connect(_battleFrame, SIGNAL(showPublishWindow()), this, SLOT(showPublishWindow()));
-    connect(_battleFrame, SIGNAL(modelChanged(BattleDialogModel*)), this, SLOT(battleModelChanged(BattleDialogModel*)));
-    connect(_battleFrame, &BattleFrame::mapCreated, this, &MainWindow::updateCampaignTree);
-    connect(_battleFrame, &BattleFrame::setLayers, _ribbon->getPublishRibbon(), &PublishButtonProxy::setLayers);
-    connect(_battleFrame, &BattleFrame::initiativeActiveChanged, _ribbonTabBattle, &RibbonTabBattle::setLairActionsVisible);
-    connect(_battleFrame, &BattleFrame::lairActionsEnabledChanged, _ribbonTabBattle, &RibbonTabBattle::setLairActionsChecked);
-    connect(_ribbonTabBattle, SIGNAL(addCharacterClicked()), _battleFrame, SLOT(addCharacter()));
-    connect(_ribbonTabBattle, SIGNAL(addMonsterClicked()), _battleFrame, SLOT(addMonsters()));
-    connect(_ribbonTabBattle, SIGNAL(addNPCClicked()), _battleFrame, SLOT(addNPC()));
-    connect(_ribbonTabBattle, SIGNAL(addObjectClicked()), _battleFrame, SLOT(addEffectObject()));
-    connect(_ribbonTabBattle, SIGNAL(castSpellClicked()), _battleFrame, SLOT(castSpell()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectRadiusClicked()), _battleFrame, SLOT(addEffectRadius()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectConeClicked()), _battleFrame, SLOT(addEffectCone()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectCubeClicked()), _battleFrame, SLOT(addEffectCube()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectLineClicked()), _battleFrame, SLOT(addEffectLine()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectSmokeClicked()), _battleFrame, SLOT(addEffectSmoke()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectFireClicked()), _battleFrame, SLOT(addEffectFire()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectSparksClicked()), _battleFrame, SLOT(addEffectSparks()));
-    connect(_ribbonTabBattle, SIGNAL(addEffectLightClicked()), _battleFrame, SLOT(addEffectLight()));
-    connect(_ribbonTabBattle, SIGNAL(duplicateClicked()), _battleFrame, SLOT(duplicateSelection()));
-    connect(_ribbonTabBattle, &RibbonTabBattle::lairActionsClicked, _battleFrame, &BattleFrame::setLairActionsEventEnabled);
-    connect(_ribbonTabBattle, &RibbonTabBattle::initiativeTypeSelected, _battleFrame, &BattleFrame::setBattleInitiativeType);
-    connect(_battleFrame, &BattleFrame::initiativeTypeChanged, _ribbonTabBattle, &RibbonTabBattle::setInitiativeType);
-    connect(_battleFrame, &BattleFrame::initiativePanelCollapsedChanged, this, &MainWindow::updateInitiativeEdgeTab);
-    connect(ui->btnInitiativeEdgeTab, &QAbstractButton::clicked, _battleFrame, [this]() { _battleFrame->setInitiativePanelCollapsed(false); });
-    connect(ui->stackedWidgetEncounter, &QStackedWidget::currentChanged, this, &MainWindow::updateInitiativeEdgeTab);
-    connect(_ribbonTabBattle, SIGNAL(addEventClicked()), _battleFrame, SLOT(addInitiativeEvent()));
-    connect(_ribbonTabBattle, SIGNAL(statisticsClicked()), _battleFrame, SLOT(showStatistics()));
-    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::layerSelected, _battleFrame, &BattleFrame::layerSelected);
+    _centralHost = new FrameHost(ui->stackedWidgetEncounter, _controlHub, _options, _pubWindow, true, this);
+    _stagingPanel = new StagingPanelFrame(ui->workspace);
+    _stagingPanel->setSide(_options->getStagingSide());
+    _stagingPanel->setOpenFraction(_options->getStagingWidthFraction());
+    _stagingPanel->setAnimationEnabled(_options->getPanelAnimations());
+    connect(_options, &OptionsContainer::panelAnimationsChanged, _stagingPanel, &StagingPanelFrame::setAnimationEnabled);
+    connect(_stagingPanel, &StagingPanelFrame::layoutChanged, this, [this]() {
+        _options->setStagingLayout(_stagingPanel->getSide(), _stagingPanel->getOpenFraction());
+    });
+    _stagingHost = new FrameHost(_stagingPanel->getStack(), _controlHub, _options, _pubWindow, false, this);
+    ui->workspace->setStagingPanel(_stagingPanel);
+    // _centralHost / _stagingHost are the panes as created. A publish swap exchanges their places, so code that needs
+    // the pane currently in the centre or in staging asks _playController.
+    _playController = new PlayModeController(_centralHost, _stagingHost, _stagingPanel, ui->workspace, _pubWindow, this);
+    // The tree marks the entry published from staging
+    connect(_playController, &PlayModeController::objectPublished, this, [this](CampaignObjectBase* object) {
+        if((!_treeModel) || (!object))
+            return;
+
+        const QModelIndex publishIndex = _treeModel->getObjectIndex(object->getID());
+        if(publishIndex.isValid())
+            _treeModel->setPublishIndex(publishIndex, true);
+    });
+
+    for(FrameHost* host : {_centralHost, _stagingHost})
+    {
+        connect(host, &FrameHost::linkActivated, this, &MainWindow::linkActivated);
+        connect(host, &FrameHost::publishImage, this, QOverload<QImage>::of(&MainWindow::dispatchPublishImage));
+        connect(host, &FrameHost::showPublishWindow, this, [this]() { showPublishWindow(); });
+        connect(host, &FrameHost::characterSelected, this, &MainWindow::openCharacter);
+        connect(host, &FrameHost::encounterSelected, this, &MainWindow::openEncounter);
+        connect(host, &FrameHost::monsterSelected, this, &MainWindow::openMonster);
+        connect(host, &FrameHost::mapCreated, this, &MainWindow::updateCampaignTree);
+        connect(host, &FrameHost::initiativePanelCollapsedChanged, this, &MainWindow::updateInitiativeButtons);
+        connect(host->getStack(), &QStackedWidget::currentChanged, this, &MainWindow::updateInitiativeButtons);
+        connect(this, &MainWindow::cancelSelect, host, &FrameHost::cancelSelect);
+        connect(this, &MainWindow::characterChanged, host, &FrameHost::handleCharacterChanged);
+    }
+    connect(_playController, &PlayModeController::activeHostChanged, this, &MainWindow::updateInitiativeButtons);
+    // Reopening a collapsed initiative list: the corner button for the central pane, the header button for staging
+    connect(ui->btnShowInitiative, &QAbstractButton::clicked, this, [this]() {
+        BattleFrame* battleFrame = _playController->getCentralHost()->getBattleFrame();
+        if(battleFrame)
+            battleFrame->setInitiativePanelCollapsed(false);
+    });
+    connect(_stagingPanel, &StagingPanelFrame::initiativeClicked, this, [this]() {
+        BattleFrame* battleFrame = _playController->getStagingHost()->getBattleFrame();
+        if(battleFrame)
+            battleFrame->setInitiativePanelCollapsed(false);
+    });
+
     QShortcut* nextShortcut = new QShortcut(QKeySequence(tr("Ctrl+N", "New Entry")), this);
     connect(nextShortcut, SIGNAL(activated()), this, SLOT(newTextEncounter()));
-
-    connect(_ribbonTabBattleMap, &RibbonTabBattleMap::gridTypeChanged, _battleFrame, &BattleFrame::setGridType);
-    connect(_ribbonTabBattleMap, SIGNAL(gridScaleChanged(int)), _battleFrame, SLOT(setGridScale(int)));
-    connect(_ribbonTabBattleMap, &RibbonTabBattleMap::gridResizeClicked, _battleFrame, &BattleFrame::resizeGrid);
-    connect(_battleFrame, &BattleFrame::gridConfigChanged, _ribbonTabBattleMap, &RibbonTabBattleMap::setGridConfig);
-    connect(_ribbonTabBattleMap, &RibbonTabBattleMap::gridScaleSetClicked, _battleFrame, &BattleFrame::selectGridCount);
-    connect(_ribbonTabBattleMap, SIGNAL(gridAngleChanged(int)), _battleFrame, SLOT(setGridAngle(int)));
-    connect(_ribbonTabBattleMap, SIGNAL(gridXOffsetChanged(int)), _battleFrame, SLOT(setXOffset(int)));
-    connect(_ribbonTabBattleMap, SIGNAL(gridYOffsetChanged(int)), _battleFrame, SLOT(setYOffset(int)));
-    connect(_ribbonTabBattleMap, &RibbonTabBattleMap::gridWidthChanged, _battleFrame, &BattleFrame::setGridWidth);
-    connect(_ribbonTabBattleMap, &RibbonTabBattleMap::gridColorChanged, _battleFrame, &BattleFrame::setGridColor);
-    connect(_ribbonTabBattleMap, &RibbonTabBattleMap::snapToGridClicked, _battleFrame, &BattleFrame::setSnapToGrid);
-
-    connect(_ribbonTabBattleMap, SIGNAL(editFoWClicked(bool)), _battleFrame, SLOT(setFoWEdit(bool)));
-    connect(_battleFrame, SIGNAL(foWEditToggled(bool)), _ribbonTabBattleMap, SLOT(setEditFoW(bool)));
-    connect(_ribbonTabBattleMap, SIGNAL(selectFoWClicked(bool)), _battleFrame, SLOT(setFoWSelect(bool)));
-    connect(_battleFrame, SIGNAL(foWSelectToggled(bool)), _ribbonTabBattleMap, SLOT(setSelectFoW(bool)));
-    BattleFrameMapDrawer* mapDrawer = _battleFrame->getMapDrawer();
-    connect(_ribbonTabBattleMap, SIGNAL(drawEraseClicked(bool)), mapDrawer, SLOT(setErase(bool)));
-    connect(_ribbonTabBattleMap, SIGNAL(smoothClicked(bool)), mapDrawer, SLOT(setSmooth(bool)));
-    connect(_ribbonTabBattleMap, SIGNAL(brushSizeChanged(int)), mapDrawer, SLOT(setSize(int)));
-    connect(_ribbonTabBattleMap, SIGNAL(fillFoWClicked()), mapDrawer, SLOT(fillFoW()));
-    connect(_ribbonTabBattleMap, SIGNAL(brushModeChanged(int)), mapDrawer, SLOT(setBrushMode(int)));
-
-    connect(this, SIGNAL(cancelSelect()), _battleFrame, SLOT(cancelSelect()));
-    connect(_ribbon, &QTabWidget::currentChanged, _battleFrame, &BattleFrame::ribbonTabChanged);
-
-    ui->stackedWidgetEncounter->addFrames(QList<int>({DMHelper::CampaignType_Battle,
-                                                      DMHelper::CampaignType_BattleContent}), _battleFrame);
-    qDebug() << "[MainWindow]     Adding Battle Frame widget as page #" << ui->stackedWidgetEncounter->count() - 1;
-
-    // EncounterType_Character
-    _characterFrame = new CharacterTemplateFrame(_options);
-    _characterFrame->setHeroForgeToken(_options->getHeroForgeToken());
-    connect(_options, &OptionsContainer::heroForgeTokenChanged, _characterFrame, &CharacterTemplateFrame::setHeroForgeToken);
-    connect(_characterFrame, &CharacterTemplateFrame::heroForgeTokenChanged, _options, &OptionsContainer::setHeroForgeToken);
-    ui->stackedWidgetEncounter->addFrame(DMHelper::CampaignType_Combatant, _characterFrame);
-    qDebug() << "[MainWindow]     Adding Character Frame widget as page #" << ui->stackedWidgetEncounter->count() - 1;
-    connect(_characterFrame, SIGNAL(publishCharacterImage(QImage)), this, SIGNAL(dispatchPublishImage(QImage)));
-
-    PartyFrame* partyFrame = new PartyFrame;
-    ui->stackedWidgetEncounter->addFrame(DMHelper::CampaignType_Party, partyFrame);
-    qDebug() << "[MainWindow]     Adding Party Frame widget as page #" << ui->stackedWidgetEncounter->count() - 1;
-    connect(partyFrame, SIGNAL(publishPartyImage(QImage)), this, SIGNAL(dispatchPublishImage(QImage)));
-    connect(this, SIGNAL(characterChanged(QUuid)), partyFrame, SLOT(handleCharacterChanged(QUuid)));
-    connect(partyFrame, SIGNAL(characterSelected(QUuid)), this, SLOT(openCharacter(QUuid)));
-
-    // The View and World Map ribbons drive the battle frame (maps are battles)
-    connectBattleView();
-
-    // EncounterType_AudioTrack
-    AudioTrackEdit* audioTrackEdit = new AudioTrackEdit;
-    ui->stackedWidgetEncounter->addFrame(DMHelper::CampaignType_AudioTrack, audioTrackEdit);
-    qDebug() << "[MainWindow]     Adding Audio Track widget as page #" << ui->stackedWidgetEncounter->count() - 1;
-    connect(audioTrackEdit, &AudioTrackEdit::trackTypeChanged, _ribbonTabAudio, &RibbonTabAudio::setTrackType);
-    connect(_ribbonTabAudio, &RibbonTabAudio::playClicked, audioTrackEdit, &AudioTrackEdit::play);
-    connect(_ribbonTabAudio, &RibbonTabAudio::pauseClicked, audioTrackEdit, &AudioTrackEdit::pause);
-    connect(_ribbonTabAudio, &RibbonTabAudio::stopClicked, audioTrackEdit, &AudioTrackEdit::stop);
-    connect(audioTrackEdit, &AudioTrackEdit::trackStatusChanged, _ribbonTabAudio, &RibbonTabAudio::setTrackStatus);
-    connect(_ribbonTabAudio, &RibbonTabAudio::repeatClicked, audioTrackEdit, &AudioTrackEdit::setRepeat);
-    connect(audioTrackEdit, &AudioTrackEdit::repeatChanged, _ribbonTabAudio, &RibbonTabAudio::setRepeat);
-    connect(_ribbonTabAudio, &RibbonTabAudio::muteClicked, audioTrackEdit, &AudioTrackEdit::setMute);
-    connect(audioTrackEdit, &AudioTrackEdit::muteChanged, _ribbonTabAudio, &RibbonTabAudio::setMute);
-    connect(_ribbonTabAudio, &RibbonTabAudio::volumeChanged, audioTrackEdit, &AudioTrackEdit::setVolume);
-    connect(audioTrackEdit, &AudioTrackEdit::volumeChanged, _ribbonTabAudio, &RibbonTabAudio::setVolume);
 
     // EncounterType_WelcomeScreen
     WelcomeFrame* welcomeFrame = new WelcomeFrame(mruHandler);
     connect(welcomeFrame, SIGNAL(openCampaignFile(QString)), this, SLOT(openCampaign(QString)));
-    connect(_ribbonTabFile, &RibbonTabFile::userGuideClicked, this, &MainWindow::openUsersGuide);
+    connect(_controlHub->getFileControls(), &RibbonTabFile::userGuideClicked, this, &MainWindow::openUsersGuide);
     connect(this, &MainWindow::openUsersGuide, welcomeFrame, &WelcomeFrame::openUsersGuide);
-    connect(_ribbonTabFile, &RibbonTabFile::gettingStartedClicked, this, &MainWindow::openGettingStarted);
+    connect(_controlHub->getFileControls(), &RibbonTabFile::gettingStartedClicked, this, &MainWindow::openGettingStarted);
     connect(this, &MainWindow::openGettingStarted, welcomeFrame, &WelcomeFrame::openGettingStarted);
-    connect(_ribbonTabFile, SIGNAL(userGuideClicked()), welcomeFrame, SLOT(openUsersGuide()));
-    connect(_ribbonTabFile, SIGNAL(gettingStartedClicked()), welcomeFrame, SLOT(openGettingStarted()));
-    connect(_ribbonTabFile, SIGNAL(gettingStartedClicked()), welcomeFrame, SLOT(openGettingStarted()));
+    connect(_controlHub->getFileControls(), SIGNAL(userGuideClicked()), welcomeFrame, SLOT(openUsersGuide()));
+    connect(_controlHub->getFileControls(), SIGNAL(gettingStartedClicked()), welcomeFrame, SLOT(openGettingStarted()));
+    connect(_controlHub->getFileControls(), SIGNAL(gettingStartedClicked()), welcomeFrame, SLOT(openGettingStarted()));
     ui->stackedWidgetEncounter->addFrame(DMHelper::CampaignType_WelcomeScreen, welcomeFrame);
     qDebug() << "[MainWindow]     Adding Welcome Frame widget as page #" << ui->stackedWidgetEncounter->count() - 1;
 
@@ -724,29 +606,29 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(QuickRef::Instance(), &QuickRef::changed, _quickRefFrame, &QuickRefFrame::refreshQuickRef);
     readQuickRef();
 
-    connect(_ribbonTabTools, &RibbonTabTools::screenClicked, this, &MainWindow::handleOpenDMScreen);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::screenClicked, this, &MainWindow::handleOpenDMScreen);
     QShortcut* dmScreenShortcut = new QShortcut(QKeySequence(tr("Ctrl+E", "DM Screen")), this);
     connect(dmScreenShortcut, &QShortcut::activated, this, &MainWindow::handleOpenDMScreen);
 
-    connect(_ribbonTabTools, &RibbonTabTools::tablesClicked, this, &MainWindow::handleOpenTables);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::tablesClicked, this, &MainWindow::handleOpenTables);
     QShortcut* tablesShortcut = new QShortcut(QKeySequence(tr("Ctrl+T", "Tables")), this);
     connect(tablesShortcut, &QShortcut::activated, this, &MainWindow::handleOpenTables);
 
-    connect(_ribbonTabTools, &RibbonTabTools::referenceClicked, _quickRefDlg, &QDialog::exec);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::referenceClicked, _quickRefDlg, &QDialog::exec);
     QShortcut* referenceShortcut = new QShortcut(QKeySequence(tr("Ctrl+R", "Reference")), this);
     connect(referenceShortcut, &QShortcut::activated, this, [=]() {openQuickref(QString());});
 
-    connect(_ribbonTabTools, &RibbonTabTools::soundboardClicked, this, &MainWindow::handleOpenSoundboard);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::soundboardClicked, this, &MainWindow::handleOpenSoundboard);
     QShortcut* soundboardShortcut = new QShortcut(QKeySequence(tr("Ctrl+G", "Soundboard")), this);
     connect(soundboardShortcut, &QShortcut::activated, this, &MainWindow::handleOpenSoundboard);
 
-    connect(_ribbonTabTools, &RibbonTabTools::calendarClicked, this, &MainWindow::handleOpenCalendar);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::calendarClicked, this, &MainWindow::handleOpenCalendar);
     QShortcut* calendarShortcut = new QShortcut(QKeySequence(tr("Ctrl+K", "Calendar")), this);
     connect(calendarShortcut, &QShortcut::activated, this, &MainWindow::handleOpenCalendar);
 
-    connect(_ribbonTabTools, &RibbonTabTools::countdownClicked, this, &MainWindow::handleOpenCountdown);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::countdownClicked, this, &MainWindow::handleOpenCountdown);
 
-    connect(_ribbonTabTools, &RibbonTabTools::searchClicked, this, &MainWindow::handleOpenGlobalSearch);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::searchClicked, this, &MainWindow::handleOpenGlobalSearch);
     QShortcut* searchShortcut = new QShortcut(QKeySequence(tr("Ctrl+F", "Search")), this);
     connect(searchShortcut, &QShortcut::activated, this, &MainWindow::handleOpenGlobalSearch);
 
@@ -771,12 +653,12 @@ MainWindow::MainWindow(QWidget *parent) :
 
     _networkShareFrame = new NetworkShareFrame(_networkShare, _options, this);
     connect(_pubWindow, &PublishWindow::windowVisible, _networkShareFrame, &NetworkShareFrame::setPlayerWindowVisible);
-    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareNetworkClicked, this, &MainWindow::handleShareNetworkClicked);
-    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareNetworkPanelRequested, _networkShareFrame, &NetworkShareFrame::showAt);
-    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareCopyAddressRequested, _networkShareFrame, &NetworkShareFrame::copyViewerAddress);
-    connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::shareQrCodeRequested, _networkShareFrame, &NetworkShareFrame::showQrCode);
+    connect(_controlHub->getPublishControls(), &PublishButtonProxy::shareNetworkClicked, this, &MainWindow::handleShareNetworkClicked);
+    connect(_controlHub->getPublishControls(), &PublishButtonProxy::shareNetworkPanelRequested, _networkShareFrame, &NetworkShareFrame::showAt);
+    connect(_controlHub->getPublishControls(), &PublishButtonProxy::shareCopyAddressRequested, _networkShareFrame, &NetworkShareFrame::copyViewerAddress);
+    connect(_controlHub->getPublishControls(), &PublishButtonProxy::shareQrCodeRequested, _networkShareFrame, &NetworkShareFrame::showQrCode);
     connect(_networkShare, &NetworkShareController::stateChanged, this, [this](NetworkShareState state) {
-        _ribbon->getPublishRibbon()->setShareState(state);
+        _controlHub->getPublishControls()->setShareState(state);
 
         // An error (for example MediaMTX stopping while live) is shown in the share panel, with Restart
         if((state == NetworkShareState_Error) && (!_networkShareFrame->isVisible()))
@@ -801,8 +683,11 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(ui->btnForwards, &QAbstractButton::clicked, _activeItems, &CampaignTreeActiveStack::forwards);
     connect(_activeItems, &CampaignTreeActiveStack::backwardsAvailable, ui->btnBack, &QAbstractButton::setEnabled);
     connect(_activeItems, &CampaignTreeActiveStack::forwardsAvailable, ui->btnForwards, &QAbstractButton::setEnabled);
-    connect(_battleFrame, &BattleFrame::navigateBackwards, _activeItems, &CampaignTreeActiveStack::backwards);
-    connect(_battleFrame, &BattleFrame::navigateForwards, _activeItems, &CampaignTreeActiveStack::forwards);
+    for(FrameHost* host : {_centralHost, _stagingHost})
+    {
+        connect(host, &FrameHost::navigateBackwards, _activeItems, &CampaignTreeActiveStack::backwards);
+        connect(host, &FrameHost::navigateForwards, _activeItems, &CampaignTreeActiveStack::forwards);
+    }
 
     connect(CampaignObjectFactory::Instance(), &CampaignObjectFactory::objectCreated, ui->framePopups, &PopupsPreviewFrame::trackAdded);
     connect(this, &MainWindow::audioTrackAdded, ui->framePopups, &PopupsPreviewFrame::trackAdded);
@@ -941,8 +826,8 @@ bool MainWindow::closeCampaign()
 
     qDebug() << "[MainWindow] Closing Campaign: " << _campaignFileName;
 
-    if((_ribbon) && (_ribbon->getPublishRibbon()))
-        _ribbon->getPublishRibbon()->cancelPublish();
+    if((_controlHub) && (_controlHub->getPublishControls()))
+        _controlHub->getPublishControls()->cancelPublish();
 
     if(_dirty)
     {
@@ -1062,7 +947,7 @@ void MainWindow::newParty()
 {
     Party* newParty = dynamic_cast<Party*>(newEncounter(DMHelper::CampaignType_Party));
     if(newParty)
-        _ribbonTabWorldMap->registerPartyIcon(newParty);
+        _controlHub->getWorldMapControls()->registerPartyIcon(newParty);
 }
 
 void MainWindow::newTextEncounter()
@@ -1173,12 +1058,15 @@ void MainWindow::removeCurrentItem()
         QUuid publishId = _pubWindow->getObjectId();
         if((!publishId.isNull()) && (publishId == removeObject->getID()))
         {
-            if((!_ribbon) || (!_ribbon->getPublishRibbon()))
+            if((!_controlHub) || (!_controlHub->getPublishControls()))
                 return;
 
-            _ribbon->getPublishRibbon()->cancelPublish();
+            _controlHub->getPublishControls()->cancelPublish();
         }
     }
+
+    // Close the entry, or any entry below it, in the pane that shows it
+    _playController->releaseObject(removeObject);
 
     QUuid nextObjectId;
     if(parentObject->getObjectType() != DMHelper::CampaignType_Campaign)
@@ -1197,16 +1085,28 @@ void MainWindow::removeCurrentItem()
         }
     }
 
-    if(!nextObjectId.isNull())
-        selectItem(nextObjectId);
-    else
-        ui->stackedWidgetEncounter->setCurrentFrame(DMHelper::CampaignType_Base); //ui->stackedWidgetEncounter->setCurrentIndex(0);
-
     qDebug() << "[MainWindow] Removed object from the campaign tree: " << removeObject->getName() << ", ID: " << removeObject->getID();
 
     _campaign->removeObject(removeObject->getID());
     removeObject->deleteLater();
+
+    // The tree is rebuilt, which moves the current item to the first entry: ignore that and select the parent after
+    _treeRebuilding = true;
     updateCampaignTree();
+    _treeRebuilding = false;
+
+    // Selecting the item that is already current changes nothing, so it is shown directly
+    const QModelIndex nextIndex = nextObjectId.isNull() ? QModelIndex() : _treeModel->getObjectIndex(nextObjectId);
+    if((nextIndex.isValid()) && (nextIndex != ui->treeView->currentIndex()))
+    {
+        selectIndex(nextIndex);
+    }
+    else
+    {
+        if(nextIndex.isValid())
+            ui->treeView->scrollTo(nextIndex);
+        handleTreeItemSelected(ui->treeView->currentIndex(), QModelIndex());
+    }
 }
 
 void MainWindow::showNotes()
@@ -1654,88 +1554,16 @@ void MainWindow::dropEvent(QDropEvent *event)
 
 void MainWindow::setupRibbonBar()
 {
-    _ribbon = new RibbonMain(this);
+    // The control hub creates the ribbon tabs and binds them to the active editor frame
+    RibbonMain* ribbon = new RibbonMain(this);
+    _controlHub = new ControlHub(ribbon, this, this);
 
-    _ribbonTabFile = new RibbonTabFile(this);
-    _ribbon->enableTab(_ribbonTabFile);
-    _ribbonTabCampaign = new RibbonTabCampaign(this);
-    _ribbon->enableTab(_ribbonTabCampaign);
-    _ribbonTabTools = new RibbonTabTools(this);
-    _ribbon->enableTab(_ribbonTabTools);
-
-    _ribbonTabBattleMap = new RibbonTabBattleMap(this);
-    _ribbonTabBattleMap->hide();
-    _ribbonTabBattleView = new RibbonTabBattleView(this);
-    _ribbonTabBattleView->hide();
-    _ribbonTabBattle = new RibbonTabBattle(this);
-    _ribbonTabBattle->hide();
-    _ribbonTabText = new RibbonTabText(this);
-    _ribbonTabText->hide();
-    _ribbonTabWorldMap = new RibbonTabWorldMap(this);
-    _ribbonTabWorldMap->hide();
-    _ribbonTabAudio = new RibbonTabAudio(this);
-    _ribbonTabAudio->hide();
-
-    connect(_ribbon->getPublishRibbon(), SIGNAL(playersWindowClicked(bool)), this, SLOT(showPublishWindow(bool)));
+    connect(ribbon->getPublishRibbon(), SIGNAL(playersWindowClicked(bool)), this, SLOT(showPublishWindow(bool)));
     QShortcut* publishShortcut = new QShortcut(QKeySequence(tr("Ctrl+P", "Publish")), this);
-    connect(publishShortcut, SIGNAL(activated()), _ribbon, SLOT(clickPublish()));
+    connect(publishShortcut, SIGNAL(activated()), ribbon, SLOT(clickPublish()));
 
-    _ribbon->setCurrentIndex(0);
-    setMenuWidget(_ribbon);
-}
-
-void MainWindow::connectBattleView()
-{
-    if((!_ribbonTabBattleView) || (!_ribbonTabWorldMap))
-        return;
-
-    // Maps are battles: the View and World Map ribbons always drive the battle frame
-    _ribbonTabBattleView->setIsBattle(true);
-    _ribbonTabBattleView->setGridLocked(_options->getGridLocked());
-
-    connect(_ribbonTabBattleView, SIGNAL(zoomInClicked()), _battleFrame, SLOT(zoomIn()));
-    connect(_ribbonTabBattleView, SIGNAL(zoomOutClicked()), _battleFrame, SLOT(zoomOut()));
-    connect(_ribbonTabBattleView, SIGNAL(zoomFullClicked()), _battleFrame, SLOT(zoomFit()));
-    connect(_ribbonTabBattleView, SIGNAL(zoomSelectClicked(bool)), _battleFrame, SLOT(zoomSelect(bool)));
-    connect(_battleFrame, SIGNAL(zoomSelectToggled(bool)), _ribbonTabBattleView, SLOT(setZoomSelect(bool)));
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraCoupleClicked, _battleFrame, &BattleFrame::setCameraCouple);
-    connect(_ribbonTabBattleView, SIGNAL(cameraZoomClicked()), _battleFrame, SLOT(setCameraMap()));
-    connect(_ribbonTabBattleView, SIGNAL(cameraSelectClicked(bool)), _battleFrame, SLOT(setCameraSelect(bool)));
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::cameraVisibleClicked, _battleFrame, &BattleFrame::setCameraVisible);
-    connect(_battleFrame, SIGNAL(cameraSelectToggled(bool)), _ribbonTabBattleView, SLOT(setCameraSelect(bool)));
-    connect(_ribbonTabBattleView, SIGNAL(cameraEditClicked(bool)), _battleFrame, SLOT(setCameraEdit(bool)));
-    connect(_battleFrame, SIGNAL(cameraEditToggled(bool)), _ribbonTabBattleView, SLOT(setCameraEdit(bool)));
-    connect(_ribbonTabBattleView, SIGNAL(heightChanged(bool, qreal)), _battleFrame, SLOT(setDistanceHeight(bool, qreal)));
-    connect(_ribbonTabBattleView, SIGNAL(pointerClicked(bool)), _battleFrame, SLOT(setPointerOn(bool)));
-    connect(_battleFrame, SIGNAL(pointerToggled(bool)), _ribbonTabBattleView, SLOT(setPointerOn(bool)));
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::drawClicked, _battleFrame, &BattleFrame::setDrawOn);
-    connect(_battleFrame, &BattleFrame::drawToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDrawOn);
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceClicked, _battleFrame, &BattleFrame::setDistance);
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::freeDistanceClicked, _battleFrame, &BattleFrame::setFreeDistance);
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineColorChanged, _battleFrame, &BattleFrame::setDistanceLineColor);
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineTypeChanged, _battleFrame, &BattleFrame::setDistanceLineType);
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceLineWidthChanged, _battleFrame, &BattleFrame::setDistanceLineWidth);
-    connect(_battleFrame, &BattleFrame::distanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceOn);
-    connect(_battleFrame, &BattleFrame::freeDistanceToggled, _ribbonTabBattleView, &RibbonTabBattleView::setFreeDistanceOn);
-    connect(_battleFrame, &BattleFrame::distanceChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistance);
-    connect(_ribbonTabBattleView, &RibbonTabBattleView::distanceScaleChanged, _battleFrame, &BattleFrame::setDistanceScale);
-    connect(_battleFrame, &BattleFrame::distanceScaleChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceScale);
-    connect(_battleFrame, &BattleFrame::distanceLineColorChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineColor);
-    connect(_battleFrame, &BattleFrame::distanceLineTypeChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineType);
-    connect(_battleFrame, &BattleFrame::distanceLineWidthChanged, _ribbonTabBattleView, &RibbonTabBattleView::setDistanceLineWidth);
-
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partySelected, _battleFrame, &BattleFrame::setParty);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::partyIconSelected, _battleFrame, &BattleFrame::setPartyIcon);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showPartyClicked, _battleFrame, &BattleFrame::setShowParty);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::scaleChanged, _battleFrame, &BattleFrame::setPartyScale);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::gridResizeClicked, _battleFrame, &BattleFrame::resizeGrid);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::showMarkersClicked, _battleFrame, &BattleFrame::setShowMarkers);
-    connect(_ribbonTabWorldMap, &RibbonTabWorldMap::addMarkerClicked, _battleFrame, &BattleFrame::addNewMarker);
-    connect(_battleFrame, &BattleFrame::partyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setParty);
-    connect(_battleFrame, &BattleFrame::partyIconChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setPartyIcon);
-    connect(_battleFrame, &BattleFrame::showPartyChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowParty);
-    connect(_battleFrame, &BattleFrame::partyScaleChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setScale);
-    connect(_battleFrame, &BattleFrame::showMarkersChanged, _ribbonTabWorldMap, &RibbonTabWorldMap::setShowMarkers);
+    ribbon->setCurrentIndex(0);
+    setMenuWidget(ribbon);
 }
 
 bool MainWindow::doSaveCampaign(QString defaultFile)
@@ -1875,7 +1703,7 @@ void MainWindow::deleteCampaign()
 
 void MainWindow::enableCampaignMenu()
 {
-    _ribbonTabCampaign->setCampaignEnabled(_campaign != nullptr);
+    _controlHub->getCampaignControls()->setCampaignEnabled(_campaign != nullptr);
 }
 
 bool MainWindow::selectIndex(const QModelIndex& index)
@@ -1957,7 +1785,12 @@ CampaignObjectBase* MainWindow::newEncounter(DMHelper::CampaignType encounterTyp
         addNewObjectToTarget(newEntry, targetObject);
         // A new map is a battle without token layers: both start by sizing the grid (the token scale for a map)
         if((dlg.getEntryType() == DMHelper::CampaignType_Battle) || (dlg.getEntryType() == DMHelper::CampaignType_Map))
-            _battleFrame->resizeGrid();
+        {
+            // Sized in the pane that shows the new entry
+            FrameHost* host = _playController->findHost(newEntry);
+            if((host) && (host->getBattleFrame()))
+                host->getBattleFrame()->resizeGrid();
+        }
 
         return newEntry;
     }
@@ -2234,9 +2067,19 @@ void MainWindow::setWorkspaceMode(int mode)
     }
 
     // No publishing in PREP: hide the publish controls. Anything already published stays on the player's window.
-    if(_ribbon)
-        _ribbon->setPublishVisible(play);
+    if(_controlHub)
+        _controlHub->getRibbon()->setPublishVisible(play);
     _bestiaryDlg.setPublishVisible(play);
+
+    // PLAY: the central pane shows the published entry and the selected entry moves to staging. PREP: the central
+    // pane shows the selected entry again.
+    if(_playController)
+    {
+        if(play)
+            _playController->enterPlay(_campaign);
+        else
+            _playController->enterPrep(ui->treeView->currentCampaignObject());
+    }
 }
 
 int MainWindow::getWorkspaceMode() const
@@ -2292,8 +2135,10 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
     ui->framePopups->setMinimumWidth(ui->framePopups->sizeHint().width());
     ui->treeView->setMinimumWidth(ui->treeView->sizeHint().width());
 
-    // The side panels are only shown while a campaign is open
+    // The side panels and the PREP / PLAY switch are only shown while a campaign is open
     showSidePanels(campaign != nullptr);
+    if(_modeSwitch)
+        _modeSwitch->setVisible(campaign != nullptr);
 
     if(campaign)
     {
@@ -2301,11 +2146,12 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
         if(firstIndex.isValid())
             selectIndex(firstIndex); //ui->treeView->setCurrentIndex(firstIndex); // Activate the first entry in the tree
         else
-            ui->stackedWidgetEncounter->setCurrentFrame(DMHelper::CampaignType_Base); // ui->stackedWidgetEncounter->setCurrentIndex(0);
+            _playController->getCentralHost()->showPage(DMHelper::CampaignType_Base);
         connect(campaign, &Campaign::dirty, this, &MainWindow::setDirty);
         connect(campaign, &Campaign::nameChanged, this, &MainWindow::setDirty);
 
-        _characterFrame->loadCharacterUITemplate(campaign->getRuleset().getCharacterUIFile());
+        _centralHost->loadCharacterUITemplate(campaign->getRuleset().getCharacterUIFile());
+        _stagingHost->loadCharacterUITemplate(campaign->getRuleset().getCharacterUIFile());
         connect(&campaign->getRuleset(), &Ruleset::rulesetChanged, this, &MainWindow::reloadCampaign);
 
         // Configure the factory to be the latest version, so that even if the campaign is loaded with an older version, it will still use the latest monster factory settings.
@@ -2315,22 +2161,22 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
         connect(campaign, &Campaign::nameChanged, [=](CampaignObjectBase* object, const QString& name) {Q_UNUSED(object); setWindowTitle(QString("DMHelper - ") + name + QString("[*]")); });
         setWindowTitle(QString("DMHelper - ") + campaign->getName() + QString("[*]"));
 
-        _ribbon->setCurrentIndex(1); // Shift to the Campaign tab
+        _controlHub->getRibbon()->setCurrentIndex(1); // Shift to the Campaign tab
         QList<CampaignObjectBase*> parties = campaign->getChildObjectsByType(DMHelper::CampaignType_Party);
         for(CampaignObjectBase* party : parties)
-            _ribbonTabWorldMap->registerPartyIcon(dynamic_cast<Party*>(party));
+            _controlHub->getWorldMapControls()->registerPartyIcon(dynamic_cast<Party*>(party));
     }
     else
     {
         setWindowTitle(QString("DMHelper [*]"));
         ui->stackedWidgetEncounter->setEnabled(true);
-        // Deactivate the currently selected object
-        deactivateObject();
-        activateWidget(DMHelper::CampaignType_WelcomeScreen);
-        setRibbonToType(DMHelper::CampaignType_WelcomeScreen);
-        _ribbon->setCurrentIndex(0); // Shift to the File tab
-        _ribbonTabCampaign->setAddPCButton(false);
-        _ribbonTabWorldMap->clearPartyIcons();
+        // Close the entries in both panes and show the welcome screen (closeAll puts the panes back in their original
+        // places, and the welcome page is only in the original central pane)
+        _playController->closeAll();
+        _playController->getCentralHost()->showPage(DMHelper::CampaignType_WelcomeScreen);
+        _controlHub->getRibbon()->setCurrentIndex(0); // Shift to the File tab
+        _controlHub->getCampaignControls()->setAddPCButton(false);
+        _controlHub->getWorldMapControls()->clearPartyIcons();
 
         // Reset the monster UI to the default
         //RuleFactory::RulesetTemplate defaultRuleset = RuleFactory::Instance()->getRulesetTemplate(_options->getLastRuleset());
@@ -2549,12 +2395,12 @@ void MainWindow::handleTreeItemSelected(const QModelIndex & current, const QMode
     // TODO: refactor and abstract (make a deselect and select)
     Q_UNUSED(previous);
 
+    if(_treeRebuilding)
+        return;
+
     qDebug() << "[MainWindow] Tree Item Selected. Current: " << current << " Previous: " << previous;
 
-    // Deactivate the currently selected object
-    deactivateObject();
-
-    // Look for the next object to activate it
+    // Look for the next object to show it: in the central pane in PREP, in staging in PLAY
     CampaignTreeItem* item = _treeModel->campaignItemFromIndex(current);
     CampaignObjectBase* itemObject = nullptr;
 
@@ -2562,13 +2408,15 @@ void MainWindow::handleTreeItemSelected(const QModelIndex & current, const QMode
     {
         // Add the item to the undo stack for IDs
         _activeItems->push(item->getCampaignItemId());
-
         itemObject = item->getCampaignItemObject();
-        if(itemObject)
-            activateObject(itemObject);
     }
 
-    _ribbonTabCampaign->setAddPCButton((itemObject) &&
+    if(itemObject)
+        _playController->showObject(itemObject);
+    else
+        _playController->clearSelection();
+
+    _controlHub->getCampaignControls()->setAddPCButton((itemObject) &&
                                        ((itemObject->getObjectType() == DMHelper::CampaignType_Party) ||
                                        (itemObject->getParentByType(DMHelper::CampaignType_Party) != nullptr)));
 }
@@ -3144,146 +2992,17 @@ QDialog* MainWindow::createDialog(QWidget* contents, const QSize& dlgSize)
     return resultDlg;
 }
 
-void MainWindow::updateInitiativeEdgeTab()
+void MainWindow::updateInitiativeButtons()
 {
-    // Shown only while the central pane shows a battle whose initiative list is collapsed
-    const bool showTab = (_battleFrame) &&
-                         (ui->stackedWidgetEncounter->currentWidget() == _battleFrame) &&
-                         (_battleFrame->isInitiativePanelCollapsed());
-    ui->btnInitiativeEdgeTab->setVisible(showTab);
-}
+    // A pane offers its button only while it shows a battle whose initiative list is collapsed
+    auto hasCollapsedInitiative = [](FrameHost* host) {
+        BattleFrame* battleFrame = host ? host->getBattleFrame() : nullptr;
+        return (battleFrame) &&
+               (host->getCurrentFrame() == battleFrame) &&
+               (battleFrame->isInitiativePanelCollapsed());
+    };
 
-void MainWindow::battleModelChanged(BattleDialogModel* model)
-{
-    if(!_ribbonTabBattle)
-        return;
-
-    // The filter buttons must only drive the battle currently shown. Drop the
-    // connections to the previous model (if any) before wiring the new one, so
-    // toggles never change, or dirty, battles visited earlier in the session.
-    for(const QMetaObject::Connection& connection : std::as_const(_battleModelFilterConnections))
-        disconnect(connection);
-    _battleModelFilterConnections.clear();
-
-    if(model)
-    {
-        _ribbonTabBattle->setShowDead(model->getShowDead());
-        _ribbonTabBattle->setShowLiving(model->getShowAlive());
-        _ribbonTabBattle->setShowEffects(model->getShowEffects());
-        _ribbonTabBattle->setShowMovement(model->getShowMovement());
-        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showLivingClicked(bool)), model, SLOT(setShowAlive(bool))));
-        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showDeadClicked(bool)), model, SLOT(setShowDead(bool))));
-        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showEffectsClicked(bool)), model, SLOT(setShowEffects(bool))));
-        _battleModelFilterConnections.append(connect(_ribbonTabBattle, SIGNAL(showMovementClicked(bool)), model, SLOT(setShowMovement(bool))));
-
-        Layer* selectedLayer = model->getLayerScene().getSelectedLayer();
-        LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(model->getLayerScene().getNearest(selectedLayer, DMHelper::LayerType_Grid));
-        if(gridLayer)
-            _ribbonTabBattleMap->setGridConfig(gridLayer->getConfig());
-    }
-}
-
-void MainWindow::activateObject(CampaignObjectBase* object)
-{
-    if(!object)
-        return;
-
-    qDebug() << "[MainWindow] Activating stacked widget for type " << object->getObjectType();
-
-    setRibbonToType(object->getObjectType());
-    activateWidget(object->getObjectType(), object);
-}
-
-void MainWindow::deactivateObject()
-{
-    CampaignObjectFrame* objectFrame = dynamic_cast<CampaignObjectFrame*>(ui->stackedWidgetEncounter->currentWidget());
-    if(objectFrame)
-    {
-        disconnect(_ribbon->getPublishRibbon(), &PublishButtonProxy::layersClicked, objectFrame, &CampaignObjectFrame::editLayers);
-        disconnect(_ribbon->getPublishRibbon(), SIGNAL(clicked(bool)), objectFrame, SLOT(publishClicked(bool)));
-        disconnect(_ribbon->getPublishRibbon(), SIGNAL(rotationChanged(int)), objectFrame, SLOT(setRotation(int)));
-        disconnect(_ribbon->getPublishRibbon(), SIGNAL(colorChanged(const QColor&)), objectFrame, SLOT(setBackgroundColor(const QColor&)));
-        disconnect(_ribbon->getPublishRibbon(), &PublishButtonProxy::clicked, ui->treeView, &CampaignTree::publishCurrent);
-
-        disconnect(objectFrame, SIGNAL(setPublishEnabled(bool, bool)), _ribbon->getPublishRibbon(), SLOT(setPublishEnabled(bool, bool)));
-        disconnect(objectFrame, SIGNAL(checkedChanged(bool)), _ribbon->getPublishRibbon(), SLOT(setChecked(bool)));
-        disconnect(objectFrame, SIGNAL(checkableChanged(bool)), _ribbon->getPublishRibbon(), SLOT(setCheckable(bool)));
-        disconnect(objectFrame, SIGNAL(rotationChanged(int)), _ribbon->getPublishRibbon(), SLOT(setRotation(int)));
-        disconnect(objectFrame, SIGNAL(backgroundColorChanged(const QColor&)), _ribbon->getPublishRibbon(), SLOT(setColor(const QColor&)));
-
-        objectFrame->deactivateObject();
-    }
-}
-
-void MainWindow::activateWidget(int objectType, CampaignObjectBase* object)
-{
-    CampaignObjectFrame* objectFrame = ui->stackedWidgetEncounter->setCurrentFrame(objectType);
-    if(objectFrame)
-    {
-        connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::layersClicked, objectFrame, &CampaignObjectFrame::editLayers);
-        connect(_ribbon->getPublishRibbon(), SIGNAL(clicked(bool)), objectFrame, SLOT(publishClicked(bool)));
-        connect(_ribbon->getPublishRibbon(), SIGNAL(rotationChanged(int)), objectFrame, SLOT(setRotation(int)));
-        connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::colorChanged, objectFrame, &CampaignObjectFrame::setBackgroundColor);
-        connect(_ribbon->getPublishRibbon(), &PublishButtonProxy::clicked, ui->treeView, &CampaignTree::publishCurrent);
-
-        connect(objectFrame, SIGNAL(setPublishEnabled(bool, bool)), _ribbon->getPublishRibbon(), SLOT(setPublishEnabled(bool, bool)));
-        connect(objectFrame, SIGNAL(checkedChanged(bool)), _ribbon->getPublishRibbon(), SLOT(setChecked(bool)));
-        connect(objectFrame, SIGNAL(checkableChanged(bool)), _ribbon->getPublishRibbon(), SLOT(setCheckable(bool)));
-        connect(objectFrame, SIGNAL(rotationChanged(int)), _ribbon->getPublishRibbon(), SLOT(setRotation(int)));
-        connect(objectFrame, SIGNAL(backgroundColorChanged(const QColor&)), _ribbon->getPublishRibbon(), SLOT(setColor(const QColor&)));
-
-        objectFrame->activateObject(object, _pubWindow ? _pubWindow->getRenderer() : nullptr);
-        if(_ribbon && _ribbon->getPublishRibbon())
-        {
-            objectFrame->setRotation(_ribbon->getPublishRibbon()->getRotation());
-            _ribbon->getPublishRibbon()->setChecked(object && _pubWindow && (object->getID() == _pubWindow->getObjectId()));
-        }
-    }
-}
-
-void MainWindow::setRibbonToType(int objectType)
-{
-    switch(objectType)
-    {
-        case DMHelper::CampaignType_Battle:
-        case DMHelper::CampaignType_BattleContent:
-            _ribbon->enableTab(_ribbonTabBattleView);
-            _ribbon->enableTab(_ribbonTabBattleMap);
-            _ribbon->enableTab(_ribbonTabBattle);
-            _ribbon->enableTab(_ribbonTabWorldMap); // party icon and markers
-            _ribbon->disableTab(_ribbonTabText);
-            _ribbon->disableTab(_ribbonTabAudio);
-            break;
-        case DMHelper::CampaignType_Campaign:
-        case DMHelper::CampaignType_Text:
-        case DMHelper::CampaignType_LinkedText:
-            _ribbon->enableTab(_ribbonTabText);
-            _ribbon->disableTab(_ribbonTabBattleMap);
-            _ribbon->disableTab(_ribbonTabBattleView);
-            _ribbon->disableTab(_ribbonTabBattle);
-            _ribbon->disableTab(_ribbonTabWorldMap);
-            _ribbon->disableTab(_ribbonTabAudio);
-            break;
-        case DMHelper::CampaignType_AudioTrack:
-            _ribbon->enableTab(_ribbonTabAudio);
-            _ribbon->disableTab(_ribbonTabBattleMap);
-            _ribbon->disableTab(_ribbonTabBattleView);
-            _ribbon->disableTab(_ribbonTabBattle);
-            _ribbon->disableTab(_ribbonTabWorldMap);
-            _ribbon->disableTab(_ribbonTabText);
-            break;
-        case DMHelper::CampaignType_Party:
-        case DMHelper::CampaignType_Placeholder:
-        case DMHelper::CampaignType_Base:
-        case DMHelper::CampaignType_WelcomeScreen:
-        case DMHelper::CampaignType_Combatant:
-        default:
-            _ribbon->disableTab(_ribbonTabBattleMap);
-            _ribbon->disableTab(_ribbonTabBattleView);
-            _ribbon->disableTab(_ribbonTabBattle);
-            _ribbon->disableTab(_ribbonTabWorldMap);
-            _ribbon->disableTab(_ribbonTabText);
-            _ribbon->disableTab(_ribbonTabAudio);
-            break;
-    }
+    ui->workspace->setCornerButtonAvailable((_playController) && (hasCollapsedInitiative(_playController->getCentralHost())));
+    if(_stagingPanel)
+        _stagingPanel->setInitiativeButtonVisible((_playController) && (hasCollapsedInitiative(_playController->getStagingHost())));
 }

@@ -5,6 +5,9 @@
 #include <QContextMenuEvent>
 #include <QEvent>
 
+// Text colour of an inactive event's fields: greyed out, but still legible on the parchment
+static const QColor INACTIVE_EVENT_TEXT_COLOR(115, 105, 95);
+
 InitiativeEventWidget::InitiativeEventWidget(BattleDialogModelInitiativeEvent* event, QWidget* parent) :
     CombatantWidget(parent),
     ui(new Ui::InitiativeEventWidget),
@@ -21,7 +24,7 @@ InitiativeEventWidget::InitiativeEventWidget(BattleDialogModelInitiativeEvent* e
 
     ui->edtInitiative->setValidator(new QIntValidator(-99, 99, this));
 
-    connect(ui->chkActive, &QCheckBox::toggled, this, &InitiativeEventWidget::handleActiveToggled);
+    connect(ui->chkActive, &QAbstractButton::toggled, this, &InitiativeEventWidget::handleActiveToggled);
     connect(ui->edtInitiative, &QLineEdit::editingFinished, this, &InitiativeEventWidget::handleInitiativeEdited);
     connect(ui->edtName, &QLineEdit::editingFinished, this, &InitiativeEventWidget::handleNameEdited);
 
@@ -32,6 +35,8 @@ InitiativeEventWidget::InitiativeEventWidget(BattleDialogModelInitiativeEvent* e
 
     if(_event)
         connect(_event, &BattleDialogModelCombatant::initiativeChanged, this, &InitiativeEventWidget::handleCombatantInitiativeChanged);
+
+    updateActiveAppearance();
 }
 
 InitiativeEventWidget::~InitiativeEventWidget()
@@ -84,7 +89,23 @@ void InitiativeEventWidget::handleActiveToggled(bool checked)
 {
     if(_event)
         _event->setKnown(checked);
+    updateActiveAppearance();
     emit isKnownChanged(checked);
+}
+
+void InitiativeEventWidget::updateActiveAppearance()
+{
+    // An inactive event stays editable: only its text is greyed out
+    const bool active = ui->chkActive->isChecked();
+    for(QLineEdit* edit : {ui->edtInitiative, ui->edtName})
+    {
+        QPalette editPalette = edit->palette();
+        if(active)
+            editPalette.setColor(QPalette::Text, palette().color(QPalette::Text));
+        else
+            editPalette.setColor(QPalette::Text, INACTIVE_EVENT_TEXT_COLOR);
+        edit->setPalette(editPalette);
+    }
 }
 
 void InitiativeEventWidget::handleInitiativeEdited()

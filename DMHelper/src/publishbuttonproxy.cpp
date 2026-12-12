@@ -5,9 +5,15 @@
 PublishButtonProxy::PublishButtonProxy(QObject *parent) :
     QObject(parent),
     _rotation(0),
-    _shareState(NetworkShareState_Off)
+    _shareState(NetworkShareState_Off),
+    _publishEnabled(false),
+    _layersEnabled(false),
+    _checked(false),
+    _layers(),
+    _selectedLayer(0)
 {
     connect(this, SIGNAL(rotationChanged(int)), this, SLOT(internalSetRotation(int)));
+    connect(this, &PublishButtonProxy::shareSetChecked, this, &PublishButtonProxy::internalSetChecked);
     connect(this, SIGNAL(shareSetRotation(int)), this, SLOT(internalSetRotation(int)));
 }
 
@@ -46,6 +52,12 @@ void PublishButtonProxy::addPublishButton(PublishButtonRibbon* publishButton)
     connect(publishButton, &PublishButtonRibbon::shareQrCodeRequested, this, &PublishButtonProxy::shareQrCodeRequested);
     connect(this, &PublishButtonProxy::shareSetShareState, publishButton, &PublishButtonRibbon::setShareState);
     publishButton->setShareState(_shareState);
+
+    // A button added now must show the current state, not the one it had when its tab was last shown
+    publishButton->setEnabled(_publishEnabled);
+    publishButton->setLayersEnabled(_layersEnabled);
+    publishButton->setLayers(_layers, _selectedLayer);
+    publishButton->setChecked(_checked);
 }
 
 void PublishButtonProxy::removePublishButton(PublishButtonRibbon* publishButton)
@@ -64,6 +76,8 @@ int PublishButtonProxy::getRotation() const
 
 void PublishButtonProxy::setPublishEnabled(bool enabled, bool layered)
 {
+    _publishEnabled = enabled;
+    _layersEnabled = enabled && layered;
     emit sharePublishEnabled(enabled);
     emit shareLayersEnabled(enabled && layered);
 }
@@ -102,6 +116,8 @@ void PublishButtonProxy::setPlayersWindow(bool checked)
 
 void PublishButtonProxy::setLayers(QList<Layer*> layers, int selected)
 {
+    _layers = layers;
+    _selectedLayer = selected;
     emit shareSetLayers(layers, selected);
 }
 
@@ -114,4 +130,9 @@ void PublishButtonProxy::setShareState(int state)
 void PublishButtonProxy::internalSetRotation(int rotation)
 {
     _rotation = rotation;
+}
+
+void PublishButtonProxy::internalSetChecked(bool checked)
+{
+    _checked = checked;
 }

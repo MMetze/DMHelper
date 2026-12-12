@@ -47,6 +47,11 @@ PublishGLFrame* PublishWindow::getPublishFrame() const
     return _publishFrame;
 }
 
+QColor PublishWindow::getBackgroundColor() const
+{
+    return _globalColor;
+}
+
 void PublishWindow::setImage(QImage img)
 {
     PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, _globalColor);
@@ -79,6 +84,7 @@ void PublishWindow::setBackgroundColor(const QColor& color)
         _globalColor = color;
         _globalColorSet = false;
         setBackgroundColor();
+        emit backgroundColorChanged(_globalColor);
     }
 }
 

@@ -2,12 +2,29 @@
 #include <QDebug>
 
 CampaignObjectFrame::CampaignObjectFrame(QWidget *parent) :
-    QFrame(parent)
+    QFrame(parent),
+    _controlHub(nullptr),
+    _controlConnections(),
+    _publishEnabled(false),
+    _publishLayered(false),
+    _publishLayers(),
+    _publishSelectedLayer(0)
 {
+    // Remember the publish state each frame announces, so it can be announced again (emitPublishState)
+    connect(this, &CampaignObjectFrame::setPublishEnabled, this, [this](bool enabled, bool layered) {
+        _publishEnabled = enabled;
+        _publishLayered = layered;
+    });
+    connect(this, &CampaignObjectFrame::setLayers, this, [this](QList<Layer*> layers, int selected) {
+        _publishLayers = layers;
+        _publishSelectedLayer = selected;
+    });
 }
 
 CampaignObjectFrame::~CampaignObjectFrame()
 {
+    for(const QMetaObject::Connection& connection : std::as_const(_controlConnections))
+        disconnect(connection);
 }
 
 void CampaignObjectFrame::activateObject(CampaignObjectBase* object, PublishGLRenderer* currentRenderer)
@@ -21,6 +38,48 @@ void CampaignObjectFrame::activateObject(CampaignObjectBase* object, PublishGLRe
 
 void CampaignObjectFrame::deactivateObject()
 {
+}
+
+void CampaignObjectFrame::bindControls(ControlHub* hub)
+{
+    if(_controlHub)
+        unbindControls();
+
+    _controlHub = hub;
+}
+
+void CampaignObjectFrame::unbindControls()
+{
+    for(const QMetaObject::Connection& connection : std::as_const(_controlConnections))
+        disconnect(connection);
+    _controlConnections.clear();
+    _controlHub = nullptr;
+}
+
+bool CampaignObjectFrame::isControlsBound() const
+{
+    return _controlHub != nullptr;
+}
+
+void CampaignObjectFrame::refreshControls()
+{
+}
+
+bool CampaignObjectFrame::isPublishEnabled() const
+{
+    return _publishEnabled;
+}
+
+void CampaignObjectFrame::emitPublishState()
+{
+    const bool enabled = _publishEnabled;
+    const bool layered = _publishLayered;
+    const QList<Layer*> layers = _publishLayers;
+    const int selected = _publishSelectedLayer;
+
+    emit setPublishEnabled(enabled, layered);
+    if(enabled)
+        emit setLayers(layers, selected);
 }
 
 void CampaignObjectFrame::publishClicked(bool checked)
@@ -44,4 +103,19 @@ void CampaignObjectFrame::setBackgroundColor(const QColor& color)
 void CampaignObjectFrame::editLayers()
 {
     qDebug() << "[CampaignObjectFrame] Unexpected base class call of editLayers for " << this;
+}
+
+void CampaignObjectFrame::layerSelected(int selected)
+{
+    Q_UNUSED(selected);
+}
+
+void CampaignObjectFrame::addControlConnection(const QMetaObject::Connection& connection)
+{
+    _controlConnections.append(connection);
+}
+
+ControlHub* CampaignObjectFrame::getControlHub() const
+{
+    return _controlHub;
 }

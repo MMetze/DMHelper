@@ -1,37 +1,100 @@
 #include "workspaceframe.h"
 #include "sidepanelframe.h"
+#include "stagingpanelframe.h"
 #include "dmconstants.h"
 #include <QAbstractButton>
 #include <QApplication>
 #include <QVariantAnimation>
 #include <QEasingCurve>
 #include <QResizeEvent>
+#include <QCursor>
 
 static constexpr int PANEL_ANIMATION_MS = 150;
 static constexpr int PANEL_MIN_WIDTH = 120;
 static constexpr qreal PANEL_MAX_WIDTH_FRACTION = 0.6; // of the workspace width
 static constexpr qreal PANEL_HIDDEN_FRACTION = 0.0;
 static constexpr qreal PANEL_SHOWN_FRACTION = 1.0;
+static constexpr int CORNER_BUTTON_MARGIN = 6;    // corner button distance from the central pane's edges
+static constexpr int CORNER_HOVER_DISTANCE = 60;  // the corner button shows while the mouse is this close to it
 
 WorkspaceFrame::WorkspaceFrame(QWidget *parent) :
     QFrame(parent),
     _centralPane(nullptr),
+    _staging(nullptr),
     _left(),
     _right(),
     _animationEnabled(true),
-    _outsideClickFilterInstalled(false)
+    _overlayOpen(false),
+    _applicationFilterInstalled(false),
+    _cornerButton(nullptr),
+    _cornerButtonAvailable(false),
+    _centralRect()
 {
 }
 
 WorkspaceFrame::~WorkspaceFrame()
 {
-    if(_outsideClickFilterInstalled)
+    if(_applicationFilterInstalled)
         qApp->removeEventFilter(this);
+}
+
+void WorkspaceFrame::setCornerButton(QAbstractButton* button)
+{
+    _cornerButton = button;
+    if(_cornerButton)
+        _cornerButton->hide();
+}
+
+void WorkspaceFrame::setCornerButtonAvailable(bool available)
+{
+    if(_cornerButtonAvailable == available)
+        return;
+
+    _cornerButtonAvailable = available;
+    updateApplicationFilter();
+    updateCornerButton();
+}
+
+void WorkspaceFrame::updateCornerButton()
+{
+    if(!_cornerButton)
+        return;
+
+    if((!_cornerButtonAvailable) || (_centralRect.isEmpty()))
+    {
+        _cornerButton->hide();
+        return;
+    }
+
+    // The visible part of the central pane: a staging panel on the right covers its right edge
+    int right = _centralRect.left() + _centralRect.width();
+    if((_staging) && (_staging->isVisible()) && (_staging->getSide() == Qt::RightEdge))
+        right = qMin(right, _staging->geometry().left());
+
+    const QSize buttonSize = _cornerButton->size();
+    const QRect buttonRect(right - buttonSize.width() - CORNER_BUTTON_MARGIN, _centralRect.top() + CORNER_BUTTON_MARGIN,
+                           buttonSize.width(), buttonSize.height());
+    const QRect hoverZone = buttonRect.adjusted(-CORNER_HOVER_DISTANCE, -CORNER_HOVER_DISTANCE, CORNER_HOVER_DISTANCE, CORNER_HOVER_DISTANCE);
+    const bool hovered = (window()) && (window()->isActiveWindow()) && (hoverZone.contains(mapFromGlobal(QCursor::pos())));
+
+    if(hovered)
+    {
+        _cornerButton->setGeometry(buttonRect);
+        _cornerButton->raise();
+    }
+    _cornerButton->setVisible(hovered);
 }
 
 void WorkspaceFrame::setCentralPane(QWidget* centralPane)
 {
     _centralPane = centralPane;
+    updateStacking();
+    updateLayout();
+}
+
+void WorkspaceFrame::setStagingPanel(StagingPanelFrame* staging)
+{
+    _staging = staging;
     updateStacking();
     updateLayout();
 }
@@ -95,7 +158,13 @@ bool WorkspaceFrame::eventFilter(QObject* watched, QEvent* event)
         updateLayout();
         updateGeometry();
     }
-    else if(event->type() == QEvent::MouseButtonPress)
+    else if((_cornerButtonAvailable) &&
+            ((event->type() == QEvent::MouseMove) || (event->type() == QEvent::HoverMove) ||
+             (event->type() == QEvent::Enter) || (event->type() == QEvent::Leave)))
+    {
+        updateCornerButton();
+    }
+    else if((_overlayOpen) && (event->type() == QEvent::MouseButtonPress))
     {
         // Only installed on the application while an unpinned panel is open: a click anywhere else in the workspace
         // closes it, like a popup. The click itself still goes through.
@@ -120,17 +189,23 @@ bool WorkspaceFrame::eventFilter(QObject* watched, QEvent* event)
 
 void WorkspaceFrame::updateOutsideClickFilter()
 {
-    const bool overlayOpen = ((_left._panel) && (_left._panel->getState() == DMHelper::SidePanelState_Overlay)) ||
-                             ((_right._panel) && (_right._panel->getState() == DMHelper::SidePanelState_Overlay));
-    if(overlayOpen == _outsideClickFilterInstalled)
+    _overlayOpen = ((_left._panel) && (_left._panel->getState() == DMHelper::SidePanelState_Overlay)) ||
+                   ((_right._panel) && (_right._panel->getState() == DMHelper::SidePanelState_Overlay));
+    updateApplicationFilter();
+}
+
+void WorkspaceFrame::updateApplicationFilter()
+{
+    const bool needed = (_overlayOpen) || (_cornerButtonAvailable);
+    if(needed == _applicationFilterInstalled)
         return;
 
-    if(overlayOpen)
+    if(needed)
         qApp->installEventFilter(this);
     else
         qApp->removeEventFilter(this);
 
-    _outsideClickFilterInstalled = overlayOpen;
+    _applicationFilterInstalled = needed;
 }
 
 QList<QAbstractButton*> WorkspaceFrame::visibleEdgeTabs(const SideData& side) const
@@ -341,15 +416,23 @@ void WorkspaceFrame::updateLayout()
             rightX -= visibleWidth;
     }
 
+    const QRect centralRect(leftX, area.top(), qMax(0, rightX - leftX), area.height());
     if(_centralPane)
-        _centralPane->setGeometry(leftX, area.top(), qMax(0, rightX - leftX), area.height());
+        _centralPane->setGeometry(centralRect);
+    if(_staging)
+        _staging->setCentralRect(centralRect);
+
+    _centralRect = centralRect;
+    updateCornerButton();
 }
 
 void WorkspaceFrame::updateStacking()
 {
-    // Central pane at the bottom, overlay panels above it, edge tabs on top
+    // Central pane at the bottom, staging over it, overlay panels above them, edge tabs on top
     if(_centralPane)
         _centralPane->lower();
+    if(_staging)
+        _staging->raise();
 
     for(SideData* side : {&_left, &_right})
     {

@@ -7,6 +7,8 @@
 #include "campaign.h"
 #include "texttranslatedialog.h"
 #include "layerseditdialog.h"
+#include "controlhub.h"
+#include "ribbontabtext.h"
 #include <QKeyEvent>
 #include <QTextCharFormat>
 #include <QUrl>
@@ -105,7 +107,10 @@ void EncounterTextEdit::activateObject(CampaignObjectBase* object, PublishGLRend
     {
         _renderer = dynamic_cast<PublishGLTextRenderer*>(currentRenderer);
         if(_renderer)
+        {
             _renderer->setRotation(_rotation);
+            connectRenderer();
+        }
     }
 
     emit setPublishEnabled(true, true);
@@ -122,12 +127,85 @@ void EncounterTextEdit::deactivateObject()
 
     cancelTimers();
 
+    disconnectRenderer();
     _renderer = nullptr;
 
     storeEncounter();
     unsetEncounter(_encounter);
 
     emit setLayers(QList<Layer*>(), 0);
+}
+
+void EncounterTextEdit::bindControls(ControlHub* hub)
+{
+    CampaignObjectFrame::bindControls(hub);
+    if(!hub)
+        return;
+
+    RibbonTabText* textControls = hub->getTextControls();
+    if(textControls)
+    {
+        addControlConnection(connect(textControls, SIGNAL(animationClicked(bool)), this, SLOT(setAnimated(bool))));
+        addControlConnection(connect(textControls, SIGNAL(speedChanged(int)), this, SLOT(setScrollSpeed(int))));
+        addControlConnection(connect(textControls, SIGNAL(widthChanged(int)), this, SLOT(setTextWidth(int))));
+        addControlConnection(connect(textControls, SIGNAL(rewindClicked()), this, SLOT(rewind())));
+        addControlConnection(connect(textControls, &RibbonTabText::playPauseClicked, this, &EncounterTextEdit::playPause));
+        addControlConnection(connect(this, &EncounterTextEdit::playPauseChanged, textControls, &RibbonTabText::setPlaying));
+        addControlConnection(connect(this, SIGNAL(animatedChanged(bool)), textControls, SLOT(setAnimation(bool))));
+        addControlConnection(connect(this, SIGNAL(scrollSpeedChanged(int)), textControls, SLOT(setSpeed(int))));
+        addControlConnection(connect(this, SIGNAL(textWidthChanged(int)), textControls, SLOT(setWidth(int))));
+        addControlConnection(connect(textControls, SIGNAL(colorChanged(const QColor&)), this, SLOT(setColor(const QColor&))));
+        addControlConnection(connect(textControls, SIGNAL(fontFamilyChanged(const QString&)), this, SLOT(setFont(const QString&))));
+        addControlConnection(connect(textControls, SIGNAL(fontSizeChanged(int)), this, SLOT(setFontSize(int))));
+        addControlConnection(connect(textControls, SIGNAL(fontBoldChanged(bool)), this, SLOT(setBold(bool))));
+        addControlConnection(connect(textControls, SIGNAL(fontItalicsChanged(bool)), this, SLOT(setItalics(bool))));
+        addControlConnection(connect(textControls, SIGNAL(fontUnderlineChanged(bool)), this, SLOT(setUnderline(bool))));
+        addControlConnection(connect(textControls, SIGNAL(alignmentChanged(Qt::Alignment)), this, SLOT(setAlignment(Qt::Alignment))));
+        addControlConnection(connect(textControls, SIGNAL(pasteRichChanged(bool)), this, SLOT(setPasteRich(bool))));
+        addControlConnection(connect(textControls, SIGNAL(hyperlinkClicked()), this, SLOT(hyperlinkClicked())));
+        addControlConnection(connect(textControls, SIGNAL(checkboxClicked()), this, SLOT(toggleCheckbox())));
+        addControlConnection(connect(textControls, SIGNAL(translateTextClicked(bool)), this, SLOT(setTranslated(bool))));
+        addControlConnection(connect(textControls, SIGNAL(codeViewClicked(bool)), this, SLOT(setCodeView(bool))));
+        addControlConnection(connect(this, SIGNAL(colorChanged(const QColor&)), textControls, SLOT(setColor(const QColor&))));
+        addControlConnection(connect(this, SIGNAL(fontFamilyChanged(const QString&)), textControls, SLOT(setFontFamily(const QString&))));
+        addControlConnection(connect(this, SIGNAL(fontSizeChanged(int)), textControls, SLOT(setFontSize(int))));
+        addControlConnection(connect(this, SIGNAL(fontBoldChanged(bool)), textControls, SLOT(setFontBold(bool))));
+        addControlConnection(connect(this, SIGNAL(fontItalicsChanged(bool)), textControls, SLOT(setFontItalics(bool))));
+        addControlConnection(connect(this, SIGNAL(fontUnderlineChanged(bool)), textControls, SLOT(setFontUnderline(bool))));
+        addControlConnection(connect(this, SIGNAL(alignmentChanged(Qt::Alignment)), textControls, SLOT(setAlignment(Qt::Alignment))));
+        addControlConnection(connect(this, SIGNAL(setHyperlinkActive(bool)), textControls, SLOT(setHyperlinkActive(bool))));
+        addControlConnection(connect(this, SIGNAL(translatedChanged(bool)), textControls, SLOT(setTranslationActive(bool))));
+        addControlConnection(connect(this, SIGNAL(codeViewChanged(bool)), textControls, SLOT(setCodeView(bool))));
+        addControlConnection(connect(this, SIGNAL(codeViewVisible(bool)), textControls, SLOT(showCodeView(bool))));
+
+        // The paste mode lives on the ribbon (and in the options); take it over when becoming the active editor
+        setPasteRich(textControls->isPasteRich());
+    }
+}
+
+void EncounterTextEdit::refreshControls()
+{
+    if(!_encounter)
+        return;
+
+    emit textWidthChanged(_encounter->getTextWidth());
+    emit animatedChanged(_encounter->getAnimated());
+    emit scrollSpeedChanged(_encounter->getScrollSpeed());
+    emit translatedChanged(_encounter->getTranslated());
+    emit codeViewVisible(isCodeViewAvailable());
+    emit codeViewChanged(_isCodeView);
+    if(_formatter)
+        _formatter->loadCurrentFormat();
+}
+
+bool EncounterTextEdit::isCodeViewAvailable() const
+{
+    if((!_encounter) || (_encounter->getObjectType() != DMHelper::CampaignType_LinkedText))
+        return false;
+
+    EncounterTextLinked* linkedText = dynamic_cast<EncounterTextLinked*>(_encounter);
+    return (linkedText) &&
+           ((linkedText->getFileType() == DMHelper::FileType_HTML) || (linkedText->getFileType() == DMHelper::FileType_Markdown));
 }
 
 void EncounterTextEdit::setKeys(const QList<QString>& keys)
@@ -522,18 +600,49 @@ void EncounterTextEdit::publishClicked(bool checked)
             _renderer = new PublishGLTextRenderer(_encounter, _textImage);
 
             _renderer->setRotation(_rotation);
-            connect(_renderer, &PublishGLTextRenderer::playPauseChanged, this, &EncounterTextEdit::playPauseChanged);
-            connect(_renderer, &PublishGLTextRenderer::sceneSizeChanged, this, &EncounterTextEdit::sceneRectUpdated);
+            connectRenderer();
             emit registerRenderer(_renderer);
         }
     }
     else
     {
+        disconnectRenderer();
         _renderer = nullptr;
-        disconnect(_renderer, &PublishGLTextRenderer::playPauseChanged, this, &EncounterTextEdit::playPauseChanged);
-        disconnect(_renderer, &PublishGLTextRenderer::sceneSizeChanged, this, &EncounterTextEdit::sceneRectUpdated);
         emit registerRenderer(nullptr);
     }
+}
+
+void EncounterTextEdit::connectRenderer()
+{
+    if(!_renderer)
+        return;
+
+    connect(_renderer, &PublishGLTextRenderer::playPauseChanged, this, &EncounterTextEdit::playPauseChanged, Qt::UniqueConnection);
+    connect(_renderer, &PublishGLTextRenderer::sceneSizeChanged, this, &EncounterTextEdit::sceneRectUpdated, Qt::UniqueConnection);
+    connect(_renderer, &PublishGLRenderer::deactivated, this, &EncounterTextEdit::handleRendererDeactivated, Qt::UniqueConnection);
+}
+
+void EncounterTextEdit::disconnectRenderer()
+{
+    if(!_renderer)
+        return;
+
+    disconnect(_renderer, &PublishGLTextRenderer::playPauseChanged, this, &EncounterTextEdit::playPauseChanged);
+    disconnect(_renderer, &PublishGLTextRenderer::sceneSizeChanged, this, &EncounterTextEdit::sceneRectUpdated);
+    disconnect(_renderer, &PublishGLRenderer::deactivated, this, &EncounterTextEdit::handleRendererDeactivated);
+}
+
+void EncounterTextEdit::handleRendererDeactivated()
+{
+    // Another entry took the player's window, possibly from the other editor pane while this entry stays open. The
+    // renderer is deleted by the player's window, so it must not be used any more.
+    if((!_renderer) || (sender() != _renderer))
+        return;
+
+    disconnectRenderer();
+    _renderer = nullptr;
+    _isPublishing = false;
+    emit checkedChanged(false);
 }
 
 void EncounterTextEdit::setRotation(int rotation)

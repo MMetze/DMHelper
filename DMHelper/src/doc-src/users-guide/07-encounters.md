@@ -111,19 +111,31 @@ Characters can't be duplicated: each character appears in a battle at most once.
 ## The battle screen {#battle-screen}
 
 The battle map is on the right. On the left is the **initiative tracker**: one row per combatant, in initiative order,
-with their hit points, conditions and the details your rule set shows. Above it are the turn controls:
+with their hit points, conditions and the details your rule set shows. Each value has a small icon in front of it;
+hover over a value to see what it is. Above the list is a row of turn controls (icon buttons; hover over one to see its
+name):
 
 | Button | What it does |
 |---|---|
 | **Roll** | Opens the **Roll Initiative!** dialog to enter everyone's initiative, then sorts the list. |
-| **Sort** | Sorts the list by initiative. |
-| **Top** | Starts a new round at the top of the order. |
 | **Next** | Ends the current turn and moves to the next combatant. |
-| **Clear** | Clears everyone's **Done** tick box (only shown if the campaign uses it). |
-| **Round** | The current round. |
-| **Countdown** | Time left for the current turn, if the turn countdown is on (see [Battle display options](#player-battle-options)). |
+| **Top** | Starts a new round at the top of the order. |
+| **Sort** | Sorts the list by initiative. |
+| **Clear** | Clears everyone's **Done** mark (only shown if the campaign uses it). |
+| **Countdown** | Time left for the current turn. Only shown if **Show Countdown Timer** is on; it's off unless you turn it on (see [Battle display options](#player-battle-options)). |
+
+In each row, the small buttons next to the picture mark the combatant **Visible** (eye) and **Known** (question mark), and the
+button at the end marks them **Done** for this round. A highlighted button means the mark is on.
 
 <!-- VERIFY: placement of the turn controls (above the tracker?) once screenshots exist. -->
+
+You can hide the tracker to give the map more room. To bring it back, use the dice button (the same picture as
+**Roll**): for the battle in the main area, move the mouse to the top-right corner of the map and the button appears
+there; for a battle in the staging panel, it's in the panel's title bar, next to **Publish**.
+
+In Daggerheart, the second row of each combatant shows the hit points, stress and damage thresholds. You can change
+the hit points and stress you've marked, but their maximums are fixed during a battle. The thresholds are shown as
+major | severe.
 
 Moving around the battle map works as on any map: hold <kbd>Ctrl</kbd> and turn the mouse wheel to zoom, hold
 <kbd>Space</kbd> and drag to move, and use the **View** tab for zoom buttons, the player camera, measuring and the
@@ -182,7 +194,7 @@ Cancel leaves everyone's initiative as it was.
 ### Take turns {#battle-turns}
 
 Click **Next** at the end of each turn. DMHelper moves to the next combatant, skipping anyone who's dead or unknown.
-After the last combatant, it starts the next round at the top and the **Round** counter goes up. **Top** jumps back to
+After the last combatant, it starts the next round at the top. **Top** jumps back to
 the top and starts a new round straight away. To give the turn to someone specific, right-click them and choose
 **Activate**.
 
@@ -219,7 +231,8 @@ Groups keep a pack of wolves or a squad of guards together in the tracker.
 
 - Select the combatants, right-click and choose **Group Selected...**, then name the group.
 - A group has a header row with its name, its own initiative (**Init:**), an arrow to collapse or expand it, and
-  **Group Visibility** and **Group Known** tick boxes that set all its members at once.
+  **Visible** (eye) and **Known** (question mark) buttons, like a combatant's, that set all its members at once. Rule sets without initiative,
+  like Daggerheart, have no **Init:** box.
 - Drag a row onto a group's header to add it to the group; drag it out to remove it.
 - Right-click a group's header to **Rename Group...** or **Ungroup**.
 
@@ -229,7 +242,8 @@ Each member still takes its own turn: **Next** steps through the members one by 
 
 **Add Event** on the **Combat** tab adds a reminder row to the tracker: give it a name and an initiative (20 is the
 default). When **Next** reaches it, DMHelper pops up a message that it *triggers*. Use events for lair actions, a
-collapsing ceiling, reinforcements arriving or a spell running out. An event's **Active** tick box turns it on or off.
+collapsing ceiling, reinforcements arriving or a spell running out. An event's **Active** button (the smiling face; highlighted means active) turns it on or off. An
+inactive event's text is greyed out, but you can still edit it.
 
 **Lair Actions** on the **Combat** tab adds (or removes) a ready-made "Lair Actions" event at initiative 20.
 

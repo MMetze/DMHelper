@@ -58,9 +58,20 @@ signals:
 protected slots:
     void internalSetRotation(int rotation);
 
+protected slots:
+    void internalSetChecked(bool checked);
+
 protected:
     int _rotation;
     int _shareState;
+
+    // The current publish state, applied to every publish button added later (a ribbon tab shown after the frame
+    // last reported its state)
+    bool _publishEnabled;
+    bool _layersEnabled;
+    bool _checked;
+    QList<Layer*> _layers;
+    int _selectedLayer;
 };
 
 #endif // PUBLISHBUTTONPROXY_H

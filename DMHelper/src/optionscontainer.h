@@ -44,6 +44,8 @@ public:
     int getRightPanelState() const;
     int getRightPanelOpenState() const;
     int getRightPanelWidth() const;
+    int getStagingSide() const; // Qt::Edge, left or right of the central pane
+    qreal getStagingWidthFraction() const; // open staging width as a fraction of the central pane
 
     // Font settings
     QString getFontFamily() const;
@@ -83,6 +85,8 @@ public:
     // Data settings
     QString getLastAppVersion() const;
     static QString getCurrentAppVersion();
+    // True if this build's major.minor version is at most the given one
+    static bool isCurrentVersionUpTo(int major, int minor);
 
     // Installs one shipped data file into the user's data folder. See
     // dev/architecture/data-files.md for which files are app-owned.
@@ -236,6 +240,7 @@ public slots:
     void setPanelAnimations(bool panelAnimations);
     void setLeftPanelLayout(int state, int openState, int width);
     void setRightPanelLayout(int state, int openState, int width);
+    void setStagingLayout(int side, qreal widthFraction);
 
     // Font settings
     void setFontFamily(const QString& fontFamily);
@@ -339,6 +344,8 @@ private:
     int _rightPanelState;
     int _rightPanelOpenState;
     int _rightPanelWidth;
+    int _stagingSide;
+    qreal _stagingWidthFraction;
 
     // Font settings
     QString _fontFamily;

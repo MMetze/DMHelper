@@ -59,6 +59,13 @@ public:
     virtual void activateObject(CampaignObjectBase* object, PublishGLRenderer* currentRenderer) override;
     virtual void deactivateObject() override;
 
+    virtual void bindControls(ControlHub* hub) override;
+    virtual void unbindControls() override;
+    virtual void refreshControls() override;
+
+    // True while this battle's renderer is on the player's window
+    bool isPublishing() const;
+
     void setBattle(EncounterBattle* battle);
     EncounterBattle* getBattle();
 
@@ -120,6 +127,9 @@ public slots:
     void setInitiativeType(int initiativeType); // global default from the options, used when the battle has none
     void setBattleInitiativeType(int initiativeType); // the current battle's own player-window initiative display
     void setInitiativePanelCollapsed(bool collapsed);
+    // View-only initiative list state for this pane (staging): starts collapsed and never changes the battle's saved
+    // state. Off: the battle's saved state applies.
+    void setInitiativeViewOverride(bool override);
     void setInitiativeScale(qreal initiativeScale);
     void setCombatantTokenType(int combatantTokenType);
     void setShowCountdown(bool showCountdown);
@@ -196,7 +206,7 @@ public slots:
     void setDrawOn(bool enabled);
     void showStatistics();
 
-    void layerSelected(int selected);
+    virtual void layerSelected(int selected) override;
 
     // Public for connection to the world map ribbon
     void setParty(Party* party);
@@ -220,7 +230,6 @@ signals:
     void monsterSelected(const QString& monsterClass);
 
     void registerRenderer(PublishGLRenderer* renderer);
-    void setLayers(QList<Layer*> layers, int selected);
 
     void initiativeActiveChanged(bool initiativeActive);
     void initiativeTypeChanged(int initiativeType);
@@ -276,9 +285,11 @@ protected:
     virtual void showEvent(QShowEvent *event) override;
 
 private slots:
+    void handleRendererDeactivated();
+    void bindModelControls(BattleDialogModel* model);
+    void releaseModelControls();
     void updateCombatantVisibility();
     void updateMap();
-    void updateRounds();
     void handleContextMenu(BattleDialogModelCombatant* combatant, const QPoint& position);
     void handleGroupContextMenu(BattleDialogModelCombatantGroup* group, const QPoint& position);
     void handleGroupClicked(CombatantGroupWidget* groupWidget);
@@ -365,6 +376,8 @@ private slots:
     void setScale(qreal s);
     void storeViewRect();
     void fitViewToMapRect();
+    // Stores the part of the map the DM chose to see (zoom to fit, zoom to selection)
+    void setMapRectFromView(const QRectF& mapRect);
 
     int getEffectiveInitiativeType() const;
     void applyInitiativeType();
@@ -429,6 +442,8 @@ private:
     // fall back to the legacy getHitPoints() <= 0 predicate when this returns
     // nullptr so behaviour matches the pre-refactor code.
     RuleHealth* currentRuleHealth() const;
+    // False when the campaign's ruleset has no initiative (initiative type None)
+    bool isInitiativeRuleActive() const;
     bool isCombatantDead(const BattleDialogModelCombatant* combatant) const;
     bool shouldShowCombatant(const BattleDialogModelCombatant* combatant, bool aliveVisible, bool deadVisible) const;
 
@@ -552,6 +567,8 @@ private:
 
     int _initiativeType;
     qreal _initiativeScale;
+    bool _initiativeViewOverride;
+    bool _initiativeViewCollapsed;
     int _combatantTokenType;
     bool _showCountdown;
     int _countdownDuration;
@@ -571,6 +588,8 @@ private:
 
     qreal _moveRadius;
     QPointF _moveStart;
+
+    QList<QMetaObject::Connection> _modelControlConnections; // battle tab filter buttons -> current battle model only
 };
 
 #endif // BATTLEFRAME_H

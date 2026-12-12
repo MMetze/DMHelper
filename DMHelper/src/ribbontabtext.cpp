@@ -84,6 +84,11 @@ void RibbonTabText::setAlignment(Qt::Alignment alignment)
     ui->frameText->setAlignment(alignment);
 }
 
+bool RibbonTabText::isPasteRich() const
+{
+    return ui->btnPasteRich->isChecked();
+}
+
 void RibbonTabText::setPasteRich(bool pasteRich)
 {
     ui->btnPasteRich->setChecked(pasteRich);

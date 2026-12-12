@@ -238,8 +238,7 @@ corner of the room.
 
 DMHelper sorts the list, and whoever goes first is highlighted.
 
-3. Click **Next** to end a turn and move to the next combatant. The **Round** counter goes up each time you get back
-   to the top.
+3. Click **Next** to end a turn and move to the next combatant. After the last one, a new round starts at the top.
 4. Aroc hits a rat. Right-click that rat's token, choose **Damage...**, enter `5` and confirm.
 5. Round 2: the other rats join in. Select the three dark rats (drag a box around them, or <kbd>Ctrl</kbd>+click),
    right-click one of them and choose **Mark Known**. They take turns from now on, and your players can see them.
@@ -262,8 +261,8 @@ area that's published.
 3. Under **Recent Campaigns**, click **DMHelper Realm**.
 
 Everything is back: the party, the adventure text, the map with Room 1 revealed, and the battle exactly where you
-left it, down to the round number.
-<!-- VERIFY: the battle reopens with its round, active combatant and statistics (fixed in WP-F1). -->
+left it, down to whose turn it is.
+<!-- VERIFY: the battle reopens with its active combatant and statistics (fixed in WP-F1). -->
 
 # Where to go next {#gs-next}
 

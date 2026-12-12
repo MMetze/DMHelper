@@ -17,6 +17,8 @@ public:
 
     virtual PublishButtonRibbon* getPublishRibbon() override;
 
+    bool isPasteRich() const;
+
 public slots:
     void setAnimation(bool checked);
 

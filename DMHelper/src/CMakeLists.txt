@@ -170,6 +170,10 @@ set(DMHELPER_SOURCES
     campaignobjectbase.cpp
     campaignobjectfactory.cpp
     campaignobjectframe.cpp
+    controlhub.cpp
+    framehost.cpp
+    playmodecontroller.cpp
+    stagingpanelframe.cpp
     campaignobjectframestack.cpp
     campaigntree.cpp
     campaigntreeactivestack.cpp
@@ -543,6 +547,10 @@ set(DMHELPER_HEADERS
     campaignobjectbase.h
     campaignobjectfactory.h
     campaignobjectframe.h
+    controlhub.h
+    framehost.h
+    playmodecontroller.h
+    stagingpanelframe.h
     campaignobjectframestack.h
     campaigntree.h
     campaigntreeactivestack.h
@@ -929,6 +937,7 @@ set(DMHELPER_FORMS
     soundboardgroupframe.ui
     soundboardtrackframe.ui
     spellbooktemplatedialog.ui
+    stagingpanelframe.ui
     textpublishdialog.ui
     texttranslatedialog.ui
     timeanddateframe.ui

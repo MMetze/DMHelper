@@ -22,6 +22,9 @@ public:
     virtual void activateObject(CampaignObjectBase* object, PublishGLRenderer* currentRenderer) override;
     virtual void deactivateObject() override;
 
+    virtual void bindControls(ControlHub* hub) override;
+    virtual void refreshControls() override;
+
     void setTrack(AudioTrack* track);
 
 signals:

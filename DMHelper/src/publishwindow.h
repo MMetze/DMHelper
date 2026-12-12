@@ -18,6 +18,8 @@ public:
     PublishGLRenderer* getRenderer() const;
     OverlayRenderer* getOverlayRenderer() const;
     PublishGLFrame* getPublishFrame() const;
+    // The configured background colour of the player's window
+    QColor getBackgroundColor() const;
 
 signals:
     void windowVisible(bool visible);
@@ -26,6 +28,7 @@ signals:
     void publishMouseRelease(const QPointF& position);
     void frameResized(const QSize& newSize);
     void labelResized(const QSize& newSize);
+    void backgroundColorChanged(const QColor& color);
 
 public slots:
     void setImage(QImage img);

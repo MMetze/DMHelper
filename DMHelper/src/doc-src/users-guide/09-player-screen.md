@@ -154,7 +154,7 @@ Presentation**. They apply to all campaigns:
 | **Published Initiative Style:** | The initiative bar on the Player's Window: **No Initiative**, **Icons Only**, **Icons and All Names**, or **Icons and PC Names Only** (monsters show only their picture). |
 | **Initiative Scale:** | How big the initiative bar is. |
 | **Combatant Token Style:** | Which combatants get tokens on the Player's Window: **No Tokens**, **Monsters Only**, **Characters Only**, or **Characters and Monsters**. |
-| **Show Countdown Timer** and **Duration** | A countdown for each turn on the Player's Window, to keep things moving. **Countdown Frame:** sets its picture. |
+| **Show Countdown Timer** and **Duration** | A countdown for each turn on the Player's Window, to keep things moving. Off by default. **Countdown Frame:** sets its picture. |
 | **Pointer Image:**, **Selection Icon:**, **Active Icon:**, **Combatant Frame:** | Your own pictures for the pointer, the selection marker, the marker on the active combatant, and the frame around tokens. |
 
 Health bars are set per campaign: in **Options**, on the **Campaign** tab, **Health Bars** is **Off (default)**,

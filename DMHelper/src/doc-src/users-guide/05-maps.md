@@ -1,9 +1,12 @@
 # Maps and world travel {#ch-maps}
 
 <!--
-Writer brief (WP3, order 2). Written 2026-12-05 from the M inventory (M01-M20, M24, M27-M35) and code:
-newentrydialog.cpp (createMapEntry/createMediaEntry), mapframescene.cpp (context menu, Ctrl+wheel),
-ribbontabworldmap.cpp, mapmarkerdialog.cpp, mapframe.cpp (ruler scale /1000). Labels from ui-labels.md.
+Writer brief (WP3, order 2). Rewritten 2026-12-09 for "maps are battles" (v3.1): a map is an EncounterBattle with no
+token layers apart from one carrying only the party icon (EncounterBattle::isMap). Sources: newentrydialog.cpp
+(createMapEntry/createMediaEntry), battleframe.cpp (party icon, markers, world map settings),
+battledialoggraphicsscene.cpp (applyDistanceScale, MAP_DISTANCE_SCALE_PIXELS = 1000), layerimage.cpp (editSettings),
+mainwindow.cpp (v3.0 -> v3.1 conversion message and pre-v3-1 backup), ribbontabworldmap.cpp, mapmarkerdialog.cpp.
+Design record: dev/architecture/maps-are-battles.md.
 Layers and fog are in ch-layers; the player camera and publishing are in ch-player-screen; battle grids in
 ch-encounters.
 Markers: VERIFY = read from code, not yet seen in the app.
@@ -13,8 +16,10 @@ A *map* in DMHelper is any picture or video you want to look at with your player
 city, a handout illustration, a moody video loop. This chapter covers adding maps, finding them with the Maps
 manager, moving around them, measuring distances, and showing the party's travels on a world map.
 
-Fog of war and extra layers (a second image, a grid, rain or snow) are in the next chapter, [Layers, drawing and
-fog](#ch-layers). Battles use maps too; see [Building and running encounters](#ch-encounters).
+Since version 3.1, a map is simply a battle with no combatants. Maps and battles open in the same view, with the same
+**View**, **Map**, **Combat** and **World Map** tabs, and everything in this chapter works on battles too. In the
+campaign tree a map has a map icon; as soon as you add a token layer to it (see [Layers, drawing and fog](#ch-layers))
+it becomes a battle and its icon changes. For running combat, see [Building and running encounters](#ch-encounters).
 
 ## Add a map {#maps-add}
 
@@ -25,6 +30,9 @@ fog](#ch-layers). Battles use maps too; see [Building and running encounters](#c
    dialog. A preview appears.
 5. Leave **Add Fow Layer** ticked if you want fog of war (you can always add it later), or untick it.
 6. Click **Create Entry**.
+
+The new map has a picture (or video) layer, plus a fog of war layer if you asked for one. It has no initiative and
+the initiative panel starts collapsed, since there's nobody to fight yet.
 
 Pictures (PNG, JPEG and the other usual formats) and videos (MP4 and others that VLC can play) both work. A video
 map plays on the Player's Window; in your own view you see a still frame from it.
@@ -47,12 +55,23 @@ video. For a video, the two buttons next to **Media File** turn its sound and lo
 
 ### Replace a map's picture {#maps-edit-file}
 
-To swap the picture for a new version (say you've redrawn the dungeon), select the map, click **Edit File** on the
-**Map** tab (or right-click the map and choose **Edit File...**), and pick the new file. The fog and everything else
-on the map stay as they are.
+The picture belongs to the map's image layer, so you change it there:
 
-If the new picture is a different size, revealed areas may no longer line up with the rooms. Replace a picture
-with one of the same size when you can.
+1. Open the **Layers** dialog (the **Layers** button next to **Publish**; see [The Layers dialog](#layers-dialog)).
+2. On the image layer's row, click its settings button. A small menu opens.
+3. Choose **Change Image File...** and pick the new file, or **Reload Image File** to read the same file again after
+   you've edited it in another program.
+
+The fog and everything else on the map stay as they are. If the new picture is a different size, revealed areas may
+no longer line up with the rooms, so replace a picture with one of the same size when you can. The same menu has
+**Colorize...** (see [Colourise a map](#layers-colorize)).
+
+### Maps from older versions {#maps-older}
+
+When you open a campaign from before version 3.1, DMHelper tells you its maps will be converted, and each map becomes
+a battle with the same layers, markers and party token. The first time you save, a copy of the original file is put
+in the backup folder with `pre-v3-1` in its name. Older versions of DMHelper can't open the converted campaign (see
+[Campaigns from older versions](#campaign-versions)).
 
 ## The Maps manager {#maps-manager}
 
@@ -98,12 +117,11 @@ player camera](#player-camera)).
 | See the whole map | **Zoom to fit the entire battle** on the **View** tab (the button with four arrows) |
 | Zoom into an area | **Select an area to zoom into** on the **View** tab, then drag a box |
 | Move the map | Hold <kbd>Space</kbd> (or <kbd>Ctrl</kbd>) and drag, or use the scroll bars |
-| Centre the view | Right-click the map and choose **Center View** |
 | Stop the current tool | Press <kbd>Esc</kbd> |
 
 <!-- VERIFY: the View tab zoom buttons have no text labels (tooltips "Zoom in", "Zoom out", "Zoom to fit the entire
      battle", "Select an area to zoom into"); describe them by icon once screenshots exist. Middle-button drag pans
-     too (M28). -->
+     too (M28). The old map view's "Center View" right-click item is gone with MapFrame. -->
 
 DMHelper remembers where you were looking on each map.
 
@@ -117,33 +135,41 @@ The **View** tab has two measuring tools:
 The distance appears in the box on the ribbon while you drag. **Color**, **Width** and **Style** change how the
 measuring line looks. The lines disappear when you're done; they aren't saved on the map.
 
-On a map, distances use the map's **Scale**, also on the **View** tab: it's the distance that **1,000 pixels** of
-the map picture represent. For example, if your world map is 4,000 pixels wide and 800 miles across, 1,000 pixels is
-200 miles, so set **Scale** to `200`. The scale has no units; use whatever your map uses.
+How distances are worked out depends on the **Scale** box on the **View** tab, which is kept separately for each map
+or battle:
 
-In battles, distances come from the grid instead (see [Building and running encounters](#ch-encounters)).
-<!-- VERIFY: the Scale explanation (mapframe.cpp:1677: length x scale / 1000); Path needs a Scale above 0. -->
+- **0** (the default): distances come from the grid, so one grid square is one square's worth of distance (see
+  [Building and running encounters](#ch-encounters)).
+- **Above 0**: it's the distance that **1,000 pixels** of the map picture represent. For example, if your world map
+  is 4,000 pixels wide and 800 miles across, 1,000 pixels is 200 miles, so set **Scale** to `200`. The scale has no
+  units; use whatever your map uses.
+<!-- VERIFY: Scale semantics (battledialoggraphicsscene.cpp applyDistanceScale: model distanceScale > 0 is units per
+     MAP_DISTANCE_SCALE_PIXELS = 1000 px, otherwise the grid scale). -->
 
 ## World maps and party travel {#maps-world}
 
-Any map can be a world map. When a map is selected, the **World Map** tab lets you show where the party is and mark
-places of interest.
+Any map (or battle) can be a world map. The **World Map** tab lets you show where the party is and mark places of
+interest.
 
 ### Show the party {#maps-party}
 
-1. Click **Show Party** on the **World Map** tab. A party token appears on the map.
+1. Click **Show Party** on the **World Map** tab. A party token appears on the map. **Show Party** starts off on a
+   new map.
 2. Use the little arrow on **Show Party** to choose the token: one of your parties' icons, the **Default Icon**, or
    **Choose icon...** for a picture of your own.
 3. Set the token's **Scale** so it looks right on the map.
 4. Drag the token to wherever the party is.
 
-When the map is published, the party token shows on the Player's Window too, and you (or a player at a touch
-screen) can drag it there as well. Its position is saved with the map.
+The party token is an ordinary token, so its size is the grid's size: changing **Scale** on the **World Map** tab
+changes the scale of the map's grid (the grid nearest to the selected layer), and the other way round. The token sits
+on a token layer; if the map has none, DMHelper adds one called **Party**. A token layer that only holds the party
+token doesn't turn the map into a battle.
+
+When the map is published, the party token shows on the Player's Window too. Its position is saved with the map.
 
 Moving the token is just a picture of where the party is. It doesn't move time on or track the route; use the
 **Path** tool to measure a journey, and the calendar to move the date on (see [Time, counters and
 overlays](#ch-time)).
-<!-- VERIFY: dragging the party token in the Player's Window moves it (mapframe.cpp:723). -->
 
 ### Match the scale to the map's grid {#maps-resize}
 
@@ -153,8 +179,8 @@ If your world map has a printed grid or hex grid, **Resize** on the **World Map*
 2. Drag the box over the map's grid, and drag its bottom-right corner until its squares match the map's squares.
 3. Click the tick to accept, or press <kbd>Esc</kbd> to cancel.
 
-This sets the size of the party token and of fog brushes to match the map, and lines up the map's grid layer if it
-has one.
+This sets the map's grid scale, which in turn sets the size of the party token, markers and fog brushes, and lines up
+the map's grid layer if it has one.
 
 ### Markers {#maps-markers}
 
@@ -175,7 +201,7 @@ The **Edit Marker** dialog has:
 |---|---|
 | **Title:** | The name shown with the marker. |
 | Visible to players (the tick box next to the title) | Whether players see this marker when the map is published. |
-| **Icon:** | A pin, a banner, a flag, or a picture of your own. **Apply Color** tints it; **Scale** sets its size. |
+| **Icon:** | A pin, a banner, a flag, or a picture of your own. **Apply Color** tints it; **Scale** sets its size, where 100 is one grid square. |
 | **Description:** | Notes shown when you click the marker. |
 | **Encounter:** | An entry from your campaign to jump to with <kbd>Ctrl</kbd>+click, such as the town's notes or the dungeon's map. |
 

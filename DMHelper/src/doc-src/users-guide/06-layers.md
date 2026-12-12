@@ -59,11 +59,11 @@ of the map or a second floor can sit in the stack, visible to you and hidden fro
 
 | Layer | What it is | Settings |
 |---|---|---|
-| **Image** | A picture. | Position, size, opacity. The map's own picture can be colourised (below). |
+| **Image** | A picture. | Position, size, opacity. Its settings button offers **Change Image File...**, **Reload Image File** and **Colorize...** (below). |
 | **Video** | A video file. Players see it play; you see a still frame. Its row has buttons to turn its sound and looping on or off. | Sound, looping. |
 | **Effect Video** | A video used as an effect, such as flames or mist laid over the map. Parts of it can be made see-through. | **Video Effect Settings**: make a colour channel or a chosen colour transparent, and **Colorize** it. |
 | **FoW** | Fog of war. | Fog colour or texture (see [Fog settings](#fog-settings)). |
-| **Tokens** | The tokens of a battle: characters, monsters and effects. Battles only. | Position. |
+| **Tokens** | The tokens of a battle: characters, monsters and effects, and the party token of a world map. Adding a token layer to a map turns it into a battle. | Position. |
 | **Grid** | A square, hex or isometric grid. | Set on the battle's **Map** tab (see [Building and running encounters](#ch-encounters)). |
 | **Blank** | A plain coloured rectangle, for an empty battlefield or a backdrop. | Colour and size. |
 | **Cloud Effect** | Drifting cloud, smoke or mist. | **Effect Layer Settings**: size, thickness, direction, speed, how fast it changes (**Morph**), colour. |
@@ -154,16 +154,17 @@ Drawing works on battles only for now. On an ordinary map, **Draw** does nothing
 
 ## Colourise a map {#layers-colorize}
 
-**Colorize** on the **Map** tab changes the colours of a map's picture without touching the file: turn a daytime
-village into dusk, age a map to sepia, or darken a dungeon.
+**Colorize** changes the colours of a picture layer without touching the file: turn a daytime village into dusk, age
+a map to sepia, or darken a dungeon.
 
-1. Select the map and click **Colorize**. The **DM Helper Colorize** dialog shows the original and the result.
+1. In the **Layers** dialog, click the settings button on the picture layer's row and choose **Colorize...**. The
+   **DM Helper Colorize** dialog shows the original and the result.
 2. Pick one of the **Presets**: Sepia, Greyscale, Darkness or Morning. Or mix your own with the **R**, **G** and **B**
    values.
 3. Optionally, tick **Overlay** to lay a colour over the whole map, and set its **Opacity**.
 4. Click **OK** to apply it, or **Reset** to go back to the original colours.
 
-The colour settings are saved with the map; the picture file itself never changes. Videos are colourised with an
+The colour settings are saved with the layer; the picture file itself never changes. Each picture layer has its own. Videos are colourised with an
 **Effect Video** layer's settings instead.
 <!-- VERIFY: Colorize dialog accept button label (OK?) and preset names (mapcolorizedialog.cpp:21). -->
 

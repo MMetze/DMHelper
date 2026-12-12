@@ -34,6 +34,21 @@
     <string notr="true"/>
    </property>
    <layout class="QGridLayout" name="gridLayout">
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
+    <property name="spacing">
+     <number>0</number>
+    </property>
     <item row="0" column="0">
      <widget class="WorkspaceFrame" name="workspace">
       <property name="sizePolicy">
@@ -164,6 +179,9 @@
           </property>
           <property name="textElideMode">
            <enum>Qt::TextElideMode::ElideNone</enum>
+          </property>
+          <property name="indentation">
+           <number>10</number>
           </property>
           <property name="uniformRowHeights">
            <bool>true</bool>
@@ -494,25 +512,25 @@
         </size>
        </property>
       </widget>
-      <widget class="QToolButton" name="btnInitiativeEdgeTab">
+      <widget class="QToolButton" name="btnShowInitiative">
        <property name="geometry">
         <rect>
-         <x>876</x>
+         <x>860</x>
          <y>24</y>
-         <width>24</width>
-         <height>24</height>
+         <width>32</width>
+         <height>32</height>
         </rect>
        </property>
        <property name="minimumSize">
         <size>
-         <width>24</width>
-         <height>24</height>
+         <width>32</width>
+         <height>32</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>24</width>
-         <height>24</height>
+         <width>32</width>
+         <height>32</height>
         </size>
        </property>
        <property name="toolTip">
@@ -520,12 +538,12 @@
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
-         <normaloff>:/img/data/left_arrow.png</normaloff>:/img/data/left_arrow.png</iconset>
+         <normaloff>:/img/data/icon_dice.png</normaloff>:/img/data/icon_dice.png</iconset>
        </property>
        <property name="iconSize">
         <size>
-         <width>18</width>
-         <height>18</height>
+         <width>24</width>
+         <height>24</height>
         </size>
        </property>
       </widget>
