@@ -7,7 +7,6 @@
 #include <QVariantAnimation>
 #include <QEasingCurve>
 #include <QResizeEvent>
-#include <QCursor>
 
 static constexpr int PANEL_ANIMATION_MS = 150;
 static constexpr int PANEL_MIN_WIDTH = 120;
@@ -15,7 +14,6 @@ static constexpr qreal PANEL_MAX_WIDTH_FRACTION = 0.6; // of the workspace width
 static constexpr qreal PANEL_HIDDEN_FRACTION = 0.0;
 static constexpr qreal PANEL_SHOWN_FRACTION = 1.0;
 static constexpr int CORNER_BUTTON_MARGIN = 6;    // corner button distance from the central pane's edges
-static constexpr int CORNER_HOVER_DISTANCE = 60;  // the corner button shows while the mouse is this close to it
 
 WorkspaceFrame::WorkspaceFrame(QWidget *parent) :
     QFrame(parent),
@@ -51,7 +49,6 @@ void WorkspaceFrame::setCornerButtonAvailable(bool available)
         return;
 
     _cornerButtonAvailable = available;
-    updateApplicationFilter();
     updateCornerButton();
 }
 
@@ -74,15 +71,9 @@ void WorkspaceFrame::updateCornerButton()
     const QSize buttonSize = _cornerButton->size();
     const QRect buttonRect(right - buttonSize.width() - CORNER_BUTTON_MARGIN, _centralRect.top() + CORNER_BUTTON_MARGIN,
                            buttonSize.width(), buttonSize.height());
-    const QRect hoverZone = buttonRect.adjusted(-CORNER_HOVER_DISTANCE, -CORNER_HOVER_DISTANCE, CORNER_HOVER_DISTANCE, CORNER_HOVER_DISTANCE);
-    const bool hovered = (window()) && (window()->isActiveWindow()) && (hoverZone.contains(mapFromGlobal(QCursor::pos())));
-
-    if(hovered)
-    {
-        _cornerButton->setGeometry(buttonRect);
-        _cornerButton->raise();
-    }
-    _cornerButton->setVisible(hovered);
+    _cornerButton->setGeometry(buttonRect);
+    _cornerButton->raise();
+    _cornerButton->show();
 }
 
 void WorkspaceFrame::setCentralPane(QWidget* centralPane)
@@ -94,7 +85,13 @@ void WorkspaceFrame::setCentralPane(QWidget* centralPane)
 
 void WorkspaceFrame::setStagingPanel(StagingPanelFrame* staging)
 {
+    if(_staging)
+        _staging->removeEventFilter(this);
+
     _staging = staging;
+    if(_staging)
+        _staging->installEventFilter(this);
+
     updateStacking();
     updateLayout();
 }
@@ -158,10 +155,11 @@ bool WorkspaceFrame::eventFilter(QObject* watched, QEvent* event)
         updateLayout();
         updateGeometry();
     }
-    else if((_cornerButtonAvailable) &&
-            ((event->type() == QEvent::MouseMove) || (event->type() == QEvent::HoverMove) ||
-             (event->type() == QEvent::Enter) || (event->type() == QEvent::Leave)))
+    else if((watched == _staging) &&
+            ((event->type() == QEvent::Move) || (event->type() == QEvent::Resize) ||
+             (event->type() == QEvent::ShowToParent) || (event->type() == QEvent::HideToParent)))
     {
+        // The corner button sits next to a staging panel on the right, so it follows the staging edge
         updateCornerButton();
     }
     else if((_overlayOpen) && (event->type() == QEvent::MouseButtonPress))
@@ -196,7 +194,7 @@ void WorkspaceFrame::updateOutsideClickFilter()
 
 void WorkspaceFrame::updateApplicationFilter()
 {
-    const bool needed = (_overlayOpen) || (_cornerButtonAvailable);
+    const bool needed = _overlayOpen;
     if(needed == _applicationFilterInstalled)
         return;
 

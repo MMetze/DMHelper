@@ -69,6 +69,12 @@ private:
     void setWidthFraction(qreal fraction);
     void updatePlacement();
     QRect borderRect() const;
+    // How far the grip tab sticks out past the handle, over the central pane
+    int gripOverhang() const;
+    Qt::Edge outerSide() const;
+    void placeGrip();
+    void paintGrip();
+    void updateMinimizeIcon();
 
     Ui::StagingPanelFrame *ui;
     CampaignObjectFrameStack* _stack;
@@ -78,6 +84,7 @@ private:
     qreal _openFraction;
     qreal _widthFraction;
     int _handleWidth;
+    QRect _gripRect; // as designed: the size of the grip tab
     bool _animationEnabled;
     bool _dragging;
     bool _activeHighlight;

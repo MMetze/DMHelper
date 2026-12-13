@@ -31,9 +31,8 @@ public:
     // in the same column. Each one is placed whenever it is shown and takes no space while hidden.
     void addEdgeTab(Qt::Edge side, QAbstractButton* edgeTab);
 
-    // A button in the top-right corner of the central pane (of the part staging doesn't cover), shown only while the
-    // owner makes it available and the mouse is near that corner. Used for "show the initiative list" when the
-    // central battle's list is collapsed.
+    // A button in the top-right corner of the central pane (of the part staging doesn't cover), shown while the
+    // owner makes it available. Used for "show the initiative list" when the central battle's list is collapsed.
     void setCornerButton(QAbstractButton* button);
     void setCornerButtonAvailable(bool available);
 
@@ -75,7 +74,7 @@ private:
     void updateStacking();
     // While an unpinned (overlay) panel is open, watch the application's mouse presses to close it on a click outside
     void updateOutsideClickFilter();
-    // The application event filter is installed while either an overlay panel is open or the corner button is available
+    // The application event filter is installed while an overlay panel is open
     void updateApplicationFilter();
     void updateCornerButton();
 

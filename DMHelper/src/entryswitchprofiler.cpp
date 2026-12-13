@@ -12,6 +12,7 @@
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QRegularExpression>
+#include <QSplitter>
 #include <QTextStream>
 #include <QTimer>
 #include <QTreeView>
@@ -34,6 +35,10 @@ namespace
     const char* const NO_PARCHMENT_VARIABLE = "DMH_PROFILE_NO_PARCHMENT";
     const char* const NO_STYLESHEETS_VARIABLE = "DMH_PROFILE_NO_STYLESHEETS";
     const char* const SCOPED_PARCHMENT_VARIABLE = "DMH_PROFILE_SCOPED_PARCHMENT";
+    const char* const RESIZE_ENTRY_VARIABLE = "DMH_PROFILE_RESIZE_ENTRY";
+    const char* const RESIZE_SPLITTER_NAME = "splitter";
+    constexpr int RESIZE_STEPS = 40;           // splitter moves, half widening the list and half narrowing it back
+    constexpr int RESIZE_STEP_PIXELS = 8;      // about one mouse move while dragging
 
     bool s_active = false;
     QHash<QString, qint64>* s_phases = nullptr;
@@ -164,6 +169,16 @@ void EntrySwitchProfiler::run()
     s_phases = &phases;
     s_active = true;
 
+    // Experiment (DMH_PROFILE_RESIZE_ENTRY=<entry name>): time dragging that battle's initiative list splitter instead
+    if(qEnvironmentVariableIsSet(RESIZE_ENTRY_VARIABLE))
+    {
+        writeLine(QStringLiteral("Campaign load: %1 ms, %2 entries").arg(formatMs(loadNs)).arg(_entries.count()));
+        profileSplitterResize(qEnvironmentVariable(RESIZE_ENTRY_VARIABLE));
+        s_active = false;
+        s_phases = nullptr;
+        finish(EXIT_SUCCESS);
+    }
+
     QList<QList<Sample>> passes;
     bool truncated = false;
     for(int pass = 0; (pass < PROFILE_PASSES) && (!truncated); ++pass)
@@ -188,6 +203,98 @@ void EntrySwitchProfiler::run()
     s_phases = nullptr;
 
     finish(EXIT_SUCCESS);
+}
+
+void EntrySwitchProfiler::profileSplitterResize(const QString& entryName)
+{
+    const Entry* target = nullptr;
+    for(const Entry& entry : std::as_const(_entries))
+    {
+        if(entry.name == entryName)
+        {
+            target = &entry;
+            break;
+        }
+    }
+
+    if(!target)
+    {
+        writeLine(QStringLiteral("ERROR: entry \"%1\" not found").arg(entryName));
+        return;
+    }
+
+    switchTo(*target);
+
+    QSplitter* splitter = nullptr;
+    const QList<QSplitter*> splitters = _mainWindow->findChildren<QSplitter*>(QString::fromLatin1(RESIZE_SPLITTER_NAME));
+    for(QSplitter* candidate : splitters)
+    {
+        if((candidate->isVisible()) && (candidate->count() == 2) && (candidate->parentWidget()) && (candidate->parentWidget()->inherits("BattleFrame")))
+        {
+            splitter = candidate;
+            break;
+        }
+    }
+
+    if(!splitter)
+    {
+        writeLine(QStringLiteral("ERROR: no visible battle splitter for \"%1\"").arg(entryName));
+        return;
+    }
+
+    const QList<int> startSizes = splitter->sizes();
+    const int total = startSizes.at(0) + startSizes.at(1);
+    writeLine(QStringLiteral("--- Resizing the initiative list of \"%1\": %2 steps of %3 px, list starts at %4 of %5 px ---")
+                  .arg(entryName).arg(RESIZE_STEPS).arg(RESIZE_STEP_PIXELS).arg(startSizes.at(1)).arg(total));
+
+    _paintTimes.clear();
+    _paintCounts.clear();
+    QHash<QString, qint64> phaseTotals;
+    qint64 layoutTotal = 0;
+    qint64 paintTotal = 0;
+    qint64 worstStep = 0;
+
+    for(int step = 0; step < RESIZE_STEPS; ++step)
+    {
+        const int offset = (step < RESIZE_STEPS / 2) ? (step + 1) : (RESIZE_STEPS - step - 1);
+        const int listWidth = startSizes.at(1) + (offset * RESIZE_STEP_PIXELS);
+        s_phases->clear();
+
+        // One drag step: the splitter moves, then layouts and posted events run, then the splitter repaints
+        QElapsedTimer timer;
+        timer.start();
+        splitter->setSizes({total - listWidth, listWidth});
+        QCoreApplication::processEvents();
+        const qint64 layoutNs = timer.nsecsElapsed();
+
+        qApp->installEventFilter(this);
+        timer.restart();
+        splitter->repaint();
+        const qint64 paintNs = timer.nsecsElapsed();
+        qApp->removeEventFilter(this);
+
+        layoutTotal += layoutNs;
+        paintTotal += paintNs;
+        worstStep = qMax(worstStep, layoutNs + paintNs);
+        for(auto it = s_phases->constBegin(); it != s_phases->constEnd(); ++it)
+            phaseTotals[it.key()] += it.value();
+    }
+
+    writeLine(QStringLiteral("Per step: layout and events %1 ms, paint %2 ms, total %3 ms, worst %4 ms")
+                  .arg(formatMs(layoutTotal / RESIZE_STEPS), formatMs(paintTotal / RESIZE_STEPS),
+                       formatMs((layoutTotal + paintTotal) / RESIZE_STEPS), formatMs(worstStep)));
+
+    for(auto it = phaseTotals.constBegin(); it != phaseTotals.constEnd(); ++it)
+        writeLine(QStringLiteral("  phase %1: %2 ms per step").arg(it.key(), formatMs(it.value() / RESIZE_STEPS)));
+
+    QList<QPair<qint64, QString>> classTimes;
+    for(auto it = _paintTimes.constBegin(); it != _paintTimes.constEnd(); ++it)
+        classTimes.append({it.value(), it.key()});
+    std::sort(classTimes.begin(), classTimes.end(), [](const QPair<qint64, QString>& a, const QPair<qint64, QString>& b) { return a.first > b.first; });
+    writeLine(QStringLiteral("--- Exclusive paintEvent time by class, per step ---"));
+    for(int i = 0; (i < classTimes.count()) && (i < PAINT_BREAKDOWN_LINES); ++i)
+        writeLine(QStringLiteral("%1 ms  x%2  %3").arg(formatMs(classTimes.at(i).first / RESIZE_STEPS), -8)
+                      .arg(_paintCounts.value(classTimes.at(i).second) / RESIZE_STEPS).arg(classTimes.at(i).second));
 }
 
 void EntrySwitchProfiler::collectEntries(const QModelIndex& parent)

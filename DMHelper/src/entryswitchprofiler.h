@@ -67,6 +67,7 @@ private:
 
     void run();
     void collectEntries(const QModelIndex& parent);
+    void profileSplitterResize(const QString& entryName);
     Sample switchTo(const Entry& entry);
     void report(const QList<QList<Sample>>& passes, qint64 loadNs, bool truncated);
     void reportPaintBreakdown(const QList<QList<Sample>>& passes);

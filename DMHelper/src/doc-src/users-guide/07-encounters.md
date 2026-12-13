@@ -130,8 +130,8 @@ button at the end marks them **Done** for this round. A highlighted button means
 <!-- VERIFY: placement of the turn controls (above the tracker?) once screenshots exist. -->
 
 You can hide the tracker to give the map more room. To bring it back, use the dice button (the same picture as
-**Roll**): for the battle in the main area, move the mouse to the top-right corner of the map and the button appears
-there; for a battle in the staging panel, it's in the panel's title bar, next to **Publish**.
+**Roll**): for the battle in the main area, it's in the top-right corner of the map; for a battle in the staging panel,
+it's in the panel's title bar, next to the publish button.
 
 In Daggerheart, the second row of each combatant shows the hit points, stress and damage thresholds. You can change
 the hit points and stress you've marked, but their maximums are fixed during a battle. The thresholds are shown as

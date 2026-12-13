@@ -41,6 +41,25 @@
     <enum>QFrame::Shadow::Raised</enum>
    </property>
   </widget>
+  <widget class="QFrame" name="frameGrip">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>22</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="cursor">
+    <cursorShape>SplitHCursor</cursorShape>
+   </property>
+   <property name="toolTip">
+    <string>Drag to resize staging</string>
+   </property>
+   <property name="frameShape">
+    <enum>QFrame::Shape::NoFrame</enum>
+   </property>
+  </widget>
   <widget class="QFrame" name="frameContent">
    <property name="geometry">
     <rect>
@@ -118,12 +137,22 @@
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="btnPublish">
+       <widget class="QToolButton" name="btnPublish">
         <property name="toolTip">
          <string>Publish the staged entry to the player's window</string>
         </property>
-        <property name="text">
-         <string>Publish</string>
+        <property name="icon">
+         <iconset resource="resources.qrc">
+          <normaloff>:/img/data/icon_publish.png</normaloff>:/img/data/icon_publish.png</iconset>
+        </property>
+        <property name="iconSize">
+         <size>
+          <width>20</width>
+          <height>20</height>
+         </size>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
         </property>
        </widget>
       </item>
@@ -132,8 +161,15 @@
         <property name="toolTip">
          <string>Move staging to the other side</string>
         </property>
-        <property name="text">
-         <string>&lt;&gt;</string>
+        <property name="icon">
+         <iconset resource="resources.qrc">
+          <normaloff>:/img/data/icon_code.png</normaloff>:/img/data/icon_code.png</iconset>
+        </property>
+        <property name="iconSize">
+         <size>
+          <width>20</width>
+          <height>20</height>
+         </size>
         </property>
         <property name="autoRaise">
          <bool>true</bool>
@@ -145,8 +181,15 @@
         <property name="toolTip">
          <string>Minimise staging</string>
         </property>
-        <property name="text">
-         <string>_</string>
+        <property name="icon">
+         <iconset resource="resources.qrc">
+          <normaloff>:/img/data/right_arrow.png</normaloff>:/img/data/right_arrow.png</iconset>
+        </property>
+        <property name="iconSize">
+         <size>
+          <width>20</width>
+          <height>20</height>
+         </size>
         </property>
         <property name="autoRaise">
          <bool>true</bool>

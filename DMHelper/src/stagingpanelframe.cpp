@@ -1,6 +1,9 @@
 #include "stagingpanelframe.h"
 #include "ui_stagingpanelframe.h"
 #include <QEasingCurve>
+#include <QIcon>
+#include <QColor>
+#include <QRegion>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QVariantAnimation>
@@ -13,6 +16,36 @@ static constexpr qreal STAGING_MIN_OPEN_FRACTION = 0.05;     // a drag ending na
 static constexpr qreal STAGING_DEFAULT_OPEN_FRACTION = 0.5;
 static constexpr qreal STAGING_PEEK_FRACTION = 0.10;         // width after Publish
 static constexpr int STAGING_BORDER_WIDTH = 2;
+static constexpr int STAGING_GRIP_CORNER_RADIUS = 5;
+static const QColor STAGING_GRIP_OUTLINE_COLOR(Qt::black);
+
+// A rectangle with its two corners on one side rounded, as a region, built row by row so the corners are mirror
+// images: a pixel is in when its centre is inside the corner circle
+static QRegion roundedRegion(const QRect& rect, int radius, Qt::Edge roundedSide)
+{
+    radius = qMin(radius, qMin(rect.width(), rect.height()) / 2);
+    QRegion region;
+    for(int row = 0; row < rect.height(); ++row)
+    {
+        int inset = 0;
+        const int cornerRow = (row < radius) ? row : ((row >= rect.height() - radius) ? (rect.height() - 1 - row) : -1);
+        if(cornerRow >= 0)
+        {
+            const qreal dy = static_cast<qreal>(radius) - (static_cast<qreal>(cornerRow) + 0.5);
+            while((inset < radius) &&
+                  (((static_cast<qreal>(radius) - (static_cast<qreal>(inset) + 0.5)) * (static_cast<qreal>(radius) - (static_cast<qreal>(inset) + 0.5))) + (dy * dy) >
+                   static_cast<qreal>(radius * radius)))
+            {
+                ++inset;
+            }
+        }
+        const int left = (roundedSide == Qt::LeftEdge) ? inset : 0;
+        region += QRect(rect.left() + left, rect.top() + row, rect.width() - inset, 1);
+    }
+    return region;
+}
+static const char* const STAGING_MINIMIZE_RIGHT_ICON = ":/img/data/right_arrow.png";
+static const char* const STAGING_MINIMIZE_LEFT_ICON = ":/img/data/left_arrow.png";
 
 StagingPanelFrame::StagingPanelFrame(QWidget *parent) :
     QFrame(parent),
@@ -24,6 +57,7 @@ StagingPanelFrame::StagingPanelFrame(QWidget *parent) :
     _openFraction(STAGING_DEFAULT_OPEN_FRACTION),
     _widthFraction(STAGING_HIDDEN_FRACTION),
     _handleWidth(0),
+    _gripRect(),
     _animationEnabled(true),
     _dragging(false),
     _activeHighlight(false)
@@ -34,6 +68,16 @@ StagingPanelFrame::StagingPanelFrame(QWidget *parent) :
     // The handle's width is designed in the .ui file
     _handleWidth = ui->frameHandle->width();
     ui->frameHandle->installEventFilter(this);
+
+    // The grip tab's size is designed in the .ui file too; it is the same drag handle
+    _gripRect = ui->frameGrip->geometry();
+    ui->frameGrip->installEventFilter(this);
+    // The designed width includes the handle; only the part beyond the handle is shown, next to it (see placeGrip)
+    ui->frameGrip->stackUnder(ui->frameHandle);
+    // The grip follows the header buttons when the header is laid out
+    ui->btnPublish->installEventFilter(this);
+
+    updateMinimizeIcon();
 
     _animation = new QVariantAnimation(this);
     _animation->setDuration(STAGING_ANIMATION_MS);
@@ -93,6 +137,7 @@ void StagingPanelFrame::setSide(int side)
         return;
 
     _side = newSide;
+    updateMinimizeIcon();
     updatePlacement();
 }
 
@@ -166,7 +211,20 @@ void StagingPanelFrame::setAnimationEnabled(bool enabled)
 
 bool StagingPanelFrame::eventFilter(QObject* watched, QEvent* event)
 {
-    if((watched == ui->frameHandle) && (event) && (parentWidget()))
+    if((watched == ui->frameGrip) && (event) && (event->type() == QEvent::Paint))
+    {
+        paintGrip();
+        return true;
+    }
+
+    if((watched == ui->btnPublish) && (event) && ((event->type() == QEvent::Move) || (event->type() == QEvent::Resize)))
+    {
+        placeGrip();
+        update();
+        return QFrame::eventFilter(watched, event);
+    }
+
+    if(((watched == ui->frameHandle) || (watched == ui->frameGrip)) && (event) && (parentWidget()))
     {
         if(event->type() == QEvent::MouseButtonPress)
         {
@@ -221,6 +279,26 @@ void StagingPanelFrame::paintEvent(QPaintEvent* event)
     painter.drawRect(borderRect().adjusted(halfBorder, halfBorder, -halfBorder, -halfBorder));
 }
 
+void StagingPanelFrame::paintGrip()
+{
+    // Painted in place of the grip frame's own painting, so no inherited stylesheet background covers it
+    QPainter painter(ui->frameGrip);
+    painter.setRenderHint(QPainter::Antialiasing);
+    QPen gripPen(STAGING_GRIP_OUTLINE_COLOR);
+    gripPen.setWidth(1);
+    painter.setPen(gripPen);
+    painter.setBrush(palette().button());
+    // The rounded rectangle runs past the edge that touches the handle, so that side is open and its corners are cut off
+    const qreal halfPen = 0.5;
+    const qreal openExtension = STAGING_GRIP_CORNER_RADIUS + 1;
+    QRectF tabRect = QRectF(ui->frameGrip->rect()).adjusted(halfPen, halfPen, -halfPen, -halfPen);
+    if(outerSide() == Qt::LeftEdge)
+        tabRect.setRight(tabRect.right() + openExtension);
+    else
+        tabRect.setLeft(tabRect.left() - openExtension);
+    painter.drawRoundedRect(tabRect, STAGING_GRIP_CORNER_RADIUS, STAGING_GRIP_CORNER_RADIUS);
+}
+
 void StagingPanelFrame::animateTo(qreal fraction)
 {
     _animation->stop();
@@ -253,8 +331,11 @@ void StagingPanelFrame::updatePlacement()
     const int panelWidth = qBound(_handleWidth,
                                   qRound(_widthFraction * static_cast<qreal>(centralWidth)),
                                   centralWidth);
-    const int panelX = (_side == Qt::RightEdge) ? (_centralRect.left() + centralWidth - panelWidth) : _centralRect.left();
-    setGeometry(panelX, _centralRect.top(), panelWidth, _centralRect.height());
+    // The widget is wider than the panel by the grip's overhang on the inner side, so the grip tab can stick out over
+    // the central pane; a mask keeps the rest of that strip see-through and click-through
+    const int overhang = gripOverhang();
+    const int panelX = (_side == Qt::RightEdge) ? (_centralRect.left() + centralWidth - panelWidth - overhang) : _centralRect.left();
+    setGeometry(panelX, _centralRect.top(), panelWidth + overhang, _centralRect.height());
 
     // The content keeps at least its minimum width against the inner edge (next to the handle) and is clipped at the
     // outer edge
@@ -263,8 +344,8 @@ void StagingPanelFrame::updatePlacement()
     const int contentHeight = qMax(0, _centralRect.height() - (2 * STAGING_BORDER_WIDTH));
     if(_side == Qt::RightEdge)
     {
-        ui->frameHandle->setGeometry(0, 0, _handleWidth, _centralRect.height());
-        ui->frameContent->setGeometry(_handleWidth + STAGING_BORDER_WIDTH, STAGING_BORDER_WIDTH, contentWidth, contentHeight);
+        ui->frameHandle->setGeometry(overhang, 0, _handleWidth, _centralRect.height());
+        ui->frameContent->setGeometry(overhang + _handleWidth + STAGING_BORDER_WIDTH, STAGING_BORDER_WIDTH, contentWidth, contentHeight);
     }
     else
     {
@@ -272,14 +353,52 @@ void StagingPanelFrame::updatePlacement()
         ui->frameContent->setGeometry(panelWidth - _handleWidth - STAGING_BORDER_WIDTH - contentWidth, STAGING_BORDER_WIDTH, contentWidth, contentHeight);
     }
 
+    placeGrip();
+
     update();
+}
+
+void StagingPanelFrame::placeGrip()
+{
+    // The grip tab sits against the handle, level with the header buttons, and sticks out over the central pane
+    const int overhang = gripOverhang();
+    const int panelWidth = qMax(0, width() - overhang);
+    const int headerCenter = ui->frameContent->y() + ui->btnPublish->geometry().center().y();
+    const int gripTop = qMax(0, headerCenter - (_gripRect.height() / 2));
+    // Only the part sticking out: it ends where the handle starts, so nothing of it sits under the handle
+    const int gripX = (_side == Qt::RightEdge) ? 0 : panelWidth;
+    const QRect gripRect(gripX, gripTop, overhang, _gripRect.height());
+    ui->frameGrip->setGeometry(gripRect);
+
+    // Outside the panel only the tab, rounded on its outer side, is drawn and takes clicks
+    const QRect panelRect((_side == Qt::RightEdge) ? overhang : 0, 0, panelWidth, height());
+    setMask(QRegion(panelRect).united(roundedRegion(gripRect, STAGING_GRIP_CORNER_RADIUS, outerSide())));
 }
 
 QRect StagingPanelFrame::borderRect() const
 {
     // The area next to the handle
+    const int overhang = gripOverhang();
+    const int panelWidth = qMax(0, width() - overhang);
     if(_side == Qt::RightEdge)
-        return QRect(_handleWidth, 0, qMax(0, width() - _handleWidth), height());
+        return QRect(overhang + _handleWidth, 0, qMax(0, panelWidth - _handleWidth), height());
     else
-        return QRect(0, 0, qMax(0, width() - _handleWidth), height());
+        return QRect(0, 0, qMax(0, panelWidth - _handleWidth), height());
+}
+
+Qt::Edge StagingPanelFrame::outerSide() const
+{
+    // The grip's side facing the central pane: away from the edge the panel is docked to
+    return (_side == Qt::RightEdge) ? Qt::LeftEdge : Qt::RightEdge;
+}
+
+int StagingPanelFrame::gripOverhang() const
+{
+    return qMax(0, _gripRect.width() - _handleWidth);
+}
+
+void StagingPanelFrame::updateMinimizeIcon()
+{
+    // Minimising slides the panel towards its own edge
+    ui->btnMinimize->setIcon(QIcon(QString(_side == Qt::LeftEdge ? STAGING_MINIMIZE_LEFT_ICON : STAGING_MINIMIZE_RIGHT_ICON)));
 }
