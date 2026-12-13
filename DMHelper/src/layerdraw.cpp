@@ -47,7 +47,7 @@ QRectF LayerDraw::boundingRect() const
 
 QImage LayerDraw::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_pendashdot.png");
+    return resourceIcon(QString(":/img/data/icon_pendashdot.png"));
 }
 
 DMHelper::LayerType LayerDraw::getType() const

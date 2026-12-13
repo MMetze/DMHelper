@@ -12,6 +12,7 @@
 #include "charactertemplateframe.h"
 #include "partyframe.h"
 #include "audiotrackedit.h"
+#include "entryswitchprofiler.h"
 #include <QPainter>
 #include <QPaintEvent>
 #include <QDebug>
@@ -209,11 +210,15 @@ void FrameHost::deactivateObject()
         if((_publishHost) && (_controlHub) && (_controlHub->getPublishFrame() == frame))
             _controlHub->releasePublishControls();
 
+        EntrySwitchProfiler::Scope deactivateScope("frame: deactivate");
         frame->deactivateObject();
     }
 
     if((_controlsActive) && (_controlHub))
+    {
+        EntrySwitchProfiler::Scope unbindScope("host: ribbon");
         _controlHub->setActiveFrame(nullptr);
+    }
 
     _object = nullptr;
 }
@@ -344,7 +349,11 @@ void FrameHost::activatePage(int pageType, CampaignObjectBase* object)
     if(!_stack)
         return;
 
-    CampaignObjectFrame* frame = _stack->setCurrentFrame(pageType);
+    CampaignObjectFrame* frame = nullptr;
+    {
+        EntrySwitchProfiler::Scope stackScope("host: show page");
+        frame = _stack->setCurrentFrame(pageType);
+    }
     _object = object;
     _pageType = pageType;
     if(!frame)
@@ -352,6 +361,7 @@ void FrameHost::activatePage(int pageType, CampaignObjectBase* object)
 
     if((_controlsActive) && (_controlHub))
     {
+        EntrySwitchProfiler::Scope controlsScope("host: ribbon");
         _controlHub->showControlsForType(pageType);
         _controlHub->setActiveFrame(frame);
     }
@@ -363,7 +373,10 @@ void FrameHost::activatePage(int pageType, CampaignObjectBase* object)
     if((_battleFrame) && (frame == _battleFrame))
         _battleFrame->setInitiativeViewOverride(!_publishHost);
 
-    frame->activateObject(object, _publishWindow ? _publishWindow->getRenderer() : nullptr);
+    {
+        EntrySwitchProfiler::Scope activateScope("frame: activate");
+        frame->activateObject(object, _publishWindow ? _publishWindow->getRenderer() : nullptr);
+    }
 
     PublishButtonProxy* publishControls = _controlHub ? _controlHub->getPublishControls() : nullptr;
     if(publishControls)

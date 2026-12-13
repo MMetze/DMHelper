@@ -2,6 +2,7 @@
 #include <QRectF>
 #include <QImage>
 #include <QDebug>
+#include <QHash>
 
 Layer::Layer(const QString& name, int order, QObject *parent) :
     DMHObjectBase{parent},
@@ -114,6 +115,21 @@ QSize Layer::getSize() const
 QImage Layer::getLayerIcon() const
 {
     return QImage();
+}
+
+QImage Layer::resourceIcon(const QString& resourcePath)
+{
+    // Layer icons are requested by every publish ribbon whenever an entry is shown, so
+    // decode each resource only once. Only called from the GUI thread.
+    static QHash<QString, QImage> iconCache;
+
+    auto it = iconCache.constFind(resourcePath);
+    if(it != iconCache.constEnd())
+        return it.value();
+
+    QImage icon(resourcePath);
+    iconCache.insert(resourcePath, icon);
+    return icon;
 }
 
 bool Layer::defaultShader() const

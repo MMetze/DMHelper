@@ -217,7 +217,7 @@ bool LayerTokens::defaultShader() const
 
 QImage LayerTokens::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_contentcharacter.png");
+    return resourceIcon(QString(":/img/data/icon_contentcharacter.png"));
 }
 
 DMHelper::LayerType LayerTokens::getType() const

@@ -7,9 +7,36 @@
 #include <QMouseEvent>
 #include <QSignalBlocker>
 #include <QMenu>
+#include <QHash>
+#include <QIcon>
+#include <QPixmap>
 
 static const char* const SHARE_ICON_LIVE = ":/img/data/icon_die_connected.png";
 static const char* const SHARE_ICON_NOT_LIVE = ":/img/data/icon_die_disconnected.png";
+
+// Upper bound on cached layer menu icons before the cache is flushed
+static constexpr int LAYER_MENU_ICON_CACHE_MAX = 256;
+
+// Every ribbon page has its own publish ribbon and they all receive the same layer list,
+// so convert each layer icon image to a QIcon once and share it (keyed on the image's cacheKey).
+static QIcon layerMenuIcon(const QImage& image)
+{
+    static QHash<qint64, QIcon> iconCache;
+
+    if(image.isNull())
+        return QIcon();
+
+    auto it = iconCache.constFind(image.cacheKey());
+    if(it != iconCache.constEnd())
+        return it.value();
+
+    if(iconCache.count() >= LAYER_MENU_ICON_CACHE_MAX)
+        iconCache.clear();
+
+    QIcon icon(QPixmap::fromImage(image));
+    iconCache.insert(image.cacheKey(), icon);
+    return icon;
+}
 
 PublishButtonRibbon::PublishButtonRibbon(QWidget *parent) :
     RibbonFrame(parent),
@@ -144,7 +171,7 @@ void PublishButtonRibbon::setLayers(QList<Layer*> layers, int selected)
         {
             if(layers.at(i))
             {
-                newAction = new QAction(QIcon(QPixmap::fromImage(layers.at(i)->getLayerIcon())), layers.at(i)->getName());
+                newAction = new QAction(layerMenuIcon(layers.at(i)->getLayerIcon()), layers.at(i)->getName());
                 newAction->setData(i);
                 newMenu->addAction(newAction);
                 if(selected == i)

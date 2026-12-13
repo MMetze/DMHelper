@@ -193,7 +193,7 @@ QRectF LayerEffect::boundingRect() const
 
 QImage LayerEffect::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_clouds.png");
+    return resourceIcon(QString(":/img/data/icon_clouds.png"));
 }
 
 bool LayerEffect::defaultShader() const

@@ -103,7 +103,7 @@ QString LayerReference::getName() const
 
 QImage LayerReference::getLayerIcon() const
 {
-    QImage linkImage(":/img/data/icon_linkglow.png");
+    QImage linkImage = resourceIcon(QString(":/img/data/icon_linkglow.png"));
 
     if(!_referenceLayer)
         return linkImage;

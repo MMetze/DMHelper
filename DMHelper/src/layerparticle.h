@@ -3,6 +3,8 @@
 
 #include "layer.h"
 #include <QColor>
+#include <QPixmap>
+#include <QString>
 
 class QGraphicsPixmapItem;
 
@@ -85,6 +87,9 @@ protected:
 
     void refreshDMPreview();
     QImage createRainPreview(const QSize& size) const;
+    // The DM preview, drawn again only when the size or a rain setting changes
+    QPixmap getDMPreview(const QSize& size) const;
+    QString getDMPreviewKey(const QSize& size) const;
 
     // DM Window Members
     QGraphicsPixmapItem* _graphicsItem;
@@ -117,6 +122,9 @@ protected:
     int     _rainOpacity;
     int     _rainWidth;
     int     _rainMovement;
+
+    mutable QPixmap _dmPreviewCache;
+    mutable QString _dmPreviewCacheKey;
 };
 
 #endif // LAYERPARTICLE_H

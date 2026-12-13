@@ -1,4 +1,5 @@
 #include "combatanttemplateframe.h"
+#include "entryswitchprofiler.h"
 #include "combatanttemplateadapter.h"
 #include "combatantwidgetbase.h"
 #include "templatefactory.h"
@@ -383,6 +384,7 @@ void CombatantTemplateFrame::rebuildBindings()
 
 void CombatantTemplateFrame::applyIcon()
 {
+    EntrySwitchProfiler::Scope profileScope("combatant: icon");
     if(!_combatant)
         return;
 

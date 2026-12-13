@@ -30,7 +30,7 @@ void LayerGrid::inputXML(const QDomElement &element, bool isImport)
 
 QImage LayerGrid::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_grid.png");
+    return resourceIcon(QString(":/img/data/icon_grid.png"));
 }
 
 bool LayerGrid::defaultShader() const

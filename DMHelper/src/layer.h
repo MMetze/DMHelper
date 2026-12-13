@@ -103,6 +103,9 @@ protected:
     // Layer Specific Interface
     virtual void internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport) override;
 
+    // Decodes a layer icon resource once and returns the shared image (stable cacheKey)
+    static QImage resourceIcon(const QString& resourcePath);
+
     LayerScene* _layerScene;
     QString _name;
     int _order;

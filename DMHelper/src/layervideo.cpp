@@ -24,6 +24,9 @@
 static const char* const LAYER_VIDEO_CHANGE_ICON = ":/img/data/icon_map.png";
 static const char* const LAYER_VIDEO_RELOAD_ICON = ":/img/data/icon_redo.png";
 
+// Largest side of the layer icon (ribbon layer menu, Layers dialog), enough for the 61 px icons on high-DPI screens
+static constexpr int LAYER_VIDEO_ICON_MAX_SIZE = 128;
+
 #ifdef LAYERVIDEO_PERF_STATS
 static const int LAYERVIDEO_STATS_REPORT_INTERVAL_MS = 5000;
 static const qint64 LAYERVIDEO_NSECS_PER_MSEC = 1000000;
@@ -47,7 +50,9 @@ LayerVideo::LayerVideo(const QString& name, const QString& filename, int order, 
     _looping(true),
     _layerScreenshot(),
     _dmScene(nullptr),
-    _playerReloadPending(false)
+    _playerReloadPending(false),
+    _iconCache(),
+    _iconCacheSourceKey(0)
 {
 }
 
@@ -78,8 +83,17 @@ QRectF LayerVideo::boundingRect() const
 
 QImage LayerVideo::getLayerIcon() const
 {
-    QImage screenshot = getScreenshot();
-    return screenshot.isNull() ? QImage(":/img/data/icon_play.png") : screenshot;
+    const QImage screenshot = getScreenshot();
+    if(screenshot.isNull())
+        return resourceIcon(QString(":/img/data/icon_play.png"));
+
+    if((_iconCache.isNull()) || (_iconCacheSourceKey != screenshot.cacheKey()))
+    {
+        _iconCache = screenshot.scaled(LAYER_VIDEO_ICON_MAX_SIZE, LAYER_VIDEO_ICON_MAX_SIZE, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        _iconCacheSourceKey = screenshot.cacheKey();
+    }
+
+    return _iconCache;
 }
 
 bool LayerVideo::hasAudio() const

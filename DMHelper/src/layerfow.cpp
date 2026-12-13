@@ -1,4 +1,4 @@
-﻿#include "layerfow.h"
+#include "layerfow.h"
 #include "fowgraphicsitem.h"
 #include "publishglbattlebackground.h"
 #include "undofowbase.h"
@@ -151,7 +151,7 @@ QRectF LayerFow::boundingRect() const
 
 QImage LayerFow::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_fow2.png");
+    return resourceIcon(QString(":/img/data/icon_fow2.png"));
 }
 
 bool LayerFow::hasSettings() const
@@ -649,7 +649,12 @@ void LayerFow::dmInitialize(QGraphicsScene* scene)
         return;
     }
 
-    _cachedImage = getImage().convertToFormat(QImage::Format_RGBA8888);
+    // Every change to _imageFow goes through dispatchFowUpdate(), which keeps _cachedImage
+    // in sync even while no DM item exists, so it can be reused when the entry is shown
+    // again. Rebuilding the full composite is expensive for large maps.
+    flushPendingUpdate();
+    if(_cachedImage.isNull() || _cachedImage.size() != _imageFow.size() || _cachedImage.format() != QImage::Format_RGBA8888)
+        _cachedImage = getImage().convertToFormat(QImage::Format_RGBA8888);
     _graphicsItem = new FowGraphicsItem(&_cachedImage);
     _graphicsItem->setPos(_position);
     _graphicsItem->setFlag(QGraphicsItem::ItemIsMovable, false);

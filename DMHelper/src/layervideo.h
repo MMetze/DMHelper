@@ -153,6 +153,9 @@ protected:
     QImage _layerScreenshot;
     QGraphicsScene* _dmScene;
     bool _playerReloadPending;
+    // Small layer icon made from the screenshot, rebuilt only when the screenshot changes
+    mutable QImage _iconCache;
+    mutable qint64 _iconCacheSourceKey;
 };
 
 #endif // LAYERVIDEO_H

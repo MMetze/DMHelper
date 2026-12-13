@@ -42,7 +42,7 @@ QRectF LayerBlank::boundingRect() const
 
 QImage LayerBlank::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_rectangle.png");
+    return resourceIcon(QString(":/img/data/icon_rectangle.png"));
 }
 
 bool LayerBlank::hasSettings() const

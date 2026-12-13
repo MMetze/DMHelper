@@ -1,10 +1,12 @@
 #include "combatantwidgetbase.h"
 #include "ui_combatantwidgetbase.h"
+#include "entryswitchprofiler.h"
 
 CombatantWidgetBase::CombatantWidgetBase(QWidget* parent) :
     QFrame(parent),
     ui(new Ui::CombatantWidgetBase)
 {
+    EntrySwitchProfiler::Scope profileScope("combatant: base ui");
     ui->setupUi(this);
 }
 

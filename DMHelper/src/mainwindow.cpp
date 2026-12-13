@@ -837,7 +837,7 @@ bool MainWindow::closeCampaign()
                                                                    QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
         if(result == QMessageBox::Cancel)
         {
-            qDebug() << "[MainWindow] Clos�ng Campaign cancelled";
+            qDebug() << "[MainWindow] Closing Campaign cancelled";
             return false;
         }
 

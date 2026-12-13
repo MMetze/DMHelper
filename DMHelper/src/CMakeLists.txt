@@ -231,6 +231,7 @@ set(DMHELPER_SOURCES
     encountertext.cpp
     encountertextedit.cpp
     encountertextlinked.cpp
+    entryswitchprofiler.cpp
     equipmentserver.cpp
     expertisedialog.cpp
     exportdialog.cpp
@@ -610,6 +611,7 @@ set(DMHELPER_HEADERS
     encountertext.h
     encountertextedit.h
     encountertextlinked.h
+    entryswitchprofiler.h
     equipmentserver.h
     expertisedialog.h
     exportdialog.h

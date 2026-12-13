@@ -1,4 +1,5 @@
 #include "combatantwidget.h"
+#include "entryswitchprofiler.h"
 #include "dmconstants.h"
 #include "battledialogmodel.h"
 #include <QLineEdit>
@@ -65,6 +66,7 @@ void CombatantWidget::refreshStateStyle()
 
 void CombatantWidget::installEventFilterRecursive(QObject* filterObj)
 {
+    EntrySwitchProfiler::Scope profileScope("combatant: event filters");
     if(!filterObj)
         return;
 

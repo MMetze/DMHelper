@@ -1,4 +1,5 @@
 #include "layerscene.h"
+#include "entryswitchprofiler.h"
 #include "layer.h"
 #include "layerimage.h"
 #include "layerfow.h"
@@ -625,17 +626,41 @@ void LayerScene::uninitializeLayers()
     _initialized = false;
 }
 
+static const char* layerProfilePhase(int layerType)
+{
+    switch(layerType)
+    {
+        case DMHelper::LayerType_Image:       return "layer: image";
+        case DMHelper::LayerType_Fow:         return "layer: fow";
+        case DMHelper::LayerType_Grid:        return "layer: grid";
+        case DMHelper::LayerType_Tokens:      return "layer: tokens";
+        case DMHelper::LayerType_Video:       return "layer: video";
+        case DMHelper::LayerType_VideoEffect: return "layer: video effect";
+        case DMHelper::LayerType_Blank:       return "layer: blank";
+        case DMHelper::LayerType_Effect:      return "layer: effect";
+        case DMHelper::LayerType_Draw:        return "layer: draw";
+        case DMHelper::LayerType_Particle:    return "layer: particle";
+        default:                              return "layer: other";
+    }
+}
+
 void LayerScene::dmInitialize(QGraphicsScene* scene)
 {
     _dmScene = scene;
 
-    initializeLayers();
+    {
+        EntrySwitchProfiler::Scope profileScope("layer: initialize all");
+        initializeLayers();
+    }
 
     // First initialize images and videos to make sure the scene rect is set before placing tokens on it
     for(int i = 0; i < _layers.count(); ++i)
     {
         if(_layers[i]->getFinalType() != DMHelper::LayerType_Tokens)
+        {
+            EntrySwitchProfiler::Scope profileScope(layerProfilePhase(_layers[i]->getFinalType()));
             _layers[i]->dmInitialize(scene);
+        }
     }
 
     // Need to reset the scene rect for the scene
@@ -648,7 +673,10 @@ void LayerScene::dmInitialize(QGraphicsScene* scene)
     for(int i = 0; i < _layers.count(); ++i)
     {
         if(_layers[i]->getFinalType() == DMHelper::LayerType_Tokens)
+        {
+            EntrySwitchProfiler::Scope profileScope(layerProfilePhase(_layers[i]->getFinalType()));
             _layers[i]->dmInitialize(scene);
+        }
     }
 }
 

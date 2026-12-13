@@ -20,6 +20,9 @@ static const char* const LAYER_IMAGE_CHANGE_ICON = ":/img/data/icon_map.png";
 static const char* const LAYER_IMAGE_RELOAD_ICON = ":/img/data/icon_redo.png";
 static const char* const LAYER_IMAGE_COLORIZE_ICON = ":/img/data/icon_colorize.png";
 
+// Largest side of the layer icon (ribbon layer menu, Layers dialog), enough for the 61 px icons on high-DPI screens
+static constexpr int LAYER_ICON_MAX_SIZE = 128;
+
 LayerImage::LayerImage(const QString& name, const QString& filename, int order, QObject *parent) :
     Layer{name, order, parent},
     _graphicsItem(nullptr),
@@ -29,7 +32,14 @@ LayerImage::LayerImage(const QString& name, const QString& filename, int order, 
     _originalImage(),
     _layerImage(),
     _filterApplied(false),
-    _filter()
+    _filter(),
+    _filteredCache(),
+    _filteredCacheSourceKey(0),
+    _filteredCacheFilter(),
+    _iconCache(),
+    _iconCacheSourceKey(0),
+    _dmPixmapCache(),
+    _dmPixmapCacheSourceKey(0)
 {
 }
 
@@ -80,7 +90,17 @@ QRectF LayerImage::boundingRect() const
 
 QImage LayerImage::getLayerIcon() const
 {
-    return getImage();
+    const QImage image = getImage();
+    if(image.isNull())
+        return image;
+
+    if((_iconCache.isNull()) || (_iconCacheSourceKey != image.cacheKey()))
+    {
+        _iconCache = image.scaled(LAYER_ICON_MAX_SIZE, LAYER_ICON_MAX_SIZE, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        _iconCacheSourceKey = image.cacheKey();
+    }
+
+    return _iconCache;
 }
 
 DMHelper::LayerType LayerImage::getType() const
@@ -166,7 +186,17 @@ QString LayerImage::getImageFile() const
 
 QImage LayerImage::getImage() const
 {
-    return _filterApplied ? _filter.apply(_layerImage) : _layerImage;
+    if((!_filterApplied) || (_layerImage.isNull()))
+        return _layerImage;
+
+    if((_filteredCache.isNull()) || (_filteredCacheSourceKey != _layerImage.cacheKey()) || (!(_filteredCacheFilter == _filter)))
+    {
+        _filteredCache = _filter.apply(_layerImage);
+        _filteredCacheSourceKey = _layerImage.cacheKey();
+        _filteredCacheFilter = _filter;
+    }
+
+    return _filteredCache;
 }
 
 QImage LayerImage::getImageUnfiltered() const
@@ -195,7 +225,16 @@ void LayerImage::dmInitialize(QGraphicsScene* scene)
         return;
     }
 
-    _graphicsItem = scene->addPixmap(QPixmap::fromImage(getImage()));
+    // getImage() returns a cached image with a stable cacheKey, so the converted pixmap
+    // can be reused when the entry is shown again instead of converting it each time.
+    QImage dmImage = getImage();
+    if((_dmPixmapCache.isNull()) || (_dmPixmapCacheSourceKey != dmImage.cacheKey()))
+    {
+        _dmPixmapCache = QPixmap::fromImage(dmImage);
+        _dmPixmapCacheSourceKey = dmImage.cacheKey();
+    }
+
+    _graphicsItem = scene->addPixmap(_dmPixmapCache);
     if(_graphicsItem)
     {
         _graphicsItem->setShapeMode(QGraphicsPixmapItem::BoundingRectShape);
@@ -312,6 +351,9 @@ void LayerImage::uninitialize()
 {
     _layerImage = QImage();
     _originalImage = QImage();
+    _filteredCache = QImage();
+    _iconCache = QImage();
+    _dmPixmapCache = QPixmap();
 }
 
 void LayerImage::updateImage(const QImage& image)

@@ -4,6 +4,7 @@
 #include "layer.h"
 #include "mapcolorizefilter.h"
 #include <QImage>
+#include <QPixmap>
 
 class PublishGLBattleBackground;
 class QGraphicsPixmapItem;
@@ -100,6 +101,16 @@ protected:
     QImage _layerImage;
     bool _filterApplied;
     MapColorizeFilter _filter;
+
+    // Derived images, rebuilt only when the image or the filter changes: the filtered image (getImage) and the small
+    // layer icon (getLayerIcon), which are otherwise recomputed from the full-size image on every entry switch
+    mutable QImage _filteredCache;
+    mutable qint64 _filteredCacheSourceKey;
+    mutable MapColorizeFilter _filteredCacheFilter;
+    mutable QImage _iconCache;
+    mutable qint64 _iconCacheSourceKey;
+    QPixmap _dmPixmapCache;
+    qint64 _dmPixmapCacheSourceKey;
 
 };
 

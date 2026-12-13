@@ -1,5 +1,6 @@
 #include "battleframe.h"
 #include "ui_battleframe.h"
+#include "entryswitchprofiler.h"
 #include "combatanttemplateframe.h"
 #include "initiativeeventwidget.h"
 #include "battledialogmodelinitiativeevent.h"
@@ -373,9 +374,12 @@ void BattleFrame::activateObject(CampaignObjectBase* object, PublishGLRenderer* 
     }
 
     setBattle(battle);
-    applyInitiativePanelState();
-    applyInitiativeType();
-    applyDistanceSettings();
+    {
+        EntrySwitchProfiler::Scope profileScope("battle: apply settings");
+        applyInitiativePanelState();
+        applyInitiativeType();
+        applyDistanceSettings();
+    }
     applyWorldMapSettings();
     rendererActivated(dynamic_cast<PublishGLBattleRenderer*>(currentRenderer));
 
@@ -2327,6 +2331,7 @@ LayerTokens* BattleFrame::getPartyLayer(bool create)
 
 void BattleFrame::applyWorldMapSettings()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: world map");
     if(!_model)
         return;
 
@@ -4955,7 +4960,10 @@ void BattleFrame::setModel(BattleDialogModel* model)
 
     _model = model;
 
-    _scene->setModel(model);
+    {
+        EntrySwitchProfiler::Scope profileScope("battle: scene model");
+        _scene->setModel(model);
+    }
 
     ui->btnSort->setEnabled(_model != nullptr);
     ui->btnTop->setEnabled(_model != nullptr);
@@ -4968,11 +4976,17 @@ void BattleFrame::setModel(BattleDialogModel* model)
 
     ui->btnRoll->setVisible(initiativeActive);
     ui->btnSort->setVisible(initiativeActive);
-    emit initiativeActiveChanged(initiativeActive);
+    {
+        EntrySwitchProfiler::Scope profileScope("battle: signals out");
+        emit initiativeActiveChanged(initiativeActive);
+    }
 
     if(_model)
     {
-        emit backgroundColorChanged(_model->getBackgroundColor());
+        {
+            EntrySwitchProfiler::Scope profileScope("battle: signals out");
+            emit backgroundColorChanged(_model->getBackgroundColor());
+        }
 
         connect(_model, SIGNAL(showAliveChanged(bool)), this, SLOT(updateCombatantVisibility()));
         connect(_model, SIGNAL(showDeadChanged(bool)), this, SLOT(updateCombatantVisibility()));
@@ -4997,6 +5011,7 @@ void BattleFrame::setModel(BattleDialogModel* model)
         Conditions* activeConditions = Conditions::activeConditions();
         if(activeConditions)
         {
+            EntrySwitchProfiler::Scope profileScope("battle: conditions check");
             QStringList orphanedIds;
             QList<BattleDialogModelCombatant*> allCombatants = _model->getCombatantList();
             for(BattleDialogModelCombatant* modelCombatant : allCombatants)
@@ -5029,9 +5044,15 @@ void BattleFrame::setModel(BattleDialogModel* model)
             }
         }
 
-        emitLairActionsState();
+        {
+            EntrySwitchProfiler::Scope profileScope("battle: signals out");
+            emitLairActionsState();
+        }
 
-        emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
+        {
+            EntrySwitchProfiler::Scope profileScope("battle: layer list");
+            emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
+        }
 
         // Use the model-owned logger so live statistics are the saved statistics.
         if(_logger)
@@ -5039,6 +5060,7 @@ void BattleFrame::setModel(BattleDialogModel* model)
         _logger = &_model->getLogger();
     }
 
+    EntrySwitchProfiler::Scope profileScope("battle: model changed");
     emitLairActionsState();
     emit modelChanged(_model);
 }
@@ -5307,6 +5329,7 @@ void BattleFrame::clearDoneFlags()
 
 void BattleFrame::rendererActivated(PublishGLBattleRenderer* renderer)
 {
+    EntrySwitchProfiler::Scope profileScope("battle: renderer");
     if((!renderer) || (!_battle) || (renderer->getObject() != _battle))
         return;
 
@@ -5445,6 +5468,7 @@ CombatantWidget* BattleFrame::createCombatantWidget(BattleDialogModelCombatant* 
 
 void BattleFrame::clearCombatantWidgets()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: clear widgets");
     qDebug() << "[Battle Frame] Deleting combatant widgets";
 
     if(!_combatantLayout)
@@ -5481,6 +5505,7 @@ void BattleFrame::clearCombatantWidgets()
 
 void BattleFrame::buildCombatantWidgets()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: build widgets");
     if(!_model)
     {
         qDebug() << "[Battle Frame] ERROR: Not possible to set combatant widgets, no battle model is set!";
@@ -6080,6 +6105,7 @@ void BattleFrame::updatePublishEnable()
 
 void BattleFrame::clearBattleFrame()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: clear frame");
     qDebug() << "[Battle Frame] Clearing Battle Frame";
 
     // The logger belongs to the battle model; only detach from it here.
@@ -6099,6 +6125,8 @@ void BattleFrame::clearBattleFrame()
         if(widget)
         {
             widget->disconnectInternals();
+            // Hide immediately so the pending deletion doesn't keep the old row in layout and paint
+            widget->hide();
             widget->deleteLater();
         }
     }
@@ -6120,6 +6148,7 @@ void BattleFrame::clearBattleFrame()
 
 void BattleFrame::cleanupBattleMap()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: clear map");
     // Unload the map
     if(_mapDrawer)
     {
@@ -6144,6 +6173,7 @@ void BattleFrame::cleanupBattleMap()
 
 void BattleFrame::replaceBattleMap()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: build map");
     if(!_model)
     {
         qDebug() << "[Battle Frame] ERROR: Not possible to replace battle map, no battle model is set!";
@@ -6170,6 +6200,7 @@ bool BattleFrame::doSceneContentsExist()
 
 void BattleFrame::createSceneContents()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: scene contents");
     qDebug() << "[Battle Frame] Creating Battle Scene contents.";
 
     if(!_model)

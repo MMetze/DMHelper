@@ -74,7 +74,9 @@ LayerParticle::LayerParticle(const QString& name, int order, QObject *parent) :
     _rainLength(defaultRainLength),
     _rainOpacity(defaultRainOpacity),
     _rainWidth(defaultRainWidth),
-    _rainMovement(defaultRainMovement)
+    _rainMovement(defaultRainMovement),
+    _dmPreviewCache(),
+    _dmPreviewCacheKey()
 {
 }
 
@@ -106,7 +108,7 @@ QRectF LayerParticle::boundingRect() const
 
 QImage LayerParticle::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_clouds.png");
+    return resourceIcon(QString(":/img/data/icon_clouds.png"));
 }
 
 bool LayerParticle::defaultShader() const
@@ -190,8 +192,7 @@ void LayerParticle::dmInitialize(QGraphicsScene* scene)
         return;
     }
 
-    QImage preview = createRainPreview(_size.isEmpty() ? QSize(LAYERPARTICLE_PREVIEWSIZE, LAYERPARTICLE_PREVIEWSIZE) : _size);
-    _graphicsItem = scene->addPixmap(QPixmap::fromImage(preview));
+    _graphicsItem = scene->addPixmap(getDMPreview(_size.isEmpty() ? QSize(LAYERPARTICLE_PREVIEWSIZE, LAYERPARTICLE_PREVIEWSIZE) : _size));
 
     if(_graphicsItem)
     {
@@ -729,8 +730,29 @@ void LayerParticle::refreshDMPreview()
         return;
 
     QSize previewSize = _size.isEmpty() ? QSize(LAYERPARTICLE_PREVIEWSIZE, LAYERPARTICLE_PREVIEWSIZE) : _size;
-    QImage preview = createRainPreview(previewSize);
-    _graphicsItem->setPixmap(QPixmap::fromImage(preview));
+    _graphicsItem->setPixmap(getDMPreview(previewSize));
+}
+
+QPixmap LayerParticle::getDMPreview(const QSize& size) const
+{
+    const QString key = getDMPreviewKey(size);
+    if((_dmPreviewCache.isNull()) || (_dmPreviewCacheKey != key))
+    {
+        _dmPreviewCache = QPixmap::fromImage(createRainPreview(size));
+        _dmPreviewCacheKey = key;
+    }
+
+    return _dmPreviewCache;
+}
+
+QString LayerParticle::getDMPreviewKey(const QSize& size) const
+{
+    // Everything createRainPreview draws from
+    return QStringLiteral("%1x%2/%3/%4/%5/%6/%7/%8/%9")
+        .arg(size.width()).arg(size.height())
+        .arg(_particleCount).arg(_rainDirection).arg(_rainAngle)
+        .arg(_rainColor.name(QColor::HexArgb))
+        .arg(_rainLength).arg(_rainOpacity).arg(_rainWidth);
 }
 
 QImage LayerParticle::createRainPreview(const QSize& size) const

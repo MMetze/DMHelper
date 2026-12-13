@@ -3,6 +3,7 @@
 #include "dmhcrashhandler.h"
 #include "optionsaccessor.h"
 #include "smoketestrunner.h"
+#include "entryswitchprofiler.h"
 #include <QApplication>
 #include <QSurfaceFormat>
 #include <QStyleHints>
@@ -64,6 +65,21 @@ int main(int argc, char *argv[]) {
 
         MainWindow* w = new MainWindow;
         w->show();
+
+        // Developer tool: time entry switching on a campaign, then exit without saving
+        const int profileIndex = arguments.indexOf("--profile-entries");
+        if(profileIndex >= 0)
+        {
+            if(profileIndex + 1 >= arguments.size())
+            {
+                qCritical() << "[Main] --profile-entries requires a campaign file";
+                return 1;
+            }
+            const int profileReportIndex = arguments.indexOf("--profile-report");
+            const QString profileReport = ((profileReportIndex >= 0) && (profileReportIndex + 1 < arguments.size())) ? arguments.at(profileReportIndex + 1) : QString();
+            EntrySwitchProfiler* profiler = new EntrySwitchProfiler(w, arguments.at(profileIndex + 1), profileReport, w);
+            profiler->start();
+        }
 
         result = a.exec();
 
