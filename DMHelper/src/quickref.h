@@ -48,6 +48,7 @@ private:
     static QuickRef* _instance;
 
     QMap<QString, QuickRefSection*> _quickRefData;
+    QString _fileName;
     int _majorVersion;
     int _minorVersion;
 };

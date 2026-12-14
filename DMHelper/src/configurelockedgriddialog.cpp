@@ -5,6 +5,7 @@
 #include "gridconfig.h"
 #include "gridsizer.h"
 #include "ribbontabbattlemap.h"
+#include "dmhstyle.h"
 #include <QGraphicsScene>
 #include <QScreen>
 #include <QMenu>
@@ -58,7 +59,7 @@ ConfigureLockedGridDialog::ConfigureLockedGridDialog(QWidget *parent) :
     _grid = new Grid(_scene, QRect());
 
     _gridSizer = new GridSizer(DMHelper::STARTING_GRID_SCALE, false);
-    _gridSizer->setPenColor(QColor(115, 18, 0));
+    _gridSizer->setPenColor(DMHStyle::flameDark()); // the darker flame colour stands out on the grey sizer
     _gridSizer->setPenWidth(3);
     _gridSizer->setBackgroundColor(QColor(160,160,160,204));
     _scene->addItem(_gridSizer);

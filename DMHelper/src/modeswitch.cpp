@@ -1,4 +1,5 @@
 #include "modeswitch.h"
+#include "dmhstyle.h"
 #include <QPainter>
 #include <QPaintEvent>
 
@@ -13,9 +14,9 @@ static constexpr int MODE_SWITCH_LABEL_SPACING = 6;
 static constexpr int MODE_SWITCH_PADDING = 4;
 static constexpr qreal MODE_SWITCH_INACTIVE_LABEL_OPACITY = 0.5;
 
-// Mode colours: the track and the active label are drawn in the current mode's colour
-static const QColor MODE_SWITCH_PREP_COLOR(128, 64, 160);  // purple
-static const QColor MODE_SWITCH_PLAY_COLOR(46, 139, 64);   // green
+// Mode colours: PREP is a grey track (the palette's mid grey) with the label in the normal text colour; PLAY is a
+// flame orange track with the label in the darker flame colour (plain orange text is hard to read on the light
+// background)
 static const QColor MODE_SWITCH_KNOB_COLOR(Qt::white);
 
 ModeSwitch::ModeSwitch(QWidget *parent) :
@@ -65,12 +66,14 @@ void ModeSwitch::paintEvent(QPaintEvent* event)
 
     // Labels: the active mode is bold, fully opaque and in the mode colour
     const QColor textColor = palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::WindowText);
-    const QColor modeColor = isEnabled() ? (play ? MODE_SWITCH_PLAY_COLOR : MODE_SWITCH_PREP_COLOR) : textColor;
-    painter.setPen(play ? textColor : modeColor);
+    const QColor prepTrackColor = palette().color(QPalette::Mid);
+    const QColor modeColor = isEnabled() ? (play ? DMHStyle::flameOrange() : prepTrackColor) : textColor;
+    const QColor playLabelColor = isEnabled() ? DMHStyle::flameDark() : textColor;
+    painter.setPen(textColor);
     painter.setFont(labelFont(!play));
     painter.setOpacity(play ? MODE_SWITCH_INACTIVE_LABEL_OPACITY : 1.0);
     painter.drawText(prepRect, Qt::AlignRight | Qt::AlignVCenter, tr(MODE_SWITCH_PREP_LABEL));
-    painter.setPen(play ? modeColor : textColor);
+    painter.setPen(play ? playLabelColor : textColor);
     painter.setFont(labelFont(play));
     painter.setOpacity(play ? 1.0 : MODE_SWITCH_INACTIVE_LABEL_OPACITY);
     painter.drawText(playRect, Qt::AlignLeft | Qt::AlignVCenter, tr(MODE_SWITCH_PLAY_LABEL));

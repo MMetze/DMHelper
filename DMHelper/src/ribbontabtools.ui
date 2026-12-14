@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1107</width>
-    <height>67</height>
+    <height>44</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -19,20 +19,17 @@
   <property name="minimumSize">
    <size>
     <width>0</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="windowTitle">
    <string>Tools</string>
-  </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout">
    <property name="spacing">
@@ -59,18 +56,18 @@
       <widget class="QPushButton" name="btnBestiary">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the Bestiary (Ctrl+M)</string>
+        <string>Bestiary: Open the Bestiary (Ctrl+M)</string>
        </property>
        <property name="text">
         <string/>
@@ -81,8 +78,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -90,120 +87,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblBestiary">
-       <property name="text">
-        <string>Bestiary</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QVBoxLayout" name="verticalLayout_2">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <item>
-      <widget class="QPushButton" name="btnImportBestiary">
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Import monsters into the Bestiary</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_importbestiary.png</normaloff>:/img/data/icon_importbestiary.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>40</width>
-         <height>40</height>
-        </size>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblImportBestiary">
-       <property name="text">
-        <string>Import</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QVBoxLayout" name="verticalLayout_3">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <item>
-      <widget class="QPushButton" name="btnExportBestiary">
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Export monsters from the Bestiary</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_exportbestiary.png</normaloff>:/img/data/icon_exportbestiary.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>40</width>
-         <height>40</height>
-        </size>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblExportBestiary">
-       <property name="text">
-        <string>Export</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -220,7 +103,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -237,18 +120,18 @@
       <widget class="QPushButton" name="btnSpellbook">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the Spellbook (Ctrl+H)</string>
+        <string>Spellbook: Open the Spellbook (Ctrl+H)</string>
        </property>
        <property name="text">
         <string/>
@@ -259,8 +142,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -268,16 +151,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSpellbook">
-       <property name="text">
-        <string>Spellbook</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -294,7 +167,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -308,18 +181,18 @@
       <widget class="QPushButton" name="btnSoundboard">
        <property name="minimumSize">
         <size>
-         <width>58</width>
-         <height>50</height>
+         <width>52</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>58</width>
-         <height>50</height>
+         <width>52</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the Soundboard (Ctrl+G)</string>
+        <string>Soundboard: Open the Soundboard (Ctrl+G)</string>
        </property>
        <property name="text">
         <string/>
@@ -330,8 +203,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -339,22 +212,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSoundboard">
-       <property name="maximumSize">
-        <size>
-         <width>58</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Soundboard</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -371,7 +228,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -388,18 +245,18 @@
       <widget class="QPushButton" name="btnScreen">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the DM Screen (Ctrl+E)</string>
+        <string>DM Screen: Open the DM Screen (Ctrl+E)</string>
        </property>
        <property name="text">
         <string/>
@@ -410,8 +267,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -419,16 +276,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblScreen">
-       <property name="text">
-        <string>DM Screen</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -443,18 +290,18 @@
       <widget class="QPushButton" name="btnTables">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the custom table dialog (Ctrl+T)</string>
+        <string>Tables: Open the custom table dialog (Ctrl+T)</string>
        </property>
        <property name="text">
         <string/>
@@ -465,8 +312,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -474,16 +321,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblTables">
-       <property name="text">
-        <string>Tables</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -498,18 +335,18 @@
       <widget class="QPushButton" name="btnQuickRef">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the quick reference list (Ctrl+R)</string>
+        <string>Reference: Open the quick reference list (Ctrl+R)</string>
        </property>
        <property name="text">
         <string/>
@@ -520,8 +357,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -529,16 +366,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblQuickRef">
-       <property name="text">
-        <string>Reference</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -553,18 +380,18 @@
       <widget class="QPushButton" name="btnSearch">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open search</string>
+        <string>Search: Open search</string>
        </property>
        <property name="text">
         <string/>
@@ -575,8 +402,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -584,16 +411,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSearch">
-       <property name="text">
-        <string>Search</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -610,7 +427,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -627,18 +444,18 @@
       <widget class="QPushButton" name="btnMapManager">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the map management dialog</string>
+        <string>Maps: Open the map management dialog</string>
        </property>
        <property name="text">
         <string/>
@@ -649,8 +466,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -658,236 +475,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblMapManager">
-       <property name="text">
-        <string>Maps</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QVBoxLayout" name="verticalLayout_4">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <item>
-      <widget class="QPushButton" name="btnRollDice">
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Open the dice rolling dialog (Ctrl+D)</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_dice.png</normaloff>:/img/data/icon_dice.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>40</width>
-         <height>40</height>
-        </size>
-       </property>
-       <property name="checkable">
-        <bool>false</bool>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblRollDice">
-       <property name="text">
-        <string>Roll Dice</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QVBoxLayout" name="verticalLayout_7">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <item>
-      <widget class="QPushButton" name="btnRandomMarket">
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Open the random market generator</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_randommarket.png</normaloff>:/img/data/icon_randommarket.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>40</width>
-         <height>40</height>
-        </size>
-       </property>
-       <property name="checkable">
-        <bool>false</bool>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblRandomMarket">
-       <property name="text">
-        <string>Market Gen</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QVBoxLayout" name="verticalLayout_9">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <item>
-      <widget class="QPushButton" name="btnTimeDate">
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Open the time &amp; date calendar (Ctrl+K)</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_clock.png</normaloff>:/img/data/icon_clock.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>40</width>
-         <height>40</height>
-        </size>
-       </property>
-       <property name="checkable">
-        <bool>false</bool>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblTimeDate">
-       <property name="text">
-        <string>Calendar</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QVBoxLayout" name="verticalLayout_12">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <item>
-      <widget class="QPushButton" name="btnCountdown">
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Open the countdown timer</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_countdown.png</normaloff>:/img/data/icon_countdown.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>40</width>
-         <height>40</height>
-        </size>
-       </property>
-       <property name="checkable">
-        <bool>false</bool>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblCountdown">
-       <property name="text">
-        <string>Countdown</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -904,7 +491,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -921,18 +508,18 @@
       <widget class="QPushButton" name="btnLockedRatio">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Lock the grid aspect ratio</string>
+        <string>Lock Ratio: Lock the grid aspect ratio</string>
        </property>
        <property name="text">
         <string/>
@@ -943,8 +530,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -952,16 +539,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblLockedRatio">
-       <property name="text">
-        <string>Lock Ratio</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -976,18 +553,18 @@
       <widget class="QPushButton" name="btnLockedGrid">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Lock the grid size in combat</string>
+        <string>Lock Grid: Lock the grid size in combat</string>
        </property>
        <property name="text">
         <string/>
@@ -998,8 +575,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -1007,16 +584,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblLockedGrid">
-       <property name="text">
-        <string>Lock Grid</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -1031,18 +598,18 @@
       <widget class="QPushButton" name="btnConfigureGrid">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Configure the size of the grid for your table</string>
+        <string>Configure: Configure the size of the grid for your table</string>
        </property>
        <property name="text">
         <string/>
@@ -1053,8 +620,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -1062,16 +629,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblConfigureGrid">
-       <property name="text">
-        <string>Configure</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>

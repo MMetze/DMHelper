@@ -7,6 +7,18 @@
 
 const int GRID_SIZE_PAUSE_TIMER = 750;
 
+// Grid size/angle spin boxes and shift sliders: width relative to the ribbon height (numerator/denominator)
+static constexpr int RIBBON_MAP_SLIDER_WIDTH_NUMERATOR = 3;
+static constexpr int RIBBON_MAP_SLIDER_WIDTH_DENOMINATOR = 2;
+// Grid colour button: size relative to the ribbon height (numerator/denominator)
+static constexpr int RIBBON_MAP_COLOR_BUTTON_NUMERATOR = 3;
+static constexpr int RIBBON_MAP_COLOR_BUTTON_DENOMINATOR = 4;
+// Brush size spin box: width as a multiple of the width of its "Size" label
+static constexpr int RIBBON_MAP_BRUSH_SPIN_WIDTH_FACTOR = 3;
+// Tooltips of the Fill/Clear button, which follows the draw/erase mode
+static const char* const FILL_FOW_TOOLTIP = "Fill: Fill the Fog of War";
+static const char* const CLEAR_FOW_TOOLTIP = "Clear: Clear the Fog of War";
+
 RibbonTabBattleMap::RibbonTabBattleMap(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabBattleMap),
@@ -178,57 +190,51 @@ void RibbonTabBattleMap::showEvent(QShowEvent *event)
     int frameHeight = height();
 
 
-    setStandardButtonSize(*ui->lblGrid, *ui->btnGrid, frameHeight);
-    setStandardButtonSize(*ui->lblGridResize, *ui->btnGridResize, frameHeight);
-    setStandardButtonSize(*ui->lblSnapToGrid, *ui->btnSnapToGrid, frameHeight);
+    setStandardButtonSize(*ui->btnGrid, frameHeight);
+    setStandardButtonSize(*ui->btnGridResize, frameHeight);
+    setStandardButtonSize(*ui->btnSnapToGrid, frameHeight);
 
-    setStandardButtonSize(*ui->lblMapEdit, *ui->btnMapEdit, frameHeight);
-    setStandardButtonSize(*ui->lblFoWErase, *ui->btnFoWErase, frameHeight);
-    setStandardButtonSize(*ui->lblSmooth, *ui->btnSmooth, frameHeight);
+    setStandardButtonSize(*ui->btnMapEdit, frameHeight);
+    setStandardButtonSize(*ui->btnFoWErase, frameHeight);
+    setStandardButtonSize(*ui->btnSmooth, frameHeight);
 
-    setStandardButtonSize(*ui->lblFillFoW, *ui->btnFillFoW, frameHeight);
+    setStandardButtonSize(*ui->btnFillFoW, frameHeight);
 
     setLineHeight(*ui->line_4, frameHeight);
     setLineHeight(*ui->line_5, frameHeight);
 
-    int labelHeight = getLabelHeight(*ui->lblGrid, frameHeight);
-    int iconDim = height() - labelHeight;
-    QFontMetrics metrics = ui->lblGrid->fontMetrics();
-    int textWidth = metrics.maxWidth();
+    // The clusters have two rows of half the ribbon height
+    int rowHeight = frameHeight / 2;
+    QFontMetrics metrics = ui->lblGridScale->fontMetrics();
 
     // Grid size cluster
     int labelWidth = qMax(metrics.horizontalAdvance(ui->lblGridScale->text()),
                           qMax(metrics.horizontalAdvance(ui->lblSliderX->text()),
                                metrics.horizontalAdvance(ui->lblSliderY->text())));
-    int sliderWidth = ui->btnGrid->width() * 3 / 2;
-    setWidgetSize(*ui->lblGridScale, labelWidth, height() / 3);
-    setWidgetSize(*ui->spinGridScale, sliderWidth, height() / 3);
-    setWidgetSize(*ui->btnGridCount, height() / 3, height() / 3);
-    setWidgetSize(*ui->lblGridAngle, labelWidth, height() / 3);
-    ui->spacerAngle->changeSize(height() / 3, height() / 3, QSizePolicy::Fixed, QSizePolicy::Fixed);
-    setWidgetSize(*ui->spinGridAngle, sliderWidth, height() / 3);
-    setWidgetSize(*ui->lblSliderX, labelWidth, height() / 3);
-    setWidgetSize(*ui->sliderX, sliderWidth, height() / 3);
-    setWidgetSize(*ui->lblSliderY, labelWidth, height() / 3);
-    setWidgetSize(*ui->sliderY, sliderWidth, height() / 3);
+    int sliderWidth = frameHeight * RIBBON_MAP_SLIDER_WIDTH_NUMERATOR / RIBBON_MAP_SLIDER_WIDTH_DENOMINATOR;
+    setWidgetSize(*ui->lblGridScale, labelWidth, rowHeight);
+    setWidgetSize(*ui->spinGridScale, sliderWidth, rowHeight);
+    setWidgetSize(*ui->btnGridCount, rowHeight, rowHeight);
+    setWidgetSize(*ui->lblGridAngle, labelWidth, rowHeight);
+    ui->spacerAngle->changeSize(rowHeight, rowHeight, QSizePolicy::Fixed, QSizePolicy::Fixed);
+    setWidgetSize(*ui->spinGridAngle, sliderWidth, rowHeight);
+    setWidgetSize(*ui->lblSliderX, labelWidth, rowHeight);
+    setWidgetSize(*ui->sliderX, sliderWidth, rowHeight);
+    setWidgetSize(*ui->lblSliderY, labelWidth, rowHeight);
+    setWidgetSize(*ui->sliderY, sliderWidth, rowHeight);
 
-    setStandardButtonSize(*ui->lblGridColor, *ui->btnGridColor, frameHeight);
-    int squareButtonSize = qMin(ui->btnGridColor->width(), iconDim);
-    int colorButtonSize = squareButtonSize * 3 / 4;
-
+    int colorButtonSize = frameHeight * RIBBON_MAP_COLOR_BUTTON_NUMERATOR / RIBBON_MAP_COLOR_BUTTON_DENOMINATOR;
     setWidgetSize(*ui->btnGridColor, colorButtonSize, colorButtonSize);
-    setWidgetSize(*ui->spinGridWidth, iconDim, iconDim);
-    setLabelHeight(*ui->lblGridWidth, frameHeight);
+    setWidgetSize(*ui->spinGridWidth, frameHeight, rowHeight);
 
     // Brush cluster
-    setButtonSize(*ui->btnBrushCircle, iconDim / 2, iconDim / 2);
-    setButtonSize(*ui->btnBrushSquare, iconDim / 2, iconDim / 2);
-    setButtonSize(*ui->btnBrushSelect, iconDim / 2, iconDim / 2);
-    setButtonSize(*ui->btnBrushPolygon, iconDim / 2, iconDim / 2);
+    setButtonSize(*ui->btnBrushCircle, rowHeight, rowHeight);
+    setButtonSize(*ui->btnBrushSquare, rowHeight, rowHeight);
+    setButtonSize(*ui->btnBrushSelect, rowHeight, rowHeight);
+    setButtonSize(*ui->btnBrushPolygon, rowHeight, rowHeight);
     int sizeWidth = metrics.horizontalAdvance(ui->lblSize->text());
-    setWidgetSize(*ui->lblSize, sizeWidth, iconDim / 2);
-    setWidgetSize(*ui->spinSize, sizeWidth*3, iconDim / 2);
-    setWidgetSize(*ui->lblBrush, qMax((textWidth * 4), 2 * sizeWidth), labelHeight);
+    setWidgetSize(*ui->lblSize, sizeWidth, rowHeight);
+    setWidgetSize(*ui->spinSize, sizeWidth * RIBBON_MAP_BRUSH_SPIN_WIDTH_FACTOR, rowHeight);
 }
 
 void RibbonTabBattleMap::timerEvent(QTimerEvent *event)
@@ -257,13 +263,13 @@ void RibbonTabBattleMap::setEraseMode()
 {
     if(ui->btnFoWErase->isChecked())
     {
-        ui->btnFillFoW->setIcon(QPixmap(":/img/data/icon_square.png"));
-        ui->lblFillFoW->setText(QString("Clear"));
+        ui->btnFillFoW->setIcon(QIcon(QString(":/img/data/icon_square.png")));
+        ui->btnFillFoW->setToolTip(tr(CLEAR_FOW_TOOLTIP));
     }
     else
     {
-        ui->btnFillFoW->setIcon(QPixmap(":/img/data/square.png"));
-        ui->lblFillFoW->setText(QString("Fill"));
+        ui->btnFillFoW->setIcon(QIcon(QString(":/img/data/square.png")));
+        ui->btnFillFoW->setToolTip(tr(FILL_FOW_TOOLTIP));
     }
 }
 

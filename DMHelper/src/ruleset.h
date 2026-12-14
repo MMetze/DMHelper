@@ -36,6 +36,8 @@ public:
     Conditions* getConditions();
     Conditions* getRulesetDefaultConditions() const;
     QString getConditionsFile() const;
+    // The ruleset's quick reference file; empty if the ruleset has none
+    QString getQuickRefFile() const;
     QString getCharacterDataFile() const;
     QString getCharacterUIFile() const;
     QString getBestiaryFile() const;
@@ -106,6 +108,7 @@ protected:
     Conditions* _conditions;
     Conditions* _rulesetDefaultConditions;
     QString _conditionsFile;
+    QString _quickRefFile;
     QString _characterDataFile;
     QString _characterUIFile;
     QString _bestiaryFile;

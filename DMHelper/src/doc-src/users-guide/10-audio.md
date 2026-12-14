@@ -19,7 +19,7 @@ DMHelper can play four kinds of sound track:
 | Kind | Add it with | What it is |
 |---|---|---|
 | **Sound file** | **Add Sound** on the **Campaign** tab | A music or sound file on your computer: MP3, WAV, OGG and the other usual formats. |
-| **YouTube** | **YouTube** on the **Campaign** tab | The sound from a YouTube video, streamed while you play. Needs an internet connection. |
+| **YouTube** | **YouTube** on the **Legacy** tab | The sound from a YouTube video, streamed while you play. Needs an internet connection. |
 | **Syrinscape** | **Syrinscape** on the **Campaign** tab | A link that starts a mood or one-shot in the Syrinscape desktop app. Windows only. |
 | **Syrinscape Online** | **Syrin Online** on the **Campaign** tab | A remote-control link for the Syrinscape online player. Needs an internet connection. |
 

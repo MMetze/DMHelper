@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "dmhstyle.h"
 #include "ui_mainwindow.h"
 #include "dmversion.h"
 #include "publishwindow.h"
@@ -85,6 +86,7 @@
 #include "ribbontabtext.h"
 #include "ribbontabworldmap.h"
 #include "ribbontabaudio.h"
+#include "ribbontablegacy.h"
 #include "dmhcache.h"
 #include "dmh_vlc.h"
 #include "dmh_opengl.h"
@@ -136,6 +138,9 @@ const int AUTOSAVE_TIMER_INTERVAL = 60000; // 1 minute
 // Campaign file version from which maps are stored as battles (older files are converted on load)
 static constexpr int MAPS_ARE_BATTLES_MAJOR_VERSION = 3;
 static constexpr int MAPS_ARE_BATTLES_MINOR_VERSION = 1;
+// The central pane's corner Publish button, matching the ribbon's Publish button
+static const char* const PUBLISH_CORNER_ICON_ON = ":/img/data/icon_publishon.png";
+static const char* const PUBLISH_CORNER_ICON_OFF = ":/img/data/icon_publish.png";
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
@@ -283,13 +288,6 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
 
-    // Fix CampaignTree parchment background for Qt6: QTreeView uses QPalette::Base
-    // for its viewport background, not the widget stylesheet background-image.
-    ui->treeView->setStyleSheet(QString());
-    QPalette treePal = ui->treeView->palette();
-    treePal.setBrush(QPalette::Base, QBrush(QPixmap(QString(":/img/data/parchment.jpg"))));
-    ui->treeView->setPalette(treePal);
-
     // Workspace side panels: campaign tree (left) and toolbox (right). Both start collapsed; the saved layout is
     // restored when a campaign is opened (see showSidePanels)
     ui->panelLeft->setStateButtons(ui->btnLeftCollapse, ui->btnLeftPin);
@@ -304,11 +302,15 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->panelRight->setState(DMHelper::SidePanelState_Collapsed);
     ui->workspace->setAnimationEnabled(_options->getPanelAnimations());
     connect(_options, &OptionsContainer::panelAnimationsChanged, ui->workspace, &WorkspaceFrame::setAnimationEnabled);
+    // Light / dark / follow the desktop (main() applied the stored setting before the window was created)
+    connect(_options, &OptionsContainer::appearanceChanged, this, [](int appearance) { DMHStyle::setAppearance(appearance); });
     ui->workspace->setCentralPane(ui->stackedWidgetEncounter);
     ui->workspace->setLeftPanel(ui->panelLeft);
     ui->workspace->setRightPanel(ui->panelRight);
-    // Reopens the central battle's collapsed initiative list; shown on hover over the central pane's top-right corner
-    ui->workspace->setCornerButton(ui->btnShowInitiative);
+    // The central pane's top-right corner: Publish in the corner (PLAY only), then the button that reopens the central
+    // battle's collapsed initiative list
+    ui->workspace->addCornerButton(ui->btnPublishCorner);
+    ui->workspace->addCornerButton(ui->btnShowInitiative);
 
     if(screen)
     {
@@ -384,7 +386,7 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_controlHub->getCampaignControls(), SIGNAL(newSoundClicked()), this, SLOT(newAudioEntry()));
     connect(_controlHub->getCampaignControls(), SIGNAL(newSyrinscapeClicked()), this, SLOT(newSyrinscapeEntry()));
     connect(_controlHub->getCampaignControls(), SIGNAL(newSyrinscapeOnlineClicked()), this, SLOT(newSyrinscapeOnlineEntry()));
-    connect(_controlHub->getCampaignControls(), SIGNAL(newYoutubeClicked()), this, SLOT(newYoutubeEntry()));
+    connect(_controlHub->getLegacyControls(), SIGNAL(newYoutubeClicked()), this, SLOT(newYoutubeEntry()));
     connect(_controlHub->getCampaignControls(), SIGNAL(removeItemClicked()), this, SLOT(removeCurrentItem()));
     connect(_controlHub->getCampaignControls(), SIGNAL(showNotesClicked()), this, SLOT(showNotes()));
     connect(_controlHub->getCampaignControls(), SIGNAL(showOverlaysClicked()), this, SLOT(showOverlays()));
@@ -399,16 +401,16 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_controlHub->getToolsControls(), SIGNAL(bestiaryClicked()), this, SLOT(openBestiary()));
     QShortcut* bestiaryShortcut = new QShortcut(QKeySequence(tr("Ctrl+M", "Open Bestiary")), this);
     connect(bestiaryShortcut, SIGNAL(activated()), this, SLOT(openBestiary()));
-    connect(_controlHub->getToolsControls(), SIGNAL(exportBestiaryClicked()), this, SLOT(exportBestiary()));
-    connect(_controlHub->getToolsControls(), SIGNAL(importBestiaryClicked()), this, SLOT(importBestiary()));
+    connect(_controlHub->getLegacyControls(), SIGNAL(exportBestiaryClicked()), this, SLOT(exportBestiary()));
+    connect(_controlHub->getLegacyControls(), SIGNAL(importBestiaryClicked()), this, SLOT(importBestiary()));
     connect(_controlHub->getToolsControls(), SIGNAL(spellbookClicked()), this, SLOT(openSpellbook()));
     QShortcut* openSpellbookShortcut = new QShortcut(QKeySequence(tr("Ctrl+H", "Open Spellbook")), this);
     connect(openSpellbookShortcut, SIGNAL(activated()), this, SLOT(openSpellbook()));
     connect(_controlHub->getToolsControls(), SIGNAL(mapManagerClicked()), this, SLOT(openMapManager()));
-    connect(_controlHub->getToolsControls(), SIGNAL(rollDiceClicked()), this, SLOT(openDiceDialog()));
+    connect(_controlHub->getLegacyControls(), SIGNAL(rollDiceClicked()), this, SLOT(openDiceDialog()));
     QShortcut* diceRollShortcut = new QShortcut(QKeySequence(tr("Ctrl+D", "Roll Dice")), this);
     connect(diceRollShortcut, SIGNAL(activated()), this, SLOT(openDiceDialog()));
-    connect(_controlHub->getToolsControls(), SIGNAL(randomMarketClicked()), this, SLOT(openRandomMarkets()));
+    connect(_controlHub->getLegacyControls(), SIGNAL(randomMarketClicked()), this, SLOT(openRandomMarkets()));
     _controlHub->getToolsControls()->setRatioLocked(_options->getRatioLocked());
     connect(_controlHub->getToolsControls(), &RibbonTabTools::lockRatioClicked, _options, &OptionsContainer::setRatioLocked);
     _controlHub->getToolsControls()->setGridLocked(_options->getGridLocked());
@@ -555,6 +557,9 @@ MainWindow::MainWindow(QWidget *parent) :
         connect(host, &FrameHost::characterSelected, this, &MainWindow::openCharacter);
         connect(host, &FrameHost::encounterSelected, this, &MainWindow::openEncounter);
         connect(host, &FrameHost::monsterSelected, this, &MainWindow::openMonster);
+        connect(host, &FrameHost::publishMonsterImage, _controlHub->getPublishControls(), &PublishButtonProxy::cancelPublish);
+        connect(host, &FrameHost::publishMonsterImage, this, QOverload<QImage, const QColor&>::of(&MainWindow::dispatchPublishImage));
+        connect(host, &FrameHost::bestiaryClosed, this, &MainWindow::writeBestiary);
         connect(host, &FrameHost::mapCreated, this, &MainWindow::updateCampaignTree);
         connect(host, &FrameHost::initiativePanelCollapsedChanged, this, &MainWindow::updateInitiativeButtons);
         connect(host->getStack(), &QStackedWidget::currentChanged, this, &MainWindow::updateInitiativeButtons);
@@ -573,6 +578,20 @@ MainWindow::MainWindow(QWidget *parent) :
         if(battleFrame)
             battleFrame->setInitiativePanelCollapsed(false);
     });
+
+    // The corner Publish button acts like the ribbon's Publish button and shows the same state
+    PublishButtonProxy* publishControls = _controlHub->getPublishControls();
+    connect(ui->btnPublishCorner, &QAbstractButton::clicked, this, [this](bool checked) {
+        // The state follows the publish controls, not the click: put it back until they report the change
+        {
+            QSignalBlocker blocker(ui->btnPublishCorner);
+            ui->btnPublishCorner->setChecked(!checked);
+        }
+        _controlHub->getRibbon()->clickPublish();
+    });
+    connect(publishControls, &PublishButtonProxy::shareSetChecked, this, &MainWindow::updatePublishCornerButton);
+    connect(publishControls, &PublishButtonProxy::sharePublishEnabled, this, &MainWindow::updatePublishCornerButton);
+    updatePublishCornerButton();
 
     QShortcut* nextShortcut = new QShortcut(QKeySequence(tr("Ctrl+N", "New Entry")), this);
     connect(nextShortcut, SIGNAL(activated()), this, SLOT(newTextEncounter()));
@@ -602,7 +621,8 @@ MainWindow::MainWindow(QWidget *parent) :
     QuickRef::Initialize();
     _quickRefFrame = new QuickRefFrame(this);
     _quickRefDlg = createDialog(_quickRefFrame, QSize(width() * 3 / 4, height() * 9 / 10));
-    connect(_options, &OptionsContainer::quickReferenceFileNameChanged, this, &MainWindow::readQuickRef);
+    // The quick reference belongs to the campaign's ruleset: reload it whenever the campaign changes
+    connect(this, &MainWindow::campaignLoaded, this, &MainWindow::readQuickRef);
     connect(QuickRef::Instance(), &QuickRef::changed, _quickRefFrame, &QuickRefFrame::refreshQuickRef);
     readQuickRef();
 
@@ -614,7 +634,7 @@ MainWindow::MainWindow(QWidget *parent) :
     QShortcut* tablesShortcut = new QShortcut(QKeySequence(tr("Ctrl+T", "Tables")), this);
     connect(tablesShortcut, &QShortcut::activated, this, &MainWindow::handleOpenTables);
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::referenceClicked, _quickRefDlg, &QDialog::exec);
+    connect(_controlHub->getToolsControls(), &RibbonTabTools::referenceClicked, this, [this]() {openQuickref(QString());});
     QShortcut* referenceShortcut = new QShortcut(QKeySequence(tr("Ctrl+R", "Reference")), this);
     connect(referenceShortcut, &QShortcut::activated, this, [=]() {openQuickref(QString());});
 
@@ -622,11 +642,11 @@ MainWindow::MainWindow(QWidget *parent) :
     QShortcut* soundboardShortcut = new QShortcut(QKeySequence(tr("Ctrl+G", "Soundboard")), this);
     connect(soundboardShortcut, &QShortcut::activated, this, &MainWindow::handleOpenSoundboard);
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::calendarClicked, this, &MainWindow::handleOpenCalendar);
+    connect(_controlHub->getLegacyControls(), &RibbonTabLegacy::calendarClicked, this, &MainWindow::handleOpenCalendar);
     QShortcut* calendarShortcut = new QShortcut(QKeySequence(tr("Ctrl+K", "Calendar")), this);
     connect(calendarShortcut, &QShortcut::activated, this, &MainWindow::handleOpenCalendar);
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::countdownClicked, this, &MainWindow::handleOpenCountdown);
+    connect(_controlHub->getLegacyControls(), &RibbonTabLegacy::countdownClicked, this, &MainWindow::handleOpenCountdown);
 
     connect(_controlHub->getToolsControls(), &RibbonTabTools::searchClicked, this, &MainWindow::handleOpenGlobalSearch);
     QShortcut* searchShortcut = new QShortcut(QKeySequence(tr("Ctrl+F", "Search")), this);
@@ -679,6 +699,23 @@ MainWindow::MainWindow(QWidget *parent) :
 
     _activeItems = new CampaignTreeActiveStack(this);
     connect(_activeItems, &CampaignTreeActiveStack::activateItem, this, &MainWindow::selectItemFromStack);
+    connect(_activeItems, &CampaignTreeActiveStack::activateMonster, this, &MainWindow::showMonsterInStaging);
+    // A publish changes which entry PLAY skips
+    connect(_playController, &PlayModeController::objectPublished, _activeItems, &CampaignTreeActiveStack::refresh);
+    // One history for both modes. PREP shows entries in the central pane and monsters in the bestiary dialog, so it
+    // skips monsters; PLAY shows entries and monsters in staging, so it skips the published entry (already central).
+    _activeItems->setShowableCheck([this](const CampaignTreeActiveStack::Entry& entry) {
+        const bool play = (_playController) && (_playController->isPlay());
+        if(entry.type == CampaignTreeActiveStack::EntryType_Monster)
+            return (play) && (Bestiary::Instance()) && (Bestiary::Instance()->exists(entry.monster));
+
+        CampaignObjectBase* object = _campaign ? _campaign->getObjectById(entry.id) : nullptr;
+        if(!object)
+            return false;
+
+        FrameHost* centralHost = _playController ? _playController->getCentralHost() : nullptr;
+        return (!play) || (!centralHost) || (centralHost->getObject() != object);
+    });
     connect(ui->btnBack, &QAbstractButton::clicked, _activeItems, &CampaignTreeActiveStack::backwards);
     connect(ui->btnForwards, &QAbstractButton::clicked, _activeItems, &CampaignTreeActiveStack::forwards);
     connect(_activeItems, &CampaignTreeActiveStack::backwardsAvailable, ui->btnBack, &QAbstractButton::setEnabled);
@@ -777,6 +814,8 @@ void MainWindow::newCampaign()
 
         _bestiaryDlg.setMonster(nullptr);
         _bestiaryDlg.loadMonsterUITemplate(_campaign->getRuleset().getMonsterUIFile());
+        _centralHost->setMonsterUITemplate(_campaign->getRuleset().getMonsterUIFile());
+        _stagingHost->setMonsterUITemplate(_campaign->getRuleset().getMonsterUIFile());
         Bestiary::Instance()->readBestiary(_campaign->getRuleset().getBestiaryFile());
 
         _spellDlg.setSpell(static_cast<Spellv2*>(nullptr));
@@ -886,8 +925,33 @@ void MainWindow::openMonster(const QString& monsterClass)
     if((monsterClass.isEmpty()) || (!Bestiary::Instance()->exists(monsterClass)))
         return;
 
+    // PLAY: monsters open in staging; PREP: in the bestiary dialog
+    if((_playController) && (_playController->isPlay()))
+    {
+        showMonsterInStaging(monsterClass);
+        return;
+    }
+
     _bestiaryDlg.setMonster(monsterClass);
     openBestiary();
+}
+
+void MainWindow::showMonsterInStaging(const QString& monsterClass)
+{
+    if((!_playController) || (!_playController->isPlay()) || (!ui->treeView->selectionModel()))
+        return;
+
+    _activeItems->pushMonster(monsterClass);
+
+    // The tree no longer shows what staging shows: clear its selection quietly, so selecting the previous entry again
+    // is a real selection change
+    {
+        QSignalBlocker blocker(ui->treeView->selectionModel());
+        ui->treeView->selectionModel()->clear();
+    }
+    ui->treeView->viewport()->update();
+
+    _playController->showMonster(monsterClass);
 }
 
 void MainWindow::openSpell(const QString& spellName)
@@ -901,6 +965,10 @@ void MainWindow::openSpell(const QString& spellName)
 
 void MainWindow::openQuickref(const QString& quickRefSection)
 {
+    // Rulesets without a quick reference have nothing to show
+    if((!QuickRef::Instance()) || (QuickRef::Instance()->count() == 0))
+        return;
+
     _quickRefFrame->setQuickRefSection(quickRefSection);
     _quickRefDlg->exec();
 }
@@ -1067,6 +1135,19 @@ void MainWindow::removeCurrentItem()
 
     // Close the entry, or any entry below it, in the pane that shows it
     _playController->releaseObject(removeObject);
+
+    // The entry and everything below it leave the back/forward history
+    QSet<QUuid> removedIds;
+    QList<CampaignObjectBase*> pendingObjects({removeObject});
+    while(!pendingObjects.isEmpty())
+    {
+        CampaignObjectBase* pendingObject = pendingObjects.takeLast();
+        if(!pendingObject)
+            continue;
+        removedIds.insert(pendingObject->getID());
+        pendingObjects.append(pendingObject->getChildObjects());
+    }
+    _activeItems->removeObjects(removedIds);
 
     QUuid nextObjectId;
     if(parentObject->getObjectType() != DMHelper::CampaignType_Campaign)
@@ -1340,9 +1421,19 @@ void MainWindow::readQuickRef()
     if(!QuickRef::Instance())
         QuickRef::Initialize();
 
-    QuickRef::Instance()->readQuickRef(_options->getQuickReferenceFileName());
+    QString quickRefFile;
+    if(_campaign)
+    {
+        quickRefFile = _campaign->getRuleset().getQuickRefFile();
+        connect(&_campaign->getRuleset(), &Ruleset::rulesetChanged, this, &MainWindow::readQuickRef, Qt::UniqueConnection);
+    }
 
-    qDebug() << "[MainWindow] Quick Reference reading complete.";
+    QuickRef::Instance()->readQuickRef(quickRefFile);
+
+    // The Reference button is only shown while the campaign's ruleset has a quick reference
+    _controlHub->getToolsControls()->setReferenceVisible(QuickRef::Instance()->count() > 0);
+
+    qDebug() << "[MainWindow] Quick Reference reading complete: " << quickRefFile;
 }
 
 void MainWindow::showEvent(QShowEvent * event)
@@ -1390,8 +1481,8 @@ void MainWindow::showEvent(QShowEvent * event)
             _options->setLoading(false);
     }
 
-    int ribbonHeight = RibbonFrame::getRibbonHeight();
-    int iconSize =  ribbonHeight * 4 / 5;
+    int ribbonHeight = RibbonFrame::getCompactRibbonHeight();
+    int iconSize = RibbonFrame::getIconSize(ribbonHeight, ribbonHeight);
     ui->btnBack->setMinimumWidth(ribbonHeight);
     ui->btnBack->setMaximumWidth(ribbonHeight);
     ui->btnBack->setMinimumHeight(ribbonHeight);
@@ -1704,6 +1795,7 @@ void MainWindow::deleteCampaign()
 void MainWindow::enableCampaignMenu()
 {
     _controlHub->getCampaignControls()->setCampaignEnabled(_campaign != nullptr);
+    _controlHub->getLegacyControls()->setCampaignEnabled(_campaign != nullptr);
 }
 
 bool MainWindow::selectIndex(const QModelIndex& index)
@@ -1975,6 +2067,8 @@ void MainWindow::openCampaign(const QString& filename)
                                                    campaignElement.attribute("minorVersion", QString::number(0)).toInt());
     _bestiaryDlg.setMonster(nullptr);
     _bestiaryDlg.loadMonsterUITemplate(_campaign->getRuleset().getMonsterUIFile());
+    _centralHost->setMonsterUITemplate(_campaign->getRuleset().getMonsterUIFile());
+    _stagingHost->setMonsterUITemplate(_campaign->getRuleset().getMonsterUIFile());
     Bestiary::Instance()->readBestiary(_campaign->getRuleset().getBestiaryFile());
 
     _spellDlg.setSpell(static_cast<Spellv2*>(nullptr));
@@ -2070,6 +2164,7 @@ void MainWindow::setWorkspaceMode(int mode)
     if(_controlHub)
         _controlHub->getRibbon()->setPublishVisible(play);
     _bestiaryDlg.setPublishVisible(play);
+    updatePublishCornerButton();
 
     // PLAY: the central pane shows the published entry and the selected entry moves to staging. PREP: the central
     // pane shows the selected entry again.
@@ -2080,6 +2175,10 @@ void MainWindow::setWorkspaceMode(int mode)
         else
             _playController->enterPrep(ui->treeView->currentCampaignObject());
     }
+
+    // What back/forward can reach depends on the mode
+    if(_activeItems)
+        _activeItems->refresh();
 }
 
 int MainWindow::getWorkspaceMode() const
@@ -2681,6 +2780,18 @@ bool MainWindow::selectItemFromStack(const QUuid& itemId)
     if(!itemIndex.isValid())
         return false;
 
+    // Already the tree's current entry (staging showed a monster since): selecting it again changes nothing, so show
+    // it directly
+    if(ui->treeView->currentIndex() == itemIndex)
+    {
+        CampaignTreeItem* item = _treeModel->campaignItemFromIndex(itemIndex);
+        CampaignObjectBase* itemObject = item ? item->getCampaignItemObject() : nullptr;
+        if((itemObject) && (_playController))
+            _playController->showObject(itemObject);
+        activateWindow();
+        return true;
+    }
+
     ui->treeView->setCurrentIndex(itemIndex);
     activateWindow();
     return true;
@@ -2692,6 +2803,17 @@ void MainWindow::openBestiary()
         return;
 
     qDebug() << "[MainWindow] Opening Bestiary";
+
+    // PLAY: the bestiary opens in staging, on the monster last shown
+    if((_playController) && (_playController->isPlay()) && (Bestiary::Instance()->count() > 0))
+    {
+        QString monsterClass = _bestiaryDlg.getMonster() ? _bestiaryDlg.getMonster()->getStringValue("name") : _campaign->getLastMonster();
+        if((!Bestiary::Instance()->exists(monsterClass)) && (Bestiary::Instance()->getFirstMonsterClass()))
+            monsterClass = Bestiary::Instance()->getFirstMonsterClass()->getStringValue("name");
+        showMonsterInStaging(monsterClass);
+        return;
+    }
+
     if(Bestiary::Instance()->count() == 0)
     {
         qDebug() << "[MainWindow]    ...Bestiary is empty, creating a first monster";
@@ -2992,6 +3114,26 @@ QDialog* MainWindow::createDialog(QWidget* contents, const QSize& dlgSize)
     return resultDlg;
 }
 
+void MainWindow::updatePublishCornerButton()
+{
+    if(!_controlHub)
+        return;
+
+    // Publishing is a PLAY action, like the ribbon's publish controls
+    PublishButtonProxy* publishControls = _controlHub->getPublishControls();
+    const bool checked = (publishControls) && (publishControls->isChecked());
+    {
+        QSignalBlocker blocker(ui->btnPublishCorner);
+        ui->btnPublishCorner->setChecked(checked);
+    }
+    ui->btnPublishCorner->setIcon(QIcon(QString(checked ? PUBLISH_CORNER_ICON_ON : PUBLISH_CORNER_ICON_OFF)));
+    ui->btnPublishCorner->setToolTip(checked ? QString("Unpublish: Stop showing this entry on the Player's Window (Ctrl+P)")
+                                             : QString("Publish: Show this entry on the Player's Window (Ctrl+P)"));
+
+    ui->workspace->setCornerButtonAvailable(ui->btnPublishCorner,
+                                            (_workspaceMode == DMHelper::WorkspaceMode_Play) && (publishControls) && (publishControls->isPublishEnabled()));
+}
+
 void MainWindow::updateInitiativeButtons()
 {
     // A pane offers its button only while it shows a battle whose initiative list is collapsed
@@ -3002,7 +3144,7 @@ void MainWindow::updateInitiativeButtons()
                (battleFrame->isInitiativePanelCollapsed());
     };
 
-    ui->workspace->setCornerButtonAvailable((_playController) && (hasCollapsedInitiative(_playController->getCentralHost())));
+    ui->workspace->setCornerButtonAvailable(ui->btnShowInitiative, (_playController) && (hasCollapsedInitiative(_playController->getCentralHost())));
     if(_stagingPanel)
         _stagingPanel->setInitiativeButtonVisible((_playController) && (hasCollapsedInitiative(_playController->getStagingHost())));
 }

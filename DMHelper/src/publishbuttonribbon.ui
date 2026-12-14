@@ -7,27 +7,23 @@
     <x>0</x>
     <y>0</y>
     <width>562</width>
-    <height>67</height>
+    <height>44</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
     <width>0</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="windowTitle">
    <string>Frame</string>
-  </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);
-background-color: rgb(238, 238, 238);</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout_2">
    <property name="spacing">
@@ -73,18 +69,18 @@ background-color: rgb(238, 238, 238);</string>
        </property>
        <property name="minimumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Select the active layer</string>
+        <string>Layers: Select the active layer</string>
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -92,40 +88,12 @@ background-color: rgb(238, 238, 238);</string>
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="popupMode">
         <enum>QToolButton::ToolButtonPopupMode::MenuButtonPopup</enum>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblLayers">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>57</width>
-         <height>0</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Layers</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -142,7 +110,7 @@ background-color: rgb(238, 238, 238);</string>
      <property name="maximumSize">
       <size>
        <width>5</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="autoFillBackground">
@@ -162,18 +130,18 @@ background-color: rgb(238, 238, 238);</string>
       <widget class="QToolButton" name="btnShareNetwork">
        <property name="minimumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Share the publish window on your local network</string>
+        <string>Share: Share the publish window on your local network</string>
        </property>
        <property name="text">
         <string/>
@@ -184,8 +152,8 @@ background-color: rgb(238, 238, 238);</string>
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -193,34 +161,6 @@ background-color: rgb(238, 238, 238);</string>
        </property>
        <property name="popupMode">
         <enum>QToolButton::ToolButtonPopupMode::MenuButtonPopup</enum>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblShareState">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>0</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Share</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -240,14 +180,14 @@ background-color: rgb(238, 238, 238);</string>
         <widget class="QPushButton" name="btnPlayersWindow">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -262,8 +202,8 @@ background-color: rgb(238, 238, 238);</string>
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -306,14 +246,14 @@ background-color: rgb(238, 238, 238);</string>
          </property>
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -328,8 +268,8 @@ background-color: rgb(238, 238, 238);</string>
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="flat">
@@ -378,14 +318,14 @@ background-color: rgb(238, 238, 238);</string>
          </property>
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -400,8 +340,8 @@ background-color: rgb(238, 238, 238);</string>
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="flat">
@@ -410,34 +350,6 @@ background-color: rgb(238, 238, 238);</string>
         </widget>
        </item>
       </layout>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblPlayersWindow">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>210</width>
-         <height>0</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>210</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Player's Window</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -452,7 +364,7 @@ background-color: rgb(238, 238, 238);</string>
      <property name="maximumSize">
       <size>
        <width>5</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="autoFillBackground">
@@ -472,18 +384,18 @@ background-color: rgb(238, 238, 238);</string>
       <widget class="QPushButton" name="btnPublish">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Publish the current view to the Player's Window (Ctrl+P)</string>
+        <string>Publish: Publish the current view to the Player's Window (Ctrl+P)</string>
        </property>
        <property name="styleSheet">
         <string notr="true">border-color: rgb(255, 0, 0);</string>
@@ -497,8 +409,8 @@ background-color: rgb(238, 238, 238);</string>
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -506,34 +418,6 @@ background-color: rgb(238, 238, 238);</string>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblPublish">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>0</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Publish</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>

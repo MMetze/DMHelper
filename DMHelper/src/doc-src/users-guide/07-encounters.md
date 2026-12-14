@@ -130,7 +130,8 @@ button at the end marks them **Done** for this round. A highlighted button means
 <!-- VERIFY: placement of the turn controls (above the tracker?) once screenshots exist. -->
 
 You can hide the tracker to give the map more room. To bring it back, use the dice button (the same picture as
-**Roll**): for the battle in the main area, it's in the top-right corner of the map; for a battle in the staging panel,
+**Roll**): for the battle in the main area, it's in the top-right corner of the map (next to the corner **Publish**
+button in **PLAY** mode); for a battle in the staging panel,
 it's in the panel's title bar, next to the publish button.
 
 In Daggerheart, the second row of each combatant shows the hit points, stress and damage thresholds. You can change
@@ -306,7 +307,7 @@ Click the minus button to use one, and the reset button to restore the full coun
 
 ## Statistics {#battle-statistics}
 
-**Statistics** on the **Combat** tab opens **Battle Statistics**: damage taken and dealt by each character and each
+**Statistics** on the **Legacy** tab opens **Battle Statistics**: damage taken and dealt by each character and each
 monster, damage per round, total damage for the party and the enemies, the number of rounds, and the total
 **Experience** for the monsters in the battle.
 

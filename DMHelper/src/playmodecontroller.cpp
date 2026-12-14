@@ -190,10 +190,33 @@ void PlayModeController::showObject(CampaignObjectBase* object)
     setActiveHost(_stagingHost);
 }
 
+void PlayModeController::showMonster(const QString& monsterClass)
+{
+    if((!_play) || (!_stagingHost))
+        return;
+
+    if(_stagingHost->getObject())
+        _stagingHost->deactivateObject();
+    _stagingHost->showMonster(monsterClass);
+
+    updateStagingHeader();
+    showStaging(true);
+    if(_stagingPanel)
+        _stagingPanel->openPanel();
+    setActiveHost(_stagingHost);
+}
+
 void PlayModeController::publishStaged()
 {
     if((!_play) || (!_centralHost) || (!_stagingHost) || (!_stagingPanel))
         return;
+
+    // A monster is not a campaign entry: its image is published and the panes stay as they are
+    if(_stagingHost->getPageType() == FrameHost::BESTIARY_PAGE)
+    {
+        _stagingHost->publishMonster();
+        return;
+    }
 
     CampaignObjectBase* stagedObject = _stagingHost->getObject();
     CampaignObjectFrame* stagedFrame = _stagingHost->getCurrentFrame();
@@ -209,10 +232,10 @@ void PlayModeController::publishStaged()
     _lastPublishedId = stagedObject->getID();
     emit objectPublished(stagedObject);
 
+    // Staging keeps its place and size: it now holds the previously published entry
     if(_stagingHost->getObject())
     {
         showStaging(true);
-        _stagingPanel->peekPanel();
     }
     else
     {
@@ -301,7 +324,7 @@ bool PlayModeController::eventFilter(QObject* watched, QEvent* event)
 void PlayModeController::setActiveHost(FrameHost* host)
 {
     // Staging only takes the controls while it shows an entry
-    if((!host) || ((host == _stagingHost) && ((!_stagingHost) || (!_stagingHost->getObject()))))
+    if((!host) || ((host == _stagingHost) && ((!_stagingHost) || (!_stagingHost->hasContent()))))
         host = _centralHost;
 
     if((!host) || (host == _activeHost))
@@ -333,6 +356,13 @@ void PlayModeController::updateStagingHeader()
 {
     if((!_stagingPanel) || (!_stagingHost))
         return;
+
+    if(_stagingHost->getPageType() == FrameHost::BESTIARY_PAGE)
+    {
+        _stagingPanel->setTitle(tr("Bestiary"));
+        _stagingPanel->setPublishEnabled(true);
+        return;
+    }
 
     CampaignObjectBase* stagedObject = _stagingHost->getObject();
     CampaignObjectFrame* stagedFrame = _stagingHost->getCurrentFrame();

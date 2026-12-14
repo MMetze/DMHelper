@@ -14,6 +14,7 @@ static constexpr qreal PANEL_MAX_WIDTH_FRACTION = 0.6; // of the workspace width
 static constexpr qreal PANEL_HIDDEN_FRACTION = 0.0;
 static constexpr qreal PANEL_SHOWN_FRACTION = 1.0;
 static constexpr int CORNER_BUTTON_MARGIN = 6;    // corner button distance from the central pane's edges
+static constexpr int CORNER_BUTTON_SPACING = 4;   // gap between neighbouring corner buttons
 
 WorkspaceFrame::WorkspaceFrame(QWidget *parent) :
     QFrame(parent),
@@ -24,8 +25,7 @@ WorkspaceFrame::WorkspaceFrame(QWidget *parent) :
     _animationEnabled(true),
     _overlayOpen(false),
     _applicationFilterInstalled(false),
-    _cornerButton(nullptr),
-    _cornerButtonAvailable(false),
+    _cornerButtons(),
     _centralRect()
 {
 }
@@ -36,44 +36,65 @@ WorkspaceFrame::~WorkspaceFrame()
         qApp->removeEventFilter(this);
 }
 
-void WorkspaceFrame::setCornerButton(QAbstractButton* button)
+void WorkspaceFrame::addCornerButton(QAbstractButton* button)
 {
-    _cornerButton = button;
-    if(_cornerButton)
-        _cornerButton->hide();
-}
-
-void WorkspaceFrame::setCornerButtonAvailable(bool available)
-{
-    if(_cornerButtonAvailable == available)
+    if(!button)
         return;
 
-    _cornerButtonAvailable = available;
-    updateCornerButton();
-}
-
-void WorkspaceFrame::updateCornerButton()
-{
-    if(!_cornerButton)
-        return;
-
-    if((!_cornerButtonAvailable) || (_centralRect.isEmpty()))
+    for(const CornerButton& cornerButton : std::as_const(_cornerButtons))
     {
-        _cornerButton->hide();
-        return;
+        if(cornerButton._button == button)
+            return;
     }
 
+    CornerButton cornerButton;
+    cornerButton._button = button;
+    _cornerButtons.append(cornerButton);
+    button->hide();
+}
+
+void WorkspaceFrame::setCornerButtonAvailable(QAbstractButton* button, bool available)
+{
+    for(CornerButton& cornerButton : _cornerButtons)
+    {
+        if(cornerButton._button == button)
+        {
+            if(cornerButton._available == available)
+                return;
+
+            cornerButton._available = available;
+            updateCornerButtons();
+            return;
+        }
+    }
+}
+
+void WorkspaceFrame::updateCornerButtons()
+{
     // The visible part of the central pane: a staging panel on the right covers its right edge
     int right = _centralRect.left() + _centralRect.width();
     if((_staging) && (_staging->isVisible()) && (_staging->getSide() == Qt::RightEdge))
         right = qMin(right, _staging->geometry().left());
 
-    const QSize buttonSize = _cornerButton->size();
-    const QRect buttonRect(right - buttonSize.width() - CORNER_BUTTON_MARGIN, _centralRect.top() + CORNER_BUTTON_MARGIN,
-                           buttonSize.width(), buttonSize.height());
-    _cornerButton->setGeometry(buttonRect);
-    _cornerButton->raise();
-    _cornerButton->show();
+    right -= CORNER_BUTTON_MARGIN;
+    for(const CornerButton& cornerButton : std::as_const(_cornerButtons))
+    {
+        if(!cornerButton._button)
+            continue;
+
+        if((!cornerButton._available) || (_centralRect.isEmpty()))
+        {
+            cornerButton._button->hide();
+            continue;
+        }
+
+        const QSize buttonSize = cornerButton._button->size();
+        cornerButton._button->setGeometry(right - buttonSize.width(), _centralRect.top() + CORNER_BUTTON_MARGIN,
+                                          buttonSize.width(), buttonSize.height());
+        cornerButton._button->raise();
+        cornerButton._button->show();
+        right -= buttonSize.width() + CORNER_BUTTON_SPACING;
+    }
 }
 
 void WorkspaceFrame::setCentralPane(QWidget* centralPane)
@@ -159,8 +180,8 @@ bool WorkspaceFrame::eventFilter(QObject* watched, QEvent* event)
             ((event->type() == QEvent::Move) || (event->type() == QEvent::Resize) ||
              (event->type() == QEvent::ShowToParent) || (event->type() == QEvent::HideToParent)))
     {
-        // The corner button sits next to a staging panel on the right, so it follows the staging edge
-        updateCornerButton();
+        // The corner buttons sit next to a staging panel on the right, so it follow the staging edge
+        updateCornerButtons();
     }
     else if((_overlayOpen) && (event->type() == QEvent::MouseButtonPress))
     {
@@ -421,7 +442,7 @@ void WorkspaceFrame::updateLayout()
         _staging->setCentralRect(centralRect);
 
     _centralRect = centralRect;
-    updateCornerButton();
+    updateCornerButtons();
 }
 
 void WorkspaceFrame::updateStacking()

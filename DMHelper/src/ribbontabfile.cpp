@@ -2,6 +2,9 @@
 #include "ui_ribbontabfile.h"
 #include <QMenu>
 
+// The recent-campaigns arrow under the Open button takes this fraction of the ribbon height
+static constexpr int RIBBON_FILE_RECENT_HEIGHT_DIVISOR = 4;
+
 RibbonTabFile::RibbonTabFile(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabFile),
@@ -47,28 +50,25 @@ void RibbonTabFile::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    setStandardButtonSize(*ui->lblNew, *ui->btnNew, frameHeight);
-    setStandardButtonSize(*ui->lblOpen, *ui->btnOpen, frameHeight);
-    setStandardButtonSize(*ui->lblSave, *ui->btnSave, frameHeight);
-    setStandardButtonSize(*ui->lblSaveAs, *ui->btnSaveAs, frameHeight);
+    setStandardButtonSize(*ui->btnNew, frameHeight);
+    setStandardButtonSize(*ui->btnOpen, frameHeight);
+    setStandardButtonSize(*ui->btnSave, frameHeight);
+    setStandardButtonSize(*ui->btnSaveAs, frameHeight);
     setLineHeight(*ui->line, frameHeight);
-    setStandardButtonSize(*ui->lblClose, *ui->btnClose, frameHeight);
+    setStandardButtonSize(*ui->btnClose, frameHeight);
 
-    int openIconHeight = ui->btnOpen->iconSize().height();
-    int mruHeight = height() - ui->lblOpen->height() - openIconHeight;
-    ui->btnRecent->setMinimumHeight(mruHeight);
-    ui->btnRecent->setMaximumHeight(mruHeight);
-    ui->btnRecent->setMinimumWidth(ui->btnOpen->width());
-    ui->btnRecent->setMaximumWidth(ui->btnOpen->width());
-    ui->btnOpen->setMinimumHeight(openIconHeight);
-    ui->btnOpen->setMaximumHeight(openIconHeight);
+    // Open shares its column with the recent-campaigns arrow underneath
+    int mruHeight = frameHeight / RIBBON_FILE_RECENT_HEIGHT_DIVISOR;
+    int openHeight = frameHeight - mruHeight;
+    setButtonSize(*ui->btnOpen, frameHeight, openHeight);
+    setWidgetSize(*ui->btnRecent, frameHeight, mruHeight);
 
-    setStandardButtonSize(*ui->lblUsersGuide, *ui->btnUsersGuide, frameHeight);
-    setStandardButtonSize(*ui->lblGettingStarted, *ui->btnGettingStarted, frameHeight);
-    setStandardButtonSize(*ui->lblPreferences, *ui->btnPreferences, frameHeight);
-    setStandardButtonSize(*ui->lblCheckForUpdates, *ui->btnCheckForUpdates, frameHeight);
-    setStandardButtonSize(*ui->lblHelp, *ui->btnHelp, frameHeight);
-    setStandardButtonSize(*ui->lblAbout, *ui->btnAbout, frameHeight);
+    setStandardButtonSize(*ui->btnUsersGuide, frameHeight);
+    setStandardButtonSize(*ui->btnGettingStarted, frameHeight);
+    setStandardButtonSize(*ui->btnPreferences, frameHeight);
+    setStandardButtonSize(*ui->btnCheckForUpdates, frameHeight);
+    setStandardButtonSize(*ui->btnHelp, frameHeight);
+    setStandardButtonSize(*ui->btnAbout, frameHeight);
 }
 
 void RibbonTabFile::showMRUMenu()

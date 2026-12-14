@@ -13,9 +13,6 @@
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
-  </property>
   <layout class="QHBoxLayout" name="horizontalLayout">
    <property name="spacing">
     <number>3</number>
@@ -48,10 +45,6 @@
      </property>
      <property name="toolTip">
       <string>Is this event active? (highlighted = active)</string>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">QToolButton { background: transparent; border: 1px solid transparent; border-radius: 3px; }
-QToolButton:checked { background-color: rgba(96, 64, 32, 70); border: 1px solid rgb(96, 64, 32); }</string>
      </property>
      <property name="icon">
       <iconset resource="resources.qrc">

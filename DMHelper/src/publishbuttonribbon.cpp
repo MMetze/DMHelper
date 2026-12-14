@@ -49,7 +49,6 @@ PublishButtonRibbon::PublishButtonRibbon(QWidget *parent) :
 
     createShareMenu();
     connect(ui->btnShareNetwork, &QAbstractButton::clicked, this, &PublishButtonRibbon::handleShareClicked);
-    ui->lblShareState->installEventFilter(this);
 
     connect(ui->btnPublish, SIGNAL(clicked(bool)), this, SLOT(handleClicked(bool)));
     connect(ui->btnPublish, SIGNAL(toggled(bool)), this, SLOT(handleToggle(bool)));
@@ -213,20 +212,16 @@ void PublishButtonRibbon::setShareState(int state)
     switch(state)
     {
         case NetworkShareState_Starting:
-            ui->lblShareState->setText(QString("Starting"));
-            ui->btnShareNetwork->setToolTip(QString("Sharing is starting. Click to stop sharing; use the arrow to show the share panel"));
+            ui->btnShareNetwork->setToolTip(QString("Share (starting): Sharing is starting. Click to stop sharing; use the arrow to show the share panel"));
             break;
         case NetworkShareState_Live:
-            ui->lblShareState->setText(QString("Live"));
-            ui->btnShareNetwork->setToolTip(QString("The Player's Window is shared on the network. Click to stop sharing; use the arrow for the address and viewers"));
+            ui->btnShareNetwork->setToolTip(QString("Share (live): The Player's Window is shared on the network. Click to stop sharing; use the arrow for the address and viewers"));
             break;
         case NetworkShareState_Error:
-            ui->lblShareState->setText(QString("Error"));
-            ui->btnShareNetwork->setToolTip(QString("Sharing stopped with an error. Click to start sharing again; use the arrow to see the error"));
+            ui->btnShareNetwork->setToolTip(QString("Share (error): Sharing stopped with an error. Click to start sharing again; use the arrow to see the error"));
             break;
         default:
-            ui->lblShareState->setText(QString("Share"));
-            ui->btnShareNetwork->setToolTip(QString("Share the Player's Window on the network, so players can watch it in a web browser"));
+            ui->btnShareNetwork->setToolTip(QString("Share: Share the Player's Window on the network, so players can watch it in a web browser"));
             break;
     }
 }
@@ -237,38 +232,18 @@ void PublishButtonRibbon::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    setStandardButtonSize(*ui->lblPublish, *ui->btnPublish, frameHeight);
-    setStandardButtonSize(*ui->lblShareState, *ui->btnShareNetwork, frameHeight);
+    setStandardButtonSize(*ui->btnPublish, frameHeight);
+    setStandardButtonSize(*ui->btnShareNetwork, frameHeight);
 
     setLineHeight(*ui->line_2, frameHeight);
     setLineHeight(*ui->line_4, frameHeight);
 
-    int labelHeight = getLabelHeight(*ui->lblPublish, frameHeight);
-    int buttonSize = height() - labelHeight;
-    setButtonSize(*ui->btnPlayersWindow, buttonSize, buttonSize);
-    setLineHeight(*ui->line_3, buttonSize);
-    setWidgetSize(*ui->btnLayerTool, buttonSize * 10 / 8, buttonSize);
-    setWidgetSize(*ui->lblLayers, buttonSize * 10 / 8, labelHeight);
-    setButtonSize(*ui->btnCW, buttonSize, buttonSize);
-    setButtonSize(*ui->btnColor, buttonSize, buttonSize);
-    setButtonSize(*ui->btnCCW, buttonSize, buttonSize);
-    setWidgetSize(*ui->lblPlayersWindow, buttonSize * 4 + 10, labelHeight);
-}
-
-bool PublishButtonRibbon::eventFilter(QObject* watched, QEvent* event)
-{
-    // A click on the Share label opens the share panel (a click on the button starts or stops sharing)
-    if((event) && (event->type() == QEvent::MouseButtonRelease))
-    {
-        QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
-        if((watched == ui->lblShareState) && (mouseEvent->button() == Qt::LeftButton))
-        {
-            emit shareNetworkPanelRequested(ui->btnShareNetwork);
-            return true;
-        }
-    }
-
-    return RibbonFrame::eventFilter(watched, event);
+    setStandardButtonSize(*ui->btnPlayersWindow, frameHeight);
+    setLineHeight(*ui->line_3, frameHeight);
+    setStandardButtonSize(*ui->btnLayerTool, frameHeight);
+    setStandardButtonSize(*ui->btnCW, frameHeight);
+    setStandardButtonSize(*ui->btnColor, frameHeight);
+    setStandardButtonSize(*ui->btnCCW, frameHeight);
 }
 
 void PublishButtonRibbon::handleShareClicked(bool checked)
@@ -284,11 +259,11 @@ void PublishButtonRibbon::handleToggle(bool checked)
     if(checked)
     {
         emit colorChanged(ui->btnColor->getColor());
-        ui->btnPublish->setIcon(QIcon(QPixmap(":/img/data/icon_publishon.png")));
+        ui->btnPublish->setIcon(QIcon(QString(":/img/data/icon_publishon.png")));
     }
     else
     {
-        ui->btnPublish->setIcon(QIcon(QPixmap(":/img/data/icon_publish.png")));
+        ui->btnPublish->setIcon(QIcon(QString(":/img/data/icon_publish.png")));
     }
 }
 
@@ -322,7 +297,7 @@ void PublishButtonRibbon::selectLayerAction(QAction* action)
     }
 
     ui->btnLayerTool->setIcon(action ? action->icon() : QIcon(":/img/data/icon_layers.png"));
-    ui->btnLayerTool->setToolTip(action ? action->text() : QString("Select the active layer"));
+    ui->btnLayerTool->setToolTip(action ? tr("Layers: %1").arg(action->text()) : tr("Layers: Select the active layer"));
 
     if(ui->btnLayerTool->menu())
         ui->btnLayerTool->menu()->setDefaultAction(action);

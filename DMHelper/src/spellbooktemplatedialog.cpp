@@ -546,7 +546,7 @@ void SpellbookTemplateDialog::updateEffectImage()
     QPainter painter;
     painter.begin(&result);
 
-    painter.drawPixmap(0, 0, result.width(), result.height(), QPixmap(":/img/data/parchment.jpg"));
+    painter.fillRect(result.rect(), palette().window());
 
     if(ui->cmbEffectType->currentIndex() != BattleDialogModelEffect::BattleDialogModelEffect_Base)
     {

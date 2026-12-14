@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1201</width>
-    <height>67</height>
+    <height>44</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -19,20 +19,17 @@
   <property name="minimumSize">
    <size>
     <width>0</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="windowTitle">
    <string>Campaign</string>
-  </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout">
    <property name="spacing">
@@ -59,18 +56,18 @@
       <widget class="QPushButton" name="btnNewText">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a text encounter to the campaign</string>
+        <string>Entry: Add a text encounter to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -81,22 +78,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNewText">
-       <property name="text">
-        <string>Entry</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -111,18 +98,18 @@
       <widget class="QPushButton" name="btnNewLinked">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add an external Markdown file to the campaign</string>
+        <string>Linked: Add an external Markdown file to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -133,22 +120,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNewLinked">
-       <property name="text">
-        <string>Linked</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -163,18 +140,18 @@
       <widget class="QPushButton" name="btnNewMedia">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a media file to the campaign</string>
+        <string>Media: Add a media file to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -185,22 +162,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNewMedia">
-       <property name="text">
-        <string>Media</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -215,18 +182,18 @@
       <widget class="QPushButton" name="btnNewParty">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a party to the campaign</string>
+        <string>Party: Add a party to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -237,22 +204,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNewParty">
-       <property name="text">
-        <string>Party</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -267,18 +224,18 @@
       <widget class="QPushButton" name="btnNewCharacter">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a character to the party</string>
+        <string>Character: Add a character to the party</string>
        </property>
        <property name="text">
         <string/>
@@ -289,22 +246,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNewCharacter">
-       <property name="text">
-        <string>Character</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -319,18 +266,18 @@
       <widget class="QPushButton" name="btnNewMap">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a map to the campaign</string>
+        <string>Map: Add a map to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -341,22 +288,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNewMap">
-       <property name="text">
-        <string>Map</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -371,18 +308,18 @@
       <widget class="QPushButton" name="btnNewBattle">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a battle to the campaign</string>
+        <string>Combat: Add a battle to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -393,22 +330,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNewBattle">
-       <property name="text">
-        <string>Combat</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -425,7 +352,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -442,18 +369,18 @@
       <widget class="QPushButton" name="btnAddSound">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a local sound file to the campaign</string>
+        <string>Add Sound: Add a local sound file to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -464,22 +391,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblAddSound">
-       <property name="text">
-        <string>Add Sound</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -494,18 +411,18 @@
       <widget class="QPushButton" name="btnSyrinscape">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a Syrinscape sound to the campaign</string>
+        <string>Syrinscape: Add a Syrinscape sound to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -516,22 +433,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSyrinscape">
-       <property name="text">
-        <string>Syrinscape</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -546,18 +453,18 @@
       <widget class="QPushButton" name="btnSyrinscapeOnline">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a Syrinscape Online sound to the campaign</string>
+        <string>Syrin Online: Add a Syrinscape Online sound to the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -568,74 +475,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSyrinscapeOnline">
-       <property name="text">
-        <string>Syrin Online</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QVBoxLayout" name="verticalLayout_16">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <item>
-      <widget class="QPushButton" name="btnYouTube">
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>50</width>
-         <height>50</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Add a YouTube sound file to the campaign</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_newyoutube.png</normaloff>:/img/data/icon_newyoutube.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>40</width>
-         <height>40</height>
-        </size>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblYouTube">
-       <property name="text">
-        <string>YouTube</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -652,7 +497,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -669,18 +514,18 @@
       <widget class="QPushButton" name="btnRemove">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Remove the current item from the campaign</string>
+        <string>Remove: Remove the current item from the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -691,22 +536,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblRemove">
-       <property name="text">
-        <string>Remove</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -723,7 +558,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -740,18 +575,18 @@
       <widget class="QPushButton" name="btnNotes">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>View the campaign's quick notes (Ctrl+Alt+N to create a short note)</string>
+        <string>Notes: View the campaign's quick notes (Ctrl+Alt+N to create a short note)</string>
        </property>
        <property name="text">
         <string/>
@@ -762,22 +597,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNotes">
-       <property name="text">
-        <string>Notes</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -792,18 +617,18 @@
       <widget class="QPushButton" name="btnOverlays">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>View and edit the campaign overlays</string>
+        <string>Overlays: View and edit the campaign overlays</string>
        </property>
        <property name="text">
         <string/>
@@ -814,22 +639,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblOverlays">
-       <property name="text">
-        <string>Overlays</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -846,7 +661,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -863,18 +678,18 @@
       <widget class="QPushButton" name="btnExportItem">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Export the selected campaign item</string>
+        <string>Export: Export the selected campaign item</string>
        </property>
        <property name="text">
         <string/>
@@ -885,22 +700,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblExportItem">
-       <property name="text">
-        <string>Export</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -915,18 +720,18 @@
       <widget class="QPushButton" name="btnImportItem">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Import the selected campaign item</string>
+        <string>Import: Import the selected campaign item</string>
        </property>
        <property name="text">
         <string/>
@@ -937,22 +742,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblImportItem">
-       <property name="text">
-        <string>Import</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -967,18 +762,18 @@
       <widget class="QPushButton" name="btnImportCharacter">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Import a PC from DnD Beyond</string>
+        <string>Import PC: Import a PC from DnD Beyond</string>
        </property>
        <property name="text">
         <string/>
@@ -989,22 +784,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblImportCharacter">
-       <property name="text">
-        <string>Import PC</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -1021,7 +806,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -1038,18 +823,18 @@
       <widget class="QPushButton" name="btnUndo">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Undo</string>
+        <string>Undo: Undo</string>
        </property>
        <property name="text">
         <string/>
@@ -1060,8 +845,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -1069,16 +854,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblUndo">
-       <property name="text">
-        <string>Undo</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -1093,18 +868,18 @@
       <widget class="QPushButton" name="btnRedo">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Redo</string>
+        <string>Redo: Redo</string>
        </property>
        <property name="text">
         <string/>
@@ -1115,8 +890,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -1124,16 +899,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblRedo">
-       <property name="text">
-        <string>Redo</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>

@@ -11,11 +11,6 @@ AboutDialog::AboutDialog(QWidget *parent) :
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
 
-    // Fix parchment background for QTextEdit viewport in Qt6
-    QPalette parchPal = ui->edtLicenses->palette();
-    parchPal.setBrush(QPalette::Base, QBrush(QPixmap(QString(":/img/data/parchment.jpg"))));
-    ui->edtLicenses->setPalette(parchPal);
-
     QString licenseText;
 
     licenseText += QString("DMHelper is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.\n\n");

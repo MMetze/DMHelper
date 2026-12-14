@@ -58,6 +58,13 @@ DM view too, with its notes, hidden monsters and see-through fog.
 along: reveal fog, move a token or scroll the text, and players see it straight away. Select a different entry and
 click **Publish** to show that instead.
 
+In **PLAY** mode there's also a **Publish** button in the top-right corner of the main area. It does the same as the
+ribbon's **Publish** button and shows the same state; click it again to unpublish.
+
+When you publish the entry in the staging panel, it swaps places with the main area: the main area shows the
+newly published entry, and the staging panel keeps its place and size, now holding the entry that was published
+before.
+
 You can also publish a monster's or spell's picture from the bestiary or spellbook with <kbd>Ctrl</kbd>+<kbd>P</kbd>
 while that window is open.
 <!-- VERIFY: which entry types publish (text, media, party, map, battle; character?) and that the spellbook also

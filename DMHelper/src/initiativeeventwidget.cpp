@@ -5,7 +5,7 @@
 #include <QContextMenuEvent>
 #include <QEvent>
 
-// Text colour of an inactive event's fields: greyed out, but still legible on the parchment
+// Text colour of an inactive event's fields: greyed out, but still legible on the background
 static const QColor INACTIVE_EVENT_TEXT_COLOR(115, 105, 95);
 
 InitiativeEventWidget::InitiativeEventWidget(BattleDialogModelInitiativeEvent* event, QWidget* parent) :

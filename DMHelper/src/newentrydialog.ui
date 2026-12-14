@@ -14,8 +14,7 @@
    <string>New Entry</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);
-QFrame{ background: transparent; }</string>
+   <string notr="true">QFrame{ background: transparent; }</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_11">
    <item>

@@ -15,6 +15,11 @@
 #include <QRegularExpression>
 #include <QTextDocument>
 #include <QStringList>
+#include <QPainter>
+
+// The popup is a translucent window so the rounded border art can have see-through corners. The inner area is filled
+// with the border art's inner colour, so the contents are on a solid background.
+static const QColor ROLLOVER_CONTENT_COLOR(235, 235, 235);
 
 const int ROLLOVER_LISTITEM_TITLE = Qt::UserRole + 1;
 const int ROLLOVER_LISTITEM_DESCRIPTION = Qt::UserRole + 2;
@@ -117,6 +122,17 @@ CombatantRolloverFrame::CombatantRolloverFrame(CombatantWidget* combatantWidget,
     updateFrameHeight();
 
     connect(ui->listActions, &QListWidget::itemClicked, this, &CombatantRolloverFrame::handleItemClicked);
+}
+
+void CombatantRolloverFrame::paintEvent(QPaintEvent *event)
+{
+    QFrame::paintEvent(event);
+
+    // Everything between the border pieces: from the top-left corner's bottom-right to the bottom-right corner's top-left
+    const QPoint innerTopLeft = ui->lblFrameTopLeft->mapTo(this, ui->lblFrameTopLeft->rect().bottomRight()) + QPoint(1, 1);
+    const QPoint innerBottomRight = ui->lblFrameBottomRight->mapTo(this, QPoint(0, 0)) - QPoint(1, 1);
+    QPainter painter(this);
+    painter.fillRect(QRect(innerTopLeft, innerBottomRight), ROLLOVER_CONTENT_COLOR);
 }
 
 CombatantRolloverFrame::~CombatantRolloverFrame()

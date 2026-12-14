@@ -21,6 +21,9 @@ public slots:
     void enableTab(RibbonFrame* page);
     void disableTab(RibbonFrame* page);
 
+    // Shows the given tab and keeps it after every tab enabled later
+    void setTrailingTab(RibbonFrame* page);
+
     void clickPublish();
 
     // Shows or hides the publish controls on every tab (hidden in PREP mode, where there is no publishing)
@@ -34,6 +37,7 @@ private:
 
     PublishButtonProxy _publishProxy;
     bool _publishVisible;
+    RibbonFrame* _trailingTab;
 };
 
 #endif // RIBBONMAIN_H

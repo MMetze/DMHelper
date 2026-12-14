@@ -19,9 +19,6 @@
   <property name="windowTitle">
    <string/>
   </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
-  </property>
   <property name="frameShape">
    <enum>QFrame::Shape::Panel</enum>
   </property>
@@ -103,10 +100,6 @@
        <property name="toolTip">
         <string>Is this character visible? (highlighted = visible)</string>
        </property>
-       <property name="styleSheet">
-        <string notr="true">QToolButton { background: transparent; border: 1px solid transparent; border-radius: 3px; }
-QToolButton:checked { background-color: rgba(96, 64, 32, 70); border: 1px solid rgb(96, 64, 32); }</string>
-       </property>
        <property name="icon">
         <iconset resource="resources.qrc">
          <normaloff>:/img/data/small_icon_eye.png</normaloff>:/img/data/small_icon_eye.png</iconset>
@@ -141,10 +134,6 @@ QToolButton:checked { background-color: rgba(96, 64, 32, 70); border: 1px solid 
        </property>
        <property name="toolTip">
         <string>Is this character known? (highlighted = known)</string>
-       </property>
-       <property name="styleSheet">
-        <string notr="true">QToolButton { background: transparent; border: 1px solid transparent; border-radius: 3px; }
-QToolButton:checked { background-color: rgba(96, 64, 32, 70); border: 1px solid rgb(96, 64, 32); }</string>
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -195,10 +184,6 @@ QToolButton:checked { background-color: rgba(96, 64, 32, 70); border: 1px solid 
      </property>
      <property name="toolTip">
       <string>Did this character go yet? (highlighted = done)</string>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">QToolButton { background: transparent; border: 1px solid transparent; border-radius: 3px; }
-QToolButton:checked { background-color: rgba(96, 64, 32, 70); border: 1px solid rgb(96, 64, 32); }</string>
      </property>
      <property name="icon">
       <iconset resource="resources.qrc">

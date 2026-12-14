@@ -122,11 +122,7 @@ void ConditionsEditDialog::populateConditions()
         groupBtn->setCheckable(true);
         groupBtn->setChecked(false);
         groupBtn->setFlat(true);
-        groupBtn->setAutoDefault(false);
-        groupBtn->setStyleSheet(QStringLiteral(
-            "QPushButton { border: 1px solid transparent; background: transparent; }"
-            "QPushButton:checked { border: 2px solid rgb(115, 18, 0); background-color: rgba(50, 50, 50, 50); border-radius: 4px; }"
-        ));
+        groupBtn->setAutoDefault(false); // flat: the application style (DMHStyle) draws the checked state
         QString iconPath = conditions->getConditionIconPath(defs.first().id);
         if(!iconPath.isEmpty())
             groupBtn->setIcon(QIcon(iconPath));
@@ -153,12 +149,9 @@ void ConditionsEditDialog::populateConditions()
             QPushButton* btn = new QPushButton(shortLabel, groupFrame);
             btn->setCheckable(true);
             btn->setChecked(false);
+            btn->setFlat(true); // the application style (DMHStyle) draws the checked state
             btn->setAutoDefault(false);
             btn->setEnabled(false);
-            btn->setStyleSheet(QStringLiteral(
-                "QPushButton { border: 1px solid transparent; background: transparent; }"
-                "QPushButton:checked { border: 1px solid rgb(115, 18, 0); background-color: rgba(50, 50, 50, 50); border-radius: 2px; }"
-                ));
 
             setConditionTooltip(*btn, def.id);
             frameLayout->addWidget(btn);

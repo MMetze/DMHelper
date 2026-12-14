@@ -10,6 +10,7 @@ QuickRef* QuickRef::_instance = nullptr;
 QuickRef::QuickRef(QObject *parent) :
     QObject(parent),
     _quickRefData(),
+    _fileName(),
     _majorVersion(1),
     _minorVersion(0)
 {
@@ -137,7 +138,20 @@ QStringList QuickRef::search(const QString& searchString)
 
 void QuickRef::readQuickRef(const QString& quickRefFile)
 {
-    if(!_quickRefData.empty())
+    // Already loaded: nothing to do. Otherwise drop the previous ruleset's reference (an empty name leaves it empty).
+    if((quickRefFile == _fileName) && (!_quickRefData.empty()))
+        return;
+
+    bool hadData = !_quickRefData.empty();
+    qDeleteAll(_quickRefData);
+    _quickRefData.clear();
+    _fileName = quickRefFile;
+
+    // Show the cleared reference even if the new file turns out to be unreadable
+    if(hadData)
+        emit changed();
+
+    if(quickRefFile.isEmpty())
         return;
 
     QDomDocument doc("DMHelperDataXML");

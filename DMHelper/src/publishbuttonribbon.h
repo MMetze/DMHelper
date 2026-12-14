@@ -57,7 +57,6 @@ signals:
 
 protected:
     virtual void showEvent(QShowEvent *event) override;
-    virtual bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void handleShareClicked(bool checked);

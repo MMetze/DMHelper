@@ -3,6 +3,12 @@
 #include <QDoubleValidator>
 #include <QMenu>
 
+// Line colour button: size relative to the ribbon height (numerator/denominator)
+static constexpr int RIBBON_VIEW_COLOR_BUTTON_NUMERATOR = 3;
+static constexpr int RIBBON_VIEW_COLOR_BUTTON_DENOMINATOR = 4;
+// Distance, height and scale edits: room for this many characters beside the row label
+static constexpr int RIBBON_VIEW_DISTANCE_EDIT_CHARACTERS = 4;
+
 RibbonTabBattleView::RibbonTabBattleView(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabBattleView),
@@ -173,40 +179,33 @@ void RibbonTabBattleView::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomIn, frameHeight);
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomOut, frameHeight);
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomFull, frameHeight);
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomSelect, frameHeight);
-    setLabelHeight(*ui->lblZoom, frameHeight);
+    setStandardButtonSize(*ui->btnZoomIn, frameHeight);
+    setStandardButtonSize(*ui->btnZoomOut, frameHeight);
+    setStandardButtonSize(*ui->btnZoomFull, frameHeight);
+    setStandardButtonSize(*ui->btnZoomSelect, frameHeight);
 
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraCouple, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraFullMap, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraVisible, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraSelect, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnEditCamera, frameHeight);
-    setLabelHeight(*ui->lblCamera, frameHeight);
+    setStandardButtonSize(*ui->btnCameraCouple, frameHeight);
+    setStandardButtonSize(*ui->btnCameraFullMap, frameHeight);
+    setStandardButtonSize(*ui->btnCameraVisible, frameHeight);
+    setStandardButtonSize(*ui->btnCameraSelect, frameHeight);
+    setStandardButtonSize(*ui->btnEditCamera, frameHeight);
 
-    setStandardButtonSize(*ui->lblDistance, *ui->btnDistance, frameHeight);
-    setStandardButtonSize(*ui->lblFreeDistance, *ui->btnFreeDistance, frameHeight);
+    setStandardButtonSize(*ui->btnDistance, frameHeight);
+    setStandardButtonSize(*ui->btnFreeDistance, frameHeight);
 
-    QFontMetrics metrics = ui->lblDistance->fontMetrics();
-    int labelHeight = getLabelHeight(*ui->lblDistance, frameHeight);
-    int iconDim = height() - labelHeight;
+    // The distance cluster has two rows of half the ribbon height
+    int rowHeight = frameHeight / 2;
+    QFontMetrics metrics = ui->lblDistanceScale->fontMetrics();
     int textWidth = metrics.maxWidth();
 
-    setStandardButtonSize(*ui->lblLineColor, *ui->btnLineColor, frameHeight);
-    int squareButtonSize = qMin(ui->btnLineColor->width(), iconDim);
-    int colorButtonSize = squareButtonSize * 3 / 4;
-
+    int colorButtonSize = frameHeight * RIBBON_VIEW_COLOR_BUTTON_NUMERATOR / RIBBON_VIEW_COLOR_BUTTON_DENOMINATOR;
     setWidgetSize(*ui->btnLineColor, colorButtonSize, colorButtonSize);
-    setWidgetSize(*ui->spinLineWidth, iconDim, iconDim);
-    setLabelHeight(*ui->lblLineWidth, frameHeight);
-    setStandardButtonSize(*ui->lblLineType, *ui->btnLineType, frameHeight);
-    setWidgetSize(*ui->btnLineType, squareButtonSize, squareButtonSize);
+    setWidgetSize(*ui->spinLineWidth, frameHeight, rowHeight);
+    setStandardButtonSize(*ui->btnLineType, frameHeight);
 
-    setStandardButtonSize(*ui->lblPointer, *ui->btnPointer, frameHeight);
+    setStandardButtonSize(*ui->btnPointer, frameHeight);
 
-    setStandardButtonSize(*ui->lblDraw, *ui->btnDraw, frameHeight);
+    setStandardButtonSize(*ui->btnDraw, frameHeight);
 
     setLineHeight(*ui->line_1, frameHeight);
     setLineHeight(*ui->line_2, frameHeight);
@@ -214,15 +213,14 @@ void RibbonTabBattleView::showEvent(QShowEvent *event)
     setLineHeight(*ui->line_4, frameHeight);
 
     // Distance cluster
-    int halfIconSize = iconDim / 2;
-    int distanceWidth = qMax(metrics.horizontalAdvance(ui->lblDistanceScale->text()), halfIconSize);
-    setWidgetSize(*ui->lblMeasurement, distanceWidth, halfIconSize);
-    setWidgetSize(*ui->edtMeasurement, distanceWidth + (textWidth * 4), halfIconSize);
-    setButtonSize(*ui->btnHeight, distanceWidth, halfIconSize);
-    setWidgetSize(*ui->edtHeightDiff, distanceWidth + (textWidth * 4), halfIconSize);
-    setWidgetSize(*ui->lblDistanceScale, distanceWidth, halfIconSize);
-    setWidgetSize(*ui->edtDistanceScale, distanceWidth + (textWidth * 4), halfIconSize);
-    setWidgetSize(*ui->lblDistance2, distanceWidth + (textWidth * 4), labelHeight);
+    int distanceWidth = qMax(metrics.horizontalAdvance(ui->lblDistanceScale->text()), rowHeight);
+    int editWidth = distanceWidth + (textWidth * RIBBON_VIEW_DISTANCE_EDIT_CHARACTERS);
+    setWidgetSize(*ui->lblMeasurement, distanceWidth, rowHeight);
+    setWidgetSize(*ui->edtMeasurement, editWidth, rowHeight);
+    setButtonSize(*ui->btnHeight, distanceWidth, rowHeight);
+    setWidgetSize(*ui->edtHeightDiff, editWidth, rowHeight);
+    setWidgetSize(*ui->lblDistanceScale, distanceWidth, rowHeight);
+    setWidgetSize(*ui->edtDistanceScale, editWidth, rowHeight);
 }
 
 void RibbonTabBattleView::freeScaleEdited(const QString &text)

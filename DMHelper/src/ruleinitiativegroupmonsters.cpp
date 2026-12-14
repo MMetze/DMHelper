@@ -2,6 +2,7 @@
 #include "battledialogmodelcombatant.h"
 #include "initiativelistcombatantwidget.h"
 #include "initiativelistdialog.h"
+#include "dmhstyle.h"
 
 QString RuleInitiativeGroupMonsters::InitiativeType = QString("group-monsters");
 QString RuleInitiativeGroupMonsters::InitiativeDescription = QString("Group Initiative for Monsters");
@@ -27,7 +28,7 @@ bool RuleInitiativeGroupMonsters::internalRollInitiative(QList<BattleDialogModel
 
     InitiativeListDialog* dlg = new InitiativeListDialog();
     
-    InitiativeListCombatantWidget* widgetMonsters = new InitiativeListCombatantWidget(0, QPixmap(":/img/data/icon_bestiary.png"), QString("Monsters"));
+    InitiativeListCombatantWidget* widgetMonsters = new InitiativeListCombatantWidget(0, DMHStyle::themedPixmap(QString(":/img/data/icon_bestiary.png")), QString("Monsters"));
     dlg->addCombatantWidget(widgetMonsters);
 
     for(int i = 0; i < combatants.count(); ++i)

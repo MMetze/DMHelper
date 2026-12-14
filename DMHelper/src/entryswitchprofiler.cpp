@@ -11,7 +11,6 @@
 #include <QMainWindow>
 #include <QMessageBox>
 #include <QMetaObject>
-#include <QRegularExpression>
 #include <QSplitter>
 #include <QTextStream>
 #include <QTimer>
@@ -32,13 +31,12 @@ namespace
     constexpr int REPORT_TYPE_WIDTH = 24;
     const char* const LOG_PREFIX = "[EntryProfiler]";
     const char* const TREE_VIEW_NAME = "treeView";
-    const char* const NO_PARCHMENT_VARIABLE = "DMH_PROFILE_NO_PARCHMENT";
-    const char* const NO_STYLESHEETS_VARIABLE = "DMH_PROFILE_NO_STYLESHEETS";
-    const char* const SCOPED_PARCHMENT_VARIABLE = "DMH_PROFILE_SCOPED_PARCHMENT";
     const char* const RESIZE_ENTRY_VARIABLE = "DMH_PROFILE_RESIZE_ENTRY";
     const char* const RESIZE_SPLITTER_NAME = "splitter";
     constexpr int RESIZE_STEPS = 40;           // splitter moves, half widening the list and half narrowing it back
     constexpr int RESIZE_STEP_PIXELS = 8;      // about one mouse move while dragging
+    constexpr int RESIZE_MIN_START_WIDTH = 400; // a narrower (or collapsed) list starts the measurement at this width
+    constexpr int RESIZE_BREAKDOWN_LINES = 30;  // lines of the per-event breakdown in the resize report
 
     bool s_active = false;
     QHash<QString, qint64>* s_phases = nullptr;
@@ -242,8 +240,22 @@ void EntrySwitchProfiler::profileSplitterResize(const QString& entryName)
         return;
     }
 
-    const QList<int> startSizes = splitter->sizes();
+    // A collapsed initiative list is shown for the measurement (view only: the battle's saved state is untouched)
+    QWidget* listWidget = splitter->widget(1);
+    if((listWidget) && (!listWidget->isVisible()))
+    {
+        listWidget->setVisible(true);
+        QCoreApplication::processEvents();
+    }
+
+    QList<int> startSizes = splitter->sizes();
     const int total = startSizes.at(0) + startSizes.at(1);
+    if(startSizes.at(1) < RESIZE_MIN_START_WIDTH)
+    {
+        splitter->setSizes({total - RESIZE_MIN_START_WIDTH, RESIZE_MIN_START_WIDTH});
+        QCoreApplication::processEvents();
+        startSizes = splitter->sizes();
+    }
     writeLine(QStringLiteral("--- Resizing the initiative list of \"%1\": %2 steps of %3 px, list starts at %4 of %5 px ---")
                   .arg(entryName).arg(RESIZE_STEPS).arg(RESIZE_STEP_PIXELS).arg(startSizes.at(1)).arg(total));
 
@@ -261,17 +273,19 @@ void EntrySwitchProfiler::profileSplitterResize(const QString& entryName)
         s_phases->clear();
 
         // One drag step: the splitter moves, then layouts and posted events run, then the splitter repaints
+        _timeLayoutEvents = true;
+        qApp->installEventFilter(this);
         QElapsedTimer timer;
         timer.start();
         splitter->setSizes({total - listWidth, listWidth});
         QCoreApplication::processEvents();
         const qint64 layoutNs = timer.nsecsElapsed();
 
-        qApp->installEventFilter(this);
         timer.restart();
         splitter->repaint();
         const qint64 paintNs = timer.nsecsElapsed();
         qApp->removeEventFilter(this);
+        _timeLayoutEvents = false;
 
         layoutTotal += layoutNs;
         paintTotal += paintNs;
@@ -291,8 +305,8 @@ void EntrySwitchProfiler::profileSplitterResize(const QString& entryName)
     for(auto it = _paintTimes.constBegin(); it != _paintTimes.constEnd(); ++it)
         classTimes.append({it.value(), it.key()});
     std::sort(classTimes.begin(), classTimes.end(), [](const QPair<qint64, QString>& a, const QPair<qint64, QString>& b) { return a.first > b.first; });
-    writeLine(QStringLiteral("--- Exclusive paintEvent time by class, per step ---"));
-    for(int i = 0; (i < classTimes.count()) && (i < PAINT_BREAKDOWN_LINES); ++i)
+    writeLine(QStringLiteral("--- Exclusive event time by event type (12 paint, 13 move, 14 resize, 75 polish, 76 layout request, 77 update request, 100 style change) and class, per step ---"));
+    for(int i = 0; (i < classTimes.count()) && (i < RESIZE_BREAKDOWN_LINES); ++i)
         writeLine(QStringLiteral("%1 ms  x%2  %3").arg(formatMs(classTimes.at(i).first / RESIZE_STEPS), -8)
                       .arg(_paintCounts.value(classTimes.at(i).second) / RESIZE_STEPS).arg(classTimes.at(i).second));
 }
@@ -331,10 +345,6 @@ EntrySwitchProfiler::Sample EntrySwitchProfiler::switchTo(const Entry& entry)
     _treeView->setCurrentIndex(entry.index);
     sample.selectNs = timer.nsecsElapsed();
 
-    // Experiment (DMH_PROFILE_NO_PARCHMENT=1): drop the inherited parchment background to measure what it costs
-    if((qEnvironmentVariableIsSet(NO_PARCHMENT_VARIABLE)) || (qEnvironmentVariableIsSet(NO_STYLESHEETS_VARIABLE)) || (qEnvironmentVariableIsSet(SCOPED_PARCHMENT_VARIABLE)))
-        stripParchment();
-
     // Until the entry is on screen: queued work and layouts, then one full paint
     timer.restart();
     // deleteLater() only runs when control returns to the event loop, which processEvents() inside this callback
@@ -350,48 +360,6 @@ EntrySwitchProfiler::Sample EntrySwitchProfiler::switchTo(const Entry& entry)
     sample.phaseNs.insert(QStringLiteral("(settle events)"), eventsNs);
     sample.phaseNs.insert(QStringLiteral("(settle paint)"), sample.settleNs - eventsNs);
     return sample;
-}
-
-void EntrySwitchProfiler::stripParchment()
-{
-    const bool stripAll = qEnvironmentVariableIsSet(NO_STYLESHEETS_VARIABLE);
-    QList<QWidget*> widgets = _mainWindow->findChildren<QWidget*>();
-    widgets.prepend(_mainWindow); // its own sheet cascades to every child
-    for(QWidget* widget : widgets)
-    {
-        const QString sheet = widget->styleSheet();
-        if(stripAll)
-        {
-            if(!sheet.isEmpty())
-                widget->setStyleSheet(QString());
-            continue;
-        }
-
-        if(sheet.contains(QStringLiteral("parchment")))
-        {
-            static const QRegularExpression parchmentRule(QStringLiteral("background-image:\\s*url\\([^)]*parchment[^)]*\\);?"));
-            const QRegularExpressionMatch match = parchmentRule.match(sheet);
-            if(!match.hasMatch())
-                continue;
-
-            QString stripped = sheet;
-            stripped.remove(match.capturedStart(), match.capturedLength());
-
-            // Experiment (DMH_PROFILE_SCOPED_PARCHMENT=1): keep the parchment, but only on the widget that declares it
-            // instead of letting the selector-less rule cascade to (and be painted again by) every child
-            if(qEnvironmentVariableIsSet(SCOPED_PARCHMENT_VARIABLE))
-            {
-                const bool bareRule = !sheet.left(match.capturedStart()).contains(QChar('{'));
-                if((!bareRule) || (widget->objectName().isEmpty()))
-                    continue;
-
-                const QString rule = match.captured().endsWith(QChar(';')) ? match.captured() : match.captured() + QChar(';');
-                stripped += QStringLiteral("\n#%1 { %2 }").arg(widget->objectName(), rule);
-            }
-
-            widget->setStyleSheet(stripped);
-        }
-    }
 }
 
 void EntrySwitchProfiler::reportPaintBreakdown(const QList<QList<Sample>>& passes)
@@ -499,23 +467,38 @@ void EntrySwitchProfiler::reportPaintBreakdown(const QList<QList<Sample>>& passe
 
 bool EntrySwitchProfiler::eventFilter(QObject* watched, QEvent* event)
 {
-    if((event) && (event->type() == QEvent::Paint) && (watched != _paintTiming))
+    if(!event)
+        return QObject::eventFilter(watched, event);
+
+    const QEvent::Type type = event->type();
+    const bool layoutEvent = (_timeLayoutEvents) &&
+                             ((type == QEvent::Resize) || (type == QEvent::LayoutRequest) || (type == QEvent::Move) ||
+                              (type == QEvent::Polish) || (type == QEvent::StyleChange) || (type == QEvent::Show) ||
+                              (type == QEvent::Hide) || (type == QEvent::UpdateRequest));
+    if(((type == QEvent::Paint) || (layoutEvent)) && (watched != _paintTiming))
     {
         QWidget* widget = qobject_cast<QWidget*>(watched);
         if(widget)
         {
-            // Deliver the paint event here, timed; the guard stops the filter from seeing this same delivery
+            // Deliver the event here, timed; the guard stops the filter from seeing this same delivery. Events
+            // delivered inside it are timed on their own and taken off this one (exclusive times).
             QObject* previous = _paintTiming;
             _paintTiming = watched;
+            _childNs.append(0);
             QElapsedTimer timer;
             timer.start();
             const bool result = static_cast<QObject*>(widget)->event(event);
             const qint64 ns = timer.nsecsElapsed();
+            const qint64 childNs = _childNs.takeLast();
+            if(!_childNs.isEmpty())
+                _childNs.last() += ns;
             _paintTiming = previous;
 
-            const QString key = QStringLiteral("%1 \"%2\"").arg(QString::fromLatin1(widget->metaObject()->className()),
-                                                                 widget->objectName().startsWith(QStringLiteral("qt_")) ? widget->objectName() : QString());
-            _paintTimes[key] += ns;
+            QString key = QStringLiteral("%1 \"%2\"").arg(QString::fromLatin1(widget->metaObject()->className()),
+                                                          widget->objectName().startsWith(QStringLiteral("qt_")) ? widget->objectName() : QString());
+            if(_timeLayoutEvents)
+                key.prepend(QString::number(static_cast<int>(type)) + QStringLiteral(" "));
+            _paintTimes[key] += ns - childNs;
             _paintCounts[key] += 1;
             Q_UNUSED(result);
             return true;

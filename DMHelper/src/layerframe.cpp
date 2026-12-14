@@ -375,7 +375,7 @@ bool LayerFrame::eventFilter(QObject *obj, QEvent *event)
 QString LayerFrame::getStyleString(bool selected)
 {
     if(selected)
-        return QString("LayerFrame{ background-color: rgb(64, 64, 64); }");
+        return QString("LayerFrame{ background-color: palette(highlight); }");
     else
         return QString("LayerFrame{ background-color: none; }");
 }

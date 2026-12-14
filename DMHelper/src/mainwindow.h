@@ -72,6 +72,8 @@ public slots:
     void openEncounter(QUuid id);
     void openCharacter(QUuid id);
     void openMonster(const QString& monsterClass);
+    // PLAY: shows the monster in staging and adds it to the back/forward history
+    void showMonsterInStaging(const QString& monsterClass);
     void openSpell(const QString& spellName);
     void openQuickref(const QString& quickRefSection);
 
@@ -221,6 +223,7 @@ protected slots:
     QDialog* createDialog(QWidget* contents, const QSize& dlgSize = QSize());
 
     void updateInitiativeButtons();
+    void updatePublishCornerButton();
 
 private:
     Ui::MainWindow *ui;

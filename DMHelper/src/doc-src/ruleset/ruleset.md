@@ -324,6 +324,7 @@ The `name` is what the **New Campaign** dialog shows.
 | `bestiary` | The default bestiary for new campaigns. |
 | `spellbook`, `spelldata`, `spellui` | The spell library, spell template and spell sheet. Leave out for no spellbook. |
 | `conditions` | The conditions file. Leave out for no conditions. |
+| `quickref` | The quick reference cards (in the `quickref_data.xml` format) shown by **Reference** on the **Tools** tab. Leave out for no quick reference: the button is then hidden. |
 | `hitPointsCountDown` | `1` (default) counts down; `0` counts up. |
 | `movement` | `distance` for one speed in feet, or `range;short;medium;long` for range bands (Daggerheart uses `range;10;30;100`). |
 | `combatantDone` | `1` shows the **Done** tick box on combatants; `0` (default) doesn't. |

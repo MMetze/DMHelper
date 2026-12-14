@@ -52,6 +52,9 @@ public slots:
 
     void dataChanged();
 
+    // Publishes the current monster's image, as the dialog's own publish button does
+    void publishCurrentMonster();
+
 protected slots:
     void monsterRenamed();
     void handlePublishButton();

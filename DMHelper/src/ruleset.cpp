@@ -19,6 +19,7 @@ Ruleset::Ruleset(const QString& name, QObject *parent) :
     _conditions(nullptr),
     _rulesetDefaultConditions(nullptr),
     _conditionsFile(),
+    _quickRefFile(),
     _characterDataFile(),
     _characterUIFile(),
     _bestiaryFile(),
@@ -51,6 +52,7 @@ Ruleset::Ruleset(const RuleFactory::RulesetTemplate& rulesetTemplate, QObject *p
     _conditions(nullptr),
     _rulesetDefaultConditions(nullptr),
     _conditionsFile(),
+    _quickRefFile(),
     _characterDataFile(),
     _characterUIFile(),
     _bestiaryFile(),
@@ -155,6 +157,9 @@ void Ruleset::inputXML(const QDomElement &element, bool isImport)
     if((_combatantFrameDataFile.isEmpty()) && (!rulesetTemplate._combatantFrameData.isEmpty()))
         _combatantFrameDataFile = rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._combatantFrameData);
 
+    // The quick reference always comes from the ruleset template (no per-campaign override)
+    _quickRefFile = rulesetTemplate._quickRef.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._quickRef);
+
     _lairActionUIFile = element.attribute("lairactionui");
     if((_lairActionUIFile.isEmpty()) && (!rulesetTemplate._lairActionUI.isEmpty()))
         _lairActionUIFile = rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._lairActionUI);
@@ -233,6 +238,8 @@ void Ruleset::setValues(const RuleFactory::RulesetTemplate& rulesetTemplate)
     _combatantFrameUIFile = rulesetTemplate._combatantFrameUI.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._combatantFrameUI);
     _combatantFrameDataFile = rulesetTemplate._combatantFrameData.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._combatantFrameData);
     _lairActionUIFile = rulesetTemplate._lairActionUI.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._lairActionUI);
+
+    _quickRefFile = rulesetTemplate._quickRef.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._quickRef);
 
     _combatantDoneCheckbox = rulesetTemplate._combatantDone;
     _hitPointsCountDown = rulesetTemplate._hitPointsCountDown;
@@ -347,6 +354,11 @@ QString Ruleset::getMonsterDataFile() const
 QString Ruleset::getMonsterUIFile() const
 {
     return _monsterUIFile;
+}
+
+QString Ruleset::getQuickRefFile() const
+{
+    return _quickRefFile;
 }
 
 QString Ruleset::getSpellbookFile() const

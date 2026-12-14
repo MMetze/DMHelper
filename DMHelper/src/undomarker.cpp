@@ -2,6 +2,7 @@
 #include "layerfow.h"
 #include "mapmarkergraphicsitem.h"
 #include "dmconstants.h"
+#include "dmhstyle.h"
 #include <QDomElement>
 
 // TODO: separate marker layer
@@ -81,7 +82,7 @@ void UndoMarker::inputXML(const QDomElement &element, bool isImport)
     _marker.setEncounter(QUuid(element.attribute(QString("encounter"))));
 
     QString colorName = element.attribute("color");
-    _marker.setColor(QColor::isValidColorName(colorName) ? QColor(colorName) : QColor(115, 18, 0));
+    _marker.setColor(QColor::isValidColorName(colorName) ? QColor(colorName) : DMHStyle::flameOrange());
 }
 
 /*

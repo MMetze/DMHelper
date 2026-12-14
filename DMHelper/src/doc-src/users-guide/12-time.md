@@ -13,7 +13,7 @@ shown on top of the Player's Window.
 
 ## The calendar and clock {#time-calendar}
 
-Open the calendar with **Calendar** on the **Tools** tab, or <kbd>Ctrl</kbd>+<kbd>K</kbd>.
+Open the calendar with **Calendar** on the **Legacy** tab, or <kbd>Ctrl</kbd>+<kbd>K</kbd>.
 
 - **Choose a calendar**: DMHelper comes with the everyday Gregorian calendar and the Harptos calendar of the Forgotten
   Realms, with its festival days. Your choice is saved with the campaign.
@@ -36,7 +36,7 @@ calendar file when it updates.
 
 ## The countdown {#time-countdown}
 
-**Countdown** on the **Tools** tab opens a countdown timer: for a real-time puzzle, a bomb, or "you have five minutes to
+**Countdown** on the **Legacy** tab opens a countdown timer: for a real-time puzzle, a bomb, or "you have five minutes to
 decide".
 
 1. Set the **Hours**, **Minutes** and **Seconds**.

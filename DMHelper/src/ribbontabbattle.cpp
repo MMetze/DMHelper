@@ -23,7 +23,6 @@ RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     connect(ui->btnShowMovement, SIGNAL(clicked(bool)), this, SIGNAL(showMovementClicked(bool)));
     connect(ui->btnLairActions, SIGNAL(clicked(bool)), this, SIGNAL(lairActionsClicked(bool)));
     connect(ui->btnAddEvent, SIGNAL(clicked(bool)), this, SIGNAL(addEventClicked()));
-    connect(ui->btnStatistics, SIGNAL(clicked(bool)), this, SIGNAL(statisticsClicked()));
 
     QMenu* effectMenu = new QMenu(this);
     QAction* actionAddRadius = new QAction(QIcon(":/img/data/icon_neweffectradius.png"), QString("Add Radius" ));
@@ -115,7 +114,6 @@ void RibbonTabBattle::setShowMovement(bool checked)
 void RibbonTabBattle::setLairActionsVisible(bool visible)
 {
     ui->btnLairActions->setVisible(visible);
-    ui->lblLairActions->setVisible(visible);
 }
 
 void RibbonTabBattle::setLairActionsChecked(bool checked)
@@ -140,27 +138,24 @@ void RibbonTabBattle::showEvent(QShowEvent *event)
     RibbonFrame::showEvent(event);
 
     int frameHeight = height();
-    int buttonSize = frameHeight - getLabelHeight(*ui->lblEffects, frameHeight);
 
-    setStandardButtonSize(*ui->lblAddCharacter, *ui->btnAddCharacter, frameHeight);
-    setStandardButtonSize(*ui->lblAddMonsters, *ui->btnAddMonsters, frameHeight);
-    setStandardButtonSize(*ui->lblAddNPC, *ui->btnAddNPC, frameHeight);
-    setStandardButtonSize(*ui->lblAddObject, *ui->btnAddObject, frameHeight);
+    setStandardButtonSize(*ui->btnAddCharacter, frameHeight);
+    setStandardButtonSize(*ui->btnAddMonsters, frameHeight);
+    setStandardButtonSize(*ui->btnAddNPC, frameHeight);
+    setStandardButtonSize(*ui->btnAddObject, frameHeight);
     setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->lblCastSpell, *ui->btnCastSpell, frameHeight);
+    setStandardButtonSize(*ui->btnCastSpell, frameHeight);
     setLineHeight(*ui->line_5, frameHeight);
-    setWidgetSize(*ui->btnEffects, buttonSize * 10 / 8, buttonSize);
-    setStandardButtonSize(*ui->lblDuplicate, *ui->btnDuplicate, frameHeight);
+    setStandardButtonSize(*ui->btnEffects, frameHeight);
+    setStandardButtonSize(*ui->btnDuplicate, frameHeight);
     setLineHeight(*ui->line_4, frameHeight);
-    setStandardButtonSize(*ui->lblShowLiving, *ui->btnShowLiving, frameHeight);
-    setStandardButtonSize(*ui->lblShowDead, *ui->btnShowDead, frameHeight);
-    setStandardButtonSize(*ui->lblShowEffects, *ui->btnShowEffects, frameHeight);
-    setStandardButtonSize(*ui->lblShowMovement, *ui->btnShowMovement, frameHeight);
-    setStandardButtonSize(*ui->lblLairActions, *ui->btnLairActions, frameHeight);
-    setStandardButtonSize(*ui->lblAddEvent, *ui->btnAddEvent, frameHeight);
-    setStandardButtonSize(*ui->lblInitiativeDisplay, *ui->btnInitiativeDisplay, frameHeight);
-    setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->lblStatistics, *ui->btnStatistics, frameHeight);
+    setStandardButtonSize(*ui->btnShowLiving, frameHeight);
+    setStandardButtonSize(*ui->btnShowDead, frameHeight);
+    setStandardButtonSize(*ui->btnShowEffects, frameHeight);
+    setStandardButtonSize(*ui->btnShowMovement, frameHeight);
+    setStandardButtonSize(*ui->btnLairActions, frameHeight);
+    setStandardButtonSize(*ui->btnAddEvent, frameHeight);
+    setStandardButtonSize(*ui->btnInitiativeDisplay, frameHeight);
 }
 
 void RibbonTabBattle::selectEffectAction(QAction* action)
@@ -170,5 +165,5 @@ void RibbonTabBattle::selectEffectAction(QAction* action)
 
     ui->btnEffects->setDefaultAction(action);
     ui->btnEffects->setIcon(action->icon());
-    ui->btnEffects->setToolTip(action->text());
+    ui->btnEffects->setToolTip(tr("Effects: %1").arg(action->text()));
 }

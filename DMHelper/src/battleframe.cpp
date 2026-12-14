@@ -63,6 +63,7 @@
 #include "ribbontabbattlemap.h"
 #include "ribbontabbattleview.h"
 #include "ribbontabworldmap.h"
+#include "ribbontablegacy.h"
 #include <QDebug>
 #include <QVBoxLayout>
 #include <QKeyEvent>
@@ -436,7 +437,14 @@ void BattleFrame::bindControls(ControlHub* hub)
         addControlConnection(connect(battleControls, &RibbonTabBattle::initiativeTypeSelected, this, &BattleFrame::setBattleInitiativeType));
         addControlConnection(connect(this, &BattleFrame::initiativeTypeChanged, battleControls, &RibbonTabBattle::setInitiativeType));
         addControlConnection(connect(battleControls, SIGNAL(addEventClicked()), this, SLOT(addInitiativeEvent())));
-        addControlConnection(connect(battleControls, SIGNAL(statisticsClicked()), this, SLOT(showStatistics())));
+    }
+
+    // Legacy tab: battle statistics
+    RibbonTabLegacy* legacyControls = hub->getLegacyControls();
+    if(legacyControls)
+    {
+        addControlConnection(connect(legacyControls, SIGNAL(statisticsClicked()), this, SLOT(showStatistics())));
+        legacyControls->setStatisticsEnabled(true);
     }
 
     // The battle tab's filter buttons drive the current battle model only
@@ -1857,7 +1865,7 @@ void BattleFrame::addEffectRadius()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Radius, 20, 0, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Radius, 20, 0, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectCone()
@@ -1865,7 +1873,7 @@ void BattleFrame::addEffectCone()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cone, 20, 0, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cone, 20, 0, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectCube()
@@ -1873,7 +1881,7 @@ void BattleFrame::addEffectCube()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cube, 20, 0, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cube, 20, 0, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectLine()
@@ -1881,7 +1889,7 @@ void BattleFrame::addEffectLine()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Line, 20, 5, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Line, 20, 5, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectSmoke()

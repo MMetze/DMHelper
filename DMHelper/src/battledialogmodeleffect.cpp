@@ -4,14 +4,17 @@
 #include <QDebug>
 #include <QDomElement>
 #include <QGraphicsItem>
+#include "dmhstyle.h"
 #include <QVariant>
+
+static constexpr int EFFECT_DEFAULT_ALPHA = 64; // a new effect is see-through, so the map shows under it
 
 BattleDialogModelEffect::BattleDialogModelEffect(const QString& name, QObject *parent) :
     BattleDialogModelObject(QPointF(), 0.0, name, parent),
     _active(true),
     _visible(true),
     _size(20),
-    _color(115, 18, 0, 64),
+    _color(getDefaultColor()),
     _tip(),
     _batchChanges(false),
     _changesMade(false)
@@ -34,6 +37,13 @@ BattleDialogModelEffect::~BattleDialogModelEffect()
 {
 }
 
+QColor BattleDialogModelEffect::getDefaultColor()
+{
+    QColor result = DMHStyle::flameOrange();
+    result.setAlpha(EFFECT_DEFAULT_ALPHA);
+    return result;
+}
+
 QDomElement BattleDialogModelEffect::outputXML(QDomDocument &doc, QDomElement &parent, QDir& targetDirectory, bool isExport)
 {
     Q_UNUSED(isExport);
@@ -45,10 +55,11 @@ void BattleDialogModelEffect::inputXML(const QDomElement &element, bool isImport
     _active = static_cast<bool>(element.attribute("active", QString::number(1)).toInt());
     _visible = static_cast<bool>(element.attribute("visible", QString::number(1)).toInt());
     _size = element.attribute("size", QString::number(20)).toInt();
-    _color = QColor(element.attribute("colorR", QString::number(115)).toInt(),
-                    element.attribute("colorG", QString::number(18)).toInt(),
-                    element.attribute("colorB", QString::number(0)).toInt(),
-                    element.attribute("colorA", QString::number(64)).toInt());
+    const QColor defaultColor = getDefaultColor();
+    _color = QColor(element.attribute("colorR", QString::number(defaultColor.red())).toInt(),
+                    element.attribute("colorG", QString::number(defaultColor.green())).toInt(),
+                    element.attribute("colorB", QString::number(defaultColor.blue())).toInt(),
+                    element.attribute("colorA", QString::number(defaultColor.alpha())).toInt());
     _tip = element.attribute("tip");
 
     BattleDialogModelObject::inputXML(element, isImport);

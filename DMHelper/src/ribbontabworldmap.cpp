@@ -137,13 +137,12 @@ void RibbonTabWorldMap::showEvent(QShowEvent *event)
     RibbonFrame::showEvent(event);
 
     int frameHeight = height();
-    setStandardButtonSize(*ui->lblShowParty, *ui->btnShowParty, frameHeight);
-    setWidgetSize(*ui->spinScale, ui->lblShowParty->width() * 9 / 10, ui->spinScale->height());
-    setWidgetSize(*ui->lblScale, ui->lblShowParty->width(), ui->lblShowParty->height());
-    setStandardButtonSize(*ui->lblGridResize, *ui->btnGridResize, frameHeight);
+    setStandardButtonSize(*ui->btnShowParty, frameHeight);
+    setWidgetSize(*ui->spinScale, frameHeight, frameHeight / 2);
+    setStandardButtonSize(*ui->btnGridResize, frameHeight);
 
-    setStandardButtonSize(*ui->lblShowMarkers, *ui->btnShowMarkers, frameHeight);
-    setStandardButtonSize(*ui->lblAddMarker, *ui->btnAddMarker, frameHeight);
+    setStandardButtonSize(*ui->btnShowMarkers, frameHeight);
+    setStandardButtonSize(*ui->btnAddMarker, frameHeight);
 }
 
 void RibbonTabWorldMap::selectAction(QAction* action)

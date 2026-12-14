@@ -74,6 +74,16 @@ int PublishButtonProxy::getRotation() const
     return _rotation;
 }
 
+bool PublishButtonProxy::isPublishEnabled() const
+{
+    return _publishEnabled;
+}
+
+bool PublishButtonProxy::isChecked() const
+{
+    return _checked;
+}
+
 void PublishButtonProxy::setPublishEnabled(bool enabled, bool layered)
 {
     _publishEnabled = enabled;

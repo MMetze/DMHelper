@@ -6,7 +6,8 @@
 RibbonMain::RibbonMain(QWidget *parent) :
     QTabWidget(parent),
     _publishProxy(),
-    _publishVisible(true)
+    _publishVisible(true),
+    _trailingTab(nullptr)
 {
     connect(this, &QTabWidget::currentChanged, this, &RibbonMain::handleIndexChanged);
 }
@@ -27,7 +28,9 @@ void RibbonMain::enableTab(RibbonFrame* page)
 
     if(indexOf(page) == -1)
     {
-        int index = addTab(page, page->windowTitle());
+        // New tabs go before the trailing tab, if it is shown
+        int trailingIndex = ((_trailingTab) && (page != _trailingTab)) ? indexOf(_trailingTab) : -1;
+        int index = (trailingIndex == -1) ? addTab(page, page->windowTitle()) : insertTab(trailingIndex, page, page->windowTitle());
         if(index > 1)
         {
             // Set the publish button of the new page to match the state of the Campaign Tab publish button
@@ -55,6 +58,12 @@ void RibbonMain::disableTab(RibbonFrame* page)
         page->hide();
         _publishProxy.removePublishButton(page->getPublishRibbon());
     }
+}
+
+void RibbonMain::setTrailingTab(RibbonFrame* page)
+{
+    _trailingTab = page;
+    enableTab(page);
 }
 
 void RibbonMain::clickPublish()

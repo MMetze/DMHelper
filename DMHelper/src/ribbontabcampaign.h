@@ -33,7 +33,6 @@ signals:
     void newSoundClicked();
     void newSyrinscapeClicked();
     void newSyrinscapeOnlineClicked();
-    void newYoutubeClicked();
     void removeItemClicked();
     void showNotesClicked();
     void showOverlaysClicked();

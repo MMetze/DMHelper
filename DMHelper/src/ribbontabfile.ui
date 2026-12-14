@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>713</width>
-    <height>67</height>
+    <height>44</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -19,20 +19,17 @@
   <property name="minimumSize">
    <size>
     <width>0</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="windowTitle">
    <string>DMHelper</string>
-  </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout">
    <property name="spacing">
@@ -59,18 +56,18 @@
       <widget class="QPushButton" name="btnNew">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Create a new campaign</string>
+        <string>New: Create a new campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -81,34 +78,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblNew">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>16777215</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>New</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -123,18 +98,18 @@
       <widget class="QPushButton" name="btnOpen">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>38</height>
+         <width>44</width>
+         <height>33</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>38</height>
+         <width>44</width>
+         <height>33</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open an existing campaign (Ctrl+O)</string>
+        <string>Open: Open an existing campaign (Ctrl+O)</string>
        </property>
        <property name="text">
         <string/>
@@ -145,8 +120,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
@@ -158,14 +133,14 @@
       <widget class="QPushButton" name="btnRecent">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>12</height>
+         <width>44</width>
+         <height>11</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>12</height>
+         <width>44</width>
+         <height>11</height>
         </size>
        </property>
        <property name="toolTip">
@@ -192,28 +167,6 @@
        </property>
       </widget>
      </item>
-     <item>
-      <widget class="QLabel" name="lblOpen">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>16777215</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Open</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
@@ -225,18 +178,18 @@
       <widget class="QPushButton" name="btnSave">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Save the campaign (Ctrl+S)</string>
+        <string>Save: Save the campaign (Ctrl+S)</string>
        </property>
        <property name="text">
         <string/>
@@ -247,34 +200,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSave">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>16777215</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Save</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -289,18 +220,18 @@
       <widget class="QPushButton" name="btnSaveAs">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Save the campaign to a new location</string>
+        <string>Save As: Save the campaign to a new location</string>
        </property>
        <property name="text">
         <string/>
@@ -311,34 +242,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSaveAs">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>16777215</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Save As</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -353,18 +262,18 @@
       <widget class="QPushButton" name="btnClose">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Close the campaign</string>
+        <string>Close: Close the campaign</string>
        </property>
        <property name="text">
         <string/>
@@ -375,34 +284,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblClose">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>16777215</width>
-         <height>15</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Close</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -419,7 +306,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -436,18 +323,18 @@
       <widget class="QPushButton" name="btnUsersGuide">
        <property name="minimumSize">
         <size>
-         <width>52</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>52</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the User's Guide</string>
+        <string>User Guide: Open the User's Guide</string>
        </property>
        <property name="text">
         <string/>
@@ -458,8 +345,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -467,16 +354,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblUsersGuide">
-       <property name="text">
-        <string>User Guide</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -491,18 +368,18 @@
       <widget class="QPushButton" name="btnGettingStarted">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the Getting Started Guide</string>
+        <string>Get Started: Open the Getting Started Guide</string>
        </property>
        <property name="text">
         <string/>
@@ -513,8 +390,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -522,16 +399,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblGettingStarted">
-       <property name="text">
-        <string>Get Started</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -546,18 +413,18 @@
       <widget class="QPushButton" name="btnPreferences">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Open the DMHelper preferences window</string>
+        <string>Options: Open the DMHelper preferences window</string>
        </property>
        <property name="text">
         <string/>
@@ -568,8 +435,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="shortcut">
@@ -580,16 +447,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblPreferences">
-       <property name="text">
-        <string>Options</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -604,18 +461,18 @@
       <widget class="QPushButton" name="btnCheckForUpdates">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Check for available updates</string>
+        <string>Updates: Check for available updates</string>
        </property>
        <property name="text">
         <string/>
@@ -626,8 +483,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -635,16 +492,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblCheckForUpdates">
-       <property name="text">
-        <string>Updates</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -659,18 +506,18 @@
       <widget class="QPushButton" name="btnHelp">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Help with DMHelper</string>
+        <string>Help: Help with DMHelper</string>
        </property>
        <property name="text">
         <string/>
@@ -681,8 +528,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -690,16 +537,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblHelp">
-       <property name="text">
-        <string>Help</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -714,18 +551,18 @@
       <widget class="QPushButton" name="btnAbout">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>About DMHelper</string>
+        <string>About: About DMHelper</string>
        </property>
        <property name="text">
         <string/>
@@ -736,8 +573,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -745,16 +582,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblAbout">
-       <property name="text">
-        <string>About</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>

@@ -6,20 +6,18 @@
 #include <QMouseEvent>
 #include <QLabel>
 #include <QHBoxLayout>
-#include <QStyle>
+#include <QPainter>
 
-namespace
-{
-    // One-shot stylesheet driven by the dynamic "state" property. Set on each
-    // CombatantWidget at construction time so subsequent state changes only
-    // need to repolish the widget rather than re-parse and re-apply a fresh
-    // style string. The empty-state selector keeps the default appearance.
-    static const char* COMBATANT_STATE_STYLESHEET =
-        "CombatantWidget { background-color: none; border-left: 4px solid transparent; padding-left: 4px; border-bottom: 1px solid rgba(0, 0, 0, 40); }"
-        "CombatantWidget[state=\"hover\"] { background-color: rgb(64, 64, 64); border-left: 4px solid rgb(100, 100, 100); }"
-        "CombatantWidget[state=\"active\"] { background-color: rgb(115, 18, 0); border-left: 4px solid rgb(200, 40, 0); }"
-        "CombatantWidget[state=\"selected\"] { background-image: url(); background-color: rgb(196, 196, 196); border-left: 4px solid rgb(80, 80, 80); }";
-}
+// Row states are painted, not styled: a stylesheet on the row would route every child widget through the stylesheet
+// style, which made painting and resizing the initiative list slow. The tints sit on the list background, so the
+// row text keeps its normal colour.
+static constexpr int ROW_ACCENT_WIDTH = 3;              // the coloured bar on the left of a hovered, selected or active row
+static constexpr int ROW_CONTENT_LEFT_MARGIN = 7;       // room for the accent bar plus padding (the frame adds 1 px)
+static constexpr int ROW_HOVER_TINT_ALPHA = 40;         // highlight (yellow) over a hovered row
+static constexpr int ROW_HOVER_ACCENT_ALPHA = 160;
+static constexpr int ROW_SELECTED_TINT_ALPHA = 90;      // highlight over a selected row
+static constexpr int ROW_ACTIVE_TINT_ALPHA = 50;        // flame orange over the active combatant's row
+static constexpr int ROW_SEPARATOR_ALPHA = 40;          // text colour, faint
 
 CombatantWidget::CombatantWidget(QWidget *parent) :
     QFrame(parent),
@@ -32,38 +30,55 @@ CombatantWidget::CombatantWidget(QWidget *parent) :
     _edtInit(nullptr)
 {
     setAttribute(Qt::WA_Hover);
-    setAutoFillBackground(true);
-    // Install the state-aware stylesheet once. State changes flip a dynamic
-    // property and re-polish the widget, which is dramatically cheaper than
-    // setStyleSheet() (the latter triggers a full unpolish/polish across all
-    // descendants every call).
-    setStyleSheet(QString::fromLatin1(COMBATANT_STATE_STYLESHEET));
-    refreshStateStyle();
+    setContentsMargins(ROW_CONTENT_LEFT_MARGIN, 0, 0, 0);
 }
 
-void CombatantWidget::refreshStateStyle()
+void CombatantWidget::paintEvent(QPaintEvent* event)
 {
-    QString state;
-    if(_selected)
-        state = QStringLiteral("selected");
-    else if(_active)
-        state = QStringLiteral("active");
-    else if(_hover)
-        state = QStringLiteral("hover");
+    Q_UNUSED(event);
 
-    const QVariant existing = property("state");
-    if(existing.toString() == state)
-        return;
+    // No frame: the separator line and the state tints replace it
+    QPainter painter(this);
+    const QRect r = rect();
+    const QColor highlight = palette().color(QPalette::Highlight);
+    const QColor activeColor = palette().color(QPalette::Accent);
 
-    setProperty("state", state);
-    if(QStyle* s = style())
+    QColor accent;
+    if(_active)
     {
-        s->unpolish(this);
-        s->polish(this);
+        QColor tint(activeColor);
+        tint.setAlpha(ROW_ACTIVE_TINT_ALPHA);
+        painter.fillRect(r, tint);
+        accent = activeColor;
     }
-    update();
-}
 
+    if(_selected)
+    {
+        QColor tint(highlight);
+        tint.setAlpha(ROW_SELECTED_TINT_ALPHA);
+        painter.fillRect(r, tint);
+        if(!accent.isValid())
+            accent = highlight;
+    }
+    else if(_hover)
+    {
+        QColor tint(highlight);
+        tint.setAlpha(ROW_HOVER_TINT_ALPHA);
+        painter.fillRect(r, tint);
+        if(!accent.isValid())
+        {
+            accent = highlight;
+            accent.setAlpha(ROW_HOVER_ACCENT_ALPHA);
+        }
+    }
+
+    if(accent.isValid())
+        painter.fillRect(QRect(r.left(), r.top(), ROW_ACCENT_WIDTH, r.height()), accent);
+
+    QColor separator = palette().color(QPalette::WindowText);
+    separator.setAlpha(ROW_SEPARATOR_ALPHA);
+    painter.fillRect(QRect(r.left(), r.bottom(), r.width(), 1), separator);
+}
 void CombatantWidget::installEventFilterRecursive(QObject* filterObj)
 {
     EntrySwitchProfiler::Scope profileScope("combatant: event filters");
@@ -148,7 +163,7 @@ void CombatantWidget::setActive(bool active)
     if(_active != active)
     {
         _active = active;
-        refreshStateStyle();
+        update();
     }
 }
 
@@ -157,7 +172,7 @@ void CombatantWidget::setSelected(bool selected)
     if(_selected != selected)
     {
         _selected = selected;
-        refreshStateStyle();
+        update();
     }
 }
 
@@ -166,13 +181,13 @@ void CombatantWidget::setHover(bool hover)
     if(_hover != hover)
     {
         _hover = hover;
-        refreshStateStyle();
+        update();
     }
 }
 
 void CombatantWidget::showEvent(QShowEvent* event)
 {
-    refreshStateStyle();
+    update();
     QFrame::showEvent(event);
 }
 
@@ -181,7 +196,7 @@ void CombatantWidget::enterEvent(QEnterEvent* event)
     Q_UNUSED(event);
 
     _hover = true;
-    refreshStateStyle();
+    update();
 }
 
 void CombatantWidget::leaveEvent(QEvent* event)
@@ -190,7 +205,7 @@ void CombatantWidget::leaveEvent(QEvent* event)
 
     _mouseDown = Qt::NoButton;
     _hover = false;
-    refreshStateStyle();
+    update();
 }
 
 void CombatantWidget::mousePressEvent(QMouseEvent* event)
@@ -242,18 +257,4 @@ void CombatantWidget::updatePairData(QHBoxLayout* pair, const QString& pairValue
     QLabel* lbl = dynamic_cast<QLabel*>(pair->itemAt(1)->widget());
     if(lbl)
         lbl->setText(pairValue);
-}
-
-QString CombatantWidget::getStyleString()
-{
-    const QString common = QStringLiteral("padding-left: 4px; border-bottom: 1px solid rgba(0, 0, 0, 40); ");
-
-    if(_selected)
-        return QStringLiteral("CombatantWidget{ background-image: url(); background-color: rgb(196, 196, 196); border-left: 4px solid rgb(80, 80, 80); ") + common + QStringLiteral("}");
-    else if(_active)
-        return QStringLiteral("CombatantWidget{ background-color: rgb(115, 18, 0); border-left: 4px solid rgb(200, 40, 0); ") + common + QStringLiteral("}");
-    else if(_hover)
-        return QStringLiteral("CombatantWidget{ background-color: rgb(64, 64, 64); border-left: 4px solid rgb(100, 100, 100); ") + common + QStringLiteral("}");
-    else
-        return QStringLiteral("CombatantWidget{ background-color: none; border-left: 4px solid transparent; ") + common + QStringLiteral("}");
 }

@@ -2,6 +2,7 @@
 #include "dmconstants.h"
 #include "campaigntreemodel.h"
 #include "campaignobjectbase.h"
+#include "dmhstyle.h"
 #include <QStandardItemModel>
 #include <QDropEvent>
 #include <QMimeDatabase>
@@ -15,6 +16,12 @@ CampaignTree::CampaignTree(QWidget *parent) :
     setDropIndicatorShown(true);
     setDragDropMode(QAbstractItemView::DragDrop);
     setStyleSheet("background: transparent;");
+
+    // The selected entry is marked in flame orange (the rest of the app selects in the yellow highlight). Only this
+    // role is set, so the others (including the dark selected text) still follow the application palette.
+    QPalette treePalette = palette();
+    treePalette.setColor(QPalette::Highlight, DMHStyle::flameOrange());
+    setPalette(treePalette);
 }
 
 CampaignObjectBase* CampaignTree::currentCampaignObject()

@@ -372,6 +372,7 @@ set(DMHELPER_SOURCES
     ribbonframetext.cpp
     ribbonmain.cpp
     ribbontabaudio.cpp
+    ribbontablegacy.cpp
     ribbontabbattle.cpp
     ribbontabbattlemap.cpp
     ribbontabbattleview.cpp
@@ -455,6 +456,8 @@ set(DMHELPER_SOURCES
     welcomeframe.cpp
     whatsnewdialog.cpp
     workspaceframe.cpp
+    dmhstyle.cpp
+    themediconengine.cpp
     # Third party (vendored, unmodified)
     thirdparty/qrcodegen/qrcodegen.cpp
 )
@@ -755,6 +758,7 @@ set(DMHELPER_HEADERS
     ribbonframetext.h
     ribbonmain.h
     ribbontabaudio.h
+    ribbontablegacy.h
     ribbontabbattle.h
     ribbontabbattlemap.h
     ribbontabbattleview.h
@@ -837,6 +841,8 @@ set(DMHELPER_HEADERS
     welcomeframe.h
     whatsnewdialog.h
     workspaceframe.h
+    dmhstyle.h
+    themediconengine.h
 
 )
 
@@ -922,6 +928,7 @@ set(DMHELPER_FORMS
     randommarketdialog.ui
     ribbonframetext.ui
     ribbontabaudio.ui
+    ribbontablegacy.ui
     ribbontabbattle.ui
     ribbontabbattlemap.ui
     ribbontabbattleview.ui

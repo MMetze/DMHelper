@@ -6,8 +6,13 @@
 #include "entryswitchprofiler.h"
 #include <QApplication>
 #include <QSurfaceFormat>
-#include <QStyleHints>
+#include "dmhstyle.h"
+#include "optionscontainer.h"
 #include <QDebug>
+#include <QtPlugin>
+
+// The built-in icon engine for PNG icons, which picks the light or dark version (themediconengine.cpp)
+Q_IMPORT_PLUGIN(ThemedIconEnginePlugin)
 
 int main(int argc, char *argv[]) {
     QApplication a(argc, argv);
@@ -24,11 +29,10 @@ int main(int argc, char *argv[]) {
     // this important so we can call makeCurrent from our rendering thread
     QCoreApplication::setAttribute(Qt::AA_DontCheckOpenGLContextThreadAffinity);
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    QStyleHints* styleHints = QGuiApplication::styleHints();
-    if(styleHints)
-        styleHints->setColorScheme(Qt::ColorScheme::Light);
-#endif
+    // The flame theme: one background tone for every pane (window and content views alike), light or dark as set in
+    // Options (follow the desktop by default). Applied before any window exists, so the first window is already right.
+    // The application icons switch to their dark versions (:/img/data/dark/) through ThemedIconEngine.
+    DMHStyle::applyTheme(OptionsContainer::readStoredAppearance());
 
     int result = 0;
     try {

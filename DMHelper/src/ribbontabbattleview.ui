@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1106</width>
-    <height>67</height>
+    <width>1126</width>
+    <height>44</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -19,20 +19,17 @@
   <property name="minimumSize">
    <size>
     <width>0</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>96</height>
+    <height>44</height>
    </size>
   </property>
   <property name="windowTitle">
    <string>View</string>
-  </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout_18">
    <property name="spacing">
@@ -64,14 +61,14 @@
         <widget class="QPushButton" name="btnZoomIn">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -86,8 +83,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -102,14 +99,14 @@
         <widget class="QPushButton" name="btnZoomOut">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -124,8 +121,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="flat">
@@ -137,14 +134,14 @@
         <widget class="QPushButton" name="btnZoomFull">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -159,8 +156,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -175,14 +172,14 @@
         <widget class="QPushButton" name="btnZoomSelect">
          <property name="minimumSize">
           <size>
-           <width>58</width>
-           <height>50</height>
+           <width>52</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>58</width>
-           <height>50</height>
+           <width>52</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -197,8 +194,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -210,16 +207,6 @@
         </widget>
        </item>
       </layout>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblZoom">
-       <property name="text">
-        <string>Zoom</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -234,7 +221,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -256,14 +243,14 @@
         <widget class="QPushButton" name="btnEditCamera">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -278,8 +265,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -294,14 +281,14 @@
         <widget class="QPushButton" name="btnCameraFullMap">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -316,8 +303,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="flat">
@@ -329,14 +316,14 @@
         <widget class="QPushButton" name="btnCameraCouple">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -351,8 +338,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -367,14 +354,14 @@
         <widget class="QPushButton" name="btnCameraVisible">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -389,8 +376,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -405,14 +392,14 @@
         <widget class="QPushButton" name="btnCameraSelect">
          <property name="minimumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>50</width>
-           <height>50</height>
+           <width>44</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
@@ -427,8 +414,8 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
@@ -440,16 +427,6 @@
         </widget>
        </item>
       </layout>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblCamera">
-       <property name="text">
-        <string>Player Camera</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -464,7 +441,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -487,18 +464,18 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Drag to show the distance between two points</string>
+        <string>Line: Drag to show the distance between two points</string>
        </property>
        <property name="text">
         <string/>
@@ -509,8 +486,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -521,19 +498,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblDistance">
-       <property name="lineWidth">
-        <number>0</number>
-       </property>
-       <property name="text">
-        <string>Line</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -554,18 +518,18 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Drag to show the distance along a line</string>
+        <string>Path: Drag to show the distance along a line</string>
        </property>
        <property name="text">
         <string/>
@@ -576,8 +540,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -588,19 +552,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblFreeDistance">
-       <property name="lineWidth">
-        <number>0</number>
-       </property>
-       <property name="text">
-        <string>Path</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -666,15 +617,15 @@
           </size>
          </property>
          <property name="toolTip">
-          <string>Select the line color</string>
+          <string>Color: Select the line color</string>
          </property>
          <property name="text">
           <string/>
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="flat">
@@ -712,16 +663,6 @@
         </size>
        </property>
       </spacer>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblLineColor">
-       <property name="text">
-        <string>Color</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -767,7 +708,7 @@
        <item>
         <widget class="QSpinBox" name="spinLineWidth">
          <property name="toolTip">
-            <string>Set the line width</string>
+          <string>Width: Set the line width</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -814,16 +755,6 @@
        </property>
       </spacer>
      </item>
-     <item>
-      <widget class="QLabel" name="lblLineWidth">
-       <property name="text">
-        <string>Width</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
@@ -843,23 +774,23 @@
          </property>
          <property name="minimumSize">
           <size>
-           <width>57</width>
-           <height>50</height>
+           <width>51</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>57</width>
-           <height>50</height>
+           <width>51</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
-          <string>Select the line type</string>
+          <string>Style: Select the line type</string>
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="popupMode">
@@ -869,22 +800,6 @@
        </item>
       </layout>
      </item>
-     <item>
-      <widget class="QLabel" name="lblLineType">
-       <property name="maximumSize">
-        <size>
-         <width>57</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Style</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
@@ -893,161 +808,168 @@
       <number>0</number>
      </property>
      <item>
-      <layout class="QHBoxLayout" name="layoutMeasurement">
+      <layout class="QHBoxLayout" name="layoutDistanceRow">
        <property name="spacing">
-        <number>1</number>
+        <number>3</number>
        </property>
        <item>
-        <widget class="QLabel" name="lblMeasurement">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
+        <layout class="QHBoxLayout" name="layoutMeasurement">
+         <property name="spacing">
+          <number>1</number>
          </property>
-         <property name="minimumSize">
-          <size>
-           <width>25</width>
-           <height>25</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>25</width>
-           <height>25</height>
-          </size>
-         </property>
-         <property name="toolTip">
-          <string>The distance between two points</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="pixmap">
-          <pixmap resource="resources.qrc">:/img/data/icon_distance.png</pixmap>
-         </property>
-         <property name="scaledContents">
-          <bool>true</bool>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
-         </property>
-        </widget>
+         <item>
+          <widget class="QLabel" name="lblMeasurement">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>25</width>
+             <height>25</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>25</width>
+             <height>25</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>The distance between two points</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="pixmap">
+            <pixmap resource="resources.qrc">:/img/data/icon_distance.png</pixmap>
+           </property>
+           <property name="scaledContents">
+            <bool>true</bool>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLineEdit" name="edtMeasurement">
+           <property name="enabled">
+            <bool>true</bool>
+           </property>
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>77</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <property name="font">
+            <font>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="toolTip">
+            <string>The distance between two points</string>
+           </property>
+           <property name="styleSheet">
+            <string notr="true"/>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+           <property name="readOnly">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
-        <widget class="QLineEdit" name="edtMeasurement">
-         <property name="enabled">
-          <bool>true</bool>
+        <layout class="QHBoxLayout" name="horizontalLayout">
+         <property name="spacing">
+          <number>1</number>
          </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>0</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>77</width>
-           <height>16777215</height>
-          </size>
-         </property>
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="toolTip">
-          <string>The distance between two points</string>
-         </property>
-         <property name="styleSheet">
-          <string notr="true"/>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignCenter</set>
-         </property>
-         <property name="readOnly">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-     <item>
-      <layout class="QHBoxLayout" name="horizontalLayout">
-       <property name="spacing">
-        <number>1</number>
-       </property>
-       <item>
-        <widget class="QPushButton" name="btnHeight">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>25</width>
-           <height>25</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>25</width>
-           <height>25</height>
-          </size>
-         </property>
-         <property name="toolTip">
-          <string>The vertical distance included</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="icon">
-          <iconset resource="resources.qrc">
-           <normaloff>:/img/data/icon_height.png</normaloff>:/img/data/icon_height.png</iconset>
-         </property>
-         <property name="iconSize">
-          <size>
-           <width>20</width>
-           <height>20</height>
-          </size>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="autoDefault">
-          <bool>false</bool>
-         </property>
-         <property name="flat">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLineEdit" name="edtHeightDiff">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>77</width>
-           <height>16777215</height>
-          </size>
-         </property>
-         <property name="toolTip">
-          <string>The vertical distance included</string>
-         </property>
-        </widget>
+         <item>
+          <widget class="QPushButton" name="btnHeight">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>25</width>
+             <height>25</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>25</width>
+             <height>25</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>The vertical distance included</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="icon">
+            <iconset resource="resources.qrc">
+             <normaloff>:/img/data/icon_height.png</normaloff>:/img/data/icon_height.png</iconset>
+           </property>
+           <property name="iconSize">
+            <size>
+             <width>20</width>
+             <height>20</height>
+            </size>
+           </property>
+           <property name="checkable">
+            <bool>true</bool>
+           </property>
+           <property name="autoDefault">
+            <bool>false</bool>
+           </property>
+           <property name="flat">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLineEdit" name="edtHeightDiff">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>77</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>The vertical distance included</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
       </layout>
      </item>
@@ -1108,28 +1030,6 @@
        </item>
       </layout>
      </item>
-     <item>
-      <widget class="QLabel" name="lblDistance2">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>77</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
@@ -1143,7 +1043,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -1160,18 +1060,18 @@
       <widget class="QPushButton" name="btnPointer">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Show a pointer on the Player's Window</string>
+        <string>Pointer: Show a pointer on the Player's Window</string>
        </property>
        <property name="text">
         <string/>
@@ -1182,8 +1082,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -1191,16 +1091,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblPointer">
-       <property name="text">
-        <string>Pointer</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -1217,7 +1107,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -1234,18 +1124,18 @@
       <widget class="QPushButton" name="btnDraw">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Draw on a editor layer</string>
+        <string>Draw: Draw on a editor layer</string>
        </property>
        <property name="text">
         <string/>
@@ -1256,8 +1146,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -1265,16 +1155,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblDraw">
-       <property name="text">
-        <string>Draw</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -1316,15 +1196,15 @@
  </widget>
  <customwidgets>
   <customwidget>
+   <class>ColorPushButton</class>
+   <extends>QPushButton</extends>
+   <header>colorpushbutton.h</header>
+  </customwidget>
+  <customwidget>
    <class>PublishButtonRibbon</class>
    <extends>QFrame</extends>
    <header>publishbuttonribbon.h</header>
    <container>1</container>
-  </customwidget>
-  <customwidget>
-   <class>ColorPushButton</class>
-   <extends>QPushButton</extends>
-   <header>colorpushbutton.h</header>
   </customwidget>
  </customwidgets>
  <resources>

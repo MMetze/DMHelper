@@ -11,8 +11,7 @@
    </rect>
   </property>
   <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);
-color: rgb(50, 50, 50);</string>
+   <string notr="true">color: rgb(50, 50, 50);</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_9" stretch="0,0,0,0,0,0,0,0,0,0">
    <item>

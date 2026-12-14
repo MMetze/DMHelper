@@ -68,10 +68,8 @@ SidePanelFrame::SidePanelFrame(QWidget *parent) :
     _edgeTab(nullptr),
     _grip(nullptr)
 {
-    // When overlaid, the panel must paint the inherited parchment stylesheet background so the central pane
-    // does not show through
-    setAttribute(Qt::WA_StyledBackground, true);
-
+    // When overlaid, the panel fills its background (autoFillBackground in mainwindow.ui) so the central pane does
+    // not show through
     _grip = new SidePanelGrip(this);
     positionGrip();
 }

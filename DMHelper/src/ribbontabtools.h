@@ -20,11 +20,11 @@ public:
 public slots:
     void setRatioLocked(bool locked);
     void setGridLocked(bool locked);
+    // Reference is only shown when the campaign's ruleset has a quick reference
+    void setReferenceVisible(bool visible);
 
 signals:
     void bestiaryClicked();
-    void exportBestiaryClicked();
-    void importBestiaryClicked();
 
     void screenClicked();
     void tablesClicked();
@@ -34,10 +34,6 @@ signals:
     void searchClicked();
 
     void mapManagerClicked();
-    void rollDiceClicked();
-    void randomMarketClicked();
-    void calendarClicked();
-    void countdownClicked();
 
     void lockRatioClicked(bool checked);
     void lockGridClicked(bool checked);

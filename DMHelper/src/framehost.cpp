@@ -13,6 +13,11 @@
 #include "partyframe.h"
 #include "audiotrackedit.h"
 #include "entryswitchprofiler.h"
+#include "bestiary.h"
+#include "bestiarytemplatedialog.h"
+#include "monsterclassv2.h"
+#include <QVBoxLayout>
+#include <QShortcut>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QDebug>
@@ -47,6 +52,27 @@ protected:
 private:
     QColor _color;
 };
+
+// The bestiary as a page of the frame stack: the bestiary dialog, embedded as a plain widget
+class BestiaryPageFrame : public CampaignObjectFrame
+{
+public:
+    explicit BestiaryPageFrame(BestiaryTemplateDialog* bestiary, QWidget* parent = nullptr) :
+        CampaignObjectFrame(parent)
+    {
+        QVBoxLayout* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        bestiary->setParent(this);
+        bestiary->setWindowFlags(Qt::Widget);
+        layout->addWidget(bestiary);
+
+        // Embedded in the main window, the dialog's shortcuts (Ctrl+P) would clash with the main window's: they only
+        // apply while the focus is in the bestiary
+        const QList<QShortcut*> shortcuts = bestiary->findChildren<QShortcut*>();
+        for(QShortcut* shortcut : shortcuts)
+            shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    }
+};
 }
 
 FrameHost::FrameHost(CampaignObjectFrameStack* stack, ControlHub* controlHub, OptionsContainer* options, PublishWindow* publishWindow, bool publishHost, QObject* parent) :
@@ -62,6 +88,9 @@ FrameHost::FrameHost(CampaignObjectFrameStack* stack, ControlHub* controlHub, Op
     _characterFrame(nullptr),
     _partyFrame(nullptr),
     _audioFrame(nullptr),
+    _bestiaryPage(nullptr),
+    _monsterTemplateFile(),
+    _monsterTemplateLoaded(false),
     _object(),
     _pageType(DMHelper::CampaignType_Base)
 {
@@ -90,6 +119,54 @@ CharacterTemplateFrame* FrameHost::getCharacterFrame() const
 CampaignObjectBase* FrameHost::getObject() const
 {
     return _object;
+}
+
+bool FrameHost::hasContent() const
+{
+    return (_object != nullptr) || (_pageType == BESTIARY_PAGE);
+}
+
+QString FrameHost::getMonster() const
+{
+    if((_pageType != BESTIARY_PAGE) || (!_bestiaryPage) || (!_bestiaryPage->getMonster()))
+        return QString();
+
+    return _bestiaryPage->getMonster()->getStringValue("name");
+}
+
+void FrameHost::showMonster(const QString& monsterClass)
+{
+    if(!_bestiaryPage)
+        return;
+
+    if((!_monsterTemplateLoaded) && (!_monsterTemplateFile.isEmpty()))
+    {
+        _bestiaryPage->loadMonsterUITemplate(_monsterTemplateFile);
+        _monsterTemplateLoaded = true;
+    }
+
+    if(_pageType != BESTIARY_PAGE)
+        activatePage(BESTIARY_PAGE, nullptr);
+
+    if(!monsterClass.isEmpty())
+        _bestiaryPage->setMonster(monsterClass);
+}
+
+void FrameHost::publishMonster()
+{
+    if((_pageType == BESTIARY_PAGE) && (_bestiaryPage))
+        _bestiaryPage->publishCurrentMonster();
+}
+
+void FrameHost::setMonsterUITemplate(const QString& uiFile)
+{
+    if(_monsterTemplateFile == uiFile)
+        return;
+
+    _monsterTemplateFile = uiFile;
+    _monsterTemplateLoaded = false;
+    if(_bestiaryPage)
+        _bestiaryPage->setMonster(static_cast<MonsterClassv2*>(nullptr));
 }
 
 CampaignObjectFrame* FrameHost::getCurrentFrame() const
@@ -221,6 +298,13 @@ void FrameHost::deactivateObject()
     }
 
     _object = nullptr;
+
+    // The bestiary page has no entry to deactivate; leaving it is what closes it (hiding it saves the bestiary)
+    if((_pageType == BESTIARY_PAGE) && (_stack))
+    {
+        _stack->setCurrentFrame(DMHelper::CampaignType_Base);
+        _pageType = DMHelper::CampaignType_Base;
+    }
 }
 
 void FrameHost::loadCharacterUITemplate(const QString& uiFile)
@@ -342,6 +426,15 @@ void FrameHost::createFrames()
     // Audio track
     _audioFrame = new AudioTrackEdit;
     _stack->addFrame(DMHelper::CampaignType_AudioTrack, _audioFrame);
+
+    // Bestiary (PLAY); the publish controls are its own, since a monster image is not a campaign entry
+    _bestiaryPage = new BestiaryTemplateDialog;
+    _bestiaryPage->setOptions(_options);
+    if(Bestiary::Instance())
+        connect(Bestiary::Instance(), &Bestiary::changed, _bestiaryPage, &BestiaryTemplateDialog::dataChanged);
+    connect(_bestiaryPage, &BestiaryTemplateDialog::publishMonsterImage, this, &FrameHost::publishMonsterImage);
+    connect(_bestiaryPage, &BestiaryTemplateDialog::dialogClosed, this, &FrameHost::bestiaryClosed);
+    _stack->addFrame(BESTIARY_PAGE, new BestiaryPageFrame(_bestiaryPage));
 }
 
 void FrameHost::activatePage(int pageType, CampaignObjectBase* object)

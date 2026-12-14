@@ -5,6 +5,7 @@
 #include <QImage>
 #include <QPointer>
 #include <QUuid>
+#include <QString>
 
 class CampaignObjectBase;
 class CampaignObjectFrame;
@@ -17,6 +18,8 @@ class BattleFrame;
 class CharacterTemplateFrame;
 class PartyFrame;
 class AudioTrackEdit;
+class BestiaryTemplateDialog;
+class QColor;
 class QUrl;
 
 // One complete set of editor frames (text, battle, character, party, audio, empty and blank pages) in a frame stack,
@@ -31,6 +34,8 @@ public:
     // Page key of the blank page (player's window background colour) shown in the central pane in PLAY when
     // nothing has been published yet
     static constexpr int BLANK_PAGE = -1;
+    // Page key of the embedded bestiary (PLAY shows monsters in staging instead of the bestiary dialog)
+    static constexpr int BESTIARY_PAGE = -2;
 
     // publishHost: this host's frames are bound to the publish controls (the central pane)
     FrameHost(CampaignObjectFrameStack* stack, ControlHub* controlHub, OptionsContainer* options, PublishWindow* publishWindow, bool publishHost, QObject* parent = nullptr);
@@ -42,6 +47,16 @@ public:
 
     // The entry shown in this host, or nullptr
     CampaignObjectBase* getObject() const;
+    // Whether the host shows something the DM opened: a campaign entry or the bestiary
+    bool hasContent() const;
+    // The monster shown on the bestiary page, or an empty string when the bestiary page isn't shown
+    QString getMonster() const;
+    // Shows the monster on the embedded bestiary page. Any entry shown before must have been deactivated first.
+    void showMonster(const QString& monsterClass);
+    // Publishes the monster shown on the bestiary page
+    void publishMonster();
+    // The ruleset's monster sheet; loaded the first time the bestiary page is shown
+    void setMonsterUITemplate(const QString& uiFile);
     CampaignObjectFrame* getCurrentFrame() const;
     // The page shown: the entry's campaign type, or the page type given to showPage
     int getPageType() const;
@@ -75,6 +90,9 @@ signals:
     void navigateBackwards();
     void navigateForwards();
     void initiativePanelCollapsedChanged(bool collapsed);
+    void publishMonsterImage(QImage image, const QColor& color);
+    // The bestiary page was left or hidden: its edits should be saved
+    void bestiaryClosed();
 
 public slots:
     void cancelSelect();
@@ -96,6 +114,9 @@ private:
     CharacterTemplateFrame* _characterFrame;
     PartyFrame* _partyFrame;
     AudioTrackEdit* _audioFrame;
+    BestiaryTemplateDialog* _bestiaryPage;
+    QString _monsterTemplateFile;
+    bool _monsterTemplateLoaded;
 
     QPointer<CampaignObjectBase> _object;
     int _pageType;

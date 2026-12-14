@@ -71,7 +71,6 @@ private:
     Sample switchTo(const Entry& entry);
     void report(const QList<QList<Sample>>& passes, qint64 loadNs, bool truncated);
     void reportPaintBreakdown(const QList<QList<Sample>>& passes);
-    void stripParchment();
     void writeLine(const QString& line);
     [[noreturn]] void finish(int exitCode);
 
@@ -86,6 +85,9 @@ private:
     QTimer* _modalTimer;
     QElapsedTimer _runTimer;
     QObject* _paintTiming = nullptr;
+    // Resize profiling: also time resize, layout and style events (exclusive times, keyed "<event> <class>")
+    bool _timeLayoutEvents = false;
+    QList<qint64> _childNs;
     QHash<QString, qint64> _paintTimes;
     QHash<QString, int> _paintCounts;
 };

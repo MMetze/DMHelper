@@ -38,6 +38,7 @@ static const char* const DATA_DIRECTORY_PATTERNS[] = { "*.xml", "*.png", "*.jpg"
 
 // Workspace side panels (campaign tree left, toolbox right)
 static constexpr bool DEFAULT_PANEL_ANIMATIONS = true;
+static constexpr int DEFAULT_APPEARANCE = DMHelper::Appearance_System;
 static constexpr int DEFAULT_LEFT_PANEL_STATE = DMHelper::SidePanelState_Pinned;
 static constexpr int DEFAULT_RIGHT_PANEL_STATE = DMHelper::SidePanelState_Collapsed;
 static constexpr int DEFAULT_PANEL_OPEN_STATE = DMHelper::SidePanelState_Pinned;
@@ -73,6 +74,7 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _showAnimations(false),
     _autoSave(true),
     _panelAnimations(DEFAULT_PANEL_ANIMATIONS),
+    _appearance(DEFAULT_APPEARANCE),
     _leftPanelState(DEFAULT_LEFT_PANEL_STATE),
     _leftPanelOpenState(DEFAULT_PANEL_OPEN_STATE),
     _leftPanelWidth(DEFAULT_PANEL_WIDTH),
@@ -222,6 +224,18 @@ bool OptionsContainer::getAutoSave() const
 bool OptionsContainer::getPanelAnimations() const
 {
     return _panelAnimations;
+}
+
+int OptionsContainer::getAppearance() const
+{
+    return _appearance;
+}
+
+int OptionsContainer::readStoredAppearance()
+{
+    // Read before the main window exists, so the first window is already drawn in the right colours
+    OptionsAccessor settings;
+    return settings.value("appearance", QVariant(DEFAULT_APPEARANCE)).toInt();
 }
 
 int OptionsContainer::getLeftPanelState() const
@@ -633,6 +647,7 @@ void OptionsContainer::readSettings()
     setShowAnimations(settings.value("showAnimations", QVariant(false)).toBool());
     setAutoSave(settings.value("autoSave", QVariant(true)).toBool());
     setPanelAnimations(settings.value("panelAnimations", QVariant(DEFAULT_PANEL_ANIMATIONS)).toBool());
+    setAppearance(settings.value("appearance", QVariant(DEFAULT_APPEARANCE)).toInt());
     setLeftPanelLayout(settings.value("leftPanelState", QVariant(DEFAULT_LEFT_PANEL_STATE)).toInt(),
                        settings.value("leftPanelOpenState", QVariant(DEFAULT_PANEL_OPEN_STATE)).toInt(),
                        settings.value("leftPanelWidth", QVariant(DEFAULT_PANEL_WIDTH)).toInt());
@@ -749,6 +764,7 @@ void OptionsContainer::writeSettings()
     settings.setValue("showAnimations", getShowAnimations());
     settings.setValue("autoSave", getAutoSave());
     settings.setValue("panelAnimations", getPanelAnimations());
+    settings.setValue("appearance", getAppearance());
     settings.setValue("leftPanelState", getLeftPanelState());
     settings.setValue("leftPanelOpenState", getLeftPanelOpenState());
     settings.setValue("leftPanelWidth", getLeftPanelWidth());
@@ -934,6 +950,18 @@ QString OptionsContainer::getSettingsFile(OptionsAccessor& settings, const QStri
         {
             result = QString();
             qDebug() << "[OptionsContainer] WARNING: ... user does not want to locate their Bestiary, default bestiary will be created";
+        }
+    }
+
+    // A stored path to the standard data folder whose file has gone missing is treated like no setting: the shipped
+    // copy is installed again (copy if missing). A missing file elsewhere is the user's own choice and is kept.
+    if((!result.isEmpty()) && (!QFileInfo::exists(result)))
+    {
+        QString standardFile = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QString("/") + defaultFilename;
+        if(QFileInfo(result).absoluteFilePath() == QFileInfo(standardFile).absoluteFilePath())
+        {
+            qDebug() << "[OptionsContainer] WARNING: standard data file missing, installing the shipped copy: " << result;
+            result.clear();
         }
     }
 
@@ -1403,6 +1431,18 @@ void OptionsContainer::setPanelAnimations(bool panelAnimations)
     {
         _panelAnimations = panelAnimations;
         emit panelAnimationsChanged(_panelAnimations);
+    }
+}
+
+void OptionsContainer::setAppearance(int appearance)
+{
+    if((appearance < DMHelper::Appearance_System) || (appearance > DMHelper::Appearance_Dark))
+        appearance = DEFAULT_APPEARANCE;
+
+    if(_appearance != appearance)
+    {
+        _appearance = appearance;
+        emit appearanceChanged(_appearance);
     }
 }
 
@@ -1942,6 +1982,7 @@ void OptionsContainer::copy(OptionsContainer* other)
         setShowAnimations(other->_showAnimations);
         setAutoSave(other->_autoSave);
         setPanelAnimations(other->_panelAnimations);
+        setAppearance(other->_appearance);
         setFontFamily(other->_fontFamily);
         setFontSize(other->_fontSize);
         setInitiativeType(other->_initiativeType);

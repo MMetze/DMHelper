@@ -116,7 +116,7 @@ void RibbonTabText::setSpeed(int speed)
 
 void RibbonTabText::setPlaying(bool playing)
 {
-    ui->lblPlayPause->setText(playing ? QString("Pause") : QString("Play"));
+    ui->btnPlayPause->setToolTip(playing ? tr("Pause: Pause the animation") : tr("Play: Play the animation"));
     ui->btnPlayPause->setIcon(playing ? QIcon(":/img/data/icon_pause.png") : QIcon(":/img/data/icon_play.png"));
     ui->btnPlayPause->setChecked(playing);
 }
@@ -138,9 +138,7 @@ void RibbonTabText::setCodeView(bool active)
 
 void RibbonTabText::showCodeView(bool visible)
 {
-    ui->lblTranslateText->setVisible(!visible);
     ui->btnTranslateText->setVisible(!visible);
-    ui->lblCode->setVisible(visible);
     ui->btnCode->setVisible(visible);
 }
 
@@ -151,16 +149,16 @@ void RibbonTabText::showEvent(QShowEvent *event)
     int frameHeight = height();
 
     setLineHeight(*ui->line_1, frameHeight);
-    setStandardButtonSize(*ui->lblPasteRich, *ui->btnPasteRich, frameHeight);
-    setStandardButtonSize(*ui->lblHyperlink, *ui->btnHyperlink, frameHeight);
-    setStandardButtonSize(*ui->lblCheckbox, *ui->btnCheckbox, frameHeight);
+    setStandardButtonSize(*ui->btnPasteRich, frameHeight);
+    setStandardButtonSize(*ui->btnHyperlink, frameHeight);
+    setStandardButtonSize(*ui->btnCheckbox, frameHeight);
     setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->lblAnimation, *ui->btnAnimation, frameHeight);
-    setStandardButtonSize(*ui->lblPlayPause, *ui->btnPlayPause, frameHeight);
-    setStandardButtonSize(*ui->lblRewind, *ui->btnRewind, frameHeight);
+    setStandardButtonSize(*ui->btnAnimation, frameHeight);
+    setStandardButtonSize(*ui->btnPlayPause, frameHeight);
+    setStandardButtonSize(*ui->btnRewind, frameHeight);
     setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->lblTranslateText, *ui->btnTranslateText, frameHeight);
-    setStandardButtonSize(*ui->lblCode, *ui->btnCode, frameHeight);
+    setStandardButtonSize(*ui->btnTranslateText, frameHeight);
+    setStandardButtonSize(*ui->btnCode, frameHeight);
     setLineHeight(*ui->line_4, frameHeight);
 }
 

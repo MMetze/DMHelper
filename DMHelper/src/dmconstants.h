@@ -192,6 +192,14 @@ namespace DMHelper
         WorkspaceMode_Play
     };
 
+    // Light or dark colours (Options, General); the values are stored and match the Options drop-down order
+    enum Appearance
+    {
+        Appearance_System = 0,
+        Appearance_Light,
+        Appearance_Dark
+    };
+
     enum SidePanelState
     {
         SidePanelState_Collapsed = 0,

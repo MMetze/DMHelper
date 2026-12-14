@@ -30,6 +30,7 @@ ruleset file.
 
 | Setting | What it does |
 |---|---|
+| **Appearance:** | Light or dark colours. **Follow the desktop** (the default) switches along with your computer's light or dark setting; **Light** and **Dark** always use that one. Takes effect straight away. |
 | **DMHelper Font:** | The font for DMHelper's own windows (restart needed). |
 | **Autosave open campaign** | Saves the campaign every minute while it has unsaved changes (see [Autosave](#campaign-autosave)). |
 | **Recent Save Files:** | How many campaigns the recent list keeps. |
@@ -39,9 +40,10 @@ ruleset file.
 
 ### File Locations {#prefs-files}
 
-These are the data files DMHelper reads: the **Default Bestiary File**, **Spellbook File**, **Quick Reference File**,
-**Calendar File**, **Equipment File**, **Shops File** and **Tables Directory**. Click **Browse...** to use a different
-file, for example a bestiary you share with a friend, or a folder of your own tables.
+These are the data files DMHelper reads: the **Default Bestiary File**, **Spellbook File**, **Calendar File**,
+**Equipment File**, **Shops File** and **Tables Directory**. Click **Browse...** to use a different file, for example
+a bestiary you share with a friend, or a folder of your own tables. (The **Quick Reference File** setting is no longer
+used: the reference cards now come with the campaign's rule set.)
 
 **Custom Ruleset File** adds your own rule sets alongside the shipped ones (restart needed). This is how you make your
 own character sheets, monster sheets or conditions without your changes being replaced by the next update; the *Ruleset

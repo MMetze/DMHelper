@@ -759,7 +759,6 @@ void SmokeTestRunner::checkEmbeddedResources()
 {
     const QStringList resources = {
         QString(":/img/data/dmhelper_opaque.png"),
-        QString(":/img/data/parchment.jpg"),
         QString(":/img/data/fonts/Rellanic-Agx7.ttf"),
         QString(":/img/data/fonts/Davek-vGXA.ttf"),
         QString(":/img/data/fonts/Iokharic-dqvK.ttf"),

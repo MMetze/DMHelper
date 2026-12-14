@@ -1,5 +1,6 @@
 #include "stagingpanelframe.h"
 #include "ui_stagingpanelframe.h"
+#include "dmhstyle.h"
 #include <QEasingCurve>
 #include <QIcon>
 #include <QColor>
@@ -14,10 +15,8 @@ static constexpr qreal STAGING_MAX_FRACTION = 0.95;          // of the central p
 static constexpr qreal STAGING_MIN_CONTENT_FRACTION = 0.30;  // content never narrower than this share of the central pane
 static constexpr qreal STAGING_MIN_OPEN_FRACTION = 0.05;     // a drag ending narrower than this does not change the open width
 static constexpr qreal STAGING_DEFAULT_OPEN_FRACTION = 0.5;
-static constexpr qreal STAGING_PEEK_FRACTION = 0.10;         // width after Publish
 static constexpr int STAGING_BORDER_WIDTH = 2;
 static constexpr int STAGING_GRIP_CORNER_RADIUS = 5;
-static const QColor STAGING_GRIP_OUTLINE_COLOR(Qt::black);
 
 // A rectangle with its two corners on one side rounded, as a region, built row by row so the corners are mirror
 // images: a pixel is in when its centre is inside the corner circle
@@ -193,11 +192,6 @@ void StagingPanelFrame::minimizePanel()
     animateTo(STAGING_HIDDEN_FRACTION);
 }
 
-void StagingPanelFrame::peekPanel()
-{
-    animateTo(STAGING_PEEK_FRACTION);
-}
-
 void StagingPanelFrame::swapSide()
 {
     setSide((_side == Qt::LeftEdge) ? Qt::RightEdge : Qt::LeftEdge);
@@ -270,7 +264,8 @@ void StagingPanelFrame::paintEvent(QPaintEvent* event)
 
     // The border shows whether the ribbon controls this pane or the central pane
     QPainter painter(this);
-    QPen borderPen(palette().color(_activeHighlight ? QPalette::Highlight : QPalette::Mid));
+    // The pane the DM works in is outlined in flame orange
+    QPen borderPen(_activeHighlight ? DMHStyle::flameOrange() : palette().color(QPalette::Mid));
     borderPen.setWidth(STAGING_BORDER_WIDTH);
     borderPen.setJoinStyle(Qt::MiterJoin);
     painter.setPen(borderPen);
@@ -284,7 +279,7 @@ void StagingPanelFrame::paintGrip()
     // Painted in place of the grip frame's own painting, so no inherited stylesheet background covers it
     QPainter painter(ui->frameGrip);
     painter.setRenderHint(QPainter::Antialiasing);
-    QPen gripPen(STAGING_GRIP_OUTLINE_COLOR);
+    QPen gripPen(palette().color(QPalette::WindowText)); // text colour: dark in light mode, light in dark mode
     gripPen.setWidth(1);
     painter.setPen(gripPen);
     painter.setBrush(palette().button());

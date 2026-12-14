@@ -31,10 +31,11 @@ public:
     // in the same column. Each one is placed whenever it is shown and takes no space while hidden.
     void addEdgeTab(Qt::Edge side, QAbstractButton* edgeTab);
 
-    // A button in the top-right corner of the central pane (of the part staging doesn't cover), shown while the
-    // owner makes it available. Used for "show the initiative list" when the central battle's list is collapsed.
-    void setCornerButton(QAbstractButton* button);
-    void setCornerButtonAvailable(bool available);
+    // Buttons in the top-right corner of the central pane (of the part staging doesn't cover), each shown while its
+    // owner makes it available. The first one added sits in the corner, later ones to its left; a hidden button
+    // leaves no gap. Used for Publish and for "show the initiative list" when the central battle's list is collapsed.
+    void addCornerButton(QAbstractButton* button);
+    void setCornerButtonAvailable(QAbstractButton* button, bool available);
 
     virtual QSize minimumSizeHint() const override;
 
@@ -76,7 +77,7 @@ private:
     void updateOutsideClickFilter();
     // The application event filter is installed while an overlay panel is open
     void updateApplicationFilter();
-    void updateCornerButton();
+    void updateCornerButtons();
 
     QWidget* _centralPane;
     StagingPanelFrame* _staging;
@@ -85,8 +86,12 @@ private:
     bool _animationEnabled;
     bool _overlayOpen;
     bool _applicationFilterInstalled;
-    QAbstractButton* _cornerButton;
-    bool _cornerButtonAvailable;
+    struct CornerButton
+    {
+        QAbstractButton* _button = nullptr;
+        bool _available = false;
+    };
+    QList<CornerButton> _cornerButtons; // right to left
     QRect _centralRect;
 };
 

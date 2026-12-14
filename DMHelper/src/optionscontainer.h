@@ -38,6 +38,9 @@ public:
 
     // Workspace layout settings
     bool getPanelAnimations() const;
+    int getAppearance() const; // DMHelper::Appearance
+    // The stored appearance, for main() before any OptionsContainer exists
+    static int readStoredAppearance();
     int getLeftPanelState() const;
     int getLeftPanelOpenState() const;
     int getLeftPanelWidth() const;
@@ -145,6 +148,7 @@ signals:
 
     // Workspace layout settings
     void panelAnimationsChanged(bool panelAnimations);
+    void appearanceChanged(int appearance);
 
     // Font settings
     void fontFamilyChanged(const QString& fontFamily);
@@ -238,6 +242,7 @@ public slots:
 
     // Workspace layout settings
     void setPanelAnimations(bool panelAnimations);
+    void setAppearance(int appearance);
     void setLeftPanelLayout(int state, int openState, int width);
     void setRightPanelLayout(int state, int openState, int width);
     void setStagingLayout(int side, qreal widthFraction);
@@ -338,6 +343,7 @@ private:
 
     // Workspace layout settings
     bool _panelAnimations;
+    int _appearance;
     int _leftPanelState;
     int _leftPanelOpenState;
     int _leftPanelWidth;

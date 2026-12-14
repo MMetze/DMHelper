@@ -29,11 +29,6 @@ BestiaryTemplateDialog::BestiaryTemplateDialog(QWidget *parent) :
     setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint);
     setAttribute(Qt::WA_StyledBackground, true);
 
-    // Fix parchment background for QScrollArea viewport in Qt6
-    QPalette parchPal = ui->scrollArea->palette();
-    parchPal.setBrush(QPalette::Base, QBrush(QPixmap(QString(":/img/data/parchment.jpg"))));
-    ui->scrollArea->setPalette(parchPal);
-
     connect(ui->btnLeft, &QPushButton::clicked, this, &BestiaryTemplateDialog::previousMonster);
     connect(ui->btnRight, &QPushButton::clicked, this, &BestiaryTemplateDialog::nextMonster);
     connect(ui->btnNewMonster, &QPushButton::clicked, this, &BestiaryTemplateDialog::createNewMonster);
@@ -365,6 +360,11 @@ void BestiaryTemplateDialog::handlePublishButton()
 
         emit publishMonsterImage(iconImg, ui->framePublish->getColor());
     }
+}
+
+void BestiaryTemplateDialog::publishCurrentMonster()
+{
+    handlePublishButton();
 }
 
 void BestiaryTemplateDialog::handleBackgroundColorChanged(const QColor& color)

@@ -16,7 +16,7 @@ class WorkspaceFrame;
 // - PLAY: the central pane shows the published entry, or the last published one if publishing was turned off (blank in
 //   the player's window colour if nothing was published yet), and the selected entry opens in staging. Selecting the
 //   published entry minimises staging. Publish in staging swaps the panes: the staged entry is published in the
-//   central pane and the previously published entry moves to staging, which shrinks to a peek.
+//   central pane and the previously published entry moves to staging, which keeps its place and size.
 // An entry is shown in at most one pane. In PLAY the editor controls (ribbon) follow the pane the DM last clicked,
 // while the publish controls stay with the central pane.
 class PlayModeController : public QObject
@@ -41,6 +41,8 @@ public:
 
     // An entry was selected (campaign tree or navigation): shown in the central pane (PREP) or in staging (PLAY)
     void showObject(CampaignObjectBase* object);
+    // PLAY: shows the monster on the bestiary page in staging
+    void showMonster(const QString& monsterClass);
     // The selection was cleared: closes the entry of the pane that shows selections
     void clearSelection();
     // Closes the entry, or any entry below it, in whichever pane shows it. Called before the entry is deleted.

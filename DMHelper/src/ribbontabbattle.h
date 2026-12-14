@@ -49,7 +49,6 @@ signals:
     void showMovementClicked(bool checked);
     void lairActionsClicked(bool checked);
     void addEventClicked();
-    void statisticsClicked();
     void initiativeTypeSelected(int initiativeType);
 
 protected:

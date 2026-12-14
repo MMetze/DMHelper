@@ -17,6 +17,8 @@ public:
     void removePublishButton(PublishButtonRibbon* publishButton);
 
     int getRotation() const;
+    bool isPublishEnabled() const;
+    bool isChecked() const;
 
 public slots:
     void setPublishEnabled(bool enabled, bool layered);

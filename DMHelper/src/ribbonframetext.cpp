@@ -139,10 +139,9 @@ void RibbonFrameText::showEvent(QShowEvent *event)
 {
     RibbonFrame::showEvent(event);
 
-    QFontMetrics metrics = ui->lblFont->fontMetrics();
-    int labelHeight = getLabelHeight(metrics, height());
-    int iconSize = height() - labelHeight;
-    int halfHeight = (iconSize - ui->layoutFont->spacing()) / 2;
+    // Two rows: font and size, then the style buttons
+    QFontMetrics metrics = ui->edtSize->fontMetrics();
+    int halfHeight = (height() - ui->layoutFont->spacing()) / 2;
 
     setWidgetSize(*ui->edtSize, metrics.horizontalAdvance(QChar('0')) * 4, halfHeight);
     setButtonSize(*ui->btnBold, halfHeight, halfHeight);
@@ -162,6 +161,4 @@ void RibbonFrameText::showEvent(QShowEvent *event)
                   ui->btnBold->width() + ui->btnItalics->width() + ui->line_5->width() + ui->btnColor->width() + ui->line_4->width() +
                       ui->btnLeftText->width() + ui->btnCenterText->width() + ui->btnRightText->width() - ui->edtSize->width(),
                   halfHeight);
-
-    setWidgetSize(*ui->lblFont, ui->cmbFont->width() + ui->edtSize->width(), labelHeight);
 }

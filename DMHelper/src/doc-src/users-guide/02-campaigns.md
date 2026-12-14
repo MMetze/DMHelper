@@ -120,7 +120,7 @@ entries from the **Campaign** tab, or by right-clicking an entry in the tree.
 | **Character** | **New PC** / **New NPC** | A character | [Parties and characters](#ch-characters) |
 | **Map** | **New Map** | A map, optionally with fog of war | [Maps](#ch-maps) |
 | **Combat** | **New Combat** | A battle | [Encounters](#ch-encounters) |
-| **Add Sound**, **Syrinscape**, **Syrin Online**, **YouTube** | **New Sound**, **New Syrinscape Sound**, **New Youtube Sound** | A sound or music track | [Audio](#ch-audio) |
+| **Add Sound**, **Syrinscape**, **Syrin Online** (and **YouTube** on the **Legacy** tab) | **New Sound**, **New Syrinscape Sound**, **New Youtube Sound** | A sound or music track | [Audio](#ch-audio) |
 
 Most of these open the **New Entry** dialog, with the matching type already picked. Type a **Name**, fill in the
 rest of the page, and click **Create Entry**. You can switch to a different type with the row of buttons along the

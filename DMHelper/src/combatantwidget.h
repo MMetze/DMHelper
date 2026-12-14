@@ -61,12 +61,9 @@ protected:
     virtual void loadImage();
     virtual QHBoxLayout* createPairLayout(const QString& pairName, const QString& pairValue);
     virtual void updatePairData(QHBoxLayout* pair, const QString& pairValue);
-    virtual QString getStyleString();
 
-    // Update the dynamic "state" property and re-polish so the one-shot
-    // stylesheet picks up the new active/selected/hover state. Cheap; safe
-    // to call frequently.
-    void refreshStateStyle();
+    // Paints the hover, selected and active states and the separator line (instead of the frame)
+    virtual void paintEvent(QPaintEvent* event) override;
 
     // Data
     Qt::MouseButton _mouseDown;

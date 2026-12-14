@@ -7,26 +7,23 @@
     <x>0</x>
     <y>0</y>
     <width>1145</width>
-    <height>67</height>
+    <height>44</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
     <width>0</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="windowTitle">
    <string>Map</string>
-  </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout">
    <property name="spacing">
@@ -53,18 +50,18 @@
       <widget class="QToolButton" name="btnGrid">
        <property name="minimumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Select the grid for the map</string>
+        <string>Grid: Select the grid for the map</string>
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -72,8 +69,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checked">
@@ -81,16 +78,6 @@
        </property>
        <property name="popupMode">
         <enum>QToolButton::ToolButtonPopupMode::InstantPopup</enum>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblGrid">
-       <property name="text">
-        <string>Grid</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -105,18 +92,18 @@
       <widget class="QPushButton" name="btnGridResize">
        <property name="minimumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Resize the grid for the map</string>
+        <string>Resize: Resize the grid for the map</string>
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -124,22 +111,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checked">
         <bool>false</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblGridResize">
-       <property name="text">
-        <string>Resize</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -506,15 +483,15 @@
           </size>
          </property>
          <property name="toolTip">
-          <string>Select the line color</string>
+          <string>Color: Select the line color</string>
          </property>
          <property name="text">
           <string/>
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="flat">
@@ -552,16 +529,6 @@
         </size>
        </property>
       </spacer>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblGridColor">
-       <property name="text">
-        <string>Color</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -607,7 +574,7 @@
        <item>
         <widget class="QSpinBox" name="spinGridWidth">
          <property name="toolTip">
-          <string>Set the scale of the party icon</string>
+          <string>Width: Set the scale of the party icon</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -654,16 +621,6 @@
        </property>
       </spacer>
      </item>
-     <item>
-      <widget class="QLabel" name="lblGridWidth">
-       <property name="text">
-        <string>Width</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
@@ -675,18 +632,18 @@
       <widget class="QPushButton" name="btnSnapToGrid">
        <property name="minimumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Toggle snapping icons to the grid</string>
+        <string>Snap: Toggle snapping icons to the grid</string>
        </property>
        <property name="text">
         <string/>
@@ -697,8 +654,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -709,16 +666,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSnapToGrid">
-       <property name="text">
-        <string>Snap</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -735,7 +682,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -758,18 +705,18 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Edit the Fog of War</string>
+        <string>Fog of War: Edit the Fog of War</string>
        </property>
        <property name="text">
         <string/>
@@ -780,8 +727,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -789,16 +736,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblMapEdit">
-       <property name="text">
-        <string>Fog of War</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -813,18 +750,18 @@
       <widget class="QPushButton" name="btnFoWErase">
        <property name="minimumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>57</width>
-         <height>50</height>
+         <width>51</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Toggle Fog of War erase/draw</string>
+        <string>Draw/Erase: Toggle Fog of War erase/draw</string>
        </property>
        <property name="text">
         <string/>
@@ -835,8 +772,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -847,16 +784,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblFoWErase">
-       <property name="text">
-        <string>Draw/Erase</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -877,18 +804,18 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Smooth the edges of the Fog of War brush</string>
+        <string>Smooth: Smooth the edges of the Fog of War brush</string>
        </property>
        <property name="text">
         <string/>
@@ -899,8 +826,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -911,16 +838,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblSmooth">
-       <property name="text">
-        <string>Smooth</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -1230,22 +1147,6 @@
        </item>
       </layout>
      </item>
-     <item>
-      <widget class="QLabel" name="lblBrush">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string>Brush</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
@@ -1264,18 +1165,18 @@
       <widget class="QPushButton" name="btnFillFoW">
        <property name="minimumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>50</width>
-         <height>50</height>
+         <width>44</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Fill or Clear the Fog of War</string>
+        <string>Fill: Fill or Clear the Fog of War</string>
        </property>
        <property name="text">
         <string/>
@@ -1286,22 +1187,12 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblFillFoW">
-       <property name="text">
-        <string>Fill</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -1318,7 +1209,7 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
@@ -1362,15 +1253,15 @@
  </widget>
  <customwidgets>
   <customwidget>
+   <class>ColorPushButton</class>
+   <extends>QPushButton</extends>
+   <header>colorpushbutton.h</header>
+  </customwidget>
+  <customwidget>
    <class>PublishButtonRibbon</class>
    <extends>QFrame</extends>
    <header>publishbuttonribbon.h</header>
    <container>1</container>
-  </customwidget>
-  <customwidget>
-   <class>ColorPushButton</class>
-   <extends>QPushButton</extends>
-   <header>colorpushbutton.h</header>
   </customwidget>
  </customwidgets>
  <resources>

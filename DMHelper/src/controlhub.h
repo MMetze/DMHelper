@@ -18,6 +18,7 @@ class RibbonTabBattle;
 class RibbonTabText;
 class RibbonTabWorldMap;
 class RibbonTabAudio;
+class RibbonTabLegacy;
 
 // Owns the editor controls (the ribbon tabs and the publish controls) and connects them to whichever editor frame is
 // active. Editors wire themselves in CampaignObjectFrame::bindControls() and drop the wiring in unbindControls(), so
@@ -44,6 +45,7 @@ public:
     RibbonTabText* getTextControls() const;
     RibbonTabWorldMap* getWorldMapControls() const;
     RibbonTabAudio* getAudioControls() const;
+    RibbonTabLegacy* getLegacyControls() const;
 
     CampaignObjectFrame* getActiveFrame() const;
     CampaignObjectFrame* getPublishFrame() const;
@@ -75,6 +77,7 @@ private:
     RibbonTabText* _textControls;
     RibbonTabWorldMap* _worldMapControls;
     RibbonTabAudio* _audioControls;
+    RibbonTabLegacy* _legacyControls;
 
     QPointer<CampaignObjectFrame> _activeFrame;
     QPointer<CampaignObjectFrame> _publishFrame;

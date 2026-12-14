@@ -7,26 +7,23 @@
     <x>0</x>
     <y>0</y>
     <width>1224</width>
-    <height>67</height>
+    <height>44</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
     <width>0</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>67</height>
+    <height>44</height>
    </size>
   </property>
   <property name="windowTitle">
    <string>World Map</string>
-  </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout_7">
    <property name="spacing">
@@ -58,18 +55,18 @@
         <widget class="QToolButton" name="btnShowParty">
          <property name="minimumSize">
           <size>
-           <width>57</width>
-           <height>50</height>
+           <width>51</width>
+           <height>44</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>57</width>
-           <height>50</height>
+           <width>51</width>
+           <height>44</height>
           </size>
          </property>
          <property name="toolTip">
-          <string>Show the party icon</string>
+          <string>Show Party: Show the party icon</string>
          </property>
          <property name="icon">
           <iconset resource="resources.qrc">
@@ -77,35 +74,19 @@
          </property>
          <property name="iconSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>35</width>
+           <height>35</height>
           </size>
          </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
          <property name="popupMode">
-          <enum>QToolButton::MenuButtonPopup</enum>
+          <enum>QToolButton::ToolButtonPopupMode::MenuButtonPopup</enum>
          </property>
         </widget>
        </item>
       </layout>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblShowParty">
-       <property name="maximumSize">
-        <size>
-         <width>57</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Show Party</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignBottom|Qt::AlignHCenter</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -117,7 +98,7 @@
      <item>
       <spacer name="verticalSpacer_4">
        <property name="orientation">
-        <enum>Qt::Vertical</enum>
+        <enum>Qt::Orientation::Vertical</enum>
        </property>
        <property name="sizeHint" stdset="0">
         <size>
@@ -135,10 +116,10 @@
        <item>
         <spacer name="horizontalSpacer_3">
          <property name="orientation">
-          <enum>Qt::Horizontal</enum>
+          <enum>Qt::Orientation::Horizontal</enum>
          </property>
          <property name="sizeType">
-          <enum>QSizePolicy::Preferred</enum>
+          <enum>QSizePolicy::Policy::Preferred</enum>
          </property>
          <property name="sizeHint" stdset="0">
           <size>
@@ -151,10 +132,10 @@
        <item>
         <widget class="QSpinBox" name="spinScale">
          <property name="toolTip">
-          <string>Set the scale of the party icon</string>
+          <string>Scale: Set the scale of the party icon</string>
          </property>
          <property name="alignment">
-          <set>Qt::AlignCenter</set>
+          <set>Qt::AlignmentFlag::AlignCenter</set>
          </property>
          <property name="minimum">
           <number>1</number>
@@ -170,10 +151,10 @@
        <item>
         <spacer name="horizontalSpacer_2">
          <property name="orientation">
-          <enum>Qt::Horizontal</enum>
+          <enum>Qt::Orientation::Horizontal</enum>
          </property>
          <property name="sizeType">
-          <enum>QSizePolicy::Preferred</enum>
+          <enum>QSizePolicy::Policy::Preferred</enum>
          </property>
          <property name="sizeHint" stdset="0">
           <size>
@@ -188,7 +169,7 @@
      <item>
       <spacer name="verticalSpacer_3">
        <property name="orientation">
-        <enum>Qt::Vertical</enum>
+        <enum>Qt::Orientation::Vertical</enum>
        </property>
        <property name="sizeHint" stdset="0">
         <size>
@@ -197,16 +178,6 @@
         </size>
        </property>
       </spacer>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblScale">
-       <property name="text">
-        <string>Scale</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignCenter</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -225,18 +196,18 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Use a grid to resize the map scale</string>
+        <string>Resize: Use a grid to resize the map scale</string>
        </property>
        <property name="text">
         <string/>
@@ -247,8 +218,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -256,16 +227,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblGridResize">
-       <property name="text">
-        <string>Resize</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignBottom|Qt::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -282,11 +243,11 @@
      <property name="maximumSize">
       <size>
        <width>10</width>
-       <height>55</height>
+       <height>40</height>
       </size>
      </property>
      <property name="orientation">
-      <enum>Qt::Vertical</enum>
+      <enum>Qt::Orientation::Vertical</enum>
      </property>
     </widget>
    </item>
@@ -305,18 +266,18 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Show/Hide markers</string>
+        <string>Show Markers: Show/Hide markers</string>
        </property>
        <property name="text">
         <string/>
@@ -327,8 +288,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -339,16 +300,6 @@
        </property>
        <property name="flat">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lblShowMarkers">
-       <property name="text">
-        <string>Show Markers</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignBottom|Qt::AlignHCenter</set>
        </property>
       </widget>
      </item>
@@ -369,18 +320,18 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>55</width>
-         <height>50</height>
+         <width>49</width>
+         <height>44</height>
         </size>
        </property>
        <property name="toolTip">
-        <string>Add a new marker</string>
+        <string>Add Marker: Add a new marker</string>
        </property>
        <property name="text">
         <string/>
@@ -391,8 +342,8 @@
        </property>
        <property name="iconSize">
         <size>
-         <width>40</width>
-         <height>40</height>
+         <width>35</width>
+         <height>35</height>
         </size>
        </property>
        <property name="checkable">
@@ -403,22 +354,12 @@
        </property>
       </widget>
      </item>
-     <item>
-      <widget class="QLabel" name="lblAddMarker">
-       <property name="text">
-        <string>Add Marker</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignBottom|Qt::AlignHCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
     <spacer name="horizontalSpacer">
      <property name="orientation">
-      <enum>Qt::Horizontal</enum>
+      <enum>Qt::Orientation::Horizontal</enum>
      </property>
      <property name="sizeHint" stdset="0">
       <size>
@@ -437,10 +378,10 @@
       </size>
      </property>
      <property name="frameShape">
-      <enum>QFrame::StyledPanel</enum>
+      <enum>QFrame::Shape::StyledPanel</enum>
      </property>
      <property name="frameShadow">
-      <enum>QFrame::Raised</enum>
+      <enum>QFrame::Shadow::Raised</enum>
      </property>
     </widget>
    </item>

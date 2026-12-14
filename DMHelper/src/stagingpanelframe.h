@@ -47,8 +47,6 @@ public:
 public slots:
     void openPanel();
     void minimizePanel();
-    // Shrinks to a narrow strip (after Publish), still showing the edge of the staged entry
-    void peekPanel();
     void swapSide();
     void setAnimationEnabled(bool enabled);
 

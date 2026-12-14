@@ -90,6 +90,7 @@ OptionsDialog::OptionsDialog(OptionsContainer* options, Campaign* campaign, QWid
             ui->spinBoxMRUCount->setValue(_options->getMRUHandler()->getMRUCount());
         ui->chkAutosave->setChecked(_options->getAutoSave());
         ui->chkPanelAnimations->setChecked(_options->getPanelAnimations());
+        ui->cmbAppearance->setCurrentIndex(_options->getAppearance());
         ui->cmbInitiativeType->setCurrentIndex(_options->getInitiativeType());
         ui->edtInitiativeScale->setText(QString::number(_options->getInitiativeScale()));
         ui->sliderInitiativeScale->setValue(static_cast<int>(_options->getInitiativeScale() * 100.0));
@@ -190,6 +191,7 @@ OptionsDialog::OptionsDialog(OptionsContainer* options, Campaign* campaign, QWid
         connect(ui->spinBoxFontSize, SIGNAL(valueChanged(int)), _options, SLOT(setFontSize(int)));
         connect(ui->chkAutosave, SIGNAL(clicked(bool)), _options, SLOT(setAutoSave(bool)));
         connect(ui->chkPanelAnimations, &QAbstractButton::clicked, _options, &OptionsContainer::setPanelAnimations);
+        connect(ui->cmbAppearance, &QComboBox::currentIndexChanged, _options, &OptionsContainer::setAppearance);
         if(_options->getMRUHandler())
             connect(ui->spinBoxMRUCount, &QSpinBox::valueChanged, _options->getMRUHandler(), &MRUHandler::setMRUCount);
         connect(ui->cmbInitiativeType, SIGNAL(currentIndexChanged(int)), _options, SLOT(setInitiativeType(int)));

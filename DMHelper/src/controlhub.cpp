@@ -12,6 +12,7 @@
 #include "ribbontabtext.h"
 #include "ribbontabworldmap.h"
 #include "ribbontabaudio.h"
+#include "ribbontablegacy.h"
 #include <QDebug>
 
 ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QObject* parent) :
@@ -26,6 +27,7 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QObject* parent) 
     _textControls(nullptr),
     _worldMapControls(nullptr),
     _audioControls(nullptr),
+    _legacyControls(nullptr),
     _activeFrame(),
     _publishFrame(),
     _publishConnections()
@@ -37,6 +39,10 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QObject* parent) 
     _ribbon->enableTab(_campaignControls);
     _toolsControls = new RibbonTabTools(tabParent);
     _ribbon->enableTab(_toolsControls);
+
+    // The Legacy tab is always shown and always the last tab
+    _legacyControls = new RibbonTabLegacy(tabParent);
+    _ribbon->setTrailingTab(_legacyControls);
 
     // The editor tabs are shown for the entry types that use them (see showControlsForType)
     _battleMapControls = new RibbonTabBattleMap(tabParent);
@@ -117,6 +123,11 @@ RibbonTabAudio* ControlHub::getAudioControls() const
     return _audioControls;
 }
 
+RibbonTabLegacy* ControlHub::getLegacyControls() const
+{
+    return _legacyControls;
+}
+
 CampaignObjectFrame* ControlHub::getActiveFrame() const
 {
     return _activeFrame;
@@ -184,6 +195,10 @@ void ControlHub::setActiveFrame(CampaignObjectFrame* frame)
 
     if(_activeFrame)
         _activeFrame->unbindControls();
+
+    // Editors that support the legacy battle statistics enable them again in bindControls
+    if(_legacyControls)
+        _legacyControls->setStatisticsEnabled(false);
 
     _activeFrame = frame;
 

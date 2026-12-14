@@ -9,7 +9,7 @@ Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
 The **Tools** tab collects everything you look things up in or roll on: the bestiary, the spellbook, the DM screen,
-random tables, the quick reference, dice, the search, the market generator, the calendar and the countdown. Most have
+random tables, the quick reference and the search. Dice, the market generator, the calendar, the countdown and bestiary import and export are on the **Legacy** tab. Most have
 a keyboard shortcut, so you can open them in the middle of a session without leaving the map.
 
 | Tool | Shortcut | Covered in |
@@ -22,10 +22,10 @@ a keyboard shortcut, so you can open them in the middle of a session without lea
 | **Reference** | <kbd>Ctrl</kbd>+<kbd>R</kbd> | [Quick reference](#ref-quickref) |
 | **Search** | <kbd>Ctrl</kbd>+<kbd>F</kbd> | [Search](#ref-search) |
 | **Maps** | | [The Maps manager](#maps-manager) |
-| **Roll Dice** | <kbd>Ctrl</kbd>+<kbd>D</kbd> | [Dice](#ref-dice) |
-| **Market Gen** | | [Random markets](#ref-market) |
-| **Calendar** | <kbd>Ctrl</kbd>+<kbd>K</kbd> | [Time, counters and overlays](#ch-time) |
-| **Countdown** | | [Time, counters and overlays](#ch-time) |
+| **Roll Dice** (**Legacy** tab) | <kbd>Ctrl</kbd>+<kbd>D</kbd> | [Dice](#ref-dice) |
+| **Market Gen** (**Legacy** tab) | | [Random markets](#ref-market) |
+| **Calendar** (**Legacy** tab) | <kbd>Ctrl</kbd>+<kbd>K</kbd> | [Time, counters and overlays](#ch-time) |
+| **Countdown** (**Legacy** tab) | | [Time, counters and overlays](#ch-time) |
 | **Lock Ratio**, **Lock Grid**, **Configure** | | [Real-size grids for table screens](#player-grid-lock) |
 
 ## The bestiary {#ref-bestiary}
@@ -75,9 +75,9 @@ To show a monster's picture to your players, press <kbd>Ctrl</kbd>+<kbd>P</kbd> 
 
 ### Share monsters {#ref-bestiary-share}
 
-- **Export** on the **Tools** tab (next to **Bestiary**) opens **Bestiary Export**. Tick the monsters to include (or use
+- **Export** on the **Legacy** tab opens **Bestiary Export**. Tick the monsters to include (or use
   **Select All** / **Select None**), click **Export...** and choose a file name.
-- **Import** on the **Tools** tab reads monsters from an exported file into your bestiary. If a monster with the same
+- **Import** on the **Legacy** tab reads monsters from an exported file into your bestiary. If a monster with the same
   name already exists, DMHelper asks whether to overwrite it, with **Yes to All** and **No to All** for big imports.
 
 The export file contains the monster data only. Pictures aren't included; copy them separately.
@@ -111,7 +111,8 @@ the format). DMHelper never overwrites your tables when it updates.
 
 **Reference** on the **Tools** tab (<kbd>Ctrl</kbd>+<kbd>R</kbd>) is a set of rules reference cards: actions in
 combat, conditions, cover, travel and so on. Choose a section at the top, and click a card to read it in full. The
-cards come from the quick reference file set in **Options**.
+cards belong to the campaign's rule set: the D&D 5e rule sets (2014 and 2024) come with them, and DMHelper loads them
+when you open the campaign or change its rule set. For a rule set without reference cards, **Reference** isn't shown.
 
 ## Search {#ref-search}
 
@@ -123,7 +124,7 @@ spellbook at once. Click a result to see more of it, and double-click it to open
 
 ## Dice {#ref-dice}
 
-**Roll Dice** on the **Tools** tab (<kbd>Ctrl</kbd>+<kbd>D</kbd>) opens the **Dice Rolling** dialog:
+**Roll Dice** on the **Legacy** tab (<kbd>Ctrl</kbd>+<kbd>D</kbd>) opens the **Dice Rolling** dialog:
 
 1. Set the number and type of dice (for example `1` d `20`) and the bonus to add.
 2. Set a **Target:** if you want each roll marked as a success or failure against a DC.
@@ -142,7 +143,7 @@ numbers. Subtract penalties yourself for now. (K12)
 
 ## Random markets {#ref-market}
 
-**Market Gen** on the **Tools** tab opens **Create Random Market**: what's for sale in this town today?
+**Market Gen** on the **Legacy** tab opens **Create Random Market**: what's for sale in this town today?
 
 1. Choose the **Location:** (from a hamlet to a metropolis) and the **Shop:** (a general store, a blacksmith, a magic
    shop...).
@@ -168,6 +169,6 @@ icons, see the *Ruleset & Templates* guide. (K14)
 | Equipment file | The DM screen and the goods for markets | **File Locations**: **Equipment File** |
 | Shops file | Market locations and shops | **File Locations**: **Shops File** |
 | Tables directory | Random tables | **File Locations**: **Tables Directory** |
-| Quick reference file | Reference cards | **File Locations**: **Quick Reference File** |
+| Quick reference file | Reference cards | Set by the campaign's rule set (see the *Ruleset & Templates* guide) |
 
 See [Your data folder and updates](#data-folder) for where these files live and how updates treat them.
