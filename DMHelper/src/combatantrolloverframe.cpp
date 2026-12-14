@@ -9,6 +9,7 @@
 #include "combatantfactory.h"
 #include "combatantwidget.h"
 #include "ui_combatantrolloverframe.h"
+#include "dmhstyle.h"
 #include <QApplication>
 #include <QAbstractScrollArea>
 #include <QMouseEvent>
@@ -18,8 +19,10 @@
 #include <QPainter>
 
 // The popup is a translucent window so the rounded border art can have see-through corners. The inner area is filled
-// with the border art's inner colour, so the contents are on a solid background.
+// with the border art's inner colour, so the contents are on a solid background. The dark mode border art
+// (data/dark/character_stat_*_grey.png) has a darker inner colour.
 static const QColor ROLLOVER_CONTENT_COLOR(235, 235, 235);
+static const QColor ROLLOVER_CONTENT_COLOR_DARK(100, 100, 100);
 
 const int ROLLOVER_LISTITEM_TITLE = Qt::UserRole + 1;
 const int ROLLOVER_LISTITEM_DESCRIPTION = Qt::UserRole + 2;
@@ -132,7 +135,7 @@ void CombatantRolloverFrame::paintEvent(QPaintEvent *event)
     const QPoint innerTopLeft = ui->lblFrameTopLeft->mapTo(this, ui->lblFrameTopLeft->rect().bottomRight()) + QPoint(1, 1);
     const QPoint innerBottomRight = ui->lblFrameBottomRight->mapTo(this, QPoint(0, 0)) - QPoint(1, 1);
     QPainter painter(this);
-    painter.fillRect(QRect(innerTopLeft, innerBottomRight), ROLLOVER_CONTENT_COLOR);
+    painter.fillRect(QRect(innerTopLeft, innerBottomRight), DMHStyle::isDarkActive() ? ROLLOVER_CONTENT_COLOR_DARK : ROLLOVER_CONTENT_COLOR);
 }
 
 CombatantRolloverFrame::~CombatantRolloverFrame()

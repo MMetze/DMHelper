@@ -43,7 +43,7 @@ static constexpr int DEFAULT_LEFT_PANEL_STATE = DMHelper::SidePanelState_Pinned;
 static constexpr int DEFAULT_RIGHT_PANEL_STATE = DMHelper::SidePanelState_Collapsed;
 static constexpr int DEFAULT_PANEL_OPEN_STATE = DMHelper::SidePanelState_Pinned;
 static constexpr int DEFAULT_PANEL_WIDTH = 250;
-static constexpr int DEFAULT_STAGING_SIDE = Qt::RightEdge;
+static constexpr int DEFAULT_STAGING_SIDE = Qt::LeftEdge;
 static constexpr qreal DEFAULT_STAGING_WIDTH_FRACTION = 0.5;
 static constexpr bool DEFAULT_SHOW_COUNTDOWN = false;
 // The first start of each new version up to and including this one turns the countdown timer off

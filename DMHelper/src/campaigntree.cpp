@@ -3,6 +3,7 @@
 #include "campaigntreemodel.h"
 #include "campaignobjectbase.h"
 #include "dmhstyle.h"
+#include <QApplication>
 #include <QStandardItemModel>
 #include <QDropEvent>
 #include <QMimeDatabase>
@@ -17,9 +18,23 @@ CampaignTree::CampaignTree(QWidget *parent) :
     setDragDropMode(QAbstractItemView::DragDrop);
     setStyleSheet("background: transparent;");
 
-    // The selected entry is marked in flame orange (the rest of the app selects in the yellow highlight). Only this
-    // role is set, so the others (including the dark selected text) still follow the application palette.
-    QPalette treePalette = palette();
+    updateTreePalette();
+}
+
+void CampaignTree::changeEvent(QEvent *event)
+{
+    QTreeView::changeEvent(event);
+
+    // The style sheet fixes the tree's palette, so a switch between light and dark doesn't reach it by itself
+    if((event) && (event->type() == QEvent::ApplicationPaletteChange))
+        updateTreePalette();
+}
+
+void CampaignTree::updateTreePalette()
+{
+    // The selected entry is marked in flame orange (the rest of the app selects in the yellow highlight). All other
+    // roles, including the dark selected text, come from the current application palette.
+    QPalette treePalette = QApplication::palette(this);
     treePalette.setColor(QPalette::Highlight, DMHStyle::flameOrange());
     setPalette(treePalette);
 }

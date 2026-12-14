@@ -14,22 +14,13 @@ static const char* const APP_ICON_PREFIX = ":/img/data/";
 static const char* const DARK_ICON_FOLDER = "dark/";
 static const char* const THEMED_ICON_ENGINE_KEY = "ThemedIconEngine";
 
-// The DMHelper logo keeps its colours in dark mode: the logo images and the File tab icons that contain the logo
+// The DMHelper logo images keep their colours in dark mode. (The File tab icons with the logo, icon_update.png and
+// icon_help.png, have dark versions that keep the logo and only lighten the arrow and question mark.)
 static const char* const LOGO_FILE_PREFIX = "dmhelper";
-static const char* const LOGO_ICON_FILES[] = { "icon_update.png", "icon_help.png" };
 
 static bool isLogoFile(const QString& name)
 {
-    if(name.startsWith(QString::fromLatin1(LOGO_FILE_PREFIX), Qt::CaseInsensitive))
-        return true;
-
-    for(const char* logoIcon : LOGO_ICON_FILES)
-    {
-        if(name.compare(QString::fromLatin1(logoIcon), Qt::CaseInsensitive) == 0)
-            return true;
-    }
-
-    return false;
+    return name.startsWith(QString::fromLatin1(LOGO_FILE_PREFIX), Qt::CaseInsensitive);
 }
 
 ThemedIconEngine::ThemedIconEngine() :

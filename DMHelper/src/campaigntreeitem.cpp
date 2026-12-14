@@ -124,7 +124,11 @@ void CampaignTreeItem::setPublishing(bool publishing)
     QFont f = font();
     f.setBold(publishing);
     setFont(f);
-    setForeground(QBrush(publishing ? Qt::red : Qt::black));
+    // Not publishing: no colour of its own, so the text follows the palette (light or dark)
+    if(publishing)
+        setForeground(QBrush(Qt::red));
+    else
+        setData(QVariant(), Qt::ForegroundRole);
 
     _isPublishing = publishing;
     setVisualization();
