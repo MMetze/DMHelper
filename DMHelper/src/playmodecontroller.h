@@ -2,11 +2,13 @@
 #define PLAYMODECONTROLLER_H
 
 #include <QObject>
+#include <QPointer>
 #include <QUuid>
 
 class Campaign;
 class CampaignObjectBase;
 class FrameHost;
+class PublishSwapOverlay;
 class PublishWindow;
 class StagingPanelFrame;
 class WorkspaceFrame;
@@ -53,6 +55,8 @@ public:
 public slots:
     // PLAY: publishes the staged entry with a publish swap
     void publishStaged();
+    // Whether the publish swap is animated (snapshots of the two panes change places first)
+    void setSwapAnimationEnabled(bool enabled);
 
 signals:
     void activeHostChanged();
@@ -66,6 +70,11 @@ private:
     void setActiveHost(FrameHost* host);
     void showStaging(bool show);
     void updateStagingHeader();
+    // The publish swap itself, once any animation has reached its end. Does nothing if the staged entry changed.
+    void performPublishSwap(CampaignObjectBase* expectedObject);
+    // Starts the swap animation; false if it cannot run (the swap is then done straight away)
+    bool startSwapAnimation(CampaignObjectBase* stagedObject);
+    void revealSwapOverlay();
     // Exchanges the two panes' places and roles without closing their entries
     void swapHosts();
     CampaignObjectBase* findPublishedObject(Campaign* campaign) const;
@@ -80,6 +89,8 @@ private:
     bool _play;
     bool _swapped;
     QUuid _lastPublishedId;
+    bool _swapAnimationEnabled;
+    QPointer<PublishSwapOverlay> _swapOverlay;
 };
 
 #endif // PLAYMODECONTROLLER_H

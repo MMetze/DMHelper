@@ -93,9 +93,12 @@ void GridSizer::setSize(qreal size)
     if(newSize == _gridSize)
         return; // No change, do not update
 
-    _gridSize = newSize;
+    // Must precede any change to _gridSize: boundingRect() depends on it through getHandleSize(), and the scene
+    // removes the item from its BSP index using the rect returned here. A partly-updated rect leaves stale pointers
+    // in the index, which crash a later items() query once this sizer is deleted.
+    prepareGeometryChange();
 
-    prepareGeometryChange();  // Tells the scene the bounding _gridSizerRect will change
+    _gridSize = newSize;
     _gridSizerRect.setSize(QSizeF(_gridSize * GRID_COUNT, _gridSize * GRID_COUNT)); // Maintain square aspect ratio
 }
 

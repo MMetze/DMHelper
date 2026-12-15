@@ -28,6 +28,8 @@ public:
 
     // Whether a profiling run is active; phase scopes are free otherwise
     static bool isActive();
+    // Records that a frame of the named stream (for example "swap overlay: move") was painted now
+    static void markFrame(const char* stream);
 
     // Times a phase of an entry switch, for example "battle: combatant widgets". Nested and repeated phases add up.
     class Scope
@@ -68,6 +70,10 @@ private:
     void run();
     void collectEntries(const QModelIndex& parent);
     void profileSplitterResize(const QString& entryName);
+    void profilePublishSwap(const QString& entryNames);
+    const Entry* findEntry(const QString& name) const;
+    bool clickStagingPublish();
+    void waitEvents(int durationMs);
     Sample switchTo(const Entry& entry);
     void report(const QList<QList<Sample>>& passes, qint64 loadNs, bool truncated);
     void reportPaintBreakdown(const QList<QList<Sample>>& passes);

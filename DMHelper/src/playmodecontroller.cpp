@@ -6,6 +6,8 @@
 #include "campaignobjectframestack.h"
 #include "campaign.h"
 #include "publishwindow.h"
+#include "publishswapoverlay.h"
+#include "entryswitchprofiler.h"
 #include "dmconstants.h"
 #include <QApplication>
 #include <QMouseEvent>
@@ -22,7 +24,9 @@ PlayModeController::PlayModeController(FrameHost* centralHost, FrameHost* stagin
     _activeHost(centralHost),
     _play(false),
     _swapped(false),
-    _lastPublishedId()
+    _lastPublishedId(),
+    _swapAnimationEnabled(true),
+    _swapOverlay()
 {
     if(_centralHost)
         _centralHost->setControlsActive(true);
@@ -123,6 +127,7 @@ void PlayModeController::enterPrep(CampaignObjectBase* selectedObject)
 
     _play = false;
     qApp->removeEventFilter(this);
+    revealSwapOverlay();
 
     // In PLAY the central pane always shows the published or the last published entry
     CampaignObjectBase* publishedObject = _centralHost->getObject();
@@ -218,10 +223,79 @@ void PlayModeController::publishStaged()
         return;
     }
 
+    // One publish swap at a time: a second click during the animation is ignored
+    if(_swapOverlay)
+        return;
+
     CampaignObjectBase* stagedObject = _stagingHost->getObject();
     CampaignObjectFrame* stagedFrame = _stagingHost->getCurrentFrame();
     if((!stagedObject) || (!stagedFrame) || (!stagedFrame->isPublishEnabled()))
         return;
+
+    if((!_swapAnimationEnabled) || (!startSwapAnimation(stagedObject)))
+        performPublishSwap(stagedObject);
+}
+
+void PlayModeController::setSwapAnimationEnabled(bool enabled)
+{
+    _swapAnimationEnabled = enabled;
+}
+
+bool PlayModeController::startSwapAnimation(CampaignObjectBase* stagedObject)
+{
+    if((!_workspace) || (!_stagingPanel) || (!_stagingPanel->isVisible()) || (_stagingPanel->isMinimized()))
+        return false;
+
+    CampaignObjectFrameStack* stagingStack = _stagingHost->getStack();
+    CampaignObjectFrameStack* liveStack = _centralHost->getStack();
+    if((!stagingStack) || (!liveStack) || (!liveStack->isVisible()))
+        return false;
+
+    const QRect panelRect = _stagingPanel->geometry();
+    const QRect stagedRect(stagingStack->mapTo(_workspace, QPoint(0, 0)), stagingStack->size());
+    const QRect liveRect(liveStack->mapTo(_workspace, QPoint(0, 0)), liveStack->size());
+    if((panelRect.isEmpty()) || (!stagedRect.intersects(panelRect)) || (liveRect.isEmpty()))
+        return false;
+
+    // Snapshots of the panes as they are now: the overlay starts as an exact copy of the screen
+    QPixmap panelShot;
+    QPixmap liveShot;
+    {
+        EntrySwitchProfiler::Scope profileScope("swap: grab panes");
+        panelShot = _stagingPanel->grab();
+        liveShot = liveStack->grab();
+    }
+    const bool liveMovesToStaging = (_centralHost->getObject() != nullptr);
+
+    _swapOverlay = new PublishSwapOverlay(_workspace, panelShot, panelRect, stagedRect, liveShot, liveRect, liveMovesToStaging);
+    QPointer<CampaignObjectBase> expectedObject(stagedObject);
+    connect(_swapOverlay, &PublishSwapOverlay::swapReached, this, [this, expectedObject]() {
+        if(expectedObject)
+            performPublishSwap(expectedObject);
+        revealSwapOverlay();
+    });
+    _swapOverlay->start();
+    return true;
+}
+
+void PlayModeController::revealSwapOverlay()
+{
+    if(_swapOverlay)
+        _swapOverlay->reveal();
+}
+
+void PlayModeController::performPublishSwap(CampaignObjectBase* expectedObject)
+{
+    if((!_play) || (!_centralHost) || (!_stagingHost) || (!_stagingPanel) || (!expectedObject))
+        return;
+
+    // The staging pane may have changed while the swap was animated
+    CampaignObjectBase* stagedObject = _stagingHost->getObject();
+    CampaignObjectFrame* stagedFrame = _stagingHost->getCurrentFrame();
+    if((stagedObject != expectedObject) || (!stagedFrame) || (!stagedFrame->isPublishEnabled()))
+        return;
+
+    EntrySwitchProfiler::Scope profileScope("swap: swap and publish");
 
     qDebug() << "[PlayModeController] Publishing the staged entry " << stagedObject->getName();
 
@@ -287,6 +361,7 @@ void PlayModeController::closeAll()
     if((!_centralHost) || (!_stagingHost))
         return;
 
+    revealSwapOverlay();
     _stagingHost->deactivateObject();
     showStaging(false);
     _centralHost->deactivateObject();

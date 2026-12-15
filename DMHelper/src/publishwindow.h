@@ -37,6 +37,8 @@ public slots:
     void setBackgroundColor(const QColor& color);
 
     void setRenderer(PublishGLRenderer* renderer);
+    // DMHelper::PublishTransition between published entries
+    void setPublishTransition(int type, int durationMs);
 
 protected:
     virtual void keyPressEvent(QKeyEvent * event);

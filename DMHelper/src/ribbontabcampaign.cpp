@@ -20,6 +20,7 @@ RibbonTabCampaign::RibbonTabCampaign(QWidget *parent) :
     connect(ui->btnRemove, SIGNAL(clicked(bool)), this, SIGNAL(removeItemClicked()));
     connect(ui->btnNotes, SIGNAL(clicked(bool)), this, SIGNAL(showNotesClicked()));
     connect(ui->btnOverlays, SIGNAL(clicked(bool)), this, SIGNAL(showOverlaysClicked()));
+    connect(ui->btnTransitions, SIGNAL(clicked(bool)), this, SIGNAL(showTransitionsClicked()));
     connect(ui->btnExportItem, SIGNAL(clicked(bool)), this, SIGNAL(exportItemClicked()));
     connect(ui->btnImportItem, SIGNAL(clicked(bool)), this, SIGNAL(importItemClicked()));
     connect(ui->btnImportCharacter, SIGNAL(clicked(bool)), this, SIGNAL(importCharacterClicked()));
@@ -60,6 +61,7 @@ void RibbonTabCampaign::setCampaignEnabled(bool enabled)
     ui->btnRemove->setEnabled(enabled);
     ui->btnNotes->setEnabled(enabled);
     ui->btnOverlays->setEnabled(enabled);
+    ui->btnTransitions->setEnabled(enabled);
     ui->btnExportItem->setEnabled(enabled);
     ui->btnImportItem->setEnabled(enabled);
     ui->btnImportCharacter->setEnabled(enabled);
@@ -99,6 +101,7 @@ void RibbonTabCampaign::showEvent(QShowEvent *event)
     setLineHeight(*ui->line, frameHeight);
     setStandardButtonSize(*ui->btnNotes, frameHeight);
     setStandardButtonSize(*ui->btnOverlays, frameHeight);
+    setStandardButtonSize(*ui->btnTransitions, frameHeight);
     setLineHeight(*ui->line_3, frameHeight);
     setStandardButtonSize(*ui->btnExportItem, frameHeight);
     setStandardButtonSize(*ui->btnImportItem, frameHeight);

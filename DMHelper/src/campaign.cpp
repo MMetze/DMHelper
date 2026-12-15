@@ -27,6 +27,19 @@ static int sanitizeTokenHealthBarMode(int mode)
     return mode;
 }
 
+static int sanitizePublishTransitionType(int type)
+{
+    if((type < DMHelper::PublishTransition_None) || (type > DMHelper::PublishTransition_Wipe))
+        return DMHelper::PublishTransition_None;
+
+    return type;
+}
+
+static int sanitizePublishTransitionDuration(int durationMs)
+{
+    return qBound(DMHelper::PUBLISH_TRANSITION_MIN_MS, durationMs, DMHelper::PUBLISH_TRANSITION_MAX_MS);
+}
+
 /*
  * XML strategy
  *
@@ -88,6 +101,8 @@ Campaign::Campaign(const QString& campaignName, QObject *parent) :
     _lastMonster(),
     _fearCount(0),
     _tokenHealthBarMode(DMHelper::TokenHealthBarMode_Off),
+    _publishTransitionType(DMHelper::PublishTransition_None),
+    _publishTransitionDuration(DMHelper::PUBLISH_TRANSITION_DEFAULT_MS),
     _ruleset(),
     _batchChanges(false),
     _changesMade(false),
@@ -149,6 +164,9 @@ void Campaign::inputXML(const QDomElement &element, bool isImport)
         tokenHealthBarMode = legacyShowTokenHealthBars ? DMHelper::TokenHealthBarMode_BothViews : DMHelper::TokenHealthBarMode_Off;
     }
     _tokenHealthBarMode = sanitizeTokenHealthBarMode(tokenHealthBarMode);
+
+    _publishTransitionType = sanitizePublishTransitionType(element.attribute("publishTransition", QString::number(DMHelper::PublishTransition_None)).toInt());
+    _publishTransitionDuration = sanitizePublishTransitionDuration(element.attribute("publishTransitionMs", QString::number(DMHelper::PUBLISH_TRANSITION_DEFAULT_MS)).toInt());
 
     // Load the bulk of the campaign contents
     CampaignObjectBase::inputXML(element, isImport);
@@ -457,6 +475,16 @@ bool Campaign::getShowTokenHealthBars() const
     return _tokenHealthBarMode == DMHelper::TokenHealthBarMode_BothViews;
 }
 
+int Campaign::getPublishTransitionType() const
+{
+    return _publishTransitionType;
+}
+
+int Campaign::getPublishTransitionDuration() const
+{
+    return _publishTransitionDuration;
+}
+
 Ruleset& Campaign::getRuleset()
 {
     return _ruleset;
@@ -568,6 +596,19 @@ void Campaign::setShowTokenHealthBars(bool show)
     setTokenHealthBarMode(show ? DMHelper::TokenHealthBarMode_BothViews : DMHelper::TokenHealthBarMode_Off);
 }
 
+void Campaign::setPublishTransition(int type, int durationMs)
+{
+    type = sanitizePublishTransitionType(type);
+    durationMs = sanitizePublishTransitionDuration(durationMs);
+    if((type == _publishTransitionType) && (durationMs == _publishTransitionDuration))
+        return;
+
+    _publishTransitionType = type;
+    _publishTransitionDuration = durationMs;
+    emit publishTransitionChanged(_publishTransitionType, _publishTransitionDuration);
+    emit dirty();
+}
+
 bool Campaign::validateCampaignIds()
 {
     QList<QUuid> knownIds;
@@ -642,6 +683,12 @@ void Campaign::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& 
     // Backward compatibility for older DMHelper versions.
     if(_tokenHealthBarMode == DMHelper::TokenHealthBarMode_BothViews)
         element.setAttribute("showTokenHealthBars", 1);
+
+    if(_publishTransitionType != DMHelper::PublishTransition_None)
+        element.setAttribute("publishTransition", _publishTransitionType);
+
+    if(_publishTransitionDuration != DMHelper::PUBLISH_TRANSITION_DEFAULT_MS)
+        element.setAttribute("publishTransitionMs", _publishTransitionDuration);
 
     if(_notes.count() > 0)
     {

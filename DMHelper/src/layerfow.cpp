@@ -247,19 +247,21 @@ void LayerFow::applySize(const QSize& size)
     if(size == _imageFow.size())
         return;
 
+    // Must precede initialize(): it replays the undo stack, which already rebuilds _cachedImage (the item's
+    // bounding rect) at the new size. The scene removes the item from its BSP index using the rect current at
+    // this call, so a late notification leaves stale index entries that dangle once the item is deleted.
+    if(_graphicsItem)
+        _graphicsItem->notifyGeometryChange();
+
     if(!_imageFow.isNull())
         uninitialize();
 
     _size = size;
     initialize(size);
 
+    // Refresh the cached image and request a full repaint of the new bounds
     if(_graphicsItem)
-    {
-        // Notify the scene that the bounding rect is changing, then refresh the
-        // cached image and request a full repaint of the new bounds.
-        _graphicsItem->notifyGeometryChange();
         dispatchFowUpdate(QRect(QPoint(), _imageFow.size()));
-    }
 
     // Defer GL object destruction to playerGLPaint() / playerGLUninitialize(), which run
     // with a current GL context. The previous GL object remains alive and rendered for at

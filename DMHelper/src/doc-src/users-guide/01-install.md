@@ -100,7 +100,7 @@ Four tabs are always there (**Legacy** is always the last tab):
 | Tab | What's on it |
 |---|---|
 | **DMHelper** | **New**, **Open**, **Save**, **Save As** and **Close** for campaigns; **User Guide** and **Get Started**; **Options**; **Updates**; **Help**; **About**. |
-| **Campaign** | Add entries (**Entry**, **Linked**, **Media**, **Party**, **Character**, **Map**, **Combat**), sounds (**Add Sound**, **Syrinscape**, **Syrin Online**), **Remove**, **Notes**, **Overlays**, **Export**, **Import** and **Import PC**. |
+| **Campaign** | Add entries (**Entry**, **Linked**, **Media**, **Party**, **Character**, **Map**, **Combat**), sounds (**Add Sound**, **Syrinscape**, **Syrin Online**), **Remove**, **Notes**, **Overlays**, **Transitions**, **Export**, **Import** and **Import PC**. |
 | **Tools** | The bestiary and spellbook, the soundboard, the DM screen, tables, quick reference, search, the Maps manager and the grid locks (see [Reference and preparation tools](#ch-reference)). |
 | **Legacy** | Older or less used tools: **Statistics** (for the selected battle), **YouTube** sounds, bestiary **Import** and **Export**, **Roll Dice**, **Market Gen**, **Calendar** and **Countdown**. |
 

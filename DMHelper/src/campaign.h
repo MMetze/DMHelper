@@ -65,6 +65,10 @@ public:
     int getTokenHealthBarMode() const;
     bool getShowTokenHealthBars() const;
 
+    // Player's window transition between published entries (DMHelper::PublishTransition)
+    int getPublishTransitionType() const;
+    int getPublishTransitionDuration() const;
+
     Ruleset& getRuleset();
     const Ruleset& getRuleset() const;
 
@@ -100,6 +104,7 @@ signals:
     void tokenHealthBarModeChanged(int mode);
     void overlaysChanged();
     void showTokenHealthBarsChanged(bool show);
+    void publishTransitionChanged(int type, int durationMs);
 
 public slots:
     void setDate(const BasicDate& date);
@@ -110,6 +115,7 @@ public slots:
     void setFearCount(int fearCount);
     void setTokenHealthBarMode(int mode);
     void setShowTokenHealthBars(bool show);
+    void setPublishTransition(int type, int durationMs);
     bool validateCampaignIds();
     bool correctDuplicateIds();
 
@@ -133,6 +139,8 @@ protected:
     QString _lastMonster;
     int _fearCount; // Todo: add ruleset-specific data storage
     int _tokenHealthBarMode;
+    int _publishTransitionType;
+    int _publishTransitionDuration;
 
     Ruleset _ruleset;
 

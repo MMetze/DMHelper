@@ -36,6 +36,7 @@ signals:
     void removeItemClicked();
     void showNotesClicked();
     void showOverlaysClicked();
+    void showTransitionsClicked();
     void exportItemClicked();
     void importItemClicked();
     void importCharacterClicked();

@@ -105,7 +105,7 @@
 
 const qreal ACTIVE_PIXMAP_SIZE = 800.0;
 const qreal COUNTDOWN_TIMER = 0.05;
-static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 0.5;
+static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 1.0; // The whole 5x5 sizer may span the map's shorter side
 static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
 
 // Fallback combatant-row UI used when the active ruleset does not specify one
@@ -241,6 +241,9 @@ BattleFrame::BattleFrame(QWidget *parent) :
 
     ui->graphicsView->setAcceptDrops(true);
     ui->graphicsView->installEventFilter(this);
+    // The view's own resize: the frame's resize comes before its layout has resized the view, so only here does the
+    // fit see the view's new size
+    ui->graphicsView->viewport()->installEventFilter(this);
 
     _countdownTimer = new QTimer(this);
     _countdownTimer->setSingleShot(false);
@@ -2527,6 +2530,15 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
 {
     if(!event)
         return false;
+
+    // Show the same part of the map in the view's new size, e.g. after a move between the central pane and staging
+    // The viewport is filtered only for this: its mouse events are the view's own, not clicks outside the map
+    if(obj == ui->graphicsView->viewport())
+    {
+        if(event->type() == QEvent::Resize)
+            fitViewToMapRect();
+        return CampaignObjectFrame::eventFilter(obj, event);
+    }
 
     if(event->type() == QEvent::KeyPress)
     {
@@ -4841,11 +4853,15 @@ void BattleFrame::storeViewRect()
     // visible area is not stored as it is: in a view much narrower than the map rect (staging) it would replace the
     // map rect with its own tall shape, and a wider view would then zoom far out to fit that shape. Instead the map
     // rect keeps its shape, follows the view's centre and is scaled by the zoom since it was last fitted.
+    const QSize viewportSize = ui->graphicsView->viewport()->size();
+    // A view with no size (collapsed or not laid out yet) shows nothing: storing that would lose the map rect
+    if(viewportSize.isEmpty())
+        return;
+
     const QRectF visibleRect = ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect();
     const QRectF mapRect = _model->getMapRect();
-    const QSize viewportSize = ui->graphicsView->viewport()->size();
     const qreal currentScale = ui->graphicsView->transform().m11();
-    if((!mapRect.isValid()) || (viewportSize.isEmpty()) || (currentScale <= 0.0))
+    if((!mapRect.isValid()) || (currentScale <= 0.0))
     {
         _model->setMapRect(visibleRect.toRect());
         return;
@@ -4891,6 +4907,14 @@ void BattleFrame::fitViewToMapRect()
 
     // The fit can show or hide scroll bars, which changes the viewport size again
     _fittedViewportSize = ui->graphicsView->viewport()->size();
+
+    // Zooming in and out continues from the fitted scale, not from the one before the fit
+    const qreal fittedScale = ui->graphicsView->transform().m11();
+    if((qIsFinite(fittedScale)) && (fittedScale > 0.0) && (!qFuzzyCompare(fittedScale, _scale)))
+    {
+        _scale = fittedScale;
+        setMapCursor();
+    }
 }
 
 void BattleFrame::gridSizerAccepted()

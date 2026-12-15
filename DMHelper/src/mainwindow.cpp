@@ -102,6 +102,7 @@
 #include "overlayrenderer.h"
 #include "overlayfear.h"
 #include "overlayseditdialog.h"
+#include "publishtransitionsdialog.h"
 #include <QResizeEvent>
 #include <QFileDialog>
 #include <QMimeData>
@@ -390,6 +391,7 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_controlHub->getCampaignControls(), SIGNAL(removeItemClicked()), this, SLOT(removeCurrentItem()));
     connect(_controlHub->getCampaignControls(), SIGNAL(showNotesClicked()), this, SLOT(showNotes()));
     connect(_controlHub->getCampaignControls(), SIGNAL(showOverlaysClicked()), this, SLOT(showOverlays()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(showTransitionsClicked()), this, SLOT(showPublishTransitions()));
     QShortcut* notesShortcut = new QShortcut(QKeySequence(tr("Ctrl+Alt+N", "Add Note")), this);
     connect(notesShortcut, SIGNAL(activated()), this, SLOT(addNote()));
     connect(_controlHub->getCampaignControls(), SIGNAL(exportItemClicked()), this, SLOT(exportCurrentItem()));
@@ -539,6 +541,9 @@ MainWindow::MainWindow(QWidget *parent) :
     // _centralHost / _stagingHost are the panes as created. A publish swap exchanges their places, so code that needs
     // the pane currently in the centre or in staging asks _playController.
     _playController = new PlayModeController(_centralHost, _stagingHost, _stagingPanel, ui->workspace, _pubWindow, this);
+    // The publish swap animation follows the side panel animation option
+    _playController->setSwapAnimationEnabled(_options->getPanelAnimations());
+    connect(_options, &OptionsContainer::panelAnimationsChanged, _playController, &PlayModeController::setSwapAnimationEnabled);
     // The tree marks the entry published from staging
     connect(_playController, &PlayModeController::objectPublished, this, [this](CampaignObjectBase* object) {
         if((!_treeModel) || (!object))
@@ -1234,6 +1239,16 @@ void MainWindow::showOverlays()
 
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->open();
+}
+
+void MainWindow::showPublishTransitions()
+{
+    if(!_campaign)
+        return;
+
+    PublishTransitionsDialog dlg(_campaign->getPublishTransitionType(), _campaign->getPublishTransitionDuration(), this);
+    if(dlg.exec() == QDialog::Accepted)
+        _campaign->setPublishTransition(dlg.getTransitionType(), dlg.getTransitionDuration());
 }
 
 void MainWindow::editCurrentItem()
@@ -2230,6 +2245,17 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
     ui->framePopups->setCampaign(campaign);
     if(_pubWindow->getOverlayRenderer())
         _pubWindow->getOverlayRenderer()->setCampaign(campaign);
+
+    // The player's window transition is a campaign setting
+    if(campaign)
+    {
+        _pubWindow->setPublishTransition(campaign->getPublishTransitionType(), campaign->getPublishTransitionDuration());
+        connect(campaign, &Campaign::publishTransitionChanged, _pubWindow, &PublishWindow::setPublishTransition);
+    }
+    else
+    {
+        _pubWindow->setPublishTransition(DMHelper::PublishTransition_None, DMHelper::PUBLISH_TRANSITION_DEFAULT_MS);
+    }
 
     ui->framePopups->setMinimumWidth(ui->framePopups->sizeHint().width());
     ui->treeView->setMinimumWidth(ui->treeView->sizeHint().width());

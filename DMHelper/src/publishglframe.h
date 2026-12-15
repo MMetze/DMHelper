@@ -2,6 +2,7 @@
 #define PUBLISHGLFRAME_H
 
 #include "overlayrenderer.h"
+#include "publishgltransition.h"
 #include <QOpenGLWidget>
 
 class PublishGLRenderer;
@@ -54,6 +55,9 @@ public slots:
 
     void setBackgroundColor(const QColor& color);
 
+    // Transition from one published renderer to the next (DMHelper::PublishTransition)
+    void setTransition(int type, int durationMs);
+
 protected:
     virtual void mousePressEvent(QMouseEvent* event) override;
     virtual void mouseMoveEvent(QMouseEvent* event) override;
@@ -65,9 +69,12 @@ protected:
 
     bool convertMousePosition(QMouseEvent& event, const QRect& scissorRect, QPointF& result);
     void paintDebugClockGL();
+    // The current frame without overlays, debug clock or stream capture
+    QImage grabContentFrame();
 
 protected slots:
     void initializeRenderer();
+    void handleFrameSwapped();
 
 private:
     bool _initialized;
@@ -78,6 +85,7 @@ private:
     QTimer* _debugClockTimer;
 
     bool _showOverlays;
+    PublishGLTransition _transition;
 };
 
 #endif // PUBLISHGLFRAME_H

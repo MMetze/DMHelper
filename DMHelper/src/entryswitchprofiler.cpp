@@ -5,6 +5,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDialog>
+#include <QEventLoop>
 #include <QFile>
 #include <QImage>
 #include <QPixmap>
@@ -37,9 +38,22 @@ namespace
     constexpr int RESIZE_STEP_PIXELS = 8;      // about one mouse move while dragging
     constexpr int RESIZE_MIN_START_WIDTH = 400; // a narrower (or collapsed) list starts the measurement at this width
     constexpr int RESIZE_BREAKDOWN_LINES = 30;  // lines of the per-event breakdown in the resize report
+    // Experiment (DMH_PROFILE_PUBLISH="<entry A>|<entry B>"): PLAY mode publish swaps between two entries
+    const char* const PUBLISH_ENTRIES_VARIABLE = "DMH_PROFILE_PUBLISH";
+    const char* const PUBLISH_TRANSITION_VARIABLE = "DMH_PROFILE_TRANSITION"; // DMHelper::PublishTransition, default crossfade
+    const char* const PUBLISH_SEPARATOR = "|";
+    const char* const STAGING_PUBLISH_BUTTON_NAME = "btnPublish";
+    constexpr int PUBLISH_ROUNDS = 6;              // publishes measured, alternating B and A
+    constexpr int PUBLISH_TRANSITION_TYPE = 1;     // DMHelper::PublishTransition_Crossfade
+    constexpr int PUBLISH_TRANSITION_MS = 500;
+    constexpr int PUBLISH_ROUND_WAIT_MS = 2500;    // overlay + publish + fade + player transition, with margin
+    constexpr int PUBLISH_SETTLE_MS = 500;         // after staging an entry, before its publish
+    constexpr double NS_PER_SECOND = 1000000000.0;
 
     bool s_active = false;
     QHash<QString, qint64>* s_phases = nullptr;
+    QHash<QString, QList<qint64>>* s_frames = nullptr;
+    QElapsedTimer s_frameClock;
 
     QString formatMs(qint64 ns)
     {
@@ -96,6 +110,12 @@ void EntrySwitchProfiler::addPhase(const char* phase, qint64 ns)
 {
     if((s_active) && (s_phases))
         (*s_phases)[QString::fromLatin1(phase)] += ns;
+}
+
+void EntrySwitchProfiler::markFrame(const char* stream)
+{
+    if((s_active) && (s_frames) && (s_frameClock.isValid()))
+        (*s_frames)[QString::fromLatin1(stream)].append(s_frameClock.nsecsElapsed());
 }
 
 void EntrySwitchProfiler::answerModalDialogs()
@@ -172,6 +192,15 @@ void EntrySwitchProfiler::run()
     {
         writeLine(QStringLiteral("Campaign load: %1 ms, %2 entries").arg(formatMs(loadNs)).arg(_entries.count()));
         profileSplitterResize(qEnvironmentVariable(RESIZE_ENTRY_VARIABLE));
+        s_active = false;
+        s_phases = nullptr;
+        finish(EXIT_SUCCESS);
+    }
+
+    if(qEnvironmentVariableIsSet(PUBLISH_ENTRIES_VARIABLE))
+    {
+        writeLine(QStringLiteral("Campaign load: %1 ms, %2 entries").arg(formatMs(loadNs)).arg(_entries.count()));
+        profilePublishSwap(qEnvironmentVariable(PUBLISH_ENTRIES_VARIABLE));
         s_active = false;
         s_phases = nullptr;
         finish(EXIT_SUCCESS);
@@ -309,6 +338,188 @@ void EntrySwitchProfiler::profileSplitterResize(const QString& entryName)
     for(int i = 0; (i < classTimes.count()) && (i < RESIZE_BREAKDOWN_LINES); ++i)
         writeLine(QStringLiteral("%1 ms  x%2  %3").arg(formatMs(classTimes.at(i).first / RESIZE_STEPS), -8)
                       .arg(_paintCounts.value(classTimes.at(i).second) / RESIZE_STEPS).arg(classTimes.at(i).second));
+}
+
+const EntrySwitchProfiler::Entry* EntrySwitchProfiler::findEntry(const QString& name) const
+{
+    for(const Entry& entry : std::as_const(_entries))
+    {
+        if(entry.name == name)
+            return &entry;
+    }
+
+    return nullptr;
+}
+
+bool EntrySwitchProfiler::clickStagingPublish()
+{
+    QWidget* stagingPanel = nullptr;
+    const QList<QWidget*> widgets = _mainWindow->findChildren<QWidget*>();
+    for(QWidget* widget : widgets)
+    {
+        if(widget->inherits("StagingPanelFrame"))
+        {
+            stagingPanel = widget;
+            break;
+        }
+    }
+
+    QAbstractButton* button = stagingPanel ? stagingPanel->findChild<QAbstractButton*>(QString::fromLatin1(STAGING_PUBLISH_BUTTON_NAME)) : nullptr;
+    if((!button) || (!button->isEnabled()) || (!button->isVisible()))
+        return false;
+
+    button->click();
+    return true;
+}
+
+void EntrySwitchProfiler::waitEvents(int durationMs)
+{
+    // A real event loop, so animations and paints are paced as they are for the DM
+    QEventLoop loop;
+    QTimer::singleShot(durationMs, &loop, &QEventLoop::quit);
+    loop.exec();
+}
+
+void EntrySwitchProfiler::profilePublishSwap(const QString& entryNames)
+{
+    const QStringList names = entryNames.split(QString::fromLatin1(PUBLISH_SEPARATOR));
+    const Entry* first = (names.count() == 2) ? findEntry(names.at(0)) : nullptr;
+    const Entry* second = (names.count() == 2) ? findEntry(names.at(1)) : nullptr;
+    if((!first) || (!second))
+    {
+        writeLine(QStringLiteral("ERROR: %1 must name two entries: \"<entry A>|<entry B>\"").arg(QString::fromLatin1(PUBLISH_ENTRIES_VARIABLE)));
+        return;
+    }
+
+    // PLAY mode, through the PREP / PLAY switch
+    QAbstractButton* modeSwitch = nullptr;
+    const QList<QAbstractButton*> buttons = _mainWindow->findChildren<QAbstractButton*>();
+    for(QAbstractButton* button : buttons)
+    {
+        if(button->inherits("ModeSwitch"))
+        {
+            modeSwitch = button;
+            break;
+        }
+    }
+    if(!modeSwitch)
+    {
+        writeLine(QStringLiteral("ERROR: the PREP / PLAY switch was not found"));
+        return;
+    }
+    modeSwitch->setChecked(true);
+    waitEvents(PUBLISH_SETTLE_MS);
+
+    // The player's window transition, set directly so the campaign is not changed
+    bool typeOk = false;
+    int transitionType = qEnvironmentVariableIntValue(PUBLISH_TRANSITION_VARIABLE, &typeOk);
+    if(!typeOk)
+        transitionType = PUBLISH_TRANSITION_TYPE;
+    QWidget* publishWindow = nullptr;
+    const QList<QWidget*> topLevels = QApplication::topLevelWidgets();
+    for(QWidget* widget : topLevels)
+    {
+        if(widget->inherits("PublishWindow"))
+        {
+            publishWindow = widget;
+            break;
+        }
+    }
+    if(publishWindow)
+        QMetaObject::invokeMethod(publishWindow, "setPublishTransition", Qt::DirectConnection, Q_ARG(int, transitionType), Q_ARG(int, PUBLISH_TRANSITION_MS));
+
+    writeLine(QStringLiteral("--- Publish swaps between \"%1\" and \"%2\": %3 rounds, transition type %4, %5 ms ---")
+                  .arg(first->name, second->name).arg(PUBLISH_ROUNDS).arg(transitionType).arg(PUBLISH_TRANSITION_MS));
+
+    // Warm-up: the first entry is published, so every measured round swaps two open entries
+    switchTo(*first);
+    if(!clickStagingPublish())
+    {
+        writeLine(QStringLiteral("ERROR: could not publish \"%1\" from staging").arg(first->name));
+        return;
+    }
+    waitEvents(PUBLISH_ROUND_WAIT_MS);
+
+    QHash<QString, qint64> phaseTotals;
+    QHash<QString, QList<qint64>> intervals;
+    QHash<QString, int> frameCounts;
+    QHash<QString, qint64> spans;
+    int rounds = 0;
+    s_frameClock.start();
+    for(int round = 0; round < PUBLISH_ROUNDS; ++round)
+    {
+        const Entry* entry = ((round % 2) == 0) ? second : first;
+        switchTo(*entry);
+        waitEvents(PUBLISH_SETTLE_MS);
+
+        s_phases->clear();
+        QHash<QString, QList<qint64>> frames;
+        s_frames = &frames;
+        QElapsedTimer clickTimer;
+        clickTimer.start();
+        const bool clicked = clickStagingPublish();
+        markFrame("(publish click)");
+        waitEvents(PUBLISH_ROUND_WAIT_MS);
+        s_frames = nullptr;
+        if(!clicked)
+        {
+            writeLine(QStringLiteral("Round %1: could not publish \"%2\"").arg(round + 1).arg(entry->name));
+            continue;
+        }
+
+        ++rounds;
+        const qint64 clickNs = frames.value(QStringLiteral("(publish click)")).value(0);
+        QStringList roundTexts;
+        for(auto it = frames.constBegin(); it != frames.constEnd(); ++it)
+        {
+            const QList<qint64>& times = it.value();
+            if(it.key().startsWith(QLatin1Char('(')) || times.isEmpty())
+                continue;
+
+            frameCounts[it.key()] += times.count();
+            spans[it.key()] += times.last() - times.first();
+            for(int i = 1; i < times.count(); ++i)
+                intervals[it.key()].append(times.at(i) - times.at(i - 1));
+            roundTexts.append(QStringLiteral("%1: %2 frames from +%3 to +%4 ms").arg(it.key()).arg(times.count())
+                                  .arg(formatMs(times.first() - clickNs), formatMs(times.last() - clickNs)));
+        }
+        for(auto it = s_phases->constBegin(); it != s_phases->constEnd(); ++it)
+            phaseTotals[it.key()] += it.value();
+
+        std::sort(roundTexts.begin(), roundTexts.end());
+        writeLine(QStringLiteral("Round %1 (publish \"%2\"): %3").arg(round + 1).arg(entry->name, roundTexts.join(QStringLiteral("; "))));
+    }
+    s_frameClock.invalidate();
+
+    if(rounds == 0)
+        return;
+
+    writeLine(QStringLiteral("--- Frames per publish (mean over %1 rounds) ---").arg(rounds));
+    QList<QString> streams = frameCounts.keys();
+    std::sort(streams.begin(), streams.end());
+    for(const QString& stream : streams)
+    {
+        QList<qint64> values = intervals.value(stream);
+        std::sort(values.begin(), values.end());
+        qint64 sum = 0;
+        for(qint64 value : values)
+            sum += value;
+        const qint64 mean = values.isEmpty() ? 0 : sum / values.count();
+        const qint64 median = values.isEmpty() ? 0 : values.at(values.count() / 2);
+        const qint64 worst = values.isEmpty() ? 0 : values.last();
+        const double fps = (mean > 0) ? NS_PER_SECOND / static_cast<double>(mean) : 0.0;
+        writeLine(QStringLiteral("%1 %2 frames over %3 ms | interval mean %4, median %5, worst %6 ms | %7 fps")
+                      .arg(stream, -REPORT_NAME_WIDTH)
+                      .arg(static_cast<double>(frameCounts.value(stream)) / rounds, 0, 'f', 1)
+                      .arg(formatMs(spans.value(stream) / rounds), formatMs(mean), formatMs(median), formatMs(worst))
+                      .arg(fps, 0, 'f', 1));
+    }
+
+    writeLine(QStringLiteral("--- Phases per publish (mean) ---"));
+    QList<QString> phaseNames = phaseTotals.keys();
+    std::sort(phaseNames.begin(), phaseNames.end());
+    for(const QString& phase : phaseNames)
+        writeLine(QStringLiteral("%1 %2 ms").arg(phase, -REPORT_NAME_WIDTH).arg(formatMs(phaseTotals.value(phase) / rounds)));
 }
 
 void EntrySwitchProfiler::collectEntries(const QModelIndex& parent)

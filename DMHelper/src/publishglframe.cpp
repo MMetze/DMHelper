@@ -3,6 +3,7 @@
 #include "publishglimagerenderer.h"
 #include "dmh_opengl.h"
 #include "streamcapturegl.h"
+#include "entryswitchprofiler.h"
 #include <QMouseEvent>
 #include <QTimer>
 #include <QDateTime>
@@ -30,9 +31,11 @@ PublishGLFrame::PublishGLFrame(QWidget *parent) :
     _overlayRenderer(new OverlayRenderer(nullptr, this)),
     _streamCapture(nullptr),
     _debugClockTimer(nullptr),
-    _showOverlays(true)
+    _showOverlays(true),
+    _transition()
 {
     connect(_overlayRenderer, &OverlayRenderer::updateWindow, this, &PublishGLFrame::updateWidget);
+    connect(this, &QOpenGLWidget::frameSwapped, this, &PublishGLFrame::handleFrameSwapped);
 }
 
 void PublishGLFrame::setDebugClockVisible(bool visible)
@@ -104,6 +107,8 @@ void PublishGLFrame::cleanup()
     if(_overlayRenderer)
         _overlayRenderer->cleanupGL();
 
+    _transition.cleanupGL();
+
     if(_streamCapture)
         _streamCapture->cleanupGL();
 }
@@ -169,9 +174,14 @@ void PublishGLFrame::setRenderer(PublishGLRenderer* renderer)
     {
         if(!renderer)
         {
-            _showOverlays = false;
-            renderer = new PublishGLImageRenderer(nullptr, grabFramebuffer(), _renderer->getBackgroundColor());
-            _showOverlays = true;
+            // Unpublished: the last frame stays on screen
+            _transition.stop();
+            renderer = new PublishGLImageRenderer(nullptr, grabContentFrame(), _renderer->getBackgroundColor());
+        }
+        else if((_initialized) && (isVisible()) && (_transition.isEnabled()))
+        {
+            // The outgoing frame, including any transition still running, is taken away over the new one
+            _transition.start(grabContentFrame());
         }
 
         makeCurrent();
@@ -210,6 +220,31 @@ void PublishGLFrame::setBackgroundColor(const QColor& color)
 {
     if(_renderer)
         _renderer->setBackgroundColor(color);
+}
+
+void PublishGLFrame::setTransition(int type, int durationMs)
+{
+    const bool wasActive = _transition.isActive();
+    _transition.setType(type);
+    _transition.setDuration(durationMs);
+    if((wasActive) && (!_transition.isActive()))
+        update();
+}
+
+QImage PublishGLFrame::grabContentFrame()
+{
+    EntrySwitchProfiler::Scope profileScope("player: content grab");
+    _showOverlays = false;
+    QImage result = grabFramebuffer();
+    _showOverlays = true;
+    return result;
+}
+
+void PublishGLFrame::handleFrameSwapped()
+{
+    // A running transition is drawn at the display's frame rate
+    if(_transition.isActive())
+        update();
 }
 
 void PublishGLFrame::mousePressEvent(QMouseEvent* event)
@@ -302,13 +337,28 @@ void PublishGLFrame::resizeGL(int w, int h)
 
 void PublishGLFrame::paintGL()
 {
+    if(_showOverlays)
+        EntrySwitchProfiler::markFrame(_transition.isActive() ? "player: transition" : "player: frame");
+    EntrySwitchProfiler::Scope profileScope(_showOverlays ? "player: paintGL" : "player: content grab paintGL");
+
     if(_renderer)
     {
         DMH_DEBUG_OPENGL_FRAME_START();
         _renderer->paintGL();
     }
 
-    if((_overlayRenderer) && (_showOverlays))
+    // The previous entry is drawn over the new one until the transition ends; overlays stay on top of both
+    if((_transition.isActive()) && (context()))
+    {
+        EntrySwitchProfiler::Scope transitionScope("player: transition draw");
+        _transition.paintGL(context()->functions(), context()->extraFunctions(), deviceFrameSize());
+    }
+
+    // A content grab (unpublish freeze, transition snapshot) leaves out everything drawn over the content
+    if(!_showOverlays)
+        return;
+
+    if(_overlayRenderer)
         _overlayRenderer->paintGL();
 
     if(_debugClockTimer)

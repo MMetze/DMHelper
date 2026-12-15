@@ -63,7 +63,21 @@ ribbon's **Publish** button and shows the same state; click it again to unpublis
 
 When you publish the entry in the staging panel, it swaps places with the main area: the main area shows the
 newly published entry, and the staging panel keeps its place and size, now holding the entry that was published
-before.
+before. A short animation shows the two changing places. It follows the **Animate side panels** option in
+**Options**.
+
+### Transitions {#publish-transitions}
+
+By default the Player's Window changes straight to the newly published entry. To soften the change, click
+**Transitions** on the **Campaign** tab and choose a **Transition**:
+
+- **None**: the new entry appears straight away.
+- **Crossfade**: the previous entry fades into the new one.
+- **Fade through black**: the previous entry fades to black, then the new one fades in.
+- **Wipe**: the new entry is uncovered from left to right.
+
+**Duration** sets how long the transition takes. The transition is saved with the campaign. Overlays stay on top
+throughout. There is no transition when you stop publishing, or when the Player's Window showed nothing before.
 
 You can also publish a monster's or spell's picture from the bestiary or spellbook with <kbd>Ctrl</kbd>+<kbd>P</kbd>
 while that window is open.

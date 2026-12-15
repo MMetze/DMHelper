@@ -12,7 +12,7 @@
 #include <QDebug>
 
 const int CONFIGURE_GRID_DEFAULT_ANGLE = 50;
-static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 0.5;
+static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 1.0; // The whole 5x5 sizer may span the map's shorter side
 static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
 
 ConfigureLockedGridDialog::ConfigureLockedGridDialog(QWidget *parent) :

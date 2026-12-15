@@ -363,6 +363,9 @@ set(DMHELPER_SOURCES
     publishgltokenhighlighteffect.cpp
     publishgltokenhighlighthealthbar.cpp
     publishgltokenhighlightref.cpp
+    publishgltransition.cpp
+    publishswapoverlay.cpp
+    publishtransitionsdialog.cpp
     publishwindow.cpp
     quickref.cpp
     quickrefdatawidget.cpp
@@ -749,6 +752,9 @@ set(DMHELPER_HEADERS
     publishgltokenhighlighteffect.h
     publishgltokenhighlighthealthbar.h
     publishgltokenhighlightref.h
+    publishgltransition.h
+    publishswapoverlay.h
+    publishtransitionsdialog.h
     publishwindow.h
     quickref.h
     quickrefdatawidget.h
@@ -923,6 +929,7 @@ set(DMHELPER_FORMS
     presentupdatedialog.ui
     publishbuttonframe.ui
     publishbuttonribbon.ui
+    publishtransitionsdialog.ui
     quickrefdatawidget.ui
     quickrefframe.ui
     randommarketdialog.ui

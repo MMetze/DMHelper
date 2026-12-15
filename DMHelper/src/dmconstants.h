@@ -222,6 +222,15 @@ namespace DMHelper
         TokenHealthBarMode_BothViews
     };
 
+    // How the player's window changes from the published content to the next one
+    enum PublishTransition
+    {
+        PublishTransition_None = 0,
+        PublishTransition_Crossfade,
+        PublishTransition_FadeThroughBlack,
+        PublishTransition_Wipe
+    };
+
     enum MovementType
     {
         MovementType_None = 0,
@@ -292,6 +301,10 @@ namespace DMHelper
     const int ANIMATION_TIMER_DURATION = 25;
     const int ANIMATION_TIMER_PREVIEW = 5000;
     const int ANIMATION_TIMER_PREVIEW_FRAMES = ANIMATION_TIMER_PREVIEW / ANIMATION_TIMER_DURATION;
+
+    const int PUBLISH_TRANSITION_DEFAULT_MS = 500;
+    const int PUBLISH_TRANSITION_MIN_MS = 100;
+    const int PUBLISH_TRANSITION_MAX_MS = 5000;
 
     const int XPThresholds[4][20] = {
         { 25,  50,  75, 125,  250,  300,  350,  450,  550,  600,  800, 1000, 1100, 1250, 1400, 1600, 2000, 2100,  2400,  2800},

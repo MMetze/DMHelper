@@ -77,6 +77,7 @@ StagingPanelFrame::StagingPanelFrame(QWidget *parent) :
     ui->btnPublish->installEventFilter(this);
 
     updateMinimizeIcon();
+    updateHeaderDirection();
 
     _animation = new QVariantAnimation(this);
     _animation->setDuration(STAGING_ANIMATION_MS);
@@ -137,6 +138,7 @@ void StagingPanelFrame::setSide(int side)
 
     _side = newSide;
     updateMinimizeIcon();
+    updateHeaderDirection();
     updatePlacement();
 }
 
@@ -396,4 +398,11 @@ void StagingPanelFrame::updateMinimizeIcon()
 {
     // Minimising slides the panel towards its own edge
     ui->btnMinimize->setIcon(QIcon(QString(_side == Qt::LeftEdge ? STAGING_MINIMIZE_LEFT_ICON : STAGING_MINIMIZE_RIGHT_ICON)));
+}
+
+void StagingPanelFrame::updateHeaderDirection()
+{
+    // The header is designed for the left side, with Publish next to the central pane. On the right side it is
+    // mirrored, so Publish is again the button nearest the central pane.
+    ui->layoutHeader->setDirection(_side == Qt::LeftEdge ? QBoxLayout::LeftToRight : QBoxLayout::RightToLeft);
 }

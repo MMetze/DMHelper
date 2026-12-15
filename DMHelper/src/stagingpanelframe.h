@@ -73,6 +73,7 @@ private:
     void placeGrip();
     void paintGrip();
     void updateMinimizeIcon();
+    void updateHeaderDirection();
 
     Ui::StagingPanelFrame *ui;
     CampaignObjectFrameStack* _stack;

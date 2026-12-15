@@ -96,6 +96,11 @@ void PublishWindow::setRenderer(PublishGLRenderer* renderer)
     _publishFrame->setRenderer(renderer);
 }
 
+void PublishWindow::setPublishTransition(int type, int durationMs)
+{
+    _publishFrame->setTransition(type, durationMs);
+}
+
 void PublishWindow::keyPressEvent(QKeyEvent * event)
 {
     if(event->key() == Qt::Key_Escape)

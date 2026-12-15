@@ -95,6 +95,7 @@ public slots:
     void showNotes();
     void addNote();
     void showOverlays();
+    void showPublishTransitions();
     void editCurrentItem();
     void setCurrentItemIcon();
     void clearCurrentItemIcon();
