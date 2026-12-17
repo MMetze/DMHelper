@@ -494,7 +494,7 @@
         <enum>Qt::FocusPolicy::NoFocus</enum>
        </property>
        <property name="styleSheet">
-        <string notr="true">color: rgb(0, 0, 255);</string>
+        <string notr="true">color: palette(link);</string>
        </property>
        <property name="text">
         <string>TextLabel</string>

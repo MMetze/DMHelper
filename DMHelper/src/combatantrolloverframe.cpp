@@ -115,7 +115,7 @@ CombatantRolloverFrame::CombatantRolloverFrame(CombatantWidget* combatantWidget,
     {
         //ui->frameInfo->setStyleSheet(QStringLiteral("background-color: transparent;"));
         //ui->frameInfoContents->setStyleSheet(QStringLiteral("background-color: transparent;"));
-        ui->listActions->setStyleSheet(QStringLiteral("background-color: transparent;"));
+        ui->listActions->setStyleSheet(QStringLiteral("QListWidget#listActions { background-color: transparent; }"));
     }
     else
     {

@@ -37,7 +37,7 @@
    <item>
     <widget class="Line" name="line">
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -67,7 +67,7 @@
        <item row="0" column="1">
         <widget class="QSpinBox" name="spnLevel">
          <property name="styleSheet">
-          <string notr="true">background-color: transparent;</string>
+          <string notr="true">QSpinBox { background-color: transparent; }</string>
          </property>
          <property name="minimum">
           <number>0</number>
@@ -227,7 +227,7 @@
    <item>
     <widget class="Line" name="line_2">
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -260,7 +260,7 @@
      <item>
       <widget class="QTextEdit" name="txtDescription">
        <property name="styleSheet">
-        <string notr="true">background: transparent;</string>
+        <string notr="true">QTextEdit { background: transparent; }</string>
        </property>
        <property name="markdown">
         <string/>

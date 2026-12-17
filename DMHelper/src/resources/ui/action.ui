@@ -10,9 +10,6 @@
     <height>98</height>
    </rect>
   </property>
-  <property name="styleSheet">
-   <string notr="true">color: rgb(50, 50, 50);</string>
-  </property>
   <property name="frameShape">
    <enum>QFrame::Box</enum>
   </property>

@@ -40,8 +40,7 @@
           </size>
          </property>
          <property name="styleSheet">
-          <string notr="true">background: transparent;
-</string>
+          <string notr="true">QComboBox#cmbLocation { background: transparent; }</string>
          </property>
          <property name="editable">
           <bool>true</bool>
@@ -68,8 +67,7 @@
           </size>
          </property>
          <property name="styleSheet">
-          <string notr="true">background: transparent;
-</string>
+          <string notr="true">QComboBox#cmbShop { background: transparent; }</string>
          </property>
          <property name="editable">
           <bool>true</bool>

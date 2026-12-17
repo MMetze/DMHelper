@@ -10,9 +10,6 @@
     <height>717</height>
    </rect>
   </property>
-  <property name="styleSheet">
-   <string notr="true">color: rgb(50, 50, 50);</string>
-  </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
     <widget class="QLineEdit" name="name">
@@ -87,9 +84,6 @@
         <font>
          <italic>true</italic>
         </font>
-       </property>
-       <property name="styleSheet">
-        <string notr="true">color: rgb(0, 0, 0);</string>
        </property>
        <property name="text">
         <string>class</string>
@@ -222,9 +216,6 @@
         <font>
          <italic>true</italic>
         </font>
-       </property>
-       <property name="styleSheet">
-        <string notr="true">color: rgb(0, 0, 0);</string>
        </property>
        <property name="text">
         <string>alignment</string>
@@ -397,7 +388,7 @@
       </size>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -2045,7 +2036,7 @@
         </size>
        </property>
        <property name="styleSheet">
-        <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+        <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 palette(shadow), stop:1 transparent);</string>
        </property>
        <property name="frameShadow">
         <enum>QFrame::Shadow::Plain</enum>
@@ -2310,7 +2301,7 @@ or Death Magic</string>
       </size>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -2592,7 +2583,7 @@ or Death Magic</string>
        <item>
         <widget class="QTextEdit" name="txtEquipment">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="dmhValue" stdset="0">
           <string>equipment</string>
@@ -2618,7 +2609,7 @@ or Death Magic</string>
        <item>
         <widget class="QTextEdit" name="txtProficiencies">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="dmhValue" stdset="0">
           <string>proficiencies</string>
@@ -2648,7 +2639,7 @@ or Death Magic</string>
        <item>
         <widget class="QTextEdit" name="txtSpellData">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="textInteractionFlags">
           <set>Qt::TextInteractionFlag::LinksAccessibleByKeyboard|Qt::TextInteractionFlag::LinksAccessibleByMouse|Qt::TextInteractionFlag::TextBrowserInteraction|Qt::TextInteractionFlag::TextEditable|Qt::TextInteractionFlag::TextEditorInteraction|Qt::TextInteractionFlag::TextSelectableByKeyboard|Qt::TextInteractionFlag::TextSelectableByMouse</set>
@@ -2716,7 +2707,7 @@ or Death Magic</string>
        <item>
         <widget class="QTextEdit" name="txtNotes">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="dmhValue" stdset="0">
           <string>notes</string>

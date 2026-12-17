@@ -196,7 +196,7 @@
         </font>
        </property>
        <property name="styleSheet">
-        <string notr="true">color: rgb(0, 0, 255);</string>
+        <string notr="true">color: palette(link);</string>
        </property>
        <property name="text">
         <string>&lt;a href=&quot;https://dm-helper.itch.io/dm-helper&quot;&gt;https://dm-helper.itch.io/dm-helper&lt;/a&gt;</string>

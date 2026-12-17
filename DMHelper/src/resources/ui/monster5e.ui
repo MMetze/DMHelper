@@ -108,7 +108,7 @@
    <item>
     <widget class="Line" name="line">
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -314,7 +314,7 @@
    <item>
     <widget class="Line" name="line_2">
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -1100,7 +1100,7 @@
    <item>
     <widget class="Line" name="line_3">
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -1353,7 +1353,7 @@
    <item>
     <widget class="Line" name="line_4">
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>

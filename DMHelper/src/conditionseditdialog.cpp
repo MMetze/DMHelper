@@ -106,7 +106,8 @@ void ConditionsEditDialog::populateConditions()
         QFrame* groupFrame = new QFrame(ui->scrollAreaWidgetContents);
         groupFrame->setFrameShape(QFrame::StyledPanel);
         groupFrame->setFrameShadow(QFrame::Raised);
-        groupFrame->setStyleSheet(QStringLiteral("background: transparent;"));
+        // No background style sheet: a frame is already transparent, and an unscoped rule would cascade into the
+        // buttons and replace their palette colours
         QHBoxLayout* frameLayout = new QHBoxLayout(groupFrame);
         frameLayout->setContentsMargins(4, 4, 4, 4);
         frameLayout->setSpacing(6);

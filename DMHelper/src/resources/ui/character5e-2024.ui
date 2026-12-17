@@ -10,9 +10,6 @@
     <height>478</height>
    </rect>
   </property>
-  <property name="styleSheet">
-   <string notr="true">color: rgb(50, 50, 50);</string>
-  </property>
   <layout class="QVBoxLayout" name="verticalLayout_13" stretch="0,0,0,0,1,0,3,3">
    <property name="spacing">
     <number>3</number>
@@ -102,9 +99,6 @@
         <font>
          <italic>true</italic>
         </font>
-       </property>
-       <property name="styleSheet">
-        <string notr="true">color: rgb(0, 0, 0);</string>
        </property>
        <property name="text">
         <string>class</string>
@@ -237,9 +231,6 @@
         <font>
          <italic>true</italic>
         </font>
-       </property>
-       <property name="styleSheet">
-        <string notr="true">color: rgb(0, 0, 0);</string>
        </property>
        <property name="text">
         <string>alignment</string>
@@ -412,7 +403,7 @@
       </size>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -1264,7 +1255,7 @@
       </size>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 rgba(50, 50, 50, 255), stop:1 rgba(50, 50, 50, 0));</string>
+      <string notr="true">background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 palette(shadow), stop:1 transparent);</string>
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
@@ -1299,7 +1290,7 @@
        <item>
         <widget class="QTextEdit" name="txtSpellData">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="textInteractionFlags">
           <set>Qt::TextInteractionFlag::LinksAccessibleByKeyboard|Qt::TextInteractionFlag::LinksAccessibleByMouse|Qt::TextInteractionFlag::TextBrowserInteraction|Qt::TextInteractionFlag::TextEditable|Qt::TextInteractionFlag::TextEditorInteraction|Qt::TextInteractionFlag::TextSelectableByKeyboard|Qt::TextInteractionFlag::TextSelectableByMouse</set>
@@ -1328,7 +1319,7 @@
        <item>
         <widget class="QTextEdit" name="txtProficiencies">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="dmhValue" stdset="0">
           <string>proficiencies</string>
@@ -1410,9 +1401,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>acrobatics</string>
              </property>
@@ -1443,9 +1431,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>animalHandling</string>
@@ -1478,9 +1463,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>arcana</string>
              </property>
@@ -1511,9 +1493,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>athletics</string>
@@ -1546,9 +1525,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>deception</string>
              </property>
@@ -1579,9 +1555,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>history</string>
@@ -1614,9 +1587,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>insight</string>
              </property>
@@ -1647,9 +1617,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>intimidation</string>
@@ -1682,9 +1649,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>investigation</string>
              </property>
@@ -1715,9 +1679,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>medicine</string>
@@ -1750,9 +1711,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>nature</string>
              </property>
@@ -1783,9 +1741,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>perception</string>
@@ -1818,9 +1773,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>performance</string>
              </property>
@@ -1851,9 +1803,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>persuasion</string>
@@ -1886,9 +1835,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>religion</string>
              </property>
@@ -1919,9 +1865,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>sleightOfHand</string>
@@ -1954,9 +1897,6 @@
                <italic>true</italic>
               </font>
              </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
-             </property>
              <property name="text">
               <string>stealth</string>
              </property>
@@ -1987,9 +1927,6 @@
               <font>
                <italic>true</italic>
               </font>
-             </property>
-             <property name="styleSheet">
-              <string notr="true">color: rgb(0, 0, 0);</string>
              </property>
              <property name="text">
               <string>survival</string>
@@ -2068,7 +2005,7 @@
        <item>
         <widget class="QTextEdit" name="txtEquipment">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="dmhValue" stdset="0">
           <string>equipment</string>
@@ -2094,7 +2031,7 @@
        <item>
         <widget class="QTextEdit" name="txtNotes">
          <property name="styleSheet">
-          <string notr="true">background: transparent;</string>
+          <string notr="true">QTextEdit { background: transparent; }</string>
          </property>
          <property name="dmhValue" stdset="0">
           <string>notes</string>
