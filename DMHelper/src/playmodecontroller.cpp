@@ -147,8 +147,9 @@ void PlayModeController::enterPrep(CampaignObjectBase* selectedObject)
             _centralHost->activateObject(selectedObject);
         }
     }
-    else if(_centralHost->getObject())
+    else if(_centralHost->hasContent())
     {
+        // An entry, or a published monster's bestiary page
         _centralHost->deactivateObject();
         _centralHost->showPage(DMHelper::CampaignType_Base);
     }
@@ -216,24 +217,29 @@ void PlayModeController::publishStaged()
     if((!_play) || (!_centralHost) || (!_stagingHost) || (!_stagingPanel))
         return;
 
-    // A monster is not a campaign entry: its image is published and the panes stay as they are
-    if(_stagingHost->getPageType() == FrameHost::BESTIARY_PAGE)
-    {
-        _stagingHost->publishMonster();
-        return;
-    }
-
     // One publish swap at a time: a second click during the animation is ignored
     if(_swapOverlay)
         return;
 
+    // A monster is not a campaign entry, but its bestiary page swaps into the central pane like one (nullptr below)
     CampaignObjectBase* stagedObject = _stagingHost->getObject();
-    CampaignObjectFrame* stagedFrame = _stagingHost->getCurrentFrame();
-    if((!stagedObject) || (!stagedFrame) || (!stagedFrame->isPublishEnabled()))
+    if(!isStagedPublishable(stagedObject))
         return;
 
     if((!_swapAnimationEnabled) || (!startSwapAnimation(stagedObject)))
         performPublishSwap(stagedObject);
+}
+
+bool PlayModeController::isStagedPublishable(const CampaignObjectBase* expectedObject) const
+{
+    if(!_stagingHost)
+        return false;
+
+    if(!expectedObject)
+        return (_stagingHost->getPageType() == FrameHost::BESTIARY_PAGE) && (!_stagingHost->getMonster().isEmpty());
+
+    CampaignObjectFrame* stagedFrame = _stagingHost->getCurrentFrame();
+    return (_stagingHost->getObject() == expectedObject) && (stagedFrame) && (stagedFrame->isPublishEnabled());
 }
 
 void PlayModeController::setSwapAnimationEnabled(bool enabled)
@@ -265,13 +271,15 @@ bool PlayModeController::startSwapAnimation(CampaignObjectBase* stagedObject)
         panelShot = _stagingPanel->grab();
         liveShot = liveStack->grab();
     }
-    const bool liveMovesToStaging = (_centralHost->getObject() != nullptr);
+    const bool liveMovesToStaging = _centralHost->hasContent();
 
     _swapOverlay = new PublishSwapOverlay(_workspace, panelShot, panelRect, stagedRect, liveShot, liveRect, liveMovesToStaging);
+    // A staged monster has no entry; a staged entry that was deleted meanwhile must not be taken for one
+    const bool stagedMonster = (stagedObject == nullptr);
     QPointer<CampaignObjectBase> expectedObject(stagedObject);
-    connect(_swapOverlay, &PublishSwapOverlay::swapReached, this, [this, expectedObject]() {
-        if(expectedObject)
-            performPublishSwap(expectedObject);
+    connect(_swapOverlay, &PublishSwapOverlay::swapReached, this, [this, expectedObject, stagedMonster]() {
+        if((stagedMonster) || (expectedObject))
+            performPublishSwap(expectedObject.data());
         revealSwapOverlay();
     });
     _swapOverlay->start();
@@ -286,28 +294,33 @@ void PlayModeController::revealSwapOverlay()
 
 void PlayModeController::performPublishSwap(CampaignObjectBase* expectedObject)
 {
-    if((!_play) || (!_centralHost) || (!_stagingHost) || (!_stagingPanel) || (!expectedObject))
+    if((!_play) || (!_centralHost) || (!_stagingHost) || (!_stagingPanel))
         return;
 
     // The staging pane may have changed while the swap was animated
-    CampaignObjectBase* stagedObject = _stagingHost->getObject();
-    CampaignObjectFrame* stagedFrame = _stagingHost->getCurrentFrame();
-    if((stagedObject != expectedObject) || (!stagedFrame) || (!stagedFrame->isPublishEnabled()))
+    if(!isStagedPublishable(expectedObject))
         return;
 
     EntrySwitchProfiler::Scope profileScope("swap: swap and publish");
 
-    qDebug() << "[PlayModeController] Publishing the staged entry " << stagedObject->getName();
-
-    // The staged entry becomes the central pane's entry and the previously published entry moves to staging, both
-    // still open
+    // The staged entry (or monster) becomes the central pane's and the previously published entry moves to staging,
+    // both still open
     swapHosts();
-    _centralHost->publishCurrent();
-    _lastPublishedId = stagedObject->getID();
-    emit objectPublished(stagedObject);
+    if(expectedObject)
+    {
+        qDebug() << "[PlayModeController] Publishing the staged entry " << expectedObject->getName();
+        _centralHost->publishCurrent();
+        _lastPublishedId = expectedObject->getID();
+        emit objectPublished(expectedObject);
+    }
+    else
+    {
+        qDebug() << "[PlayModeController] Publishing the staged monster " << _centralHost->getMonster();
+        _centralHost->publishMonster();
+    }
 
     // Staging keeps its place and size: it now holds the previously published entry
-    if(_stagingHost->getObject())
+    if(_stagingHost->hasContent())
     {
         showStaging(true);
     }

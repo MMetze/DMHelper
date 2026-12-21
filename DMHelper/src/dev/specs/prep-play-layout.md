@@ -1,5 +1,10 @@
 # DMHelper — Prep / Play Layout Redesign (Spec for Claude Code)
 
+> Status: implemented (Prep/Play plan Phases 1–11, 2026-12). This is the original request; where the built behaviour
+> differs (staging defaults to the left, no 10% peek after Publish, publish controls hidden in PREP, monsters publish
+> with a swap), the decision record [../architecture/workspace-modes.md](../architecture/workspace-modes.md) is
+> authoritative.
+
 ## Purpose
 
 DMHelper has grown a large feature set (campaign management, bestiary, spellbooks, tables, calendars, sound, character and monster sheets, combat, maps, initiative and more). Long-time users manage, but new users find a single all-in-one surface overwhelming. This change reorganises the main window around **what the DM is doing right now** (preparing vs. running the game) without splitting the app into separate tools.

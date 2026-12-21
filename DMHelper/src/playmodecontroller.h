@@ -70,7 +70,10 @@ private:
     void setActiveHost(FrameHost* host);
     void showStaging(bool show);
     void updateStagingHeader();
+    // Whether staging still shows the entry and it can be published; nullptr = a monster on the bestiary page
+    bool isStagedPublishable(const CampaignObjectBase* expectedObject) const;
     // The publish swap itself, once any animation has reached its end. Does nothing if the staged entry changed.
+    // expectedObject nullptr = the staged monster.
     void performPublishSwap(CampaignObjectBase* expectedObject);
     // Starts the swap animation; false if it cannot run (the swap is then done straight away)
     bool startSwapAnimation(CampaignObjectBase* stagedObject);

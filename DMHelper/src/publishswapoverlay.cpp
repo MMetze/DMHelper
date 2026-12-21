@@ -29,6 +29,18 @@ QRectF lerpRect(const QRectF& from, const QRectF& to, qreal t)
                   from.width() + ((to.width() - from.width()) * t),
                   from.height() + ((to.height() - from.height()) * t));
 }
+
+// The largest rect with the snapshot's proportions that fits in the pane, centred: a card scales without stretching
+QRectF fitRect(const QPixmap& pixmap, const QRectF& bounds)
+{
+    const QSizeF pixmapSize = pixmap.deviceIndependentSize();
+    if((pixmapSize.isEmpty()) || (bounds.isEmpty()))
+        return bounds;
+
+    QRectF result(QPointF(), pixmapSize.scaled(bounds.size(), Qt::KeepAspectRatio));
+    result.moveCenter(bounds.center());
+    return result;
+}
 }
 
 PublishSwapOverlay::PublishSwapOverlay(QWidget* parent, const QPixmap& panelShot, const QRect& panelRect, const QRect& stagedRect,
@@ -41,6 +53,8 @@ PublishSwapOverlay::PublishSwapOverlay(QWidget* parent, const QPixmap& panelShot
     _liveShot(liveShot),
     _liveRect(liveRect),
     _liveMovesToStaging(liveMovesToStaging),
+    _liveTargetRect(),
+    _stagedTargetRect(),
     _revealShot(),
     _revealing(false),
     _moveAnimation(new QVariantAnimation(this)),
@@ -56,6 +70,10 @@ PublishSwapOverlay::PublishSwapOverlay(QWidget* parent, const QPixmap& panelShot
         _stagedShot = _panelShot.copy(sourceRect.toRect());
         _stagedShot.setDevicePixelRatio(ratio);
     }
+
+    // Each card starts exactly over its pane and ends fitted into the other one, keeping its proportions
+    _liveTargetRect = fitRect(_liveShot, _stagedRect);
+    _stagedTargetRect = fitRect(_stagedShot, _liveRect);
 
     // Only the two panes are covered. The overlay paints every pixel, so the editors under it are not repainted each
     // frame.
@@ -146,9 +164,9 @@ void PublishSwapOverlay::paintEvent(QPaintEvent* event)
     painter.setOpacity(_opacity);
     painter.fillRect(_liveRect, palette().window());
 
-    const QRectF liveCardRect = lerpRect(_liveRect, _stagedRect, _progress);
+    const QRectF liveCardRect = lerpRect(_liveRect, _liveTargetRect, _progress);
     const qreal liveCardOpacity = _liveMovesToStaging ? 1.0 : 1.0 - _progress;
-    const QRectF stagedCardRect = lerpRect(_stagedRect, _liveRect, _progress);
+    const QRectF stagedCardRect = lerpRect(_stagedRect, _stagedTargetRect, _progress);
     const qreal outlineStrength = (_progress < OUTLINE_FADE_START) ? 1.0 : (1.0 - _progress) / (1.0 - OUTLINE_FADE_START);
 
     // The panel is above the live pane, so the card going to the panel passes over the other one halfway; the panel

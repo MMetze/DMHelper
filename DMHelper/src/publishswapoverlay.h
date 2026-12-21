@@ -43,6 +43,8 @@ private:
     QPixmap _liveShot;
     QRect _liveRect;
     bool _liveMovesToStaging;
+    QRectF _liveTargetRect;   // where the live card ends: fitted into the staged editor's place
+    QRectF _stagedTargetRect; // where the staged card ends: fitted into the central pane
     QPixmap _revealShot; // the real panes after the swap, under the fading overlay
     bool _revealing;
 

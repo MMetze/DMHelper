@@ -191,8 +191,10 @@ void FrameHost::setPublishHost(bool publishHost)
 
     _publishHost = publishHost;
 
-    // A battle moving into staging collapses its initiative list there; one moving to the centre shows its saved state
-    if(_battleFrame)
+    // The initiative list moves with the battle: shown or hidden as it was in the other pane
+    if((_battleFrame) && (getCurrentFrame() == _battleFrame) && (_object))
+        _battleFrame->moveInitiativeViewState(!_publishHost);
+    else if(_battleFrame)
         _battleFrame->setInitiativeViewOverride(!_publishHost);
 
     if(!_controlHub)

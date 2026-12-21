@@ -123,6 +123,9 @@ static const char* const PARTY_LAYER_NAME = "Party";
 // The World Map ribbon's "Default Icon", used when Show Party is turned on before an icon is chosen
 static const char* const DEFAULT_PARTY_ICON = ":/img/data/icon_contentparty.png";
 static constexpr int MARKER_DEFAULT_ICON_SCALE = 100; // a new marker is one grid square, the size of a medium token
+// In a narrow pane (staging) the initiative list takes at most this share of the battle's width, but never less than
+// its header needs (wider rows scroll sideways); the map gets the rest. A wide pane is not affected: the list is narrower than this anyway.
+static constexpr qreal INITIATIVE_MAX_WIDTH_FRACTION = 0.4;
 
 static void applyCombatantVisualState(QGraphicsItem* item, BattleDialogModelCombatant* combatant)
 {
@@ -1286,6 +1289,23 @@ void BattleFrame::setInitiativeViewOverride(bool override)
     applyInitiativePanelState();
 }
 
+void BattleFrame::moveInitiativeViewState(bool override)
+{
+    if(_initiativeViewOverride == override)
+        return;
+
+    // The battle changes panes in a publish swap: the initiative list stays as the DM sees it. Going to the centre,
+    // the view-only state becomes the battle's saved state.
+    const bool collapsed = isInitiativePanelCollapsed();
+    if((!override) && (_model))
+        _model->setInitiativePanelCollapsed(collapsed);
+
+    _initiativeViewOverride = override;
+    _initiativeViewCollapsed = collapsed;
+
+    applyInitiativePanelState();
+}
+
 int BattleFrame::getEffectiveInitiativeType() const
 {
     if((_model) && (_model->getInitiativeType() != BattleDialogModel::INITIATIVE_TYPE_DEFAULT))
@@ -1317,6 +1337,9 @@ void BattleFrame::applyInitiativePanelState()
     // this never changes what the players see
     const bool collapsed = isInitiativePanelCollapsed();
     ui->layoutWidget->setVisible(!collapsed);
+    // A reopened list gets its width back from the splitter: keep it to its share once the layout has settled
+    if(!collapsed)
+        QTimer::singleShot(0, this, &BattleFrame::limitInitiativeWidth);
     emit initiativePanelCollapsedChanged(collapsed);
 }
 
@@ -2834,14 +2857,38 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
 
 void BattleFrame::resizeEvent(QResizeEvent *event)
 {
+    limitInitiativeWidth();
     fitViewToMapRect();
     QFrame::resizeEvent(event);
+}
+
+void BattleFrame::limitInitiativeWidth()
+{
+    if((ui->layoutWidget->isHidden()) || (ui->splitter->count() < 2))
+        return;
+
+    const int totalWidth = ui->splitter->width() - ui->splitter->handleWidth();
+    if(totalWidth <= 0)
+        return;
+
+    // Rows wider than the list scroll sideways, so only the header row limits how narrow it can be
+    const int minimumWidth = ui->layoutWidget->minimumSizeHint().width();
+    const int maximumWidth = qMax(minimumWidth, qRound(INITIATIVE_MAX_WIDTH_FRACTION * static_cast<qreal>(totalWidth)));
+
+    QList<int> sizes = ui->splitter->sizes();
+    if(sizes.at(1) <= maximumWidth)
+        return;
+
+    sizes[1] = maximumWidth;
+    sizes[0] = qMax(0, totalWidth - maximumWidth);
+    ui->splitter->setSizes(sizes);
 }
 
 void BattleFrame::showEvent(QShowEvent *event)
 {
     Q_UNUSED(event);
     qDebug() << "[Battle Frame] shown (" << isVisible() << ")";
+    limitInitiativeWidth();
     fitViewToMapRect();
 
     QScreen* primary = QGuiApplication::primaryScreen();

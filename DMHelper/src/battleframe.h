@@ -130,6 +130,8 @@ public slots:
     // View-only initiative list state for this pane (staging): starts collapsed and never changes the battle's saved
     // state. Off: the battle's saved state applies.
     void setInitiativeViewOverride(bool override);
+    // Like setInitiativeViewOverride, but the open battle keeps its current collapsed state (publish swap)
+    void moveInitiativeViewState(bool override);
     void setInitiativeScale(qreal initiativeScale);
     void setCombatantTokenType(int combatantTokenType);
     void setShowCountdown(bool showCountdown);
@@ -380,6 +382,8 @@ private slots:
     void setMapRectFromView(const QRectF& mapRect);
 
     int getEffectiveInitiativeType() const;
+    // Keeps the initiative list to its share of a narrow pane (INITIATIVE_MAX_WIDTH_FRACTION)
+    void limitInitiativeWidth();
     void applyInitiativeType();
     void applyInitiativePanelState();
     void applyDistanceSettings();

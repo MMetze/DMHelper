@@ -11,6 +11,7 @@ user-facing summary that the user guide and release notes take their wording fro
 | Data files: which shipped files are app-owned or user data, and when an update may replace them | [data-files.md](data-files.md) |
 | Campaign file version: refusing newer files, and why v3.1 renamed the campaign element | [campaign-file-version.md](campaign-file-version.md) |
 | Maps are battles: one entry type for maps and battles, layer-owned pictures, distance scale, party icon, conversion | [maps-are-battles.md](maps-are-battles.md) |
+| Workspace modes: PREP and PLAY, side panels, staging, the publish swap, monsters in staging, shared history | [workspace-modes.md](workspace-modes.md) |
 
 Related: feature specs in [../specs/](../specs/), implementation plans in [../plans/](../plans/). The user-docs
 rebuild is tracked in [../../docs-project/](../../docs-project/README.md).

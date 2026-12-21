@@ -26,6 +26,10 @@ match the app, the checklist (or the guide) is wrong. Note it and carry on.
 
 **Stop at once** on data loss, a secret on the Player's Window, or a repeated crash. Keep the scratch folder and logs.
 
+**Publishing needs PLAY mode.** DMHelper starts in **PREP**, where the publish controls are hidden. For every step
+that says **Publish**, switch to **PLAY** (bottom-right corner), select the entry (it opens in the staging panel) and
+click the staging panel's publish button. S29 tests the modes themselves.
+
 ---
 
 ## P0: release gate
@@ -138,6 +142,24 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 - [ ] Folder contains `SmokeExport.xml` and `smoke-map-square.png`. It does **not** contain `smoke-linked.md` (Linked Lore moved under Adventures in S02) or extra layer files (K8, expected). Note what is there: ______
 - [ ] Move `export` to `C:\SmokeRun\moved`. New campaign `Import Test`; **Import** `moved\SmokeExport.xml`, Asset Directory `C:\SmokeRun\assets` → "Import completed successfully!"; Square Map shows its picture.
 - [ ] Repeat three times: select Square Map, **Publish**, **Close** campaign (save), reopen → no errors.
+
+Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
+
+### S29 Workspace modes (PREP/PLAY)
+Uses `Smoke Realm.xml`, Square Map and the Smoke Battle from S02/S04, and *Smoke Sentinel* from S19's bestiary import
+(import `smoke-bestiary.xml` first if S19 hasn't run). Guide: *The workspace: PREP and PLAY*.
+- [ ] No campaign open → no PREP/PLAY switch in the bottom-right corner. Open the campaign → switch shows **PREP**.
+- [ ] PREP: select *Notes* → opens in the main area; no publish strip in the ribbon, no corner **Publish**.
+- [ ] Tree: **Collapse** → edge tab only; click the tab → back. Unpin → tree lies over the main area; click in the main area → it closes. Pin again. Same for the toolbox (right).
+- [ ] Switch to **PLAY** with nothing published → main area blank in the Player's Window background colour; *Notes* moves to the staging panel (orange border).
+- [ ] Staging publish button → *Notes* moves to the main area, Player's Window shows `SMOKE-NOTES-001`; staging closes (nothing was published before).
+- [ ] Select Square Map → opens in staging. Zoom in on the red corner. Publish from staging → Square Map in the main area **at the same zoom**, Player's Window shows the map; *Notes* is now in staging, same panel width.
+- [ ] Select Square Map in the tree → staging minimises. Drag the grip on the edge → staging opens again.
+- [ ] Drag the staging edge narrower than a third of the main area → content is clipped, not squashed. **Move staging to the other side** → panel moves.
+- [ ] Select the Smoke Battle → staging, initiative list hidden. **Show the initiative list** → shown; rows wider than the list scroll sideways. Hide it again, publish → battle in the main area with the list **still hidden**; publish Square Map back from staging → the battle returns to staging with the list hidden.
+- [ ] Double-click *Smoke Sentinel* (or **Tools › Bestiary**) → bestiary page in staging, title **Bestiary**. Publish → bestiary page in the main area, Player's Window shows the monster's picture.
+- [ ] <kbd>Alt</kbd>+<kbd>Left</kbd> / <kbd>Alt</kbd>+<kbd>Right</kbd> → steps through staging; the published entry is skipped. Switch to **PREP** → main area shows the selected entry; back/forward steps through the main area and skips the monster. Player's Window keeps its picture.
+- [ ] Note the panel widths and the staging side, close DMHelper and restart → same layout, starts in **PREP**.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
@@ -294,6 +316,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 | S12 | | | | S26 | | |
 | S13 | | | | S27 | | |
 | S14 | | | | S28 | | |
+| S29 | | | | | | |
 
 Release rule (from the smoke spec): every P0 case passes on the release packages; no Fail in privacy (S06, S07, S10),
 save/export (S02, S12) or health (S05). P2 Blocked needs a reason.

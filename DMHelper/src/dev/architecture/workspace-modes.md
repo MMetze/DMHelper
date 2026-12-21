@@ -1,0 +1,67 @@
+# Workspace modes: PREP and PLAY
+
+Status: decided 2026-12-05 to 2026-12-17, implemented in Prep/Play plan Phases 1–11
+([../plans/prep-play-layout.md](../plans/prep-play-layout.md)). Spec:
+[../specs/prep-play-layout.md](../specs/prep-play-layout.md). Maps merging into battles, decided in the same plan, has
+its own record: [maps-are-battles.md](maps-are-battles.md).
+
+## Decision
+
+- **One workspace, two modes.** PREP and PLAY share the main window's structure: campaign tree (left), central pane,
+  toolbox (right), ribbon. PLAY changes what the central pane means and adds the staging panel. The PREP/PLAY switch
+  (`ModeSwitch`) is in the status bar, hidden while no campaign is open. The app always starts in PREP, and closing,
+  opening or creating a campaign returns to PREP. The mode is not saved.
+- **Side panels.** The tree and the toolbox each have three states: collapsed (edge tab), overlay (over the central
+  pane, closed by an outside click) and pinned (own column), with a Collapse button and one Pin toggle. Width and open
+  state are user settings (`OptionsContainer`). The toolbox holds the overlays/sounds list (`PopupsPreviewFrame`).
+- **PREP** (D2): the central pane shows the selected entry for editing. There are no publish controls (publish strip,
+  corner Publish, bestiary publish are hidden), but whatever is published stays published.
+- **PLAY:** the central pane shows the published entry, or the last published entry when publishing is off, or a blank
+  page in the Player's Window background colour when nothing has been published. Everything opened goes to the
+  staging panel; selecting the published entry minimises staging.
+- **Two editor hosts** (D1). Each pane has its own complete set of editor frames (`FrameHost`), so staging has full
+  editing. The ribbon is bound to the pane the DM last clicked (`ControlHub` + `PlayModeController::eventFilter`); the
+  publish controls always belong to the central pane. The staging panel's border shows when the ribbon is bound to it.
+- **Staging panel.** Resizable from 95% of the central pane down to nothing; below 30% of the central width the
+  content keeps that width and is clipped at the outer edge. Side (default left) and open width are user settings.
+  Header: title, initiative button (battle with a collapsed list only), Publish, swap side, minimise.
+- **Publish swap.** Publish in staging swaps the panes' places and roles without closing either editor
+  (`PlayModeController::swapHosts` moves the frame stacks): the staged entry is published in the centre, the
+  previously published entry moves to staging, which keeps its place and size (no 10% peek: user decision
+  2026-12-13). Animated by `PublishSwapOverlay` (snapshots swap, keeping their aspect ratio, then the real swap and
+  publish run under the overlay, then it fades); gated by the "Animate side panels" option (D5).
+- **Monsters** (D6). In PREP a monster opens in the bestiary dialog; in PLAY it opens on a bestiary page in staging.
+  Publishing a staged monster swaps the bestiary page into the centre like an entry and publishes its image
+  (2026-12-17). The tree's publish marker is not changed, since a monster is not an entry.
+- **Initiative list in staging.** A battle activated in staging starts with its DM initiative list collapsed, as a
+  view-only state that doesn't touch the battle's saved state (`BattleFrame::setInitiativeViewOverride`). In a swap
+  the state moves with the battle (`moveInitiativeViewState`): going to the centre, it becomes the saved state. The
+  list takes at most 40% of a narrow pane, never less than its header; rows scroll sideways
+  (`BattleFrame::limitInitiativeWidth`). None of this changes the player-window initiative display (M2).
+- **History** (D4). One back/forward history for both modes (`CampaignTreeActiveStack`): PREP cycles the central pane
+  and skips monsters; PLAY cycles staging, includes monsters and skips the published entry. Deleted entries are
+  dropped.
+
+## Why
+
+New users found the all-in-one window overwhelming, and DMs at the table need to look things up and prepare the next
+scene without disturbing what the players see. Two modes of one window, rather than two tools, keep one set of entries
+and one way of working, and the staging panel gives PLAY a private workbench next to the published view.
+
+## User-facing summary
+
+DMHelper has two modes, switched in the bottom-right corner. In PREP you open and edit entries in the main area; there
+is nothing to publish. In PLAY the main area shows what your players see, and anything you open goes to the staging
+panel beside it, where you can edit it as usual. Publish in the staging panel swaps the two: the staged entry is
+published in the main area and the previous one moves to staging. Monsters open in staging in PLAY and publish the same
+way. Back and forward step through the main area in PREP and the staging panel in PLAY. The tree and the toolbox can be
+pinned, laid over the main area or collapsed; their widths, and the staging panel's side and width, are remembered.
+
+## Code
+
+`mainwindow.cpp` (`setWorkspaceMode`, `openMonster`, `openBestiary`, `updateInitiativeButtons`,
+`updatePublishCornerButton`, history check), `playmodecontroller.h/.cpp`, `framehost.h/.cpp`, `controlhub.h/.cpp`,
+`workspaceframe.h/.cpp`, `sidepanelframe.h/.cpp`, `stagingpanelframe.h/.cpp/.ui`, `publishswapoverlay.h/.cpp`,
+`modeswitch.h/.cpp`, `campaigntreeactivestack.h/.cpp`, `battleframe.cpp` (initiative view state and width),
+`optionscontainer.cpp` (panel and staging settings). User guide: `doc-src/users-guide/01a-workspace.md`. Smoke: S29 in
+`docs-project/smoke/manual-checklist.md`.

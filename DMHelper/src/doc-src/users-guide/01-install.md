@@ -80,18 +80,22 @@ the next update replaces it anyway.
      Save as doc-src/users-guide/images/main-window.png; Claude adds the image reference. -->
 
 
-The main window has five parts:
+The main window has these parts:
 
 1. **The ribbon** along the top, with tabs of buttons.
 2. **The campaign tree** on the left: everything in your campaign (see [The campaign tree](#campaign-tree)).
-3. **The back and forward arrows** above the tree, to step through the entries you've visited
+3. **The back and forward arrows** with the tree, to step through the entries you've visited
    (<kbd>Alt</kbd>+<kbd>Left</kbd> / <kbd>Alt</kbd>+<kbd>Right</kbd>).
-4. **The main area** on the right, showing whatever is selected in the tree: a map, a battle, a text, a character.
-5. **The publish strip** at the right-hand end of the ribbon, always there: **Publish**, the **Player's Window**
-   button, rotation, background colour and the **Layers** button (see [Player screen and privacy](#ch-player-screen)).
+4. **The main area** in the middle. In **PREP** mode it shows whatever is selected in the tree; in **PLAY** mode it
+   shows what's published.
+5. **The toolbox** on the right, listing the campaign's overlays and the sounds that are playing.
+6. **The PREP / PLAY switch** in the bottom-right corner, while a campaign is open.
+7. In **PLAY** mode only: **the publish strip** at the right-hand end of the ribbon (**Publish**, the **Player's
+   Window** button, rotation, background colour and the **Layers** button, see [Player screen and
+   privacy](#ch-player-screen)), and **the staging panel** beside the main area.
 
-A side panel lists overlays and any sounds that are playing, so you can reach them quickly.
-<!-- VERIFY: the side panel (framePopups) position and when it is shown/collapsed. -->
+The tree and the toolbox can be pinned, laid over the main area or collapsed to a tab on the window edge. [The
+workspace: PREP and PLAY](#ch-workspace) explains the two modes, the side panels and the staging panel.
 
 ### The ribbon tabs {#install-ribbon}
 
@@ -124,7 +128,7 @@ DMHelper works with two windows:
 - **The Player's Window** shows only what you *publish*: a map with its fog, a battle with the monsters the players
   know about, a handout, a scrolling text.
 
-Click **Player's Window** in the publish strip to open it, drag it onto the screen your players can see, and press
+Switch to **PLAY** mode, click **Player's Window** in the publish strip to open it, drag it onto the screen your players can see, and press
 <kbd>F</kbd> inside it to go full screen. [Player screen and privacy](#ch-player-screen) explains everything you can
 control there.
 

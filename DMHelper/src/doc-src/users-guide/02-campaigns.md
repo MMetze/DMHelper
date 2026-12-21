@@ -102,7 +102,8 @@ A campaign saved by a *newer* version of DMHelper than yours may not open; updat
 
 ## The campaign tree {#campaign-tree}
 
-The campaign tree on the left shows everything in your campaign. Click an entry to open it on the right. The ribbon
+The campaign tree on the left shows everything in your campaign. Click an entry to open it: in the main area in
+**PREP** mode, or in the staging panel in **PLAY** mode (see [The workspace: PREP and PLAY](#ch-workspace)). The ribbon
 changes to match: a map or a battle brings up the **View**, **Map**, **Combat** and **World Map** tabs, a text entry
 the **Entry** tab, and so on.
 
@@ -174,8 +175,9 @@ mistake, close the campaign without saving and reopen it, or open the latest cop
 ### Go back and forward {#campaign-history}
 
 The arrow buttons at the top left of the window, or <kbd>Alt</kbd>+<kbd>Left</kbd> and <kbd>Alt</kbd>+<kbd>Right</kbd>,
-step back and forward through the entries you've looked at, like a web browser. The history isn't saved with the
-campaign.
+step back and forward through the entries you've looked at, like a web browser. In **PLAY** mode they step through
+the staging panel instead of the main area (see [Back and forward](#workspace-history)). The history isn't saved with
+the campaign.
 
 ## Campaign notes {#campaign-notes}
 

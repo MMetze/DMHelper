@@ -14,7 +14,8 @@ players see, and how to set the window up on a second screen or a table TV.
 
 ## The Player's Window {#player-window}
 
-The publish strip at the right-hand end of the ribbon is there on every tab:
+The publish strip at the right-hand end of the ribbon is there on every tab in **PLAY** mode (see [The workspace:
+PREP and PLAY](#ch-workspace)). In **PREP** mode it's hidden, but whatever is published stays on the Player's Window.
 
 | Control | What it does |
 |---|---|
@@ -51,12 +52,17 @@ DM view too, with its notes, hidden monsters and see-through fog.
 
 ## Publish {#publish}
 
-1. Select the entry you want to show in the campaign tree: a map, a battle, a text entry, a media entry, a party.
-2. Click **Publish**, or press <kbd>Ctrl</kbd>+<kbd>P</kbd>. If the Player's Window isn't open yet, it opens.
+1. Switch to **PLAY** mode with the switch in the bottom-right corner.
+2. Select the entry you want to show in the campaign tree: a map, a battle, a text entry, a media entry, a party. It
+   opens in the staging panel.
+3. Click the staging panel's publish button (**Publish the staged entry to the player's window**). The entry moves to
+   the main area and is published. If the Player's Window isn't open yet, it opens.
 
-**Publish** stays on (highlighted) while that entry is published. While it's on, the Player's Window follows
-along: reveal fog, move a token or scroll the text, and players see it straight away. Select a different entry and
-click **Publish** to show that instead.
+**Publish** in the ribbon (<kbd>Ctrl</kbd>+<kbd>P</kbd>) works on the entry in the main area. It stays on
+(highlighted) while that entry is published. While it's on, the Player's Window follows along: reveal fog, move a
+token or scroll the text, and players see it straight away. Click it to stop publishing, and again to publish the
+main area's entry once more.
+<!-- VERIFY: Ctrl+P acts on the central pane's entry in PLAY (publish controls belong to the central host). -->
 
 In **PLAY** mode there's also a **Publish** button in the top-right corner of the main area. It does the same as the
 ribbon's **Publish** button and shows the same state; click it again to unpublish.
