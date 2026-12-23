@@ -23,7 +23,7 @@
 // App-owned files are replaced from the shipped copy whenever the app version
 // changes (a differing user copy is moved to backup/ first). Every other
 // shipped data file is user data and is only ever copied when missing.
-static const char* const APP_OWNED_CORE_DATA_PATTERNS[] = { "ruleset.xml", "monster*.xml", "character*.xml", "conditions*.xml", "spell5e.xml" };
+static const char* const APP_OWNED_CORE_DATA_PATTERNS[] = { "ruleset.xml", "monster*.xml", "character*.xml", "conditions*.xml", "spell5e.xml", "dmscreen*.xml" };
 static const char* const APP_OWNED_UI_DIR = "ui";
 static const char* const APP_OWNED_UI_PATTERNS[] = { "*.xml", "*.png", "*.jpg", "*.ui" };
 static const char* const BACKUP_DIR = "backup";

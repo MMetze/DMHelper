@@ -17,7 +17,7 @@ and use a separate Windows account or a backed-up data folder (see the checklist
 |---|---|---|
 | `Smoke Realm.xml` | Campaign (format 3.0, ruleset **DnD 5e 2014**, calendar Gregorian, date 31/12/1491). Tree: **Notes**; **Party** › Smoke Fighter, Smoke Wizard; **Adventures** › Smoke Adventure › Secret Notes; **World** › Linked Lore (linked), Smoke Tone A (sound). | `SMOKE-NOTES-001` in Notes; `PLAYER-SAFE-TEXT-002` in Smoke Adventure (with a `[[Secret Notes]]` link); `DM SECRET: the vault code is 7319` in Secret Notes only. |
 | `smoke-linked.md` | Target of **Linked Lore** (relative path). | `SMOKE-LINKED-004` |
-| `smoke-bestiary.xml` | Bestiary 2.3 with two monsters. Import it with **Tools › Import**. | **Smoke Sentinel**: AC 17, HP 22, HD 4d8+4, XP 200, action *Smoke Slam* (`SMOKE-MONSTER-ACTION-003`), limited-use *Smoke Burst* 2/round. **Smoke Wisp**: AC 11, HP 7, HD 2d6, size Tiny. |
+| `smoke-bestiary.xml` | Bestiary 2.3 with two monsters. Import it with the bestiary **Import** on the **Campaign** tab. | **Smoke Sentinel**: AC 17, HP 22, HD 4d8+4, XP 200, action *Smoke Slam* (`SMOKE-MONSTER-ACTION-003`), limited-use *Smoke Burst* 2/round. **Smoke Wisp**: AC 11, HP 7, HD 2d6, size Tiny. |
 | `tables/Smoke Weather.xml` | Random table, three equal entries. Point **Options › Tables Directory** at `tables/`. | `SMOKE-TABLE-A/B/C` |
 | `smoke-map-square.png` | 500 × 500 map, grid lines every 50 px (10 × 10 squares). | Corners: top-left red, top-right green, bottom-left blue, bottom-right yellow; black cross in the centre. Grid **Size** 50, offset 0. |
 | `smoke-map-wide.png` | 800 × 400 map, same landmarks (16 × 8 squares). | As above. |

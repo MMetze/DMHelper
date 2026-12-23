@@ -8,6 +8,7 @@
 #include "publishwindow.h"
 #include "publishswapoverlay.h"
 #include "entryswitchprofiler.h"
+#include "layermenubutton.h"
 #include "dmconstants.h"
 #include <QApplication>
 #include <QMouseEvent>
@@ -476,6 +477,13 @@ void PlayModeController::swapHosts()
     // The publish controls go with the central pane: release them before the other pane takes them
     _centralHost->setPublishHost(false);
     _stagingHost->setPublishHost(true);
+
+    // The layer buttons stay with their panes (central corner, staging header), so each host takes the other's
+    LayerMenuButton* centralLayerButton = _centralHost->getLayerButton();
+    LayerMenuButton* stagingLayerButton = _stagingHost->getLayerButton();
+    _centralHost->setLayerButton(stagingLayerButton);
+    _stagingHost->setLayerButton(centralLayerButton);
+
     std::swap(_centralHost, _stagingHost);
     _swapped = !_swapped;
 

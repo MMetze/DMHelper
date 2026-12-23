@@ -118,6 +118,7 @@ public slots:
     void readSpellbook();
     void handleSpellbookRead(const QString& spellbookFileName);
     void readQuickRef();
+    void updateDMScreen();
 
 signals:
     void campaignLoaded(Campaign* campaign);

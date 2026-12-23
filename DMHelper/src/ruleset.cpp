@@ -32,6 +32,7 @@ Ruleset::Ruleset(const QString& name, QObject *parent) :
     _combatantFrameUIFile(),
     _combatantFrameDataFile(),
     _lairActionUIFile(),
+    _dmScreenFile(),
     _combatantDoneCheckbox(),
     _hitPointsCountDown(true),
     _movementType(DMHelper::MovementType_Distance),
@@ -65,6 +66,7 @@ Ruleset::Ruleset(const RuleFactory::RulesetTemplate& rulesetTemplate, QObject *p
     _combatantFrameUIFile(),
     _combatantFrameDataFile(),
     _lairActionUIFile(),
+    _dmScreenFile(),
     _combatantDoneCheckbox(),
     _hitPointsCountDown(true),
     _movementType(DMHelper::MovementType_Distance),
@@ -164,6 +166,10 @@ void Ruleset::inputXML(const QDomElement &element, bool isImport)
     if((_lairActionUIFile.isEmpty()) && (!rulesetTemplate._lairActionUI.isEmpty()))
         _lairActionUIFile = rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._lairActionUI);
 
+    _dmScreenFile = element.attribute("dmscreen");
+    if((_dmScreenFile.isEmpty()) && (!rulesetTemplate._dmScreen.isEmpty()))
+        _dmScreenFile = rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._dmScreen);
+
     _combatantDoneCheckbox = element.hasAttribute("combatantDone") ? static_cast<bool>(element.attribute("combatantDone").toInt()) : rulesetTemplate._combatantDone;
     _hitPointsCountDown = element.hasAttribute("hitPointsCountDown") ? static_cast<bool>(element.attribute("hitPointsCountDown").toInt()) : rulesetTemplate._hitPointsCountDown;
 
@@ -238,6 +244,7 @@ void Ruleset::setValues(const RuleFactory::RulesetTemplate& rulesetTemplate)
     _combatantFrameUIFile = rulesetTemplate._combatantFrameUI.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._combatantFrameUI);
     _combatantFrameDataFile = rulesetTemplate._combatantFrameData.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._combatantFrameData);
     _lairActionUIFile = rulesetTemplate._lairActionUI.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._lairActionUI);
+    _dmScreenFile = rulesetTemplate._dmScreen.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._dmScreen);
 
     _quickRefFile = rulesetTemplate._quickRef.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._quickRef);
 
@@ -394,6 +401,11 @@ QString Ruleset::getCombatantFrameDataFile() const
 QString Ruleset::getLairActionUIFile() const
 {
     return _lairActionUIFile;
+}
+
+QString Ruleset::getDMScreenFile() const
+{
+    return _dmScreenFile;
 }
 
 bool Ruleset::getCombatantDoneCheckbox() const
@@ -661,6 +673,16 @@ void Ruleset::setLairActionUIFile(const QString& lairActionUIFile)
     registerChange();
 }
 
+void Ruleset::setDMScreenFile(const QString& dmScreenFile)
+{
+    if(_dmScreenFile == dmScreenFile)
+        return;
+
+    _dmScreenFile = dmScreenFile;
+    emit dirty();
+    registerChange();
+}
+
 void Ruleset::setCombatantDoneCheckbox(bool checked)
 {
     if(_combatantDoneCheckbox == checked)
@@ -825,6 +847,12 @@ void Ruleset::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& t
         const QString templateLairActionUI = rulesetTemplate._lairActionUI.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._lairActionUI);
         if(!areSameFile(_lairActionUIFile, templateLairActionUI))
             element.setAttribute("lairactionui", targetDirectory.relativeFilePath(_lairActionUIFile));
+    }
+
+    {
+        const QString templateDMScreen = rulesetTemplate._dmScreen.isEmpty() ? QString() : rulesetTemplate._rulesetDir.absoluteFilePath(rulesetTemplate._dmScreen);
+        if(!areSameFile(_dmScreenFile, templateDMScreen))
+            element.setAttribute("dmscreen", targetDirectory.relativeFilePath(_dmScreenFile));
     }
 
     if(_combatantDoneCheckbox != rulesetTemplate._combatantDone)

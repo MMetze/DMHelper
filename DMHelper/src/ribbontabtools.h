@@ -22,6 +22,8 @@ public slots:
     void setGridLocked(bool locked);
     // Reference is only shown when the campaign's ruleset has a quick reference
     void setReferenceVisible(bool visible);
+    // DM Screen is only shown when the campaign's ruleset has a DM Screen
+    void setScreenVisible(bool visible);
 
 signals:
     void bestiaryClicked();

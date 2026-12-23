@@ -26,8 +26,6 @@ public slots:
 signals:
     void statisticsClicked();
     void newYoutubeClicked();
-    void importBestiaryClicked();
-    void exportBestiaryClicked();
     void rollDiceClicked();
     void randomMarketClicked();
     void calendarClicked();

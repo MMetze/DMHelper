@@ -23,7 +23,9 @@ PREP and PLAY](#ch-workspace)). In **PREP** mode it's hidden, but whatever is pu
 | **Rotate the published image counter-clockwise** / **clockwise** | Turns the players' picture by a quarter turn, for a TV lying flat on the table with players on several sides. |
 | **Set the background color for the Player's Window** | The colour around the edges when the picture doesn't fill the window. |
 | **Publish** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) | Shows the selected entry on the Player's Window (see below). |
-| **Layers** | The layers of the current map or battle (see [Layers, drawing and fog](#ch-layers)). |
+
+The **Layers** button isn't in the publish strip: each pane has its own, in the main area's top-right corner and in the
+staging header (see [The layer stack](#layers-stack)).
 
 ### Put the window on the right screen {#player-window-screen}
 

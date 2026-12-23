@@ -234,6 +234,7 @@ void RuleFactory::readRuleset(const QString& rulesetFile)
             newRuleset._lairActionUI = rulesetElement.attribute(QString("lairactionui"));
             newRuleset._conditionsFile = rulesetElement.attribute(QString("conditions"));
             newRuleset._quickRef = rulesetElement.attribute(QString("quickref"));
+            newRuleset._dmScreen = rulesetElement.attribute(QString("dmscreen"));
             newRuleset._rulesetDir = QFileInfo(rulesetFile).absolutePath();
             // "combatantDone" is the documented name (ruleset.xml, Ruleset::outputXML); "combatantdone" was read before K23 was fixed
             newRuleset._combatantDone = static_cast<bool>(rulesetElement.attribute(QString("combatantDone"),

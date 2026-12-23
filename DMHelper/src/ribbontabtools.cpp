@@ -50,6 +50,11 @@ void RibbonTabTools::setReferenceVisible(bool visible)
     ui->btnQuickRef->setVisible(visible);
 }
 
+void RibbonTabTools::setScreenVisible(bool visible)
+{
+    ui->btnScreen->setVisible(visible);
+}
+
 void RibbonTabTools::showEvent(QShowEvent *event)
 {
     RibbonFrame::showEvent(event);

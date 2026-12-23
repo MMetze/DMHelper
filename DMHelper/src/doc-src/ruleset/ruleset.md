@@ -325,6 +325,7 @@ The `name` is what the **New Campaign** dialog shows.
 | `spellbook`, `spelldata`, `spellui` | The spell library, spell template and spell sheet. Leave out for no spellbook. |
 | `conditions` | The conditions file. Leave out for no conditions. |
 | `quickref` | The quick reference cards (in the `quickref_data.xml` format) shown by **Reference** on the **Tools** tab. Leave out for no quick reference: the button is then hidden. |
+| `dmscreen` | The DM screen's tables (see [Make a DM screen](#rs-edit-dmscreen)) shown by **DM Screen** on the **Tools** tab. Leave out for no DM screen: the button is then hidden. |
 | `hitPointsCountDown` | `1` (default) counts down; `0` counts up. |
 | `movement` | `distance` for one speed in feet, or `range;short;medium;long` for range bands (Daggerheart uses `range;10;30;100`). |
 | `combatantDone` | `1` shows the **Done** tick box on combatants; `0` (default) doesn't. |
@@ -336,8 +337,8 @@ For a ruleset that ships *with* DMHelper (a developer task):
 - add new `.cpp`/`.h` files to `CMakeLists.txt`;
 - put the data and UI files in `resources/` and `resources/ui/`. They're copied to the user's data folder on start;
 - classify any new file in `dev/architecture/data-files.md`. Templates matching `monster*`, `character*` or
-  `conditions*` are refreshed on update automatically; a new spell template must be added to
-  `APP_OWNED_CORE_DATA_PATTERNS` by name;
+  `conditions*`, and DM screens matching `dmscreen*`, are refreshed on update automatically; a new spell template
+  must be added to `APP_OWNED_CORE_DATA_PATTERNS` by name;
 - optionally ship a starter bestiary in `bestiary/`, named in the entry's `bestiary` attribute.
 
 # Change an existing ruleset {#rs-edit}
@@ -363,6 +364,43 @@ stored value stays a plain number.
 Edit your copy of the conditions file. Each condition has an `id`, a `title`, an `icon`, a `description` and,
 optionally, a `group` for related conditions (like the levels of exhaustion). Campaigns that use the file pick up the
 changes the next time they're opened.
+
+## Make a DM screen {#rs-edit-dmscreen}
+
+A DM screen is an XML file of tabs and tables. DMHelper builds the screen from it when it opens, so you only write
+data. Start from a copy of a shipped one (`dmscreen5e.xml`, `dmscreen5e-2024.xml` or `dmscreen-daggerheart.xml`) and
+name your copy in your ruleset entry's `dmscreen` attribute.
+
+```xml
+<dmscreen name="My System">
+  <attribution>Credits and licence text, shown at the bottom of every tab.</attribution>
+  <tab title="Weapons">
+    <row>
+      <section title="Melee Weapons" split="2">
+        <column key="name" title="Name"/>
+        <column key="damage" title="Damage"/>
+        <column key="notes" title="Notes" wrap="1" width="300"/>
+        <group title="Swords">
+          <item name="Longsword" damage="1d8" notes="Versatile"/>
+        </group>
+      </section>
+    </row>
+  </tab>
+</dmscreen>
+```
+
+| Element | Meaning |
+|---|---|
+| `tab` | One tab. Write `&&` for an `&` in its `title`. |
+| `row` | Sections side by side. A `section` directly in a `tab` gets a row of its own. |
+| `section` | A titled table. `split="2"` (or more) shows a long table as that many columns of rows side by side. |
+| `column` | A table column. Each `item` attribute named after a column's `key` fills that cell. `align` is `left`, `center` or `right`; `wrap="1"` wraps long text at `width` pixels. |
+| `group` | A heading row across the table, with its items inside. |
+| `item`, `subitem` | A row of the table; a `subitem` inside an `item` is shown indented under it. |
+| `note` | A paragraph under the table. A section with only notes shows just the text. |
+
+DMHelper reads the file the first time you open the DM screen after opening the campaign, so reopen the campaign to
+see your changes. If the file can't be read, **DM Screen** shows a warning.
 
 ## Tune combat behaviour {#rs-edit-combat}
 
@@ -392,7 +430,8 @@ All in `resources/` (copied to the data folder). "App-owned" files are refreshed
 | `spell5e.xml` | App | The spell **template**: the fields a spell has. |
 | `spellbook.xml` (+ `spellbook.xsd`) | User | The spell **library**: the spells themselves. |
 | `DMHelperBestiary*.xml` | User | The bestiaries, one per system. |
-| `equipment.xml` (+ `.xsd`) | User | Equipment and magic items, for the DM screen and the market generator. |
+| `dmscreen5e.xml`, `dmscreen5e-2024.xml`, `dmscreen-daggerheart.xml` | App | The DM screens of the D&D 5e (2014 and 2024) and Daggerheart rulesets. |
+| `equipment.xml` (+ `.xsd`) | User | Equipment and magic items, for the market generator. |
 | `shops.xml` (+ `.xsd`) | User | Settlement sizes, shops and their odds, for the market generator. |
 | `calendar.xml` (+ `.xsd`) | User | Calendars: months, weekdays, leap years and special days. |
 | `quickref_data.xml` (+ `.xsd`) | User | The quick reference cards. |

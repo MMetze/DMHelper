@@ -9,7 +9,8 @@ Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
 The **Tools** tab collects everything you look things up in or roll on: the bestiary, the spellbook, the DM screen,
-random tables, the quick reference and the search. Dice, the market generator, the calendar, the countdown and bestiary import and export are on the **Legacy** tab. Most have
+random tables, the quick reference and the search. Dice, the market generator, the calendar and the countdown are on
+the **Legacy** tab, and bestiary import and export are on the **Campaign** tab. Most have
 a keyboard shortcut, so you can open them in the middle of a session without leaving the map.
 
 | Tool | Shortcut | Covered in |
@@ -75,10 +76,13 @@ To show a monster's picture to your players, press <kbd>Ctrl</kbd>+<kbd>P</kbd> 
 
 ### Share monsters {#ref-bestiary-share}
 
-- **Export** on the **Legacy** tab opens **Bestiary Export**. Tick the monsters to include (or use
-  **Select All** / **Select None**), click **Export...** and choose a file name.
-- **Import** on the **Legacy** tab reads monsters from an exported file into your bestiary. If a monster with the same
-  name already exists, DMHelper asks whether to overwrite it, with **Yes to All** and **No to All** for big imports.
+The bestiary's **Import** and **Export** are the last two buttons of the import and export group on the **Campaign**
+tab, after the campaign item's **Export** and **Import**. Their tooltips mention the Bestiary.
+
+- **Export** (bestiary) opens **Bestiary Export**. Tick the monsters to include (or use **Select All** / **Select
+  None**), click **Export...** and choose a file name.
+- **Import** (bestiary) reads monsters from an exported file into your bestiary. If a monster with the same name
+  already exists, DMHelper asks whether to overwrite it, with **Yes to All** and **No to All** for big imports.
 
 The export file contains the monster data only. Pictures aren't included; copy them separately.
 <!-- VERIFY: exported bestiary file includes token paths but not images. -->
@@ -91,11 +95,17 @@ Import it to add hundreds of monsters.
 ## The DM screen {#ref-dm-screen}
 
 **DM Screen** on the **Tools** tab (<kbd>Ctrl</kbd>+<kbd>E</kbd>) shows equipment tables to answer "how much does that
-cost?" mid-session. It has tabs for **Weapons**, **Armor**, **Adventuring Gear**, **Containers, Tools & Trade Goods**,
-**Travel, Lodging & Service** and **Magic Items**.
+cost?" or "what does that weapon do?" mid-session. Like the reference cards, the tables belong to the campaign's rule
+set, and DMHelper loads them when you open the campaign or change its rule set:
 
-The tables come from the equipment file set in **Options** (**Equipment File**). It's a reference only: it doesn't
-track what anyone owns.
+| Rule set | Tabs |
+|---|---|
+| D&D 5e 2014 | **Weapons**, **Armor**, **Adventuring Gear**, **Containers, Tools & Trade Goods**, **Travel, Lodging & Services**, **Magic Items** |
+| D&D 5e 2024 | **Weapons** (with weapon mastery), **Armor**, **Adventuring Gear**, **Tools & Coins**, **Travel, Lodging & Services**, **Magic Items** |
+| Daggerheart | **Primary Weapons**, **Secondary Weapons & Wheelchairs**, **Armor**, **Loot**, **Consumables & Gold** |
+
+For a rule set without a DM screen (currently D&D 3.5e and 2e), or when no campaign is open, **DM Screen** isn't
+shown. It's a reference only: it doesn't track what anyone owns.
 
 ## Random tables {#ref-tables}
 
@@ -166,7 +176,8 @@ icons, see the *Ruleset & Templates* guide. (K14)
 |---|---|---|
 | The campaign's bestiary file | Monsters and their picture locations | **Campaign** tab: **Bestiary File:**; **File Locations**: **Default Bestiary File** |
 | Spellbook file | Spells | **File Locations**: **Spellbook File** |
-| Equipment file | The DM screen and the goods for markets | **File Locations**: **Equipment File** |
+| Equipment file | The goods for markets | **File Locations**: **Equipment File** |
+| DM screen file | The DM screen's tables | Set by the campaign's rule set (see the *Ruleset & Templates* guide) |
 | Shops file | Market locations and shops | **File Locations**: **Shops File** |
 | Tables directory | Random tables | **File Locations**: **Tables Directory** |
 | Quick reference file | Reference cards | Set by the campaign's rule set (see the *Ruleset & Templates* guide) |

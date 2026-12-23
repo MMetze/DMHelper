@@ -7,10 +7,7 @@ PublishButtonProxy::PublishButtonProxy(QObject *parent) :
     _rotation(0),
     _shareState(NetworkShareState_Off),
     _publishEnabled(false),
-    _layersEnabled(false),
-    _checked(false),
-    _layers(),
-    _selectedLayer(0)
+    _checked(false)
 {
     connect(this, SIGNAL(rotationChanged(int)), this, SLOT(internalSetRotation(int)));
     connect(this, &PublishButtonProxy::shareSetChecked, this, &PublishButtonProxy::internalSetChecked);
@@ -24,8 +21,6 @@ void PublishButtonProxy::addPublishButton(PublishButtonRibbon* publishButton)
 
     connect(publishButton, SIGNAL(clicked(bool)), this, SIGNAL(clicked(bool)));
     connect(publishButton, SIGNAL(clicked(bool)), this, SIGNAL(shareSetChecked(bool)));
-    connect(publishButton, &PublishButtonRibbon::layerSelected, this, &PublishButtonProxy::layerSelected);
-    connect(publishButton, &PublishButtonRibbon::layersClicked, this, &PublishButtonProxy::layersClicked);
     connect(publishButton, SIGNAL(rotateCW()), this, SIGNAL(rotateCW()));
     connect(publishButton, SIGNAL(rotateCCW()), this, SIGNAL(rotateCCW()));
     connect(publishButton, SIGNAL(rotationChanged(int)), this, SIGNAL(rotationChanged(int)));
@@ -37,14 +32,12 @@ void PublishButtonProxy::addPublishButton(PublishButtonRibbon* publishButton)
     connect(publishButton, SIGNAL(playersWindowClicked(bool)), this, SIGNAL(shareSetPlayersWindow(bool)));
 
     connect(this, SIGNAL(sharePublishEnabled(bool)), publishButton, SLOT(setEnabled(bool)));
-    connect(this, SIGNAL(shareLayersEnabled(bool)), publishButton, SLOT(setLayersEnabled(bool)));
     connect(this, SIGNAL(shareSetChecked(bool)), publishButton, SLOT(setChecked(bool)));
     connect(this, SIGNAL(shareSetCheckable(bool)), publishButton, SLOT(setCheckable(bool)));
     connect(this, SIGNAL(shareSetRotation(int)), publishButton, SLOT(setRotation(int)));
     connect(this, SIGNAL(shareSetColor(const QColor&)), publishButton, SLOT(setColor(const QColor&)));
     connect(this, SIGNAL(shareCancelPublish()), publishButton, SLOT(cancelPublish()));
     connect(this, SIGNAL(shareSetPlayersWindow(bool)), publishButton, SLOT(setPlayersWindow(bool)));
-    connect(this, &PublishButtonProxy::shareSetLayers, publishButton, &PublishButtonRibbon::setLayers);
 
     connect(publishButton, &PublishButtonRibbon::shareNetworkClicked, this, &PublishButtonProxy::shareNetworkClicked);
     connect(publishButton, &PublishButtonRibbon::shareNetworkPanelRequested, this, &PublishButtonProxy::shareNetworkPanelRequested);
@@ -55,8 +48,6 @@ void PublishButtonProxy::addPublishButton(PublishButtonRibbon* publishButton)
 
     // A button added now must show the current state, not the one it had when its tab was last shown
     publishButton->setEnabled(_publishEnabled);
-    publishButton->setLayersEnabled(_layersEnabled);
-    publishButton->setLayers(_layers, _selectedLayer);
     publishButton->setChecked(_checked);
 }
 
@@ -86,10 +77,10 @@ bool PublishButtonProxy::isChecked() const
 
 void PublishButtonProxy::setPublishEnabled(bool enabled, bool layered)
 {
+    Q_UNUSED(layered);
+
     _publishEnabled = enabled;
-    _layersEnabled = enabled && layered;
     emit sharePublishEnabled(enabled);
-    emit shareLayersEnabled(enabled && layered);
 }
 
 void PublishButtonProxy::setChecked(bool checked)
@@ -122,13 +113,6 @@ void PublishButtonProxy::cancelPublish()
 void PublishButtonProxy::setPlayersWindow(bool checked)
 {
     emit shareSetPlayersWindow(checked);
-}
-
-void PublishButtonProxy::setLayers(QList<Layer*> layers, int selected)
-{
-    _layers = layers;
-    _selectedLayer = selected;
-    emit shareSetLayers(layers, selected);
 }
 
 void PublishButtonProxy::setShareState(int state)

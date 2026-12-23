@@ -1,0 +1,815 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmscreen name="D&amp;D 5e (2014)">
+  <attribution>This DM Screen includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.</attribution>
+  <tab title="Weapons">
+    <row>
+      <section title="Simple Melee Weapons">
+        <column key="name" title="Name"/>
+        <column key="cost" title="Cost"/>
+        <column key="damage" title="Damage"/>
+        <column key="weight" title="Weight"/>
+        <column key="properties" title="Properties" align="left"/>
+        <item name="Club" cost="1 sp" damage="1d4 B" weight="2 lb." properties="Light"/>
+        <item name="Dagger" cost="2 gp" damage="1d4 P" weight="1 lb." properties="Finesse, light, thrown (range 20/60)"/>
+        <item name="Greatclub" cost="2 sp" damage="1d8 B" weight="10 lb." properties="Two-handed"/>
+        <item name="Handaxe" cost="5 gp" damage="1d6 S" weight="2 lb." properties="Light, thrown (range 20/60)"/>
+        <item name="Javelin" cost="5 sp" damage="1d6 P" weight="2 lb." properties="Thrown (range 30/120)"/>
+        <item name="Light Hammer" cost="2 gp" damage="1d4 B" weight="2 lb." properties="Light, thrown (range 20/60)"/>
+        <item name="Mace" cost="5 gp" damage="1d6 B" weight="4 lb." properties="---"/>
+        <item name="Quarterstaff" cost="2 sp" damage="1d6 B" weight="4 lb." properties="Versatile (1d8)"/>
+        <item name="Sickle" cost="1 gp" damage="1d4 S" weight="2 lb." properties="Light"/>
+        <item name="Spear" cost="1 gp" damage="1d6 P" weight="3 lb." properties="Thrown (range 20/60), versatile (1d8)"/>
+      </section>
+      <section title="Martial Melee Weapons">
+        <column key="name" title="Name"/>
+        <column key="cost" title="Cost"/>
+        <column key="damage" title="Damage"/>
+        <column key="weight" title="Weight"/>
+        <column key="properties" title="Properties" align="left"/>
+        <item name="Battleaxe" cost="10 gp" damage="1d8 S" weight="4 lb." properties="Versatile (1d10)"/>
+        <item name="Flail" cost="10 gp" damage="1d8 B" weight="2 lb." properties="---"/>
+        <item name="Glaive" cost="20 gp" damage="1d10 S" weight="6 lb." properties="Heavy, reach, two-handed"/>
+        <item name="Greataxe" cost="30 gp" damage="1d12 S" weight="7 lb." properties="Heavy, two-handed"/>
+        <item name="Greatsword" cost="50 gp" damage="2d6 S" weight="6 lb." properties="Heavy, two-handed"/>
+        <item name="Halberd" cost="20 gp" damage="1d10 S" weight="6 lb." properties="Heavy, reach, two-handed"/>
+        <item name="Lance" cost="10 gp" damage="1d12 P" weight="6 lb." properties="Reach, special"/>
+        <item name="Longsword" cost="15 gp" damage="1d8 S" weight="3 lb." properties="Versatile (1d10)"/>
+        <item name="Maul" cost="10 gp" damage="2d6 B" weight="10 lb." properties="Heavy, two-handed"/>
+        <item name="Morningstar" cost="15 gp" damage="1d8 P" weight="4 lb." properties="---"/>
+        <item name="Pike" cost="5 gp" damage="1d10 P" weight="18 lb." properties="Heavy, reach, two-handed"/>
+        <item name="Rapier" cost="25 gp" damage="1d8 P" weight="2 lb." properties="Finesse"/>
+        <item name="Scimitar" cost="25 gp" damage="1d6 S" weight="3 lb." properties="Finesse, light"/>
+        <item name="Shortsword" cost="10 gp" damage="1d6 P" weight="2 lb." properties="Finesse, light"/>
+        <item name="Trident" cost="5 gp" damage="1d6 P" weight="4 lb." properties="Thrown (range 20/60), versatile (1d8)"/>
+        <item name="War Pick" cost="5 gp" damage="1d8 P" weight="2 lb." properties="---"/>
+        <item name="Warhammer" cost="15 gp" damage="1d8 B" weight="2 lb." properties="Versatile (1d10)"/>
+        <item name="Whip" cost="2 gp" damage="1d4 S" weight="3 lb." properties="Finesse, reach"/>
+      </section>
+    </row>
+    <row>
+      <section title="Simple Ranged Weapons">
+        <column key="name" title="Name"/>
+        <column key="cost" title="Cost"/>
+        <column key="damage" title="Damage"/>
+        <column key="weight" title="Weight"/>
+        <column key="properties" title="Properties" align="left"/>
+        <item name="Crossbow, light" cost="25 gp" damage="1d8 P" weight="5 lb." properties="Ammunition (range 80/320), loading, two-handed"/>
+        <item name="Dart" cost="5 cp" damage="1d4 P" weight="1/4 lb." properties="Finesse, thrown (range 20/60)"/>
+        <item name="Shortbow" cost="25 gp" damage="1d6 P" weight="2 lb." properties="Ammunition (range 80/320), two-handed"/>
+        <item name="Sling" cost="1 sp" damage="1d4 B" weight="---" properties="Ammunition (range 30/120)"/>
+      </section>
+      <section title="Martial Ranged Weapons">
+        <column key="name" title="Name"/>
+        <column key="cost" title="Cost"/>
+        <column key="damage" title="Damage"/>
+        <column key="weight" title="Weight"/>
+        <column key="properties" title="Properties" align="left"/>
+        <item name="Blowgun" cost="10 gp" damage="1 P" weight="1 lb." properties="Ammunition (range 25/100), loading"/>
+        <item name="Crossbow, hand" cost="75 gp" damage="1d6 P" weight="3 lb." properties="Ammunition (range 30/120), light, loading"/>
+        <item name="Crossbow, heavy" cost="50 gp" damage="1d10 P" weight="18 lb." properties="Ammunition (range 100/400), heavy, loading, two-handed"/>
+        <item name="Longbow" cost="50 gp" damage="1d8 P" weight="2 lb." properties="Ammunition (range 150/600), heavy, two-handed"/>
+        <item name="Net" cost="1 gp" damage="---" weight="3 lb." properties="Special, thrown (range 5/15)"/>
+      </section>
+    </row>
+  </tab>
+  <tab title="Armor">
+    <section title="Armor">
+      <column key="type" title="Armor"/>
+      <column key="cost" title="Cost"/>
+      <column key="ac" title="Armor Class (AC)"/>
+      <column key="strength" title="Strength"/>
+      <column key="stealth" title="Stealth"/>
+      <column key="weight" title="Weight"/>
+      <group title="Light Armor">
+        <item type="Padded" cost="5 gp" ac="11 + Dex modifier" strength="---" stealth="Disadvantage" weight="8 lb."/>
+        <item type="Leather" cost="10 gp" ac="11 + Dex modifier" strength="---" stealth="---" weight="10 lb."/>
+        <item type="Studded leather" cost="45 gp" ac="12 + Dex modifier" strength="---" stealth="---" weight="13 lb."/>
+      </group>
+      <group title="Medium Armor">
+        <item type="Hide" cost="10 gp" ac="12 + Dex modifier (max 2)" strength="---" stealth="---" weight="12 lb."/>
+        <item type="Chain shirt" cost="50 gp" ac="13 + Dex modifier (max 2)" strength="---" stealth="---" weight="20 lb."/>
+        <item type="Scale mail" cost="50 gp" ac="14 + Dex modifier (max 2)" strength="---" stealth="Disadvantage" weight="45 lb."/>
+        <item type="Breastplate" cost="400 gp" ac="14 + Dex modifier (max 2)" strength="---" stealth="---" weight="20 lb."/>
+        <item type="Half plate" cost="750 gp" ac="15 + Dex modifier (max 2)" strength="---" stealth="Disadvantage" weight="40 lb."/>
+      </group>
+      <group title="Heavy Armor">
+        <item type="Ring mail" cost="30 gp" ac="14" strength="---" stealth="Disadvantage" weight="40 lb."/>
+        <item type="Chain mail" cost="75 gp" ac="16" strength="Str 13" stealth="Disadvantage" weight="55 lb."/>
+        <item type="Splint" cost="200 gp" ac="17" strength="Str 15" stealth="Disadvantage" weight="60 lb."/>
+        <item type="Plate" cost="1500 gp" ac="18" strength="Str 15" stealth="Disadvantage" weight="65 lb."/>
+      </group>
+      <group title="Shield">
+        <item type="Shield" cost="10 gp" ac="2" strength="---" stealth="---" weight="6 lb."/>
+      </group>
+    </section>
+  </tab>
+  <tab title="Adventuring Gear">
+    <section title="Adventuring Gear" split="4">
+      <column key="name" title="Item"/>
+      <column key="cost" title="Cost"/>
+      <column key="weight" title="Weight"/>
+      <item name="Abacus" cost="2 gp" weight="2 lb."/>
+      <item name="Acid (vial)" cost="25 gp" weight="1 lb."/>
+      <item name="Alchemist's fire (flask)" cost="50 gp" weight="1 lb."/>
+      <item name="Ammunition" cost="" weight="">
+        <subitem name="Arrows (20)" cost="1 gp" weight="1 lb."/>
+        <subitem name="Blowgun Needles (50)" cost="1 gp" weight="1 lb."/>
+        <subitem name="Crossbow bolts (20)" cost="1 gp" weight="1 1/2 lb."/>
+        <subitem name="Sling bullets (20)" cost="4 cp" weight="1 1/2 lb."/>
+      </item>
+      <item name="Antitoxin (vial)" cost="50 gp" weight="---"/>
+      <item name="Arcane focus" cost="" weight="">
+        <subitem name="Crystal" cost="10 gp" weight="1 lb."/>
+        <subitem name="Orb" cost="20 gp" weight="3 lb."/>
+        <subitem name="Rod" cost="10 gp" weight="2 lb."/>
+        <subitem name="Staff" cost="5 gp" weight="4 lb."/>
+        <subitem name="Wand" cost="10 gp" weight="1 lb."/>
+      </item>
+      <item name="Backpack" cost="2 gp" weight="5 lb."/>
+      <item name="Ball bearings (bag of 1,000)" cost="1 gp" weight="2 lb."/>
+      <item name="Barrel" cost="2 gp" weight="70 lb."/>
+      <item name="Basket" cost="4 sp" weight="2 lb."/>
+      <item name="Bedroll" cost="1 gp" weight="7 lb."/>
+      <item name="Bell" cost="1 gp" weight="---"/>
+      <item name="Blanket" cost="5 sp" weight="3 lb."/>
+      <item name="Block and tackle" cost="1 gp" weight="5 lb."/>
+      <item name="Book" cost="25 gp" weight="5 lb."/>
+      <item name="Bottle, glass" cost="2 gp" weight="2 lb."/>
+      <item name="Bucket" cost="5 cp" weight="2 lb."/>
+      <item name="Caltrops (bag of 20)" cost="1 gp" weight="2 lb."/>
+      <item name="Candle" cost="1 cp" weight="---"/>
+      <item name="Case, crossbow bolt" cost="1 gp" weight="1 lb."/>
+      <item name="Case, map or scroll" cost="1 gp" weight="1 lb."/>
+      <item name="Chain (10 feet)" cost="5 gp" weight="10 lb."/>
+      <item name="Chalk (1 piece)" cost="1 cp" weight="---"/>
+      <item name="Chest" cost="5 gp" weight="25 lb."/>
+      <item name="Clothes, Common" cost="5 sp" weight="3 lb."/>
+      <item name="Clothes, costume" cost="5 gp" weight="4 lb."/>
+      <item name="Clothes, fine" cost="15 gp" weight="6 lb."/>
+      <item name="Clothes, traveler's" cost="2 gp" weight="4 lb."/>
+      <item name="Component pouch" cost="25 gp" weight="2 lb."/>
+      <item name="Crowbar" cost="2 gp" weight="5 lb."/>
+      <item name="Druidic focus" cost="" weight="">
+        <subitem name="Sprig of mistletoe" cost="1 gp" weight="---"/>
+        <subitem name="Totem" cost="1 gp" weight="---"/>
+        <subitem name="Wooden staff" cost="5 gp" weight="4 lb."/>
+        <subitem name="Yew wand" cost="10 gp" weight="1 lb."/>
+      </item>
+      <item name="Fishing tackle" cost="1 gp" weight="4 lb."/>
+      <item name="Flask or Tankard" cost="2 cp" weight="1 lb."/>
+      <item name="Grappling hook" cost="2 gp" weight="4 lb."/>
+      <item name="Hammer" cost="1 gp" weight="3 lb."/>
+      <item name="Hammer, sledge" cost="2 gp" weight="10 lb."/>
+      <item name="Holy Symbol" cost="" weight="">
+        <subitem name="Amulet" cost="5 gp" weight="1 lb."/>
+        <subitem name="Emblem" cost="5 gp" weight="---"/>
+        <subitem name="Reliquary" cost="5 gp" weight="2 lb."/>
+      </item>
+      <item name="Holy Water (flask)" cost="25 gp" weight="1 lb."/>
+      <item name="Hourglass" cost="25 gp" weight="1 lb."/>
+      <item name="Hunting trap" cost="5 gp" weight="25 lb."/>
+      <item name="Ink (1 ounce bottle)" cost="10 gp" weight="---"/>
+      <item name="Ink pen" cost="2 cp" weight="---"/>
+      <item name="Jug or Pitcher" cost="2 cp" weight="4 lb."/>
+      <item name="Ladder (10-foot)" cost="1 sp" weight="25 lb."/>
+      <item name="Lamp" cost="5 sp" weight="1 lb."/>
+      <item name="Lantern, bullseye" cost="10 gp" weight="2 lb."/>
+      <item name="Lantern, hooded" cost="5 gp" weight="2 lb."/>
+      <item name="Lock" cost="10 gp" weight="1 lb."/>
+      <item name="Magnifying glass" cost="100 gp" weight="---"/>
+      <item name="Manacles" cost="2 gp" weight="6 lb."/>
+      <item name="Mirror, steel" cost="5 gp" weight="1/2 lb."/>
+      <item name="Oil (flask)" cost="1 sp" weight="1 lb."/>
+      <item name="Paper (one sheet)" cost="2 sp" weight="---"/>
+      <item name="Parchment (one sheet)" cost="1 sp" weight="---"/>
+      <item name="Perfume (vial)" cost="5 gp" weight="---"/>
+      <item name="Pick, miner's" cost="2 gp" weight="10 lb."/>
+      <item name="Piton" cost="5 cp" weight="1/4 lb."/>
+      <item name="Poison, basic (vial)" cost="100 gp" weight="---"/>
+      <item name="Pole (10-foot)" cost="5 cp" weight="7 lb."/>
+      <item name="Pot, iron" cost="2 gp" weight="10 lb."/>
+      <item name="Pouch" cost="5 sp" weight="1 lb."/>
+      <item name="Quiver" cost="1 gp" weight="1 lb."/>
+      <item name="Ram, portable" cost="4 gp" weight="35 lb."/>
+      <item name="Rations (1 day)" cost="5 sp" weight="2 lb."/>
+      <item name="Robes" cost="1 gp" weight="4 lb."/>
+      <item name="Rope, hempen (50 feet)" cost="1 gp" weight="10 lb."/>
+      <item name="Rope, silk (50 feet)" cost="10 gp" weight="5 lb."/>
+      <item name="Sack" cost="1 cp" weight="1/2 lb."/>
+      <item name="Scale, merchant's" cost="5 gp" weight="3 lb."/>
+      <item name="Sealing wax" cost="5 sp" weight="---"/>
+      <item name="Shovel" cost="2 gp" weight="5 lb."/>
+      <item name="Signal whistle" cost="5 cp" weight="---"/>
+      <item name="Signet ring" cost="5 gp" weight="---"/>
+      <item name="Soap" cost="2 cp" weight="---"/>
+      <item name="Spellbook" cost="50 gp" weight="3 lb."/>
+      <item name="Spikes, iron (10)" cost="1 gp" weight="5 lb."/>
+      <item name="Spyglass" cost="1000 gp" weight="1 lb."/>
+      <item name="Tent, two-person" cost="2 gp" weight="20 lb."/>
+      <item name="Tinderbox" cost="5 sp" weight="1 lb."/>
+      <item name="Torch" cost="1 cp" weight="1 lb."/>
+      <item name="Vial" cost="1 gp" weight="---"/>
+      <item name="Waterskin" cost="2 sp" weight="5 lb. (full)"/>
+      <item name="Whetstone" cost="1 cp" weight="1 lb."/>
+    </section>
+  </tab>
+  <tab title="Containers, Tools &amp;&amp; Trade Goods">
+    <row>
+      <section title="Container Capacity">
+        <column key="name" title="Container"/>
+        <column key="capacity" title="Capacity" align="left"/>
+        <item name="Backpack*" capacity="1 cubic foot/30 pounds of gear"/>
+        <item name="Barrel" capacity="40 gallons liquid, 4 cubic feet solid"/>
+        <item name="Basket" capacity="2 cubic feet/40 pounds of gear"/>
+        <item name="Bottle" capacity="1 1/2 pints liquid"/>
+        <item name="Bucket" capacity="3 gallons liquid, 1/2 cubic foot solid"/>
+        <item name="Chest" capacity="12 cubic feet/300 pounds of gear"/>
+        <item name="Flask or Tankard" capacity="1 pint liquid"/>
+        <item name="Jug or Pitcher" capacity="1 gallon liquid"/>
+        <item name="Pot, iron" capacity="1 gallon liquid"/>
+        <item name="Pouch" capacity="1/5 cubic foot/6 pounds of gear"/>
+        <item name="Sack" capacity="1 cubic foot/30 pounds of gear"/>
+        <item name="Vial" capacity="4 ounces liquid"/>
+        <item name="Waterskin" capacity="4 pints liquid"/>
+        <note>* You can also strap items, such as a bedroll or a coil of rope, to the outside of a backpack.</note>
+      </section>
+      <section title="Tools" split="2">
+        <column key="name" title="Item"/>
+        <column key="cost" title="Cost"/>
+        <column key="weight" title="Weight"/>
+        <item name="Artisan's tools" cost="" weight="">
+          <subitem name="Alchemist's supplies" cost="50 gp" weight="8 lb."/>
+          <subitem name="Brewer's supplies" cost="20 gp" weight="9 lb."/>
+          <subitem name="Calligrapher's Supplies" cost="10 gp" weight="5 lb."/>
+          <subitem name="Carpenter's tools" cost="8 gp" weight="6 lb."/>
+          <subitem name="Cartographer's tools" cost="15 gp" weight="6 lb."/>
+          <subitem name="Cobbler's tools" cost="5 gp" weight="5 lb."/>
+          <subitem name="Cook's utensils" cost="1 gp" weight="8 lb."/>
+          <subitem name="Glassblower's tools" cost="30 gp" weight="5 lb."/>
+          <subitem name="Jeweler's tools" cost="25 gp" weight="2 lb."/>
+          <subitem name="Leatherworker's tools" cost="5 gp" weight="5 lb."/>
+          <subitem name="Mason's tools" cost="10 gp" weight="8 lb."/>
+          <subitem name="Painter's supplies" cost="10 gp" weight="5 lb."/>
+          <subitem name="Potter's tools" cost="10 gp" weight="3 lb."/>
+          <subitem name="Smith's tools" cost="20 gp" weight="8 lb."/>
+          <subitem name="Tinker's tools" cost="50 gp" weight="10 lb."/>
+          <subitem name="Weaver's tools" cost="1 gp" weight="5 lb."/>
+          <subitem name="Woodcarver's tools" cost="1 gp" weight="5 lb."/>
+          <subitem name="Disguise kit" cost="25 gp" weight="3 lb."/>
+          <subitem name="Forgery kit" cost="15 gp" weight="5 lb."/>
+        </item>
+        <item name="Gaming sets" cost="" weight="">
+          <subitem name="Dice Set" cost="1 sp" weight="---"/>
+          <subitem name="Playing Card Set" cost="5 sp" weight="---"/>
+        </item>
+        <item name="Herbalism kit" cost="5 gp" weight="3 lb."/>
+        <item name="Musical Instruments" cost="" weight="">
+          <subitem name="Bagpipes" cost="30 gp" weight="6 lb."/>
+          <subitem name="Drum" cost="6 gp" weight="3 lb."/>
+          <subitem name="Dulcimer" cost="25 gp" weight="10 lb."/>
+          <subitem name="Flute" cost="2 gp" weight="1 lb."/>
+          <subitem name="Lute" cost="35 gp" weight="2 lb."/>
+          <subitem name="Lyre" cost="30 gp" weight="2 lb."/>
+          <subitem name="Horn" cost="3 gp" weight="2 lb."/>
+          <subitem name="Pan flute" cost="12 gp" weight="2 lb."/>
+          <subitem name="Shawm" cost="2 gp" weight="1 lb."/>
+          <subitem name="Viol" cost="30 gp" weight="1 lb."/>
+        </item>
+        <item name="Navigator's tools" cost="25 gp" weight="2 lb."/>
+        <item name="Poisoner's kit" cost="50 gp" weight="2 lb."/>
+        <item name="Thieves' tools" cost="25 gp" weight="1 lb."/>
+      </section>
+      <section title="Trade Goods">
+        <column key="cost" title="Cost"/>
+        <column key="name" title="Goods" align="left"/>
+        <item cost="1 cp" name="1 lb. of wheat"/>
+        <item cost="2 cp" name="1 lb. of flour"/>
+        <item cost="5 cp" name="1 lb. of salt"/>
+        <item cost="1 sp" name="1 lb. of iron"/>
+        <item cost="1 sp" name="1 sq. yd. of canvas"/>
+        <item cost="5 sp" name="1 lb. of copper"/>
+        <item cost="5 sp" name="1 sq. yd. of cotton cloth"/>
+        <item cost="1 gp" name="1 lb. of ginger"/>
+        <item cost="2 gp" name="1 lb. of cinnamon"/>
+        <item cost="2 gp" name="1 lb. of pepper"/>
+        <item cost="3 gp" name="1 lb. of cloves"/>
+        <item cost="5 gp" name="1 lb. of silver"/>
+        <item cost="5 gp" name="1 sq. yd. of linen"/>
+        <item cost="10 gp" name="1 sq. yd. of silk"/>
+        <item cost="15 gp" name="1 lb. of saffron"/>
+        <item cost="50 gp" name="1 lb. of gold"/>
+        <item cost="500 gp" name="1 lb. of platinum"/>
+      </section>
+    </row>
+  </tab>
+  <tab title="Travel, Lodging &amp;&amp; Services">
+    <row>
+      <section title="Mounts &amp; Other Animals">
+        <column key="name" title="Item"/>
+        <column key="cost" title="Cost"/>
+        <column key="speed" title="Speed"/>
+        <column key="capacity" title="Carrying Capacity"/>
+        <item name="Camel" cost="50 gp" speed="50 ft." capacity="480 lb."/>
+        <item name="Donkey or mule" cost="8 gp" speed="40 ft." capacity="420 lb."/>
+        <item name="Elephant" cost="200 gp" speed="40 ft." capacity="1320 lb."/>
+        <item name="Horse, draft" cost="50 gp" speed="40 ft." capacity="540 lb."/>
+        <item name="Horse, riding" cost="75 gp" speed="60 ft." capacity="480 lb."/>
+        <item name="Mastiff" cost="25 gp" speed="40 ft." capacity="195 lb."/>
+        <item name="Pony" cost="30 gp" speed="40 ft." capacity="225 lb."/>
+        <item name="Warhorse" cost="400 gp" speed="60 ft." capacity="540 lb."/>
+        <item name="1 chicken" cost="2 cp" speed="30 ft." capacity="---"/>
+        <item name="1 goat" cost="1 gp" speed="40 ft." capacity="---"/>
+        <item name="1 sheep" cost="2 gp" speed="40 ft." capacity="---"/>
+        <item name="1 pig" cost="3 gp" speed="40 ft." capacity="100 lb."/>
+        <item name="1 cow" cost="10 gp" speed="40 ft." capacity="480 lb."/>
+        <item name="1 ox" cost="15 gp" speed="40 ft." capacity="540 lb."/>
+      </section>
+      <section title="Tack, Harness &amp; Drawn Vehicles">
+        <column key="name" title="Item"/>
+        <column key="cost" title="Cost"/>
+        <column key="weight" title="Weight"/>
+        <item name="Barding" cost="x4" weight="x2"/>
+        <item name="Bit and bridle" cost="2 gp" weight="1 lb."/>
+        <item name="Carriage" cost="100 gp" weight="600 lb."/>
+        <item name="Cart" cost="15 gp" weight="200 lb."/>
+        <item name="Chariot" cost="250 gp" weight="100 lb."/>
+        <item name="Animal Feed (per day)" cost="5 cp" weight="10 lb."/>
+        <item name="Saddle, Exotic" cost="60 gp" weight="40 lb."/>
+        <item name="Saddle, Military" cost="20 gp" weight="30 lb."/>
+        <item name="Saddle, Pack" cost="5 gp" weight="15 lb."/>
+        <item name="Saddle, Riding" cost="10 gp" weight="25 lb."/>
+        <item name="Saddlebags" cost="4 gp" weight="8 lb."/>
+        <item name="Sled" cost="20 gp" weight="300 lb."/>
+        <item name="Stabling (per day)" cost="5 sp" weight="---"/>
+        <item name="Wagon" cost="35 gp" weight="400 lb."/>
+      </section>
+      <section title="Waterborne Vehicles">
+        <column key="name" title="Item"/>
+        <column key="cost" title="Cost"/>
+        <column key="speed" title="Speed"/>
+        <item name="Galley" cost="30000 gp" speed="4 mph"/>
+        <item name="Keelboat" cost="3000 gp" speed="1 mph"/>
+        <item name="Longship" cost="10000 gp" speed="3 mph"/>
+        <item name="Rowboat" cost="50 gp" speed="1 1/2 mph"/>
+        <item name="Sailing ship" cost="10000 gp" speed="2 mph"/>
+        <item name="Warship" cost="25000 gp" speed="2 1/2 mph"/>
+      </section>
+    </row>
+    <row>
+      <section title="Lifestyle Expenses">
+        <column key="name" title="Lifestyle"/>
+        <column key="cost" title="Price/Day"/>
+        <item name="Wretched" cost="---"/>
+        <item name="Squalid" cost="1 sp"/>
+        <item name="Poor" cost="2 sp"/>
+        <item name="Modest" cost="1 gp"/>
+        <item name="Comfortable" cost="2 gp"/>
+        <item name="Wealthy" cost="4 gp"/>
+        <item name="Aristocratic" cost="10 gp minimum"/>
+      </section>
+      <section title="Food, Drink &amp; Lodging">
+        <column key="name" title="Item"/>
+        <column key="cost" title="Cost"/>
+        <item name="Ale" cost="">
+          <subitem name="Gallon" cost="2 sp"/>
+          <subitem name="Mug" cost="4 cp"/>
+        </item>
+        <item name="Banquet (per person)" cost="10 gp"/>
+        <item name="Bread, loaf" cost="2 cp"/>
+        <item name="Cheese, hunk" cost="1 sp"/>
+        <item name="Inn stay (per day)" cost="">
+          <subitem name="Squalid" cost="7 cp"/>
+          <subitem name="Poor" cost="1 sp"/>
+          <subitem name="Modest" cost="5 sp"/>
+          <subitem name="Comfortable" cost="8 sp"/>
+          <subitem name="Wealthy" cost="2 gp"/>
+          <subitem name="Aristocratic" cost="4 gp"/>
+        </item>
+        <item name="Meals (per day)" cost="">
+          <subitem name="Squalid" cost="3 cp"/>
+          <subitem name="Poor" cost="6 cp"/>
+          <subitem name="Modest" cost="3 sp"/>
+          <subitem name="Comfortable" cost="5 sp"/>
+          <subitem name="Wealthy" cost="8 sp"/>
+          <subitem name="Aristocratic" cost="2 gp"/>
+        </item>
+        <item name="Meat, chunk" cost="3 sp"/>
+        <item name="Wine" cost="">
+          <subitem name="Common (pitcher)" cost="2 sp"/>
+          <subitem name="Fine (bottle)" cost="10 gp"/>
+        </item>
+      </section>
+      <section title="Services">
+        <column key="name" title="Service"/>
+        <column key="cost" title="Pay"/>
+        <item name="Coach cab" cost="">
+          <subitem name="Between towns" cost="3 cp per mile"/>
+          <subitem name="Within a city" cost="1 cp"/>
+        </item>
+        <item name="Hireling" cost="">
+          <subitem name="Skilled" cost="2 gp per day"/>
+          <subitem name="Untrained" cost="2 sp per day"/>
+        </item>
+        <item name="Messenger" cost="2 cp per mile"/>
+        <item name="Road or gate toll" cost="1 cp"/>
+        <item name="Ship's passage" cost="1 sp per mile"/>
+      </section>
+    </row>
+  </tab>
+  <tab title="Magic Items">
+    <section title="Magic Items" split="3">
+      <column key="name" title="Item"/>
+      <column key="category" title="Type" align="left"/>
+      <column key="rarity" title="Rarity"/>
+      <column key="attunement" title="Attunement"/>
+      <item name="Adamantine Armor" category="Armor (medium or heavy, but not hide)" rarity="uncommon" attunement=""/>
+      <item name="Ammunition, +1" category="Weapon (any ammunition)" rarity="uncommon" attunement=""/>
+      <item name="Ammunition, +2" category="Weapon (any ammunition)" rarity="rare" attunement=""/>
+      <item name="Ammunition, +3" category="Weapon (any ammunition)" rarity="very rare" attunement=""/>
+      <item name="Amulet of Health" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Amulet of the Planes" category="Wondrous item" rarity="very rare" attunement="Yes"/>
+      <item name="Animated Shield" category="Armor (shield)" rarity="very rare" attunement="Yes"/>
+      <item name="Apparatus of the Crab" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Armor, +1" category="Armor (light, medium, or heavy)" rarity="rare" attunement=""/>
+      <item name="Armor, +2" category="Armor (light, medium, or heavy)" rarity="very rare" attunement=""/>
+      <item name="Armor, +3" category="Armor (light, medium, or heavy)" rarity="legendary" attunement=""/>
+      <item name="Armor of Invulnerability" category="Armor (plate)" rarity="legendary" attunement="Yes"/>
+      <item name="Armor of Resistance" category="Armor (light, medium, or heavy)" rarity="rare" attunement="Yes">
+        <subitem name="Acid" category="" rarity="" attunement=""/>
+        <subitem name="Cold" category="" rarity="" attunement=""/>
+        <subitem name="Fire" category="" rarity="" attunement=""/>
+        <subitem name="Force" category="" rarity="" attunement=""/>
+        <subitem name="Lightning" category="" rarity="" attunement=""/>
+        <subitem name="Necrotic" category="" rarity="" attunement=""/>
+        <subitem name="Poison" category="" rarity="" attunement=""/>
+        <subitem name="Psychic" category="" rarity="" attunement=""/>
+        <subitem name="Radiant" category="" rarity="" attunement=""/>
+        <subitem name="Thunder" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Armor of Vulnerability" category="Armor (plate)" rarity="rare" attunement="Yes"/>
+      <item name="Arrow-Catching Shield" category="Armor (shield)" rarity="rare" attunement="Yes"/>
+      <item name="Arrow of Slaying" category="Weapon (arrow)" rarity="very rare" attunement=""/>
+      <item name="Bag of Beans" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Bag of Devouring" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Bag of Holding" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Bag of Tricks" category="Wondrous item" rarity="uncommon" attunement="">
+        <subitem name="Gray Bag of Tricks" category="" rarity="" attunement=""/>
+        <subitem name="Rust Bag of Tricks" category="" rarity="" attunement=""/>
+        <subitem name="Tan Bag of Tricks" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Bead of Force" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Belt of Dwarvenkind" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Belt of Giant Strength" category="Wondrous item" rarity="" attunement="Yes">
+        <subitem name="Hill giant" category="" rarity="rare" attunement=""/>
+        <subitem name="Stone giant" category="" rarity="very rare" attunement=""/>
+        <subitem name="Frost giant" category="" rarity="very rare" attunement=""/>
+        <subitem name="Fire giant" category="" rarity="very rare" attunement=""/>
+        <subitem name="Cloud giant" category="" rarity="legendary" attunement=""/>
+        <subitem name="Storm giant" category="" rarity="legendary" attunement=""/>
+      </item>
+      <item name="Berserker Axe" category="Weapon (any axe)" rarity="rare" attunement="Yes"/>
+      <item name="Boots of Elvenkind" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Boots of Levitation" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Boots of Speed" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Boots of Striding and Springing" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Boots of the Winterlands" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Bowl of Commanding Water Elementals" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Bracers of Archery" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Bracers of Defense" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Brazier of Commanding Fire Elementals" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Brooch of Shielding" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Broom of Flying" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Candle of Invocation" category="Wondrous item" rarity="very rare" attunement="Yes">
+        <subitem name="Chaotic evil" category="" rarity="" attunement=""/>
+        <subitem name="Chaotic neutral" category="" rarity="" attunement=""/>
+        <subitem name="Chaotic good" category="" rarity="" attunement=""/>
+        <subitem name="Neutral evil" category="" rarity="" attunement=""/>
+        <subitem name="Neutral" category="" rarity="" attunement=""/>
+        <subitem name="Neutral good" category="" rarity="" attunement=""/>
+        <subitem name="Lawful evil" category="" rarity="" attunement=""/>
+        <subitem name="Lawful neutral" category="" rarity="" attunement=""/>
+        <subitem name="Lawful good" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Cape of the Mountebank" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Carpet of Flying" category="Wondrous item" rarity="very rare" attunement="">
+        <subitem name="3ft. x 5 ft." category="" rarity="" attunement=""/>
+        <subitem name="4ft. x 6ft." category="" rarity="" attunement=""/>
+        <subitem name="5ft. x 7 ft." category="" rarity="" attunement=""/>
+        <subitem name="6ft. x 9 ft." category="" rarity="" attunement=""/>
+      </item>
+      <item name="Censer of Controlling Air Elementals" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Censer of Controlling Earth Elementals" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Censer of Controlling Fire Elementals" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Censer of Controlling Water Elementals" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Chime of Opening" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Circlet of Blasting" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Cloak of Arachnida" category="Wondrous item" rarity="very rare" attunement="Yes"/>
+      <item name="Cloak of Displacement" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Cloak of Elvenkind" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Cloak of Protection" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Cloak of the Bat" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Cloak of the Manta Ray" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Crystal Ball" category="Wondrous item" rarity="very rare" attunement="Yes"/>
+      <item name="Crystal Ball of Mind Reading" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Crystal Ball of Telepathy" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Crystal Ball of True Seeing" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Cube of Force" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Cubic Gate" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Dagger of Venom" category="Weapon (dagger)" rarity="rare" attunement=""/>
+      <item name="Dancing Sword" category="Weapon (any sword)" rarity="very rare" attunement="Yes"/>
+      <item name="Decanter of Endless Water" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Deck of Illusions" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Deck of many things" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Defender" category="Weapon (any sword)" rarity="legendary" attunement="Yes"/>
+      <item name="Demon armor" category="Armor (plate)" rarity="very rare" attunement="Yes"/>
+      <item name="Dimensional shackles" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Dragon Scale Mail" category="Armor (scale mail)" rarity="very rare" attunement="Yes">
+        <subitem name="Black - Acid" category="" rarity="" attunement=""/>
+        <subitem name="Gold - Fire" category="" rarity="" attunement=""/>
+        <subitem name="Blue - Lightning" category="" rarity="" attunement=""/>
+        <subitem name="Green - Poison" category="" rarity="" attunement=""/>
+        <subitem name="Brass - Fire" category="" rarity="" attunement=""/>
+        <subitem name="Red - Fire" category="" rarity="" attunement=""/>
+        <subitem name="Bronze - Lightning" category="" rarity="" attunement=""/>
+        <subitem name="Silver - Cold" category="" rarity="" attunement=""/>
+        <subitem name="Copper - Acid" category="" rarity="" attunement=""/>
+        <subitem name="White - Cold" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Dragon Slayer" category="Weapon (any sword)" rarity="rare" attunement=""/>
+      <item name="Dust of Disappearance" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Dust of Dryness" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Dust of Sneezing and Choking" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Dwarven Thrower" category="Weapon (warhammer)" rarity="very rare" attunement="Yes"/>
+      <item name="Efficient Quiver" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Efreeti Bottle" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Elemental Gem" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Eversmoking Bottle" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Eyes of Charming" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Eyes of Minute Seeing" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Eyes of the Eagle" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Feather Token" category="Wondrous item" rarity="rare" attunement="">
+        <subitem name="Anchor" category="" rarity="" attunement=""/>
+        <subitem name="Swan boat" category="" rarity="" attunement=""/>
+        <subitem name="Bird" category="" rarity="" attunement=""/>
+        <subitem name="Tree" category="" rarity="" attunement=""/>
+        <subitem name="Fan" category="" rarity="" attunement=""/>
+        <subitem name="Whip" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Figurine of Wondrous Power" category="Wondrous item" rarity="" attunement="">
+        <subitem name="Bronze Griffon" category="" rarity="rare" attunement=""/>
+        <subitem name="Ebony Fly" category="" rarity="rare" attunement=""/>
+        <subitem name="Golden Lions" category="" rarity="rare" attunement=""/>
+        <subitem name="Ivory Goats" category="" rarity="rare" attunement=""/>
+        <subitem name="Marble Elephant" category="" rarity="rare" attunement=""/>
+        <subitem name="Obsidian Steed" category="" rarity="very rare" attunement=""/>
+        <subitem name="Onyx Dog" category="" rarity="rare" attunement=""/>
+        <subitem name="Serpentine Owl" category="" rarity="rare" attunement=""/>
+        <subitem name="Silver Raven" category="" rarity="uncommon" attunement=""/>
+      </item>
+      <item name="Flame Tongue" category="Weapon (any sword)" rarity="rare" attunement="Yes"/>
+      <item name="Folding Boat" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Frost Brand" category="Weapon (any sword)" rarity="very rare" attunement="Yes"/>
+      <item name="Gauntlets of Ogre Power" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Gem of Brightness" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Gem of Seeing" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Giant Slayer" category="Weapon (any axe or sword)" rarity="rare" attunement=""/>
+      <item name="Glamoured Studded Leather" category="Armor (studded leather)" rarity="rare" attunement=""/>
+      <item name="Gloves of Missile Snaring" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Gloves of Swimming and Climbing" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Goggles of Night" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Hammer of Thunderbolts" category="Weapon (maul)" rarity="legendary" attunement=""/>
+      <item name="Handy Haversack" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Hat of Disguise" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Headband of Intellect" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Helm of Brilliance" category="Wondrous item" rarity="very rare" attunement="Yes"/>
+      <item name="Helm of Comprehending Languages" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Helm of Telepathy" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Helm of Teleportation" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Holy Avenger" category="Weapon (any sword)" rarity="legendary" attunement="Yes"/>
+      <item name="Horn of Blasting" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Horn of Valhalla" category="Wondrous item" rarity="" attunement="">
+        <subitem name="Silver" category="" rarity="rare" attunement=""/>
+        <subitem name="Brass" category="" rarity="rare" attunement=""/>
+        <subitem name="Bronze" category="" rarity="very rare" attunement=""/>
+        <subitem name="Iron" category="" rarity="legendary" attunement=""/>
+      </item>
+      <item name="Horseshoes of a Zephyr" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Horseshoes of Speed" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Immovable Rod" category="Rod" rarity="uncommon" attunement=""/>
+      <item name="Instant Fortress" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Ioun Stone" category="Wondrous item" rarity="" attunement="Yes">
+        <subitem name="Absorption" category="" rarity="very rare" attunement=""/>
+        <subitem name="Agility" category="" rarity="very rare" attunement=""/>
+        <subitem name="Awareness" category="" rarity="rare" attunement=""/>
+        <subitem name="Fortitude" category="" rarity="very rare" attunement=""/>
+        <subitem name="Greater Absorption" category="" rarity="legendary" attunement=""/>
+        <subitem name="Insight" category="" rarity="very rare" attunement=""/>
+        <subitem name="Intellect" category="" rarity="very rare" attunement=""/>
+        <subitem name="Leadership" category="" rarity="very rare" attunement=""/>
+        <subitem name="Mastery" category="" rarity="legendary" attunement=""/>
+        <subitem name="Protection" category="" rarity="rare" attunement=""/>
+        <subitem name="Reserve" category="" rarity="rare" attunement=""/>
+        <subitem name="Strength" category="" rarity="very rare" attunement=""/>
+        <subitem name="Sustenance" category="" rarity="rare" attunement=""/>
+      </item>
+      <item name="Iron Bands of Binding" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Iron Flask" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Javelin of Lightning" category="Weapon (javelin)" rarity="uncommon" attunement=""/>
+      <item name="Lantern of Revealing" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Luck Blade" category="Weapon (any sword)" rarity="legendary" attunement="Yes"/>
+      <item name="Mace of Disruption" category="Weapon (mace)" rarity="rare" attunement="Yes"/>
+      <item name="Mace of Smiting" category="Weapon (mace)" rarity="rare" attunement="Yes"/>
+      <item name="Mace of Terror" category="Weapon (mace)" rarity="rare" attunement="Yes"/>
+      <item name="Mantle of Spell Resistance" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Manual of Bodily Health" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Manual of Gainful Exercise" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Manual of Golems" category="Wondrous item" rarity="very rare" attunement="">
+        <subitem name="Clay" category="" rarity="" attunement=""/>
+        <subitem name="Flesh" category="" rarity="" attunement=""/>
+        <subitem name="Iron" category="" rarity="" attunement=""/>
+        <subitem name="Stone" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Manual of Quickness of Action" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Marvelous Pigments" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Medallion of Thoughts" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Mirror of Life Trapping" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Mithral Armor" category="Armor (medium or heavy, but not hide)" rarity="uncommon" attunement=""/>
+      <item name="Necklace of Adaptation" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Necklace of Fireballs" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Necklace of Prayer Beads" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Nine Lives Stealer" category="Weapon (any sword)" rarity="very rare" attunement="Yes"/>
+      <item name="Oathbow" category="Weapon (longbow)" rarity="very rare" attunement="Yes"/>
+      <item name="Oil of Etherealness" category="Potion" rarity="rare" attunement=""/>
+      <item name="Oil of Sharpness" category="Potion" rarity="very rare" attunement=""/>
+      <item name="Oil of Slipperiness" category="Potion" rarity="uncommon" attunement=""/>
+      <item name="Pearl of Power" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Periapt of Health" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Periapt of Proof against Poison" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Periapt of Wound Closure" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Philter of Love" category="Potion" rarity="uncommon" attunement=""/>
+      <item name="Pipes of Haunting" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Pipes of the Sewers" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Plate Armor of Etherealness" category="Armor (plate)" rarity="legendary" attunement="Yes"/>
+      <item name="Portable Hole" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Potion of Animal Friendship" category="Potion" rarity="uncommon" attunement=""/>
+      <item name="Potion of Clairvoyance" category="Potion" rarity="rare" attunement=""/>
+      <item name="Potion of Climbing" category="Potion" rarity="common" attunement=""/>
+      <item name="Potion of Diminution" category="Potion" rarity="rare" attunement=""/>
+      <item name="Potion of Flying" category="Potion" rarity="very rare" attunement=""/>
+      <item name="Potion of Gaseous Form" category="Potion" rarity="rare" attunement=""/>
+      <item name="Potion of Giant Strength" category="Potion" rarity="" attunement="">
+        <subitem name="Hill giant" category="" rarity="uncommon" attunement=""/>
+        <subitem name="Frost giant" category="" rarity="rare" attunement=""/>
+        <subitem name="Stone giant" category="" rarity="rare" attunement=""/>
+        <subitem name="Fire giant" category="" rarity="rare" attunement=""/>
+        <subitem name="Cloud giant" category="" rarity="very rare" attunement=""/>
+        <subitem name="Storm giant" category="" rarity="legendary" attunement=""/>
+      </item>
+      <item name="Potion of Growth" category="Potion" rarity="uncommon" attunement=""/>
+      <item name="Potion of Healing" category="Potion" rarity="" attunement="">
+        <subitem name="Healing" category="" rarity="common" attunement=""/>
+        <subitem name="Greater healing" category="" rarity="uncommon" attunement=""/>
+        <subitem name="Superior healing" category="" rarity="rare" attunement=""/>
+        <subitem name="Supreme healing" category="" rarity="very rare" attunement=""/>
+      </item>
+      <item name="Potion of Heroism" category="Potion" rarity="rare" attunement=""/>
+      <item name="Potion of Invisibility" category="Potion" rarity="very rare" attunement=""/>
+      <item name="Potion of Mind Reading" category="Potion" rarity="rare" attunement=""/>
+      <item name="Potion of Poison" category="Potion" rarity="uncommon" attunement=""/>
+      <item name="Potion of Resistance" category="Potion" rarity="uncommon" attunement="">
+        <subitem name="Acid" category="" rarity="" attunement=""/>
+        <subitem name="Necrotic" category="" rarity="" attunement=""/>
+        <subitem name="Cold" category="" rarity="" attunement=""/>
+        <subitem name="Poison" category="" rarity="" attunement=""/>
+        <subitem name="Fire" category="" rarity="" attunement=""/>
+        <subitem name="Psychic" category="" rarity="" attunement=""/>
+        <subitem name="Force" category="" rarity="" attunement=""/>
+        <subitem name="Radiant" category="" rarity="" attunement=""/>
+        <subitem name="Lightning" category="" rarity="" attunement=""/>
+        <subitem name="Thunder" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Potion of Speed" category="Potion" rarity="very rare" attunement=""/>
+      <item name="Potion of Water Breathing" category="Potion" rarity="uncommon" attunement=""/>
+      <item name="Restorative Ointment" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Ring of Animal Influence" category="Ring" rarity="rare" attunement=""/>
+      <item name="Ring of Djinni Summoning" category="Ring" rarity="legendary" attunement="Yes"/>
+      <item name="Ring of Elemental Command" category="Ring" rarity="legendary" attunement="Yes">
+        <subitem name="Ring of Air Elemental Command" category="" rarity="" attunement=""/>
+        <subitem name="Ring of Earth Elemental Command" category="" rarity="" attunement=""/>
+        <subitem name="Ring of Fire Elemental Command" category="" rarity="" attunement=""/>
+        <subitem name="Ring of Water Elemental Command" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Ring of Evasion" category="Ring" rarity="rare" attunement="Yes"/>
+      <item name="Ring of Feather Falling" category="Ring" rarity="rare" attunement="Yes"/>
+      <item name="Ring of Free Action" category="Ring" rarity="rare" attunement="Yes"/>
+      <item name="Ring of Invisibility" category="Ring" rarity="legendary" attunement="Yes"/>
+      <item name="Ring of Jumping" category="Ring" rarity="uncommon" attunement="Yes"/>
+      <item name="Ring of Mind Shielding" category="Ring" rarity="uncommon" attunement="Yes"/>
+      <item name="Ring of Protection" category="Ring" rarity="rare" attunement="Yes"/>
+      <item name="Ring of Regeneration" category="Ring" rarity="very rare" attunement="Yes"/>
+      <item name="Ring of Resistance" category="Ring" rarity="rare" attunement="Yes">
+        <subitem name="Acid" category="" rarity="" attunement=""/>
+        <subitem name="Cold" category="" rarity="" attunement=""/>
+        <subitem name="Fire" category="" rarity="" attunement=""/>
+        <subitem name="Force" category="" rarity="" attunement=""/>
+        <subitem name="Lightning" category="" rarity="" attunement=""/>
+        <subitem name="Necrotic" category="" rarity="" attunement=""/>
+        <subitem name="Poison" category="" rarity="" attunement=""/>
+        <subitem name="Psychic" category="" rarity="" attunement=""/>
+        <subitem name="Radiant" category="" rarity="" attunement=""/>
+        <subitem name="Thunder" category="" rarity="" attunement=""/>
+      </item>
+      <item name="Ring of Shooting Stars" category="Ring" rarity="very rare" attunement="Yes"/>
+      <item name="Ring of Spell Storing" category="Ring" rarity="rare" attunement="Yes"/>
+      <item name="Ring of Spell Turning" category="Ring" rarity="legendary" attunement="Yes"/>
+      <item name="Ring of Swimming" category="Ring" rarity="uncommon" attunement=""/>
+      <item name="Ring of Telekinesis" category="Ring" rarity="very rare" attunement="Yes"/>
+      <item name="Ring of the Ram" category="Ring" rarity="rare" attunement="Yes"/>
+      <item name="Ring of Three Wishes" category="Ring" rarity="legendary" attunement=""/>
+      <item name="Ring of Warmth" category="Ring" rarity="uncommon" attunement="Yes"/>
+      <item name="Ring of Water Walking" category="Ring" rarity="uncommon" attunement=""/>
+      <item name="Ring of X-ray Vision" category="Ring" rarity="rare" attunement="Yes"/>
+      <item name="Robe of Eyes" category="Wondrous item" rarity="rare" attunement="Yes"/>
+      <item name="Robe of Scintillating Colors" category="Wondrous item" rarity="very rare" attunement="Yes"/>
+      <item name="Robe of Stars" category="Wondrous item" rarity="very rare" attunement="Yes"/>
+      <item name="Robe of the Archmagi" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Robe of Useful Items" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Rod of Absorption" category="Rod" rarity="very rare" attunement="Yes"/>
+      <item name="Rod of Alertness" category="Rod" rarity="very rare" attunement="Yes"/>
+      <item name="Rod of Lordly Might" category="Rod" rarity="legendary" attunement="Yes"/>
+      <item name="Rod of Rulership" category="Rod" rarity="rare" attunement="Yes"/>
+      <item name="Rod of Security" category="Rod" rarity="very rare" attunement=""/>
+      <item name="Rope of Climbing" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Rope of Entanglement" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Scarab of Protection" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Scimitar of Speed" category="Weapon (scimitar)" rarity="very rare" attunement="Yes"/>
+      <item name="Shield, +1" category="Armor (shield)" rarity="uncommon" attunement=""/>
+      <item name="Shield, +2" category="Armor (shield)" rarity="rare" attunement=""/>
+      <item name="Shield, +3" category="Armor (shield)" rarity="very rare" attunement=""/>
+      <item name="Shield of Missile Attraction" category="Armor (shield)" rarity="rare" attunement="Yes"/>
+      <item name="Slippers of Spider Climbing" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Sovereign Glue" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Spell Scroll" category="Scroll" rarity="" attunement="">
+        <subitem name="Cantrip" category="" rarity="common" attunement=""/>
+        <subitem name="1st level" category="" rarity="common" attunement=""/>
+        <subitem name="2nd level" category="" rarity="uncommon" attunement=""/>
+        <subitem name="3rd level" category="" rarity="uncommon" attunement=""/>
+        <subitem name="4th level" category="" rarity="rare" attunement=""/>
+        <subitem name="5th level" category="" rarity="rare" attunement=""/>
+        <subitem name="6th level" category="" rarity="very rare" attunement=""/>
+        <subitem name="7th level" category="" rarity="very rare" attunement=""/>
+        <subitem name="8th level" category="" rarity="very rare" attunement=""/>
+        <subitem name="9th level" category="" rarity="legendary" attunement=""/>
+      </item>
+      <item name="Spellguard Shield" category="Armor (shield)" rarity="very rare" attunement="Yes"/>
+      <item name="Sphere of Annihilation" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Staff of Charming" category="Staff" rarity="rare" attunement="Yes"/>
+      <item name="Staff of Fire" category="Staff" rarity="very rare" attunement="Yes"/>
+      <item name="Staff of Frost" category="Staff" rarity="very rare" attunement="Yes"/>
+      <item name="Staff of Healing" category="Staff" rarity="very rare" attunement="Yes"/>
+      <item name="Staff of Power" category="Staff" rarity="very rare" attunement="Yes"/>
+      <item name="Staff of Striking" category="Staff" rarity="very rare" attunement="Yes"/>
+      <item name="Staff of Swarming Insects" category="Staff" rarity="rare" attunement="Yes"/>
+      <item name="Staff of the Magi" category="Staff" rarity="legendary" attunement="Yes"/>
+      <item name="Staff of the Python" category="Staff" rarity="uncommon" attunement="Yes"/>
+      <item name="Staff of the Woodlands" category="Staff" rarity="rare" attunement="Yes"/>
+      <item name="Staff of Thunder and Lightning" category="Staff" rarity="very rare" attunement="Yes"/>
+      <item name="Staff of Withering" category="Staff" rarity="rare" attunement="Yes"/>
+      <item name="Stone of Controlling Earth Elementals" category="Wondrous item" rarity="rare" attunement=""/>
+      <item name="Stone of Good Luck (Luckstone)" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Sun Blade" category="Weapon (longsword)" rarity="rare" attunement="Yes"/>
+      <item name="Sword of Life Stealing" category="Weapon (any sword)" rarity="rare" attunement="Yes"/>
+      <item name="Sword of Sharpness" category="Weapon (any sword that deals slashing damage)" rarity="very rare" attunement="Yes"/>
+      <item name="Sword of Wounding" category="Weapon (any sword)" rarity="rare" attunement="Yes"/>
+      <item name="Talisman of Pure Good" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Talisman of the Sphere" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Talisman of Ultimate Evil" category="Wondrous item" rarity="legendary" attunement="Yes"/>
+      <item name="Tome of Clear Thought" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Tome of Leadership and Influence" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Tome of Understanding" category="Wondrous item" rarity="very rare" attunement=""/>
+      <item name="Trident of Fish Command" category="Weapon (trident)" rarity="uncommon" attunement="Yes"/>
+      <item name="Universal Solvent" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Vicious Weapon" category="Weapon (any)" rarity="rare" attunement=""/>
+      <item name="Vorpal Sword" category="Weapon (any sword that deals slashing damage)" rarity="legendary" attunement="Yes"/>
+      <item name="Wand of Binding" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Wand of Enemy Detection" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Wand of Fear" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Wand of Fireballs" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Wand of Lightning Bolts" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Wand of Magic Detection" category="Wand" rarity="uncommon" attunement=""/>
+      <item name="Wand of Magic Missiles" category="Wand" rarity="uncommon" attunement=""/>
+      <item name="Wand of Paralysis" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Wand of Polymorph" category="Wand" rarity="very rare" attunement="Yes"/>
+      <item name="Wand of Secrets" category="Wand" rarity="uncommon" attunement=""/>
+      <item name="Wand of the War Mage, +1" category="Wand" rarity="uncommon" attunement="Yes"/>
+      <item name="Wand of the War Mage, +2" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Wand of the War Mage, +3" category="Wand" rarity="very rare" attunement="Yes"/>
+      <item name="Wand of Web" category="Wand" rarity="uncommon" attunement="Yes"/>
+      <item name="Wand of Wonder" category="Wand" rarity="rare" attunement="Yes"/>
+      <item name="Well of Many Worlds" category="Wondrous item" rarity="legendary" attunement=""/>
+      <item name="Wind Fan" category="Wondrous item" rarity="uncommon" attunement=""/>
+      <item name="Winged Boots" category="Wondrous item" rarity="uncommon" attunement="Yes"/>
+      <item name="Wings of Flying" category="Wondrous item" rarity="rare" attunement="Yes"/>
+    </section>
+  </tab>
+</dmscreen>

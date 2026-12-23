@@ -16,6 +16,7 @@
 #include "bestiary.h"
 #include "bestiarytemplatedialog.h"
 #include "monsterclassv2.h"
+#include "layermenubutton.h"
 #include <QVBoxLayout>
 #include <QShortcut>
 #include <QPainter>
@@ -92,7 +93,8 @@ FrameHost::FrameHost(CampaignObjectFrameStack* stack, ControlHub* controlHub, Op
     _monsterTemplateFile(),
     _monsterTemplateLoaded(false),
     _object(),
-    _pageType(DMHelper::CampaignType_Base)
+    _pageType(DMHelper::CampaignType_Base),
+    _layerButton()
 {
     createFrames();
 }
@@ -239,6 +241,45 @@ void FrameHost::publishCurrent()
         publishControls->setChecked(true);
 }
 
+LayerMenuButton* FrameHost::getLayerButton() const
+{
+    return _layerButton;
+}
+
+void FrameHost::setLayerButton(LayerMenuButton* layerButton)
+{
+    if(_layerButton == layerButton)
+        return;
+
+    // Only this host's connections: in a publish swap the other host may already use this button
+    if(_layerButton)
+        disconnect(_layerButton, nullptr, this, nullptr);
+
+    _layerButton = layerButton;
+
+    if(_layerButton)
+    {
+        connect(_layerButton, &LayerMenuButton::layerSelected, this, &FrameHost::handleLayerSelected);
+        connect(_layerButton, &LayerMenuButton::editLayersClicked, this, &FrameHost::handleEditLayers);
+    }
+
+    updateLayerButton();
+}
+
+void FrameHost::handleLayerSelected(int selected)
+{
+    CampaignObjectFrame* frame = getCurrentFrame();
+    if((frame) && (_object))
+        frame->selectLayer(selected);
+}
+
+void FrameHost::handleEditLayers()
+{
+    CampaignObjectFrame* frame = getCurrentFrame();
+    if((frame) && (_object) && (frame->isPublishLayered()))
+        frame->editLayers();
+}
+
 bool FrameHost::isControlsActive() const
 {
     return _controlsActive;
@@ -307,6 +348,8 @@ void FrameHost::deactivateObject()
         _stack->setCurrentFrame(DMHelper::CampaignType_Base);
         _pageType = DMHelper::CampaignType_Base;
     }
+
+    updateLayerButton();
 }
 
 void FrameHost::loadCharacterUITemplate(const QString& uiFile)
@@ -351,6 +394,7 @@ void FrameHost::createFrames()
     connect(_textFrame, &EncounterTextEdit::showPublishWindow, this, &FrameHost::showPublishWindow);
     if(_publishWindow)
         connect(_textFrame, &EncounterTextEdit::registerRenderer, _publishWindow, &PublishWindow::setRenderer);
+    connectLayerState(_textFrame);
     _stack->addFrames(QList<int>({DMHelper::CampaignType_Campaign,
                                   DMHelper::CampaignType_Text,
                                   DMHelper::CampaignType_LinkedText,
@@ -405,6 +449,7 @@ void FrameHost::createFrames()
     connect(_battleFrame, &BattleFrame::navigateBackwards, this, &FrameHost::navigateBackwards);
     connect(_battleFrame, &BattleFrame::navigateForwards, this, &FrameHost::navigateForwards);
     connect(_battleFrame, &BattleFrame::initiativePanelCollapsedChanged, this, &FrameHost::initiativePanelCollapsedChanged);
+    connectLayerState(_battleFrame);
     _stack->addFrames(QList<int>({DMHelper::CampaignType_Battle,
                                   DMHelper::CampaignType_BattleContent}), _battleFrame);
 
@@ -417,16 +462,19 @@ void FrameHost::createFrames()
         connect(_characterFrame, &CharacterTemplateFrame::heroForgeTokenChanged, _options, &OptionsContainer::setHeroForgeToken);
     }
     connect(_characterFrame, &CharacterTemplateFrame::publishCharacterImage, this, &FrameHost::publishImage);
+    connectLayerState(_characterFrame);
     _stack->addFrame(DMHelper::CampaignType_Combatant, _characterFrame);
 
     // Party
     _partyFrame = new PartyFrame;
     connect(_partyFrame, &PartyFrame::publishPartyImage, this, &FrameHost::publishImage);
     connect(_partyFrame, &PartyFrame::characterSelected, this, &FrameHost::characterSelected);
+    connectLayerState(_partyFrame);
     _stack->addFrame(DMHelper::CampaignType_Party, _partyFrame);
 
     // Audio track
     _audioFrame = new AudioTrackEdit;
+    connectLayerState(_audioFrame);
     _stack->addFrame(DMHelper::CampaignType_AudioTrack, _audioFrame);
 
     // Bestiary (PLAY); the publish controls are its own, since a monster image is not a campaign entry
@@ -480,4 +528,35 @@ void FrameHost::activatePage(int pageType, CampaignObjectBase* object)
         if(_publishHost)
             publishControls->setChecked((object) && (_publishWindow) && (object->getID() == _publishWindow->getObjectId()));
     }
+
+    // Pages without layers announce nothing, so the button is updated for every page
+    updateLayerButton();
+}
+
+void FrameHost::connectLayerState(CampaignObjectFrame* frame)
+{
+    if(!frame)
+        return;
+
+    // The frame stores the state it announces in its own (earlier) connections, so it is up to date here
+    connect(frame, &CampaignObjectFrame::setPublishEnabled, this, [this, frame]() {
+        if(getCurrentFrame() == frame)
+            updateLayerButton();
+    });
+    connect(frame, &CampaignObjectFrame::setLayers, this, [this, frame]() {
+        if(getCurrentFrame() == frame)
+            updateLayerButton();
+    });
+}
+
+void FrameHost::updateLayerButton()
+{
+    if(!_layerButton)
+        return;
+
+    CampaignObjectFrame* frame = getCurrentFrame();
+    if((frame) && (_object) && (frame->isPublishEnabled()) && (frame->isPublishLayered()))
+        _layerButton->setLayers(frame->getPublishLayers(), frame->getPublishSelectedLayer());
+    else
+        _layerButton->setLayers(QList<Layer*>(), 0);
 }

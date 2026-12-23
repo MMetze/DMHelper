@@ -49,7 +49,7 @@ All of DMHelper's files are XML text files.
 | Quick reference | `quickref_data.xml` | 1.0 | Data folder |
 | Calendar, equipment, shops | `calendar.xml`, `equipment.xml`, `shops.xml` | | Data folder |
 | Random tables | one file per table | | `tables` in the data folder |
-| Rule sets and templates | `ruleset.xml`, `character*.xml`, `monster*.xml`, `conditions*.xml`, `spell5e.xml`, `ui/*.ui` | | Data folder |
+| Rule sets and templates | `ruleset.xml`, `character*.xml`, `monster*.xml`, `conditions*.xml`, `spell5e.xml`, `dmscreen*.xml`, `ui/*.ui` | | Data folder |
 | Export | your **Export Name** `.xml` | Same as a campaign | Wherever you export it |
 
 **Compatibility.**

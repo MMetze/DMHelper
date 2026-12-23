@@ -33,6 +33,11 @@ public:
 
     // The publish state this frame last announced (setPublishEnabled / setLayers)
     bool isPublishEnabled() const;
+    bool isPublishLayered() const;
+    QList<Layer*> getPublishLayers() const;
+    int getPublishSelectedLayer() const;
+    // Makes a layer the active layer (layerSelected) and remembers it as the selected layer of the announced state
+    void selectLayer(int selected);
     // Announces that publish state again, for publish controls that were bound to this frame after it announced it
     // (the frame's pane became the central pane in a publish swap)
     void emitPublishState();

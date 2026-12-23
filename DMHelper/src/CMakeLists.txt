@@ -263,6 +263,7 @@ set(DMHELPER_SOURCES
     layerframe.cpp
     layergrid.cpp
     layerimage.cpp
+    layermenubutton.cpp
     layerparticle.cpp
     layerparticlesettings.cpp
     layerreference.cpp
@@ -653,6 +654,7 @@ set(DMHELPER_HEADERS
     layerframe.h
     layergrid.h
     layerimage.h
+    layermenubutton.h
     layerparticle.h
     layerparticlesettings.h
     layerreference.h

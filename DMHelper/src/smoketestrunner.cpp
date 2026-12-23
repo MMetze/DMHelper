@@ -629,6 +629,20 @@ void SmokeTestRunner::checkRulesetData()
                 problems.append(error);
         }
 
+        // The DM Screen is optional, but a ruleset that names one must ship a readable file with at least one tab
+        const QString dmScreenPath = pathFor(QStringLiteral("dmscreen"));
+        if(!dmScreenPath.isEmpty())
+        {
+            QDomDocument doc;
+            QString error = readXmlFile(dmScreenPath, doc);
+            if(error.isEmpty() && (doc.documentElement().tagName() != QStringLiteral("dmscreen")))
+                error = QStringLiteral("unexpected DM Screen root in ") + QFileInfo(dmScreenPath).fileName();
+            else if(error.isEmpty() && doc.documentElement().firstChildElement(QStringLiteral("tab")).isNull())
+                error = QStringLiteral("DM Screen has no tabs: ") + QFileInfo(dmScreenPath).fileName();
+            if(!error.isEmpty())
+                problems.append(error);
+        }
+
         QDomDocument bestiaryDoc;
         const QString bestiaryError = readXmlFile(pathFor(QStringLiteral("bestiary")), bestiaryDoc);
         QDomElement bestiaryElement;

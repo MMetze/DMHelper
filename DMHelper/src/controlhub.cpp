@@ -218,19 +218,16 @@ void ControlHub::setPublishFrame(CampaignObjectFrame* frame)
     if((!_publishFrame) || (!publishControls))
         return;
 
-    _publishConnections.append(connect(publishControls, &PublishButtonProxy::layersClicked, _publishFrame, &CampaignObjectFrame::editLayers));
+    // Layers are not publish controls: each pane's layer button is bound to its own frame (FrameHost)
     _publishConnections.append(connect(publishControls, &PublishButtonProxy::clicked, _publishFrame, &CampaignObjectFrame::publishClicked));
     _publishConnections.append(connect(publishControls, &PublishButtonProxy::rotationChanged, _publishFrame, &CampaignObjectFrame::setRotation));
     _publishConnections.append(connect(publishControls, &PublishButtonProxy::colorChanged, _publishFrame, &CampaignObjectFrame::setBackgroundColor));
-    _publishConnections.append(connect(publishControls, &PublishButtonProxy::layerSelected, _publishFrame, &CampaignObjectFrame::layerSelected));
 
     _publishConnections.append(connect(_publishFrame, &CampaignObjectFrame::setPublishEnabled, publishControls, &PublishButtonProxy::setPublishEnabled));
     _publishConnections.append(connect(_publishFrame, &CampaignObjectFrame::checkedChanged, publishControls, &PublishButtonProxy::setChecked));
     _publishConnections.append(connect(_publishFrame, &CampaignObjectFrame::checkableChanged, publishControls, &PublishButtonProxy::setCheckable));
     _publishConnections.append(connect(_publishFrame, &CampaignObjectFrame::rotationChanged, publishControls, &PublishButtonProxy::setRotation));
-    _publishConnections.append(connect(_publishFrame, &CampaignObjectFrame::backgroundColorChanged, publishControls, &PublishButtonProxy::setColor));
-    _publishConnections.append(connect(_publishFrame, &CampaignObjectFrame::setLayers, publishControls, &PublishButtonProxy::setLayers));
-}
+    _publishConnections.append(connect(_publishFrame, &CampaignObjectFrame::backgroundColorChanged, publishControls, &PublishButtonProxy::setColor));}
 
 void ControlHub::releasePublishControls()
 {

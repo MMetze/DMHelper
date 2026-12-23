@@ -2,7 +2,7 @@
 
 <!--
 Writer brief (WP3, order 3). Written 2026-12-05 from the M inventory (M04, M36-M55, M66) and code:
-publishbuttonribbon.cpp (layer menu), layerseditdialog.cpp (layer types, remove confirm), ribbontabmap.cpp (Clear/Fill
+layermenubutton.cpp + framehost.cpp (per-pane layer buttons, 2026-12-22; was the publish ribbon), layerseditdialog.cpp (layer types, remove confirm), ribbontabmap.cpp (Clear/Fill
 label), mapframe.cpp (fill/clear confirm, undo stubs), battleframe.cpp (draw needs a Drawing Layer; Enter applies
 polygon). Labels from ui-labels.md.
 Constraints: no fog undo (K20). Don't describe the disabled GPU video path (LAYERVIDEO_USE_OPENGL).
@@ -15,14 +15,23 @@ each kind of layer, fog of war, drawing, and colourising a map.
 
 ## The layer stack {#layers-stack}
 
-The **Layers** button sits in the publish strip at the right of the ribbon, next to **Publish**. It works in two ways:
+Each editor pane has its own **Layers** button, shown while its entry has layers. The button shows the selected layer's
+icon.
 
-- **Click the arrow** to see the layers of the map or battle that's open, top layer first. Pick a layer to make it the
+- **The central pane:** in the pane's top-right corner, in PREP and PLAY, next to the corner **Publish** button.
+- **Staging (PLAY):** in the staging header, next to its **Publish** button.
+
+Each button works only on the entry in its own pane. Picking a layer in staging doesn't change the selected layer of
+the entry in the central pane, and the other way round. When a publish swap changes the panes' places, each button
+stays where it is and shows the layers of the entry that is now in its pane. The button works in two ways:
+
+- **Click the arrow** to see the layers of that pane's map or battle, top layer first. Pick a layer to make it the
   *selected* layer. Fog, grid and drawing tools work on the layer of their kind nearest the selected one, which only
   matters when a map has more than one fog, grid or drawing layer.
-- **Click the button** (or choose **Edit Layers...** at the bottom of the list) to open the **Layers** dialog.
+- **Click the button** (or choose **Edit Layers...** at the bottom of the list) to open the **Layers** dialog for that
+  pane's entry.
 
-<!-- VERIFY: clicking the Layers button itself opens the Layers dialog (btnLayerTool clicked -> layersClicked). -->
+<!-- VERIFY: per-pane layer buttons (LayerMenuButton, bound by FrameHost); clicking the button opens the Layers dialog. -->
 
 ### The Layers dialog {#layers-dialog}
 

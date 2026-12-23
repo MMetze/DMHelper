@@ -212,7 +212,7 @@ delete the comment.
 
 **doc-src/users-guide/06-layers.md**
 
-- [ ] `06-layers.md:25` (The layer stack): clicking the Layers button itself opens the Layers dialog (btnLayerTool clicked -> layersClicked).
+- [ ] `06-layers.md:34` (The layer stack): per-pane layer buttons (central corner + staging header, LayerMenuButton bound by FrameHost); clicking the button itself opens the Layers dialog.
 - [ ] `06-layers.md:49` (The Layers dialog): direction of the Up/Down buttons (whether "up" means towards the top of the list / in front).
 - [ ] `06-layers.md:109` (Reveal and hide): brush width = map scale x Size / 10 px (mapframe.cpp:1545). Polygon finish by Enter works on maps as well as battles (battleframe.cpp:1933 is battle-only; mapframe handles double-click/right-click).
 - [ ] `06-layers.md:131` (What the players see): shared fog between a map and a battle that references it (LayerReference).

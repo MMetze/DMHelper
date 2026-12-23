@@ -50,6 +50,8 @@ public:
     QString getCombatantFrameUIFile() const;
     QString getCombatantFrameDataFile() const;
     QString getLairActionUIFile() const;
+    // The ruleset's DM Screen data file; empty if the ruleset has no DM Screen
+    QString getDMScreenFile() const;
     bool getCombatantDoneCheckbox() const;
     bool getHitPointsCoundDown() const;
     QString getMovementString() const;
@@ -82,6 +84,7 @@ public slots:
     void setCombatantFrameUIFile(const QString& combatantFrameUIFile);
     void setCombatantFrameDataFile(const QString& combatantFrameDataFile);
     void setLairActionUIFile(const QString& lairActionUIFile);
+    void setDMScreenFile(const QString& dmScreenFile);
     void setCombatantDoneCheckbox(bool checked);
     void setHitPointsCountDown(bool countDown);
     void setMovementString(const QString& movement);
@@ -121,6 +124,7 @@ protected:
     QString _combatantFrameUIFile;
     QString _combatantFrameDataFile;
     QString _lairActionUIFile;
+    QString _dmScreenFile;
     bool _combatantDoneCheckbox;
     bool _hitPointsCountDown;
     DMHelper::MovementType _movementType;

@@ -308,9 +308,10 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->workspace->setCentralPane(ui->stackedWidgetEncounter);
     ui->workspace->setLeftPanel(ui->panelLeft);
     ui->workspace->setRightPanel(ui->panelRight);
-    // The central pane's top-right corner: Publish in the corner (PLAY only), then the button that reopens the central
-    // battle's collapsed initiative list
+    // The central pane's top-right corner, right to left: Publish in the corner (PLAY only), the layer button of the
+    // central pane's entry (PREP and PLAY), then the button that reopens the central battle's collapsed initiative list
     ui->workspace->addCornerButton(ui->btnPublishCorner);
+    ui->workspace->addCornerButton(ui->btnLayersCorner);
     ui->workspace->addCornerButton(ui->btnShowInitiative);
 
     if(screen)
@@ -403,8 +404,8 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_controlHub->getToolsControls(), SIGNAL(bestiaryClicked()), this, SLOT(openBestiary()));
     QShortcut* bestiaryShortcut = new QShortcut(QKeySequence(tr("Ctrl+M", "Open Bestiary")), this);
     connect(bestiaryShortcut, SIGNAL(activated()), this, SLOT(openBestiary()));
-    connect(_controlHub->getLegacyControls(), SIGNAL(exportBestiaryClicked()), this, SLOT(exportBestiary()));
-    connect(_controlHub->getLegacyControls(), SIGNAL(importBestiaryClicked()), this, SLOT(importBestiary()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(exportBestiaryClicked()), this, SLOT(exportBestiary()));
+    connect(_controlHub->getCampaignControls(), SIGNAL(importBestiaryClicked()), this, SLOT(importBestiary()));
     connect(_controlHub->getToolsControls(), SIGNAL(spellbookClicked()), this, SLOT(openSpellbook()));
     QShortcut* openSpellbookShortcut = new QShortcut(QKeySequence(tr("Ctrl+H", "Open Spellbook")), this);
     connect(openSpellbookShortcut, SIGNAL(activated()), this, SLOT(openSpellbook()));
@@ -538,6 +539,13 @@ MainWindow::MainWindow(QWidget *parent) :
     });
     _stagingHost = new FrameHost(_stagingPanel->getStack(), _controlHub, _options, _pubWindow, false, this);
     ui->workspace->setStagingPanel(_stagingPanel);
+    // Each pane has its own layer button, acting on its own entry: the corner button for the central pane, the header
+    // button for staging. The corner button is offered while the central entry has layers.
+    connect(ui->btnLayersCorner, &LayerMenuButton::layersAvailableChanged, this, [this](bool available) {
+        ui->workspace->setCornerButtonAvailable(ui->btnLayersCorner, available);
+    });
+    _centralHost->setLayerButton(ui->btnLayersCorner);
+    _stagingHost->setLayerButton(_stagingPanel->getLayerButton());
     // _centralHost / _stagingHost are the panes as created. A publish swap exchanges their places, so code that needs
     // the pane currently in the centre or in staging asks _playController.
     _playController = new PlayModeController(_centralHost, _stagingHost, _stagingPanel, ui->workspace, _pubWindow, this);
@@ -630,6 +638,10 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(this, &MainWindow::campaignLoaded, this, &MainWindow::readQuickRef);
     connect(QuickRef::Instance(), &QuickRef::changed, _quickRefFrame, &QuickRefFrame::refreshQuickRef);
     readQuickRef();
+
+    // The DM Screen also belongs to the campaign's ruleset
+    connect(this, &MainWindow::campaignLoaded, this, &MainWindow::updateDMScreen);
+    updateDMScreen();
 
     connect(_controlHub->getToolsControls(), &RibbonTabTools::screenClicked, this, &MainWindow::handleOpenDMScreen);
     QShortcut* dmScreenShortcut = new QShortcut(QKeySequence(tr("Ctrl+E", "DM Screen")), this);
@@ -2610,10 +2622,45 @@ void MainWindow::handleEditSettings()
 
 void MainWindow::handleOpenDMScreen()
 {
+    // Rulesets without a DM Screen have nothing to show
+    if((!_campaign) || (_campaign->getRuleset().getDMScreenFile().isEmpty()))
+        return;
+
     if(!_dmScreenDlg)
-        _dmScreenDlg = createDialog(new DMScreenTabWidget(_options->getEquipmentFileName(), this), QSize(width() * 9 / 10, height() * 9 / 10));
+    {
+        const QString dmScreenFile = _campaign->getRuleset().getDMScreenFile();
+        DMScreenTabWidget* dmScreen = new DMScreenTabWidget(dmScreenFile, this);
+        if(!dmScreen->isLoaded())
+        {
+            delete dmScreen;
+            DMHMessageBox::warning(this, tr("DM Screen"), tr("The DM Screen file of this campaign's ruleset could not be read:") + QChar::LineFeed + QChar::LineFeed + dmScreenFile);
+            return;
+        }
+
+        _dmScreenDlg = createDialog(dmScreen, QSize(width() * 9 / 10, height() * 9 / 10));
+    }
 
     _dmScreenDlg->exec();
+}
+
+void MainWindow::updateDMScreen()
+{
+    // Drop the DM Screen of the previous campaign or ruleset: it is built again from the ruleset's file when opened
+    if(_dmScreenDlg)
+    {
+        _dmScreenDlg->deleteLater();
+        _dmScreenDlg = nullptr;
+    }
+
+    QString dmScreenFile;
+    if(_campaign)
+    {
+        dmScreenFile = _campaign->getRuleset().getDMScreenFile();
+        connect(&_campaign->getRuleset(), &Ruleset::rulesetChanged, this, &MainWindow::updateDMScreen, Qt::UniqueConnection);
+    }
+
+    // The DM Screen button is only shown while the campaign's ruleset has a DM Screen
+    _controlHub->getToolsControls()->setScreenVisible(!dmScreenFile.isEmpty());
 }
 
 void MainWindow::handleOpenTables()

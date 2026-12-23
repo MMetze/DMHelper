@@ -67,7 +67,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 ### S04 Battle and initiative
 - [ ] Open *Smoke Battle*. Smoke Fighter Prime and Smoke Rogue are on the map (active PCs only; Smoke Wizard is not).
 - [ ] Map tab: **Size** `50` → grid lines match the image's lines; tokens are one square.
-- [ ] **Tools › Import** `smoke-bestiary.xml` (answer **Yes** to conflicts). **Monsters**: Class *Smoke Sentinel*, 2, **OK**.
+- [ ] **Campaign › Import** (bestiary) `smoke-bestiary.xml` (answer **Yes** to conflicts). **Monsters**: Class *Smoke Sentinel*, 2, **OK**.
 - [ ] **Roll**: enter PCs 20 and 5; monsters keep their values → **OK**. Order sorted highest first; first combatant highlighted in tracker and on its token.
 - [ ] **Next** × 4 → Round goes from 1 to 2 exactly once when the list wraps.
 - [ ] Change a monster's initiative to 25, **Sort** → it moves to the top.
@@ -219,7 +219,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 ### S19 Bestiary and token editor
 - [ ] Bestiary: find *Smoke Sentinel*; **New Monster** `Smoke Copy` based on it → same AC/HP. Change HP to 33.
 - [ ] **Edit the current token...**: picture `smoke-token.png`, **Apply Frame**, **Apply Mask** → **OK**, save → new token shown.
-- [ ] **Tools › Export** (bestiary) → only *Smoke Copy* → file. Delete *Smoke Copy*, **Import** the file → it's back with HP 33, once.
+- [ ] **Campaign › Export** (bestiary) → only *Smoke Copy* → file. Delete *Smoke Copy*, **Import** (bestiary) the file → it's back with HP 33, once.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
@@ -233,7 +233,8 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 ### S21 Search, reference, DM screen
 - [ ] <kbd>Ctrl</kbd>+<kbd>F</kbd> `Smoke` → campaign entries, the bestiary monsters and the spell. Double-click *Secret Notes* → it opens. Note anything else that opens (K13): ______
 - [ ] <kbd>Ctrl</kbd>+<kbd>R</kbd> → sections and cards; a card opens its detail.
-- [ ] <kbd>Ctrl</kbd>+<kbd>E</kbd> → Weapons tab lists *Longsword* with a cost.
+- [ ] <kbd>Ctrl</kbd>+<kbd>E</kbd> → Weapons tab lists *Longsword* with a cost; the SRD credit is at the bottom of the tab.
+- [ ] DM screen per rule set: a new **DnD 5e 2024** campaign → <kbd>Ctrl</kbd>+<kbd>E</kbd> shows a *Mastery* column; a new **Daggerheart** campaign → **Primary Weapons** lists *Broadsword*; a new **DnD 2e** campaign → no **DM Screen** button, and <kbd>Ctrl</kbd>+<kbd>E</kbd> does nothing. With no campaign open, the button is hidden.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 

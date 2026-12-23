@@ -22,9 +22,15 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
 - **Two editor hosts** (D1). Each pane has its own complete set of editor frames (`FrameHost`), so staging has full
   editing. The ribbon is bound to the pane the DM last clicked (`ControlHub` + `PlayModeController::eventFilter`); the
   publish controls always belong to the central pane. The staging panel's border shows when the ribbon is bound to it.
+- **Layer buttons per pane** (2026-12-22, user request). Layer selection and the Layers dialog are not publish
+  controls: the publish strip has no layer button. Each pane has its own `LayerMenuButton` (the central pane's corner
+  button, in PREP and PLAY, and the staging header button), shown while its entry has layers. Its `FrameHost` binds it
+  to that host's current frame only, so the selected layer and the dialog are independent per pane. The buttons stay
+  with their panes: the publish swap exchanges them between the hosts (`FrameHost::setLayerButton`).
 - **Staging panel.** Resizable from 95% of the central pane down to nothing; below 30% of the central width the
   content keeps that width and is clipped at the outer edge. Side (default left) and open width are user settings.
-  Header: title, initiative button (battle with a collapsed list only), Publish, swap side, minimise.
+  Header: title, initiative button (battle with a collapsed list only), layers (entry with layers only), Publish, swap
+  side, minimise.
 - **Publish swap.** Publish in staging swaps the panes' places and roles without closing either editor
   (`PlayModeController::swapHosts` moves the frame stacks): the staged entry is published in the centre, the
   previously published entry moves to staging, which keeps its place and size (no 10% peek: user decision
@@ -62,6 +68,6 @@ pinned, laid over the main area or collapsed; their widths, and the staging pane
 `mainwindow.cpp` (`setWorkspaceMode`, `openMonster`, `openBestiary`, `updateInitiativeButtons`,
 `updatePublishCornerButton`, history check), `playmodecontroller.h/.cpp`, `framehost.h/.cpp`, `controlhub.h/.cpp`,
 `workspaceframe.h/.cpp`, `sidepanelframe.h/.cpp`, `stagingpanelframe.h/.cpp/.ui`, `publishswapoverlay.h/.cpp`,
-`modeswitch.h/.cpp`, `campaigntreeactivestack.h/.cpp`, `battleframe.cpp` (initiative view state and width),
+`modeswitch.h/.cpp`, `campaigntreeactivestack.h/.cpp`, `layermenubutton.h/.cpp`, `battleframe.cpp` (initiative view state and width),
 `optionscontainer.cpp` (panel and staging settings). User guide: `doc-src/users-guide/01a-workspace.md`. Smoke: S29 in
 `docs-project/smoke/manual-checklist.md`.

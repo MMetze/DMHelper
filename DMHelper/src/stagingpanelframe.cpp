@@ -1,6 +1,7 @@
 #include "stagingpanelframe.h"
 #include "ui_stagingpanelframe.h"
 #include "dmhstyle.h"
+#include "layermenubutton.h"
 #include <QEasingCurve>
 #include <QIcon>
 #include <QColor>
@@ -91,6 +92,7 @@ StagingPanelFrame::StagingPanelFrame(QWidget *parent) :
     });
     connect(ui->btnPublish, &QAbstractButton::clicked, this, &StagingPanelFrame::publishClicked);
     connect(ui->btnInitiative, &QAbstractButton::clicked, this, &StagingPanelFrame::initiativeClicked);
+    connect(ui->btnLayers, &LayerMenuButton::layersAvailableChanged, ui->btnLayers, &QWidget::setVisible);
 }
 
 StagingPanelFrame::~StagingPanelFrame()
@@ -173,6 +175,11 @@ void StagingPanelFrame::setPublishEnabled(bool enabled)
 void StagingPanelFrame::setInitiativeButtonVisible(bool visible)
 {
     ui->btnInitiative->setVisible(visible);
+}
+
+LayerMenuButton* StagingPanelFrame::getLayerButton() const
+{
+    return ui->btnLayers;
 }
 
 void StagingPanelFrame::setActiveHighlight(bool active)

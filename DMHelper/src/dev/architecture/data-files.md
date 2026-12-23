@@ -37,6 +37,7 @@ Every shipped data file is either **app-owned** or **user data**.
 | `monster*.xml`, `character*.xml` (templates) | App | Refresh on new version |
 | `conditions*.xml` | App | Refresh on new version |
 | `spell5e.xml` (spell template) | App | Refresh on new version |
+| `dmscreen*.xml` (DM Screen tables per ruleset, see [dm-screen.md](dm-screen.md)) | App | Refresh on new version |
 | `ui/*` (`.ui`, `.xml`, `.png`, `.jpg` shipped in `ui/`) | App | Refresh on new version, shipped files only |
 | `DMHelperBestiary*.xml` (all bestiaries) | User | Copy if missing |
 | `spellbook.xml` | User | Copy if missing |
@@ -121,8 +122,8 @@ user added are untouched. It is the only path that replaces user data. (K22, fix
 
 DMHelper keeps a copy of its data files in your user data folder. It treats them in two ways:
 
-- **Files that make DMHelper work:** rulesets, character and monster sheet layouts, conditions and the spell sheet
-  layout. These are updated automatically the first time you start a new version. If you had changed one of them,
+- **Files that make DMHelper work:** rulesets, character and monster sheet layouts, conditions, the spell sheet
+  layout and the DM Screen tables. These are updated automatically the first time you start a new version. If you had changed one of them,
   your version is saved in the `backup` folder first, so nothing is lost. To customise these safely, set up your own
   ruleset file in **Options** instead of editing the originals.
 - **Your content:** bestiaries, the spellbook, quick reference, calendar, equipment, shops, random tables and
@@ -144,4 +145,5 @@ you can copy back anything you want to keep.
 | 2026-12-01 | 3.5e ships without conditions or a spellbook, the same as 2e. |
 | 2026-12-05 | Share on network's `mediamtx/mediamtx.yml` and `mediamtx/mediamtx.pid` are runtime-generated, not shipped data. |
 | 2026-12-05 | **Reset File Locations** backs up differing user copies (tag `reset`) instead of deleting them, and its confirmation says so (K22). |
+| 2026-12-23 | The per-ruleset DM Screen files (`dmscreen*.xml`) are app-owned; `equipment.xml` stays user data and now only feeds Market Gen. |
 | 2026-12-01 | No install-hash tracking. Recording each installed file's hash would let an unedited old shipped copy be replaced without a backup, but the extra backups are rare and harmless, so it isn't worth the added state. The byte comparison already skips unchanged files. |

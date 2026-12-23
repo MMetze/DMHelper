@@ -37,9 +37,11 @@ signals:
     void showNotesClicked();
     void showOverlaysClicked();
     void showTransitionsClicked();
+    void importCharacterClicked();
     void exportItemClicked();
     void importItemClicked();
-    void importCharacterClicked();
+    void importBestiaryClicked();
+    void exportBestiaryClicked();
 
     void undoClicked();
     void redoClicked();

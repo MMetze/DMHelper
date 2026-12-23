@@ -1,42 +1,15 @@
 #include "publishbuttonribbon.h"
 #include "colorpushbutton.h"
-#include "layer.h"
 #include "ui_publishbuttonribbon.h"
 #include "networksharecontroller.h"
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QSignalBlocker>
 #include <QMenu>
-#include <QHash>
 #include <QIcon>
-#include <QPixmap>
 
 static const char* const SHARE_ICON_LIVE = ":/img/data/icon_die_connected.png";
 static const char* const SHARE_ICON_NOT_LIVE = ":/img/data/icon_die_disconnected.png";
-
-// Upper bound on cached layer menu icons before the cache is flushed
-static constexpr int LAYER_MENU_ICON_CACHE_MAX = 256;
-
-// Every ribbon page has its own publish ribbon and they all receive the same layer list,
-// so convert each layer icon image to a QIcon once and share it (keyed on the image's cacheKey).
-static QIcon layerMenuIcon(const QImage& image)
-{
-    static QHash<qint64, QIcon> iconCache;
-
-    if(image.isNull())
-        return QIcon();
-
-    auto it = iconCache.constFind(image.cacheKey());
-    if(it != iconCache.constEnd())
-        return it.value();
-
-    if(iconCache.count() >= LAYER_MENU_ICON_CACHE_MAX)
-        iconCache.clear();
-
-    QIcon icon(QPixmap::fromImage(image));
-    iconCache.insert(image.cacheKey(), icon);
-    return icon;
-}
 
 PublishButtonRibbon::PublishButtonRibbon(QWidget *parent) :
     RibbonFrame(parent),
@@ -53,7 +26,6 @@ PublishButtonRibbon::PublishButtonRibbon(QWidget *parent) :
     connect(ui->btnPublish, SIGNAL(clicked(bool)), this, SLOT(handleClicked(bool)));
     connect(ui->btnPublish, SIGNAL(toggled(bool)), this, SLOT(handleToggle(bool)));
 
-    connect(ui->btnLayerTool, &QAbstractButton::clicked, this, &PublishButtonRibbon::layersClicked);
     connect(ui->btnCW, SIGNAL(clicked()), ui->btnColor, SLOT(rotateCW()));
     connect(ui->btnCW, SIGNAL(clicked()), this, SIGNAL(rotateCW()));
     connect(ui->btnCW, SIGNAL(clicked()), this, SLOT(handleRotation()));
@@ -145,52 +117,6 @@ void PublishButtonRibbon::setPlayersWindow(bool checked)
     ui->btnPlayersWindow->setChecked(checked);
 }
 
-void PublishButtonRibbon::setLayersEnabled(bool enabled)
-{
-    ui->btnLayerTool->setEnabled(enabled);
-}
-
-void PublishButtonRibbon::setLayers(QList<Layer*> layers, int selected)
-{
-    QMenu* oldMenu = ui->btnLayerTool->menu();
-    if(oldMenu)
-    {
-        ui->btnLayerTool->setMenu(nullptr);
-        oldMenu->deleteLater();
-    }
-
-    QAction* newDefaultAction = nullptr;
-    if(layers.count() > 0)
-    {
-        QMenu* newMenu = new QMenu(this);
-        QAction* newAction = nullptr;
-
-        // Layers to be added in reverse order to put top-level layer at the top of the list
-        for(int i = layers.count() - 1; i >= 0; --i)
-        {
-            if(layers.at(i))
-            {
-                newAction = new QAction(layerMenuIcon(layers.at(i)->getLayerIcon()), layers.at(i)->getName());
-                newAction->setData(i);
-                newMenu->addAction(newAction);
-                if(selected == i)
-                    newDefaultAction = newAction;
-            }
-        }
-
-        if(!newDefaultAction)
-            newDefaultAction = newAction;
-
-        newMenu->addSeparator();
-        newMenu->addAction(new QAction(QIcon(":/img/data/icon_layers.png"), QString("Edit Layers...")));
-
-        connect(newMenu, &QMenu::triggered, this, &PublishButtonRibbon::selectLayerAction);
-        ui->btnLayerTool->setMenu(newMenu);
-    }
-
-    selectLayerAction(newDefaultAction);
-}
-
 void PublishButtonRibbon::setShareState(int state)
 {
     _shareState = state;
@@ -236,11 +162,9 @@ void PublishButtonRibbon::showEvent(QShowEvent *event)
     setStandardButtonSize(*ui->btnShareNetwork, frameHeight);
 
     setLineHeight(*ui->line_2, frameHeight);
-    setLineHeight(*ui->line_4, frameHeight);
 
     setStandardButtonSize(*ui->btnPlayersWindow, frameHeight);
     setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->btnLayerTool, frameHeight);
     setStandardButtonSize(*ui->btnCW, frameHeight);
     setStandardButtonSize(*ui->btnColor, frameHeight);
     setStandardButtonSize(*ui->btnCCW, frameHeight);
@@ -286,24 +210,6 @@ void PublishButtonRibbon::handleColorChanged(const QColor& color)
 
     if(ui->btnPublish->isCheckable())
         emit colorChanged(color);
-}
-
-void PublishButtonRibbon::selectLayerAction(QAction* action)
-{
-    if((action) && (action->text() == QString("Edit Layers...")))
-    {
-        emit layersClicked();
-        return;
-    }
-
-    ui->btnLayerTool->setIcon(action ? action->icon() : QIcon(":/img/data/icon_layers.png"));
-    ui->btnLayerTool->setToolTip(action ? tr("Layers: %1").arg(action->text()) : tr("Layers: Select the active layer"));
-
-    if(ui->btnLayerTool->menu())
-        ui->btnLayerTool->menu()->setDefaultAction(action);
-
-    if(action)
-        emit layerSelected(action->data().toInt());
 }
 
 void PublishButtonRibbon::setDefaults()

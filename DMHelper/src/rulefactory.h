@@ -72,6 +72,7 @@ public:
             _lairActionUI(),
             _conditionsFile(),
             _quickRef(),
+            _dmScreen(),
             _rulesetDir(),
             _combatantDone(false),
             _hitPointsCountDown(true),
@@ -92,6 +93,7 @@ public:
             _bestiary(bestiary),
             _conditionsFile(conditionsFile),
             _quickRef(),
+            _dmScreen(),
             _rulesetDir(_rulesetDir),
             _combatantDone(combatantDone),
             _hitPointsCountDown(hitPointsCountDown),
@@ -115,6 +117,8 @@ public:
         QString _lairActionUI;
         QString _conditionsFile;
         QString _quickRef;
+        // The DM Screen data file (tabs of reference tables); empty if the ruleset has no DM Screen
+        QString _dmScreen;
         QDir _rulesetDir;
         bool _combatantDone;
         bool _hitPointsCountDown;

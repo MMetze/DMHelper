@@ -2,7 +2,7 @@
 #define PUBLISHBUTTONRIBBON_H
 
 #include "ribbonframe.h"
-#include "layer.h"
+#include <QColor>
 
 namespace Ui {
 class PublishButtonRibbon;
@@ -31,8 +31,6 @@ public slots:
     void clickPublish();
     void cancelPublish();
     void setPlayersWindow(bool checked);
-    void setLayersEnabled(bool enabled);
-    void setLayers(QList<Layer*> layers, int selected);
     // NetworkShareState: the Share button is checked while starting or live, and its label and icon show the state
     void setShareState(int state);
 
@@ -46,8 +44,6 @@ signals:
     void shareCopyAddressRequested();
     void shareQrCodeRequested();
     void clicked(bool checked = false);
-    void layerSelected(int selected);
-    void layersClicked();
     void rotateCW();
     void rotateCCW();
     void rotationChanged(int rotation);
@@ -64,7 +60,6 @@ private slots:
     void handleClicked(bool checked);
     void handleRotation();
     void handleColorChanged(const QColor& color);
-    void selectLayerAction(QAction* action);
 
 private:
     void setDefaults();

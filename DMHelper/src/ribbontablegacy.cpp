@@ -9,8 +9,6 @@ RibbonTabLegacy::RibbonTabLegacy(QWidget *parent) :
 
     connect(ui->btnStatistics, SIGNAL(clicked(bool)), this, SIGNAL(statisticsClicked()));
     connect(ui->btnYouTube, SIGNAL(clicked(bool)), this, SIGNAL(newYoutubeClicked()));
-    connect(ui->btnImportBestiary, SIGNAL(clicked(bool)), this, SIGNAL(importBestiaryClicked()));
-    connect(ui->btnExportBestiary, SIGNAL(clicked(bool)), this, SIGNAL(exportBestiaryClicked()));
     connect(ui->btnRollDice, SIGNAL(clicked(bool)), this, SIGNAL(rollDiceClicked()));
     connect(ui->btnRandomMarket, SIGNAL(clicked(bool)), this, SIGNAL(randomMarketClicked()));
     connect(ui->btnTimeDate, SIGNAL(clicked(bool)), this, SIGNAL(calendarClicked()));
@@ -49,9 +47,6 @@ void RibbonTabLegacy::showEvent(QShowEvent *event)
     setLineHeight(*ui->line, frameHeight);
     setStandardButtonSize(*ui->btnYouTube, frameHeight);
     setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->btnImportBestiary, frameHeight);
-    setStandardButtonSize(*ui->btnExportBestiary, frameHeight);
-    setLineHeight(*ui->line_3, frameHeight);
     setStandardButtonSize(*ui->btnRollDice, frameHeight);
     setStandardButtonSize(*ui->btnRandomMarket, frameHeight);
     setStandardButtonSize(*ui->btnTimeDate, frameHeight);

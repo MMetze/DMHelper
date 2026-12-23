@@ -70,6 +70,27 @@ bool CampaignObjectFrame::isPublishEnabled() const
     return _publishEnabled;
 }
 
+bool CampaignObjectFrame::isPublishLayered() const
+{
+    return _publishLayered;
+}
+
+QList<Layer*> CampaignObjectFrame::getPublishLayers() const
+{
+    return _publishLayers;
+}
+
+int CampaignObjectFrame::getPublishSelectedLayer() const
+{
+    return _publishSelectedLayer;
+}
+
+void CampaignObjectFrame::selectLayer(int selected)
+{
+    _publishSelectedLayer = selected;
+    layerSelected(selected);
+}
+
 void CampaignObjectFrame::emitPublishState()
 {
     const bool enabled = _publishEnabled;

@@ -8,6 +8,7 @@ class StagingPanelFrame;
 }
 
 class CampaignObjectFrameStack;
+class LayerMenuButton;
 class QVariantAnimation;
 
 // The PLAY mode staging panel: an overlay over the central pane, on its left or right side, holding the second editor
@@ -41,6 +42,9 @@ public:
     void setPublishEnabled(bool enabled);
     // Whether the header shows the button that reopens the staged battle's hidden initiative list
     void setInitiativeButtonVisible(bool visible);
+    // The header's layer button, for the staged entry's layers (bound by the host in staging). Shown while it has
+    // layers to choose from.
+    LayerMenuButton* getLayerButton() const;
     // Highlights the panel's border while its editor pane has the ribbon
     void setActiveHighlight(bool active);
 

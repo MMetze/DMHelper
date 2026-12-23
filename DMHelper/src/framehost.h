@@ -19,6 +19,7 @@ class CharacterTemplateFrame;
 class PartyFrame;
 class AudioTrackEdit;
 class BestiaryTemplateDialog;
+class LayerMenuButton;
 class QColor;
 class QUrl;
 
@@ -67,6 +68,12 @@ public:
     // Publishes the entry shown in this host to the player's window
     void publishCurrent();
 
+    // The layer button of the pane this host is in (the central pane's corner button or the staging header button).
+    // It lists the layers of this host's entry and acts on this host's frame only. The buttons stay with their panes,
+    // so a publish swap exchanges them between the hosts.
+    LayerMenuButton* getLayerButton() const;
+    void setLayerButton(LayerMenuButton* layerButton);
+
     // Whether the editor controls (ribbon tabs) are bound to this host's frames
     bool isControlsActive() const;
     void setControlsActive(bool active);
@@ -98,9 +105,17 @@ public slots:
     void cancelSelect();
     void handleCharacterChanged(QUuid id);
 
+private slots:
+    void handleLayerSelected(int selected);
+    void handleEditLayers();
+
 private:
     void createFrames();
     void activatePage(int pageType, CampaignObjectBase* object);
+    // The layer button follows the layer state the frame announces, while the frame is the current page
+    void connectLayerState(CampaignObjectFrame* frame);
+    // Shows the current frame's layers in the layer button (none while the host has no entry or it has no layers)
+    void updateLayerButton();
 
     CampaignObjectFrameStack* _stack;
     ControlHub* _controlHub;
@@ -120,6 +135,7 @@ private:
 
     QPointer<CampaignObjectBase> _object;
     int _pageType;
+    QPointer<LayerMenuButton> _layerButton;
 };
 
 #endif // FRAMEHOST_H

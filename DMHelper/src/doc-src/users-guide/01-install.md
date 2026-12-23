@@ -91,8 +91,8 @@ The main window has these parts:
 5. **The toolbox** on the right, listing the campaign's overlays and the sounds that are playing.
 6. **The PREP / PLAY switch** in the bottom-right corner, while a campaign is open.
 7. In **PLAY** mode only: **the publish strip** at the right-hand end of the ribbon (**Publish**, the **Player's
-   Window** button, rotation, background colour and the **Layers** button, see [Player screen and
-   privacy](#ch-player-screen)), and **the staging panel** beside the main area.
+   Window** button, rotation and background colour, see [Player screen and privacy](#ch-player-screen)), and **the
+   staging panel** beside the main area. Each pane has its own **Layers** button (see [The layer stack](#layers-stack)).
 
 The tree and the toolbox can be pinned, laid over the main area or collapsed to a tab on the window edge. [The
 workspace: PREP and PLAY](#ch-workspace) explains the two modes, the side panels and the staging panel.
@@ -104,9 +104,9 @@ Four tabs are always there (**Legacy** is always the last tab):
 | Tab | What's on it |
 |---|---|
 | **DMHelper** | **New**, **Open**, **Save**, **Save As** and **Close** for campaigns; **User Guide** and **Get Started**; **Options**; **Updates**; **Help**; **About**. |
-| **Campaign** | Add entries (**Entry**, **Linked**, **Media**, **Party**, **Character**, **Map**, **Combat**), sounds (**Add Sound**, **Syrinscape**, **Syrin Online**), **Remove**, **Notes**, **Overlays**, **Transitions**, **Export**, **Import** and **Import PC**. |
+| **Campaign** | Add entries (**Entry**, **Linked**, **Media**, **Party**, **Character**, **Map**, **Combat**), sounds (**Add Sound**, **Syrinscape**, **Syrin Online**), **Remove**, **Notes**, **Overlays**, **Transitions**, then the import and export group: **Import PC**, **Export** and **Import** for campaign items, and bestiary **Import** and **Export**. |
 | **Tools** | The bestiary and spellbook, the soundboard, the DM screen, tables, quick reference, search, the Maps manager and the grid locks (see [Reference and preparation tools](#ch-reference)). |
-| **Legacy** | Older or less used tools: **Statistics** (for the selected battle), **YouTube** sounds, bestiary **Import** and **Export**, **Roll Dice**, **Market Gen**, **Calendar** and **Countdown**. |
+| **Legacy** | Older or less used tools: **Statistics** (for the selected battle), **YouTube** sounds, **Roll Dice**, **Market Gen**, **Calendar** and **Countdown**. |
 
 More tabs appear depending on what's selected:
 

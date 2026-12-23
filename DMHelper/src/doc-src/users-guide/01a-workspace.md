@@ -55,6 +55,10 @@ In PREP, DMHelper works like an ordinary editor. Select an entry in the campaign
 with the matching ribbon tabs (see [The ribbon tabs](#install-ribbon)). There's nothing to publish in PREP, so the
 publish strip and the corner **Publish** button are hidden.
 
+The top-right corner of the main area has a **Layers** button while the open entry has layers (a map, a battle or a
+text). Click it to edit the layers, or use its arrow to choose the selected layer (see [The layer
+stack](#layers-stack)).
+
 ## PLAY: run the game {#workspace-play}
 
 ### The main area {#workspace-play-main}
@@ -66,7 +70,8 @@ can still work in it: reveal fog, move tokens, run the battle.
 - If nothing has been published yet, it's blank, in the Player's Window's background colour.
 
 The top-right corner of the main area has a **Publish** button. It does the same as **Publish** in the ribbon and
-shows the same state: click it again to stop publishing (see [Publish](#publish)).
+shows the same state: click it again to stop publishing (see [Publish](#publish)). Next to it, the **Layers** button
+works on the layers of the published entry, as in PREP.
 
 ### The staging panel {#workspace-staging}
 
@@ -84,6 +89,7 @@ The staging panel's title bar shows the staged entry's name, and these buttons:
 | Button (tooltip) | What it does |
 |---|---|
 | **Show the initiative list** | Only for a battle with its initiative list hidden: shows it again. |
+| **Layers** | Only for an entry with layers: click to edit the staged entry's layers; use the arrow to choose its selected layer. It doesn't change the main area's entry. |
 | **Publish the staged entry to the player's window** | Publishes the staged entry (see below). |
 | **Move staging to the other side** | Moves the panel between the left and right of the main area. |
 | **Minimise staging** | Slides the panel out of the way. |
