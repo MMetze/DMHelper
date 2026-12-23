@@ -17,13 +17,32 @@ frame rate, starts and stops cleanly, and leaves no stray MediaMTX process.
 
 ## Fixed decisions (do not reopen)
 
-- One-way only: viewers watch; they never send anything back.
+> **Reopened 2026-12-23 by the user** for [viewer-interaction.md](viewer-interaction.md): viewers may send input
+> (pings first, later drawing and token moves), and DMHelper serves its own viewer page. MediaMTX stays as the video
+> server. Decision record: [network-share.md](../architecture/network-share.md). The two struck items below are
+> replaced; the rest stand.
+>
+> **Implemented 2026-12-23 (viewer-interaction chunks 4–6); what changed in this feature's code:**
+> - *MediaMTX config:* `webrtcAddress` is `127.0.0.1:<free port>`, picked at start (`httpLocalOnly`, `httpPort` 0 in
+>   `MediaMtxConfigSettings::defaultSettings()`). The share HTTP port (`shareHttpPort`, default 8889) belongs to
+>   DMHelper's `TableServer`, which listens on all addresses at the start of sharing and forwards `/table/whep` to
+>   MediaMTX (`WhepProxy`). The ICE port is unchanged. MediaMTX's own page is no longer reachable from the LAN.
+> - *Viewer list:* the share panel lists the table server's viewers (one WebSocket each, a colour, "video connecting"
+>   until a WHEP session is linked), updated on `viewersChanged`. The 2 s MediaMTX API poll is gone. Remove closes the
+>   viewer's WebSocket and DELETEs their WHEP session.
+> - *Restart (resize):* `reconnectViewers()` tells each page to reconnect its video (`reconnectVideo`). After 4 s,
+>   reader sessions created before the restart are kicked through the API, for pages that didn't reconnect.
+
+- ~~One-way only: viewers watch; they never send anything back.~~ Viewers can send requests over a DMHelper WebSocket;
+  DMHelper validates and applies them (viewer-interaction V4).
 - The stream duplicates the published player window exactly. Nothing is added, hidden or overlaid for the stream.
+  (Still true: viewer pings are drawn on the player window itself, so the TV and the stream match.)
 - The DM's PC hosts the stream with MediaMTX as a bundled sidecar. No internet or outside service.
 - libvlc is the only encoder. No FFmpeg or other media library. If libvlc fails an acceptance check, stop and report.
 - The internet relay (self-hosted MediaMTX over SRT or WHIP) comes later; the publisher interface must allow it.
-- Out of scope: audio (leave an Opus hook only), the relay, the Scene model and Preview/Program, a custom viewer page
-  (use MediaMTX's built-in page), unrelated refactoring.
+- Out of scope: audio (leave an Opus hook only), the relay, the Scene model and Preview/Program, ~~a custom viewer page
+  (use MediaMTX's built-in page)~~ (now planned in viewer-interaction: DMHelper serves the page on the same address and
+  forwards WHEP to MediaMTX, which then listens on localhost for HTTP), unrelated refactoring.
 
 ## Decisions from the Step 0 review (2026-12-05)
 

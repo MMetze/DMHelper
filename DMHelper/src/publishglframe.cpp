@@ -209,11 +209,14 @@ void PublishGLFrame::setRenderer(PublishGLRenderer* renderer)
             updateWidget();
         }
     }
+
+    emit rendererChanged();
 }
 
 void PublishGLFrame::clearRenderer()
 {
     _renderer = nullptr;
+    emit rendererChanged();
 }
 
 void PublishGLFrame::setBackgroundColor(const QColor& color)
@@ -371,16 +374,31 @@ void PublishGLFrame::paintGL()
 
 bool PublishGLFrame::convertMousePosition(QMouseEvent& event, const QRect& scissorRect, QPointF& result)
 {
+    return convertWindowPosition(QPointF(event.pos()), scissorRect, result);
+}
+
+bool PublishGLFrame::convertWindowPosition(const QPointF& position, const QRect& scissorRect, QPointF& result)
+{
     if((scissorRect.width() <= 0) || (scissorRect.height() <= 0))
         return false;
 
-    if((event.pos().x() < scissorRect.left()) || (event.pos().x() > scissorRect.right()) ||
-       (event.pos().y() < scissorRect.top()) || (event.pos().y() > scissorRect.bottom()))
+    if((position.x() < scissorRect.left()) || (position.x() > scissorRect.right()) ||
+       (position.y() < scissorRect.top()) || (position.y() > scissorRect.bottom()))
         return false;
 
-    result.setX(static_cast<qreal>(event.pos().x() - scissorRect.left()) / static_cast<qreal>(scissorRect.width()));
-    result.setY(static_cast<qreal>(event.pos().y() - scissorRect.top()) / static_cast<qreal>(scissorRect.height()));
+    result.setX((position.x() - static_cast<qreal>(scissorRect.left())) / static_cast<qreal>(scissorRect.width()));
+    result.setY((position.y() - static_cast<qreal>(scissorRect.top())) / static_cast<qreal>(scissorRect.height()));
     return true;
+}
+
+void PublishGLFrame::requestPing(const QPointF& logicalPos, const QColor& colour)
+{
+    if(!_renderer)
+        return;
+
+    QPointF result;
+    if(convertWindowPosition(logicalPos, _renderer->getScissorRect(), result))
+        emit publishPing(result, colour);
 }
 
 void PublishGLFrame::initializeRenderer()

@@ -110,6 +110,19 @@
      <item>
       <layout class="QHBoxLayout" name="horizontalLayout_4">
        <item>
+        <widget class="QCheckBox" name="chkAllowViewerPings">
+         <property name="toolTip">
+          <string>Viewers can tap the map to show everyone a spot, including you</string>
+         </property>
+         <property name="text">
+          <string>Allow viewer pings</string>
+         </property>
+         <property name="checked">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
         <spacer name="horizontalSpacer">
          <property name="orientation">
           <enum>Qt::Orientation::Horizontal</enum>
@@ -172,7 +185,7 @@
       <item>
        <widget class="QLabel" name="label_5">
         <property name="text">
-         <string>The first time you share, your computer asks whether MediaMTX (DMHelper's streaming server) may use the network. Allow it on private networks. Players need port 8889 (TCP) and 8189  (UDP and TCP).</string>
+         <string>The first time you share, your computer asks whether DMHelper and MediaMTX (DMHelper's streaming server) may use the network. Allow both on private networks. Players need port 8889 (TCP) for DMHelper and 8189 (UDP and TCP) for MediaMTX.</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignTop</set>

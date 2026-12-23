@@ -3,13 +3,23 @@
 #include "campaignobjectbase.h"
 #include "dmconstants.h"
 #include "dmh_opengl.h"
+#include "pinggraphicsitem.h"
 #include <QOpenGLWidget>
 #include <QOpenGLContext>
+#include <QTimer>
 #include <QUuid>
 #include <QDebug>
 
+namespace
+{
+constexpr int PING_REPAINT_MS = 33;     // about 30 frames a second while a ping shows
+}
+
 PublishGLRenderer::PublishGLRenderer(QObject *parent) :
     QObject(parent),
+    _pings(),
+    _pingClock(),
+    _pingTimer(new QTimer(this)),
     _targetWidget(nullptr),
     _rotation(0),
     _pointerImage(nullptr),
@@ -18,6 +28,9 @@ PublishGLRenderer::PublishGLRenderer(QObject *parent) :
     _pointerFile(),
     _pointerScaleFactor(1.0)
 {
+    _pingClock.start();
+    _pingTimer->setInterval(PING_REPAINT_MS);
+    connect(_pingTimer, &QTimer::timeout, this, &PublishGLRenderer::expirePings);
 }
 
 PublishGLRenderer::~PublishGLRenderer()
@@ -129,6 +142,56 @@ void PublishGLRenderer::setPointerFileName(const QString& filename)
     delete _pointerImage;
     _pointerImage = nullptr;
     emit updateWidget();
+}
+
+void PublishGLRenderer::addPing(const QPointF& scenePos, const QColor& colour)
+{
+    // A viewer has at most a few pings showing: the oldest of their colour goes first
+    int sameColour = 0;
+    for(const PingEntry& ping : std::as_const(_pings))
+    {
+        if(ping.colour == colour)
+            ++sameColour;
+    }
+    for(int i = 0; (i < _pings.count()) && (sameColour >= PingGraphicsItem::MAX_PER_COLOUR); )
+    {
+        if(_pings.at(i).colour == colour)
+        {
+            _pings.removeAt(i);
+            --sameColour;
+        }
+        else
+        {
+            ++i;
+        }
+    }
+
+    _pings.append({scenePos, colour, _pingClock.elapsed()});
+    if(!_pingTimer->isActive())
+        _pingTimer->start();
+
+    emit updateWidget();
+}
+
+void PublishGLRenderer::expirePings()
+{
+    const qint64 now = _pingClock.elapsed();
+    for(int i = _pings.count() - 1; i >= 0; --i)
+    {
+        if(now - _pings.at(i).startMs >= PingGraphicsItem::LIFETIME_MS)
+            _pings.removeAt(i);
+    }
+
+    if(_pings.isEmpty())
+        _pingTimer->stop();
+
+    // One more paint after the last ping ends clears it and frees its textures
+    emit updateWidget();
+}
+
+qreal PublishGLRenderer::pingProgress(const PingEntry& ping) const
+{
+    return qBound(0.0, static_cast<qreal>(_pingClock.elapsed() - ping.startMs) / static_cast<qreal>(PingGraphicsItem::LIFETIME_MS), 1.0);
 }
 
 void PublishGLRenderer::paintPointer(QOpenGLFunctions* functions, const QSize& sceneSize, int shaderModelMatrix)

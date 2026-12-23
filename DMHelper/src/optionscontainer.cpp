@@ -101,6 +101,7 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _shareFramesPerSecond(StreamEncoderSettings::HIGH_FRAMES_PER_SECOND),
     _shareFirstUseShown(false),
     _shareDebugClock(false),
+    _shareAllowViewerPings(true),
     _pointerFile(),
     _selectedIcon(),
     _activeIcon(),
@@ -361,6 +362,11 @@ int OptionsContainer::getShareFramesPerSecond() const
 bool OptionsContainer::getShareFirstUseShown() const
 {
     return _shareFirstUseShown;
+}
+
+bool OptionsContainer::getShareAllowViewerPings() const
+{
+    return _shareAllowViewerPings;
 }
 
 bool OptionsContainer::getShareDebugClock() const
@@ -688,6 +694,7 @@ void OptionsContainer::readSettings()
     setShareFramesPerSecond(settings.value("shareFramesPerSecond", QVariant(StreamEncoderSettings::HIGH_FRAMES_PER_SECOND)).toInt());
     setShareFirstUseShown(settings.value("shareFirstUseShown", QVariant(false)).toBool());
     setShareDebugClock(settings.value("shareDebugClock", QVariant(false)).toBool());
+    setShareAllowViewerPings(settings.value("shareAllowViewerPings", QVariant(true)).toBool());
     setPointerFileName(settings.value("pointerFile").toString());
     setSelectedIcon(settings.value("selectedIcon").toString());
     setActiveIcon(settings.value("activeIcon").toString());
@@ -790,6 +797,7 @@ void OptionsContainer::writeSettings()
     settings.setValue("shareFramesPerSecond", getShareFramesPerSecond());
     settings.setValue("shareFirstUseShown", getShareFirstUseShown());
     settings.setValue("shareDebugClock", getShareDebugClock());
+    settings.setValue("shareAllowViewerPings", getShareAllowViewerPings());
     settings.setValue("pointerFile", getPointerFile());
     settings.setValue("selectedIcon", getSelectedIcon());
     settings.setValue("activeIcon", getActiveIcon());
@@ -1626,6 +1634,14 @@ void OptionsContainer::setShareFirstUseShown(bool shown)
     emit shareSettingsChanged();
 }
 
+void OptionsContainer::setShareAllowViewerPings(bool allow)
+{
+    if(_shareAllowViewerPings == allow)
+        return;
+    _shareAllowViewerPings = allow;
+    emit shareSettingsChanged();
+}
+
 void OptionsContainer::setShareDebugClock(bool visible)
 {
     if(_shareDebugClock == visible)
@@ -1998,6 +2014,7 @@ void OptionsContainer::copy(OptionsContainer* other)
         setShareFramesPerSecond(other->_shareFramesPerSecond);
         setShareFirstUseShown(other->_shareFirstUseShown);
         setShareDebugClock(other->_shareDebugClock);
+        setShareAllowViewerPings(other->_shareAllowViewerPings);
         setPointerFileName(other->_pointerFile);
         setSelectedIcon(other->_selectedIcon);
         setActiveIcon(other->_activeIcon);

@@ -291,6 +291,11 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkStreamPacer();
     checkStreamCapture();
     checkStreamQrCode();
+    checkTableProtocol();
+    checkTableServer();
+    checkWhepProxy();
+    checkRemoteInputMapping();
+    checkPingItem();
     checkStreamDiagnostics();
     checkStreamThroughput();
     checkStreamPacerLoad();

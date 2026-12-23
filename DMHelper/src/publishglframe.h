@@ -28,10 +28,18 @@ public:
     // Size of the widget's framebuffer in device pixels.
     QSize deviceFrameSize() const;
 
+    // A logical widget position as a 0-1 "publish position" inside the renderer's scissor
+    // rect (the touch-table coordinates BattleFrame converts to the scene). False outside it.
+    static bool convertWindowPosition(const QPointF& position, const QRect& scissorRect, QPointF& result);
+
 signals:
     void publishMouseDown(const QPointF& position);
     void publishMouseMove(const QPointF& position);
     void publishMouseRelease(const QPointF& position);
+    // A viewer pinged this publish position (dev/specs/viewer-interaction.md)
+    void publishPing(const QPointF& position, const QColor& colour);
+    // The active renderer was set, replaced or removed
+    void rendererChanged();
     void frameResized(const QSize& newSize);
     void labelResized(const QSize& newSize);
     // Emitted after each paint while a stream capture is set (StreamCaptureGL::CaptureResult).
@@ -57,6 +65,9 @@ public slots:
 
     // Transition from one published renderer to the next (DMHelper::PublishTransition)
     void setTransition(int type, int durationMs);
+
+    // Viewer ping at a logical widget position: emits publishPing when it is inside the picture.
+    void requestPing(const QPointF& logicalPos, const QColor& colour);
 
 protected:
     virtual void mousePressEvent(QMouseEvent* event) override;

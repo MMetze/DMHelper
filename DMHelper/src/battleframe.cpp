@@ -56,6 +56,7 @@
 #include "party.h"
 #include "undomarker.h"
 #include "mapmarkergraphicsitem.h"
+#include "pinggraphicsitem.h"
 #include "mapmarkerdialog.h"
 #include "controlhub.h"
 #include "ribbonmain.h"
@@ -1038,6 +1039,44 @@ void BattleFrame::publishWindowMouseRelease(const QPointF& position)
     _publishEffectItem = nullptr;
     _publishPartyItem = nullptr;
     _publishMouseDown = false;
+}
+
+void BattleFrame::publishWindowPing(const QPointF& position, const QColor& colour)
+{
+    if((!_battle) || (!_isPublishing) || (!_scene) || (!_renderer))
+        return;
+
+    QPointF scenePos;
+    if(!convertPublishToScene(position, scenePos))
+        return;
+
+    // A viewer has at most a few pings showing: the oldest of their colour goes first
+    _pings.removeAll(nullptr);
+    int sameColour = 0;
+    for(const QPointer<PingGraphicsItem>& ping : std::as_const(_pings))
+    {
+        if(ping->colour() == colour)
+            ++sameColour;
+    }
+    for(int i = 0; (i < _pings.count()) && (sameColour >= PingGraphicsItem::MAX_PER_COLOUR); )
+    {
+        if(_pings.at(i)->colour() == colour)
+        {
+            _pings.at(i)->finish();
+            _pings.removeAt(i);
+            --sameColour;
+        }
+        else
+        {
+            ++i;
+        }
+    }
+
+    // Visual only: the DM's map and the player window show it, nothing is saved
+    PingGraphicsItem* item = new PingGraphicsItem(scenePos, colour);
+    _scene->addItem(item);
+    _pings.append(item);
+    _renderer->addPing(scenePos, colour);
 }
 
 void BattleFrame::setGridScale(int gridScale)
@@ -6221,6 +6260,14 @@ void BattleFrame::clearBattleFrame()
         _countdownTimer->stop();
 
     _countdownColor = QColor(0, 0, 0);
+
+    // Viewer pings belong to the battle on show
+    for(const QPointer<PingGraphicsItem>& ping : std::as_const(_pings))
+    {
+        if(ping)
+            ping->finish();
+    }
+    _pings.clear();
 
     setMapCursor();
 }

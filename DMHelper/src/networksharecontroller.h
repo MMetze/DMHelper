@@ -3,6 +3,7 @@
 
 #include "istreamencoder.h"
 #include "mediamtxconfig.h"
+#include <QDateTime>
 #include <QObject>
 #include <memory>
 
@@ -12,6 +13,8 @@ class MediaMtxProcess;
 class StreamEncoderVlc;
 class StreamFramePacer;
 class LocalMediaMtxPublisher;
+class TableServer;
+class WhepProxy;
 class QTimer;
 
 enum NetworkShareState
@@ -24,6 +27,7 @@ enum NetworkShareState
 
 struct NetworkShareSettings
 {
+    // The share port viewers open, served by DMHelper's table server (MediaMTX's WHEP stays on localhost)
     quint16 httpPort = MediaMtxConfig::DEFAULT_HTTP_PORT;
     quint16 icePort = MediaMtxConfig::DEFAULT_ICE_PORT;
     QString interfaceName;                  // remembered adapter; empty = automatic
@@ -34,8 +38,9 @@ struct NetworkShareSettings
     bool testPattern = false;               // stream a test pattern instead of the frame source
 };
 
-// Share on network: starts MediaMTX, the encoder, the pacer and the frame
-// source in order, reports Off / Starting / Live / Error, and stops them all.
+// Share on network: starts the table server (viewer page, WebSockets, WHEP forwarding),
+// MediaMTX, the encoder, the pacer and the frame source in order, reports
+// Off / Starting / Live / Error, and stops them all.
 class NetworkShareController : public QObject
 {
     Q_OBJECT
@@ -56,6 +61,9 @@ public:
     MediaMtxApiClient* apiClient() const;
     // The MediaMTX path viewers watch (sessions on other paths are not viewers)
     QString pathName() const;
+    // Viewers, their input and Remove (dev/specs/viewer-interaction.md)
+    TableServer* tableServer() const;
+    WhepProxy* whepProxy() const;
 
 public slots:
     void start();
@@ -83,7 +91,10 @@ private:
     void fail(const QString& message);
     void teardown(bool blocking);
     void reconnectViewers();
+    void kickSessionsOlderThan(const QDateTime& restartTime);
 
+    TableServer* _tableServer;
+    WhepProxy* _whepProxy;
     MediaMtxProcess* _mediaMtx;
     StreamEncoderVlc* _encoder;
     StreamFramePacer* _pacer;
@@ -101,6 +112,7 @@ private:
     qint64 _pathWaitStartMs;
     bool _pathPollPending;
     bool _reconnectViewersWhenLive;
+    QDateTime _restartTime;
 };
 
 #endif // NETWORKSHARECONTROLLER_H

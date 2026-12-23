@@ -14,6 +14,7 @@
 #include "rulehealth.h"
 #include "undomarker.h"
 #include "mapmarkergraphicsitem.h"
+#include "pinggraphicsitem.h"
 #include "dmh_opengl.h"
 #include <QOpenGLWidget>
 #include <QMatrix4x4>
@@ -26,6 +27,7 @@
 // #define DEBUG_BATTLE_RENDERER
 
 const int MOVEMENT_TOKEN_SIZE = 512;
+const int PING_TEXTURE_SIZE = 256;     // texture pixels for a ping's ring or dot
 
 PublishGLBattleRenderer::PublishGLBattleRenderer(BattleDialogModel* model, QObject *parent) :
     PublishGLRenderer(parent),
@@ -82,7 +84,9 @@ PublishGLBattleRenderer::PublishGLBattleRenderer(BattleDialogModel* model, QObje
     _updateTokens(false),
     _recreateContent(false),
     _markerTokens(),
-    _recreateMarkers(false)
+    _recreateMarkers(false),
+    _pingRings(),
+    _pingDots()
 {
     if(_model)
     {
@@ -264,6 +268,7 @@ void PublishGLBattleRenderer::cleanupGL()
     disconnect(_model, &BattleDialogModel::showMarkersChanged, this, &PublishGLBattleRenderer::updateWidget);
 
     cleanupMarkerTokensGL();
+    cleanupPingsGL();
     cleanupContents();
 
     _movementType = DMHelper::MovementType_None;
@@ -384,6 +389,8 @@ void PublishGLBattleRenderer::paintGL()
             }
         }
     }
+
+    paintPingsGL(f);
 
     if(_pointerImage)
         paintPointer(f, _model->getLayerScene().sceneSize().toSize(), _shaderModelMatrixRGB);
@@ -1267,6 +1274,85 @@ void PublishGLBattleRenderer::cleanupMarkerTokensGL()
 {
     qDeleteAll(_markerTokens);
     _markerTokens.clear();
+}
+
+void PublishGLBattleRenderer::paintPingsGL(QOpenGLFunctions* functions)
+{
+    if(_pings.isEmpty())
+    {
+        // The last ping has ended: free its textures
+        if((!_pingRings.isEmpty()) || (!_pingDots.isEmpty()))
+            cleanupPingsGL();
+        return;
+    }
+
+    if((!functions) || (!_model) || (_shaderProgramRGBA == 0) || (_shaderModelMatrixRGBA == -1) || (_shaderAlphaRGBA == -1))
+        return;
+
+    DMH_DEBUG_OPENGL_glUseProgram(_shaderProgramRGBA);
+    functions->glUseProgram(_shaderProgramRGBA);
+    DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderProjectionMatrixRGBA, 1, GL_FALSE, _projectionMatrix.constData(), _projectionMatrix);
+    functions->glUniformMatrix4fv(_shaderProjectionMatrixRGBA, 1, GL_FALSE, _projectionMatrix.constData());
+    functions->glActiveTexture(GL_TEXTURE0);
+
+    // Scene positions to GL positions, as for the pointer; sizes are screen pixels times the
+    // scene units per screen pixel, so a ping is the same size on screen at any zoom
+    const QSizeF sceneSize = _model->getLayerScene().sceneSize();
+    for(const PingEntry& ping : std::as_const(_pings))
+    {
+        const qreal progress = pingProgress(ping);
+        const QPointF glPos(ping.position.x() - (sceneSize.width() / 2.0), (sceneSize.height() / 2.0) - ping.position.y());
+
+        qreal diameter = 0.0;
+        qreal opacity = 0.0;
+        PingGraphicsItem::ringAt(progress, diameter, opacity);
+        PublishGLImage* ring = pingImageGL(_pingRings, ping.colour, true);
+        if((ring) && (opacity > 0.0))
+        {
+            ring->setPositionScale(glPos, _pointerScaleFactor * PingGraphicsItem::ringImageExtent(diameter) / PING_TEXTURE_SIZE);
+            DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, ring->getMatrixData(), ring->getMatrix());
+            functions->glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, ring->getMatrixData());
+            DMH_DEBUG_OPENGL_glUniform1f(_shaderAlphaRGBA, opacity);
+            functions->glUniform1f(_shaderAlphaRGBA, opacity);
+            ring->paintGL(functions, nullptr);
+        }
+
+        const qreal dotOpacity = PingGraphicsItem::dotOpacityAt(progress);
+        PublishGLImage* dot = pingImageGL(_pingDots, ping.colour, false);
+        if((dot) && (dotOpacity > 0.0))
+        {
+            dot->setPositionScale(glPos, _pointerScaleFactor * PingGraphicsItem::dotImageExtent(PingGraphicsItem::DOT_DIAMETER) / PING_TEXTURE_SIZE);
+            DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, dot->getMatrixData(), dot->getMatrix());
+            functions->glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, dot->getMatrixData());
+            DMH_DEBUG_OPENGL_glUniform1f(_shaderAlphaRGBA, dotOpacity);
+            functions->glUniform1f(_shaderAlphaRGBA, dotOpacity);
+            dot->paintGL(functions, nullptr);
+        }
+    }
+
+    DMH_DEBUG_OPENGL_glUseProgram(_shaderProgramRGB);
+    functions->glUseProgram(_shaderProgramRGB);
+}
+
+void PublishGLBattleRenderer::cleanupPingsGL()
+{
+    qDeleteAll(_pingRings);
+    _pingRings.clear();
+    qDeleteAll(_pingDots);
+    _pingDots.clear();
+}
+
+PublishGLImage* PublishGLBattleRenderer::pingImageGL(QHash<QRgb, PublishGLImage*>& images, const QColor& colour, bool ring)
+{
+    const QRgb key = colour.rgba();
+    PublishGLImage* image = images.value(key, nullptr);
+    if(!image)
+    {
+        image = new PublishGLImage(ring ? PingGraphicsItem::ringImage(colour, PING_TEXTURE_SIZE) : PingGraphicsItem::dotImage(colour, PING_TEXTURE_SIZE));
+        images.insert(key, image);
+    }
+
+    return image;
 }
 
 void PublishGLBattleRenderer::recreateContents()

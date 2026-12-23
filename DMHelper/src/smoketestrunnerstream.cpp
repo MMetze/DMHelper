@@ -41,6 +41,7 @@ namespace
 const char* const TEST_LAN_ADDRESS = "192.168.1.20";
 constexpr quint16 TEST_API_PORT = 49001;
 constexpr quint16 TEST_SOURCE_PORT = 49002;
+constexpr quint16 TEST_MTX_HTTP_PORT = 49003;
 const char* const TEST_VIEWER_URL = "http://192.168.1.20:8889/table";
 
 constexpr qint64 FAKE_PID = 4242;
@@ -245,6 +246,7 @@ void SmokeTestRunner::checkStreamConfig()
     settings.lanAddress = QString::fromLatin1(TEST_LAN_ADDRESS);
     settings.apiPort = TEST_API_PORT;
     settings.sourcePort = TEST_SOURCE_PORT;
+    settings.httpPort = TEST_MTX_HTTP_PORT;
     const QString yaml = MediaMtxConfig::generate(settings);
     const QStringList lines = yaml.split(QLatin1Char('\n'));
 
@@ -255,7 +257,8 @@ void SmokeTestRunner::checkStreamConfig()
         QStringLiteral("srt: false"), QStringLiteral("moq: false"),
         QStringLiteral("metrics: false"), QStringLiteral("pprof: false"), QStringLiteral("playback: false"),
         QStringLiteral("webrtc: true"),
-        QStringLiteral("webrtcAddress: :8889"),
+        // WHEP on localhost only: DMHelper's table server owns the share port (viewer-interaction)
+        QStringLiteral("webrtcAddress: 127.0.0.1:49003"),
         QStringLiteral("webrtcLocalUDPAddress: :8189"),
         QStringLiteral("webrtcLocalTCPAddress: :8189"),
         QStringLiteral("webrtcIPsFromInterfaces: false"),
@@ -270,7 +273,15 @@ void SmokeTestRunner::checkStreamConfig()
         if(!lines.contains(required))
             missing.append(required);
     }
+    const bool sharePortAbsent = !yaml.contains(QStringLiteral("8889"));
+    if(!sharePortAbsent)
+        missing.append(QStringLiteral("the share port 8889 must not appear"));
     addResult(QStringLiteral("stream_config_keys"), missing.isEmpty(), missing.join(QStringLiteral("; ")));
+
+    // The default picks MediaMTX's WHEP port at start
+    const MediaMtxConfigSettings defaults = MediaMtxConfig::defaultSettings();
+    addResult(QStringLiteral("stream_config_http_local"), (defaults.httpPort == 0) && defaults.httpLocalOnly,
+              QStringLiteral("httpPort=%1 localOnly=%2").arg(defaults.httpPort).arg(defaults.httpLocalOnly));
 
     const bool noPublish = !yaml.contains(QStringLiteral("action: publish"));
     const bool apiLocalOnly = yaml.contains(QStringLiteral("ips: ['127.0.0.1', '::1']\n    permissions:\n      - action: api"));
@@ -368,12 +379,13 @@ void SmokeTestRunner::checkStreamSidecar()
     {
         FakeMediaMtxRunner* runner = nullptr;
         MediaMtxProcess* process = makeFakeProcess(runner, dir, true);
-        process->setPortAvailableFunction([](quint16 port, bool) { return port != MediaMtxConfig::DEFAULT_HTTP_PORT; });
+        // The ICE port is the one the DM chooses for MediaMTX (the share port belongs to the table server)
+        process->setPortAvailableFunction([](quint16 port, bool) { return port != MediaMtxConfig::DEFAULT_ICE_PORT; });
         const bool started = process->start(MediaMtxConfig::defaultSettings());
         const QString message = process->errorMessage();
         addResult(QStringLiteral("stream_sidecar_port_in_use"),
                   !started && (process->state() == MediaMtxState_Error) && (runner->startCount == 0) &&
-                  message.contains(QStringLiteral("8889")) && message.contains(QStringLiteral("Network sharing")),
+                  message.contains(QStringLiteral("8189")) && message.contains(QStringLiteral("Network sharing")),
                   message);
         delete process;
     }
@@ -629,6 +641,12 @@ void SmokeTestRunner::checkStreamEncoder()
             return pathReady;
         });
     }
+
+    // Viewer interaction: a real WHEP offer through DMHelper's proxy while the path is live
+    if(started && pathReady)
+        checkWhepProxyReal(process.settings().httpPort, process.apiClient(), mtxSettings.pathName);
+    else
+        addSkipped(QStringLiteral("stream_whep_proxy_real"), QStringLiteral("no live MediaMTX path"));
 
     encoder.stopBlocking();
     addResult(QStringLiteral("stream_pipeline_real"), started && pathReady,

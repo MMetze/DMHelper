@@ -9,10 +9,10 @@ class NetworkShareFrame;
 
 class NetworkShareController;
 class OptionsContainer;
-class QTimer;
 
 // The Share on network panel, shown as a popup under the ribbon's Share button: state and error text, the viewer
 // address (Copy, QR code), the list of viewers (Remove), Restart after an error and the first-use firewall note.
+// Viewers come from the table server (dev/specs/viewer-interaction.md).
 class NetworkShareFrame : public QFrame
 {
     Q_OBJECT
@@ -33,28 +33,22 @@ public slots:
     void copyViewerAddress();
     void showQrCode();
 
-protected:
-    virtual void showEvent(QShowEvent* event) override;
-    virtual void hideEvent(QHideEvent* event) override;
-
 private slots:
     void updateState();
     void handleRemoveViewer();
     void handleRestart();
     void handleFirewallNoteOk();
-    void pollViewers();
+    void updateViewers();
     void updateViewerButtons();
 
 private:
     void clearViewers();
-    static QString describeViewer(const QString& remoteAddress, const QString& userAgent);
+    static QString describeViewer(const QString& address, const QString& userAgent);
 
     Ui::NetworkShareFrame *ui;
     NetworkShareController* _controller;
     OptionsContainer* _options;
-    QTimer* _viewerTimer;
     bool _playerWindowVisible;
-    bool _viewerPollPending;
 };
 
 #endif // NETWORKSHAREFRAME_H

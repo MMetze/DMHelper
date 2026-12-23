@@ -31,6 +31,7 @@ constexpr int DEFAULT_READINESS_INTERVAL_MS = 200;
 constexpr int DEFAULT_READINESS_TIMEOUT_MS = 10000;
 constexpr int DEFAULT_STOP_GRACE_MS = 2000;
 constexpr int MS_PER_SECOND = 1000;
+constexpr int LOCAL_PORT_ATTEMPTS = 5;
 
 const char* const RUNTIME_SUBDIRECTORY = "mediamtx";
 const char* const CONFIG_FILE_NAME = "mediamtx.yml";
@@ -299,6 +300,7 @@ bool MediaMtxProcess::start(const MediaMtxConfigSettings& settings)
     cleanupStaleInstance();
 
     // Ports chosen by the DM must be free; tell the DM which one and where to change it.
+    // A local-only HTTP port of 0 is picked below instead.
     struct PortCheck { quint16 port; bool udp; const char* label; };
     const PortCheck checks[] = {
         { _settings.httpPort, false, "HTTP, TCP" },
@@ -307,6 +309,8 @@ bool MediaMtxProcess::start(const MediaMtxConfigSettings& settings)
     };
     for(const PortCheck& check : checks)
     {
+        if(check.port == 0)
+            continue;
         if(!_portAvailable(check.port, check.udp))
         {
             fail(QStringLiteral("Port %1 (%2) is already in use by another program. Choose another port in %3.")
@@ -319,7 +323,11 @@ bool MediaMtxProcess::start(const MediaMtxConfigSettings& settings)
         _settings.apiPort = findFreeLocalPort(false);
     if(_settings.sourcePort == 0)
         _settings.sourcePort = findFreeLocalPort(true);
-    if((_settings.apiPort == 0) || (_settings.sourcePort == 0))
+    // Two free-port probes can return the same port; the API and WHEP ports must differ.
+    for(int attempt = 0; (attempt < LOCAL_PORT_ATTEMPTS) && ((_settings.httpPort == 0) || (_settings.httpPort == _settings.apiPort)); ++attempt)
+        _settings.httpPort = findFreeLocalPort(false);
+    if((_settings.apiPort == 0) || (_settings.sourcePort == 0) || (_settings.httpPort == 0) ||
+       (_settings.httpPort == _settings.apiPort))
     {
         fail(QStringLiteral("No free local port is available for MediaMTX."));
         return false;

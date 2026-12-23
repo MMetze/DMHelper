@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DMHelper table</title>
+<link rel="stylesheet" href="/table/viewer.css">
+</head>
+<body>
+<!-- Served by DMHelper's table server (dev/specs/viewer-interaction.md). No outside resources. -->
+<div id="stage">
+  <video id="video" muted playsinline autoplay disablepictureinpicture></video>
+  <div id="ripples"></div>
+</div>
+<div id="chip" role="status" aria-live="polite">
+  <span id="chip-dot"></span><span id="chip-text">Connecting…</span>
+</div>
+<div id="message" hidden></div>
+<script src="/table/viewer.js"></script>
+</body>
+</html>

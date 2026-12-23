@@ -76,6 +76,7 @@ public:
     int getShareFramesPerSecond() const;    // 30 or 60
     bool getShareFirstUseShown() const;
     bool getShareDebugClock() const;
+    bool getShareAllowViewerPings() const;
     QString getPointerFile() const;
     QString getSelectedIcon() const;
     QString getActiveIcon() const;
@@ -275,6 +276,7 @@ public slots:
     void setShareFramesPerSecond(int framesPerSecond);
     void setShareFirstUseShown(bool shown);
     void setShareDebugClock(bool visible);
+    void setShareAllowViewerPings(bool allow);
     void setPointerFileName(const QString& filename);
     void setSelectedIcon(const QString& selectedIcon);
     void setActiveIcon(const QString& activeIcon);
@@ -379,6 +381,7 @@ private:
     int _shareFramesPerSecond;
     bool _shareFirstUseShown;
     bool _shareDebugClock;
+    bool _shareAllowViewerPings;
     QString _pointerFile;
     QString _selectedIcon;
     QString _activeIcon;

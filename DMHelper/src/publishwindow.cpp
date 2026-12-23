@@ -23,6 +23,7 @@ PublishWindow::PublishWindow(const QString& title, QWidget *parent) :
     connect(_publishFrame, SIGNAL(publishMouseDown(QPointF)), this, SIGNAL(publishMouseDown(QPointF)));
     connect(_publishFrame, SIGNAL(publishMouseMove(QPointF)), this, SIGNAL(publishMouseMove(QPointF)));
     connect(_publishFrame, SIGNAL(publishMouseRelease(QPointF)), this, SIGNAL(publishMouseRelease(QPointF)));
+    connect(_publishFrame, &PublishGLFrame::publishPing, this, &PublishWindow::publishPing);
     connect(_publishFrame, SIGNAL(frameResized(QSize)), this, SIGNAL(frameResized(QSize)));
     connect(_publishFrame, SIGNAL(labelResized(QSize)), this, SIGNAL(labelResized(QSize)));
 }

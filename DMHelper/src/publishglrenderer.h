@@ -3,11 +3,15 @@
 
 #include <QObject>
 #include <QPointF>
+#include <QColor>
+#include <QElapsedTimer>
+#include <QList>
 
 class CampaignObjectBase;
 class PublishGLImage;
 class QOpenGLWidget;
 class QOpenGLFunctions;
+class QTimer;
 
 class PublishGLRenderer : public QObject
 {
@@ -52,6 +56,27 @@ public slots:
     virtual void pointerToggled(bool enabled);
     virtual void setPointerPosition(const QPointF& pos);
     virtual void setPointerFileName(const QString& filename);
+
+    // A viewer ping at a scene position (dev/specs/viewer-interaction.md). Visual only:
+    // never saved. Renderers that anchor on a scene draw it (PublishGLBattleRenderer).
+    void addPing(const QPointF& scenePos, const QColor& colour);
+
+protected slots:
+    void expirePings();
+
+protected:
+    struct PingEntry
+    {
+        QPointF position;
+        QColor colour;
+        qint64 startMs;
+    };
+    // Progress 0-1 of a ping through its life
+    qreal pingProgress(const PingEntry& ping) const;
+
+    QList<PingEntry> _pings;
+    QElapsedTimer _pingClock;
+    QTimer* _pingTimer;
 
 protected:
 

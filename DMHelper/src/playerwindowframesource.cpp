@@ -127,6 +127,38 @@ bool PlayerWindowFrameSource::isWindowVisible() const
     return _windowVisible;
 }
 
+bool PlayerWindowFrameSource::streamToWindow(const QPointF& normalized, QPointF& logicalPos) const
+{
+    if((!_capturing) || (!_frame))
+        return false;
+
+    return mapStreamToWindow(normalized, _streamSize, _frame->deviceFrameSize(), _frame->devicePixelRatioF(), logicalPos);
+}
+
+bool PlayerWindowFrameSource::mapStreamToWindow(const QPointF& normalized, const QSize& streamSize, const QSize& windowDeviceSize,
+                                                qreal devicePixelRatio, QPointF& logicalPos)
+{
+    if((streamSize.isEmpty()) || (windowDeviceSize.isEmpty()) || (devicePixelRatio <= 0.0))
+        return false;
+
+    // Integer maths as in StreamCaptureGL::captureGL; the flip there puts the window's top at row "top"
+    const QSize fitted = windowDeviceSize.scaled(streamSize, Qt::KeepAspectRatio);
+    if(fitted.isEmpty())
+        return false;
+    const int left = (streamSize.width() - fitted.width()) / 2;
+    const int top = (streamSize.height() - fitted.height()) / 2;
+
+    const qreal streamX = normalized.x() * streamSize.width();
+    const qreal streamY = normalized.y() * streamSize.height();
+    if((streamX < left) || (streamX > left + fitted.width()) || (streamY < top) || (streamY > top + fitted.height()))
+        return false;
+
+    const qreal deviceX = (streamX - left) * windowDeviceSize.width() / fitted.width();
+    const qreal deviceY = (streamY - top) * windowDeviceSize.height() / fitted.height();
+    logicalPos = QPointF(deviceX / devicePixelRatio, deviceY / devicePixelRatio);
+    return true;
+}
+
 void PlayerWindowFrameSource::setWindowVisible(bool visible)
 {
     if(_windowVisible == visible)

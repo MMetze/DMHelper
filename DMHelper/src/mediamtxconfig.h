@@ -8,8 +8,12 @@
 struct MediaMtxConfigSettings
 {
     QString lanAddress;     // IPv4 announced to viewers (webrtcAdditionalHosts)
-    quint16 httpPort;       // WebRTC HTTP server (viewer page and WHEP)
-    quint16 icePort;        // WebRTC ICE, UDP and TCP
+    // MediaMTX's own WebRTC HTTP server (WHEP). DMHelper's table server owns the LAN address
+    // and forwards WHEP to it (dev/specs/viewer-interaction.md), so by default it listens on
+    // 127.0.0.1 only and the port is picked at start (0 = choose a free local port).
+    quint16 httpPort;
+    bool httpLocalOnly = true;
+    quint16 icePort;        // WebRTC ICE, UDP and TCP (stays on the LAN: the video flows here)
     quint16 apiPort;        // control API, bound to 127.0.0.1 only
     quint16 sourcePort;     // local UDP port that receives DMHelper's MPEG-TS
     QString pathName;       // stream path, e.g. "table"
@@ -20,6 +24,7 @@ struct MediaMtxConfigSettings
 class MediaMtxConfig
 {
 public:
+    // The share port viewers open (now served by DMHelper's table server, not MediaMTX)
     static constexpr quint16 DEFAULT_HTTP_PORT = 8889;
     static constexpr quint16 DEFAULT_ICE_PORT = 8189;
     // Receive buffer for the local UDP source. The OS default (64 KB on Windows) overflows on

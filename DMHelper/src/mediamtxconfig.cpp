@@ -16,7 +16,8 @@ const char* const SOURCE_SCHEME = "udp+mpegts://";
 MediaMtxConfigSettings MediaMtxConfig::defaultSettings()
 {
     MediaMtxConfigSettings settings;
-    settings.httpPort = DEFAULT_HTTP_PORT;
+    settings.httpPort = 0;          // a free local port, chosen when MediaMTX starts
+    settings.httpLocalOnly = true;
     settings.icePort = DEFAULT_ICE_PORT;
     settings.apiPort = 0;
     settings.sourcePort = 0;
@@ -55,7 +56,7 @@ QString MediaMtxConfig::generate(const MediaMtxConfigSettings& settings)
           << QStringLiteral("moq: false")
           << QString()
           << QStringLiteral("webrtc: true")
-          << QStringLiteral("webrtcAddress: %1:%2").arg(settings.bindAddress).arg(settings.httpPort)
+          << QStringLiteral("webrtcAddress: %1:%2").arg(settings.httpLocalOnly ? QString::fromLatin1(LOCALHOST_ADDRESS) : settings.bindAddress).arg(settings.httpPort)
           << QStringLiteral("webrtcEncryption: false")
           << QStringLiteral("webrtcLocalUDPAddress: %1:%2").arg(settings.bindAddress).arg(settings.icePort)
           << QStringLiteral("webrtcLocalTCPAddress: %1:%2").arg(settings.bindAddress).arg(settings.icePort)

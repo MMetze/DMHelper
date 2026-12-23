@@ -39,7 +39,7 @@ jobs:
         host: 'linux'
         target: 'desktop'
         arch: 'gcc_64'
-        modules: 'qtimageformats qtmultimedia qtnetworkauth'
+        modules: 'qtimageformats qtmultimedia qtnetworkauth qtwebsockets'
         archives: 'qttranslations qttools qtsvg qtbase icu'
 
     - name: Check out the DMHelper source tree

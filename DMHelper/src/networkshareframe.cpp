@@ -1,29 +1,27 @@
 #include "networkshareframe.h"
 #include "ui_networkshareframe.h"
 #include "networksharecontroller.h"
-#include "mediamtxapiclient.h"
 #include "optionscontainer.h"
 #include "shareqrdialog.h"
+#include "tableserver.h"
 #include <QClipboard>
 #include <QGuiApplication>
-#include <QPointer>
+#include <QPainter>
+#include <QPixmap>
 #include <QScreen>
-#include <QTimer>
+#include <QSignalBlocker>
 #include <QDebug>
 
-// The spec polls the viewer list every 2 s; a closed browser tab can stay listed for about 20 s (MediaMTX timeout)
-static constexpr int VIEWER_POLL_INTERVAL_MS = 2000;
-static const char* const VIEWER_STATE_READ = "read";
 static const char* const VIEWER_TIME_FORMAT = "hh:mm";
+// The viewer's ping colour, shown as a dot in the list
+static constexpr int VIEWER_SWATCH_SIZE = 12;
 
 NetworkShareFrame::NetworkShareFrame(NetworkShareController* controller, OptionsContainer* options, QWidget *parent) :
     QFrame(parent),
     ui(new Ui::NetworkShareFrame),
     _controller(controller),
     _options(options),
-    _viewerTimer(new QTimer(this)),
-    _playerWindowVisible(true),
-    _viewerPollPending(false)
+    _playerWindowVisible(true)
 {
     ui->setupUi(this);
 
@@ -37,14 +35,24 @@ NetworkShareFrame::NetworkShareFrame(NetworkShareController* controller, Options
     connect(ui->btnFirewallNoteOk, &QAbstractButton::clicked, this, &NetworkShareFrame::handleFirewallNoteOk);
     connect(ui->listViewers, &QListWidget::itemSelectionChanged, this, &NetworkShareFrame::updateViewerButtons);
 
-    _viewerTimer->setInterval(VIEWER_POLL_INTERVAL_MS);
-    connect(_viewerTimer, &QTimer::timeout, this, &NetworkShareFrame::pollViewers);
+    // Viewer pings follow the option; MainWindow passes it on to the RemoteInputRouter
+    if(_options)
+    {
+        ui->chkAllowViewerPings->setChecked(_options->getShareAllowViewerPings());
+        connect(ui->chkAllowViewerPings, &QAbstractButton::toggled, _options, &OptionsContainer::setShareAllowViewerPings);
+        connect(_options, &OptionsContainer::shareSettingsChanged, this, [this]() {
+            const QSignalBlocker blocker(ui->chkAllowViewerPings);
+            ui->chkAllowViewerPings->setChecked(_options->getShareAllowViewerPings());
+        });
+    }
 
     if(_controller)
     {
         connect(_controller, &NetworkShareController::stateChanged, this, &NetworkShareFrame::updateState);
         connect(_controller, &NetworkShareController::statusMessageChanged, this, &NetworkShareFrame::updateState);
         connect(_controller, &NetworkShareController::viewerUrlChanged, this, &NetworkShareFrame::updateState);
+        if(_controller->tableServer())
+            connect(_controller->tableServer(), &TableServer::viewersChanged, this, &NetworkShareFrame::updateViewers);
     }
 
     updateState();
@@ -96,19 +104,6 @@ void NetworkShareFrame::setPlayerWindowVisible(bool visible)
     updateState();
 }
 
-void NetworkShareFrame::showEvent(QShowEvent* event)
-{
-    QFrame::showEvent(event);
-    pollViewers();
-    _viewerTimer->start();
-}
-
-void NetworkShareFrame::hideEvent(QHideEvent* event)
-{
-    _viewerTimer->stop();
-    QFrame::hideEvent(event);
-}
-
 void NetworkShareFrame::updateState()
 {
     const int state = _controller ? _controller->state() : NetworkShareState_Off;
@@ -146,8 +141,8 @@ void NetworkShareFrame::updateState()
 
     if(!live)
         clearViewers();
-    else if(isVisible())
-        pollViewers();
+    else
+        updateViewers();
 }
 
 void NetworkShareFrame::copyViewerAddress()
@@ -171,23 +166,22 @@ void NetworkShareFrame::showQrCode()
 
 void NetworkShareFrame::handleRemoveViewer()
 {
-    if((!_controller) || (!_controller->apiClient()))
+    if((!_controller) || (!_controller->tableServer()))
         return;
 
+    // Removing takes away the viewer's video too (the WHEP proxy ends its session)
+    QStringList viewerIds;
     const QList<QListWidgetItem*> selected = ui->listViewers->selectedItems();
     for(QListWidgetItem* item : selected)
     {
-        if(!item)
-            continue;
+        if(item)
+            viewerIds.append(item->data(Qt::UserRole).toString());
+    }
 
-        const QString sessionId = item->data(Qt::UserRole).toString();
-        qInfo() << "[NetworkShare] Removing viewer" << item->text() << sessionId;
-        QPointer<NetworkShareFrame> frame(this);
-        _controller->apiClient()->kickWebRtcSession(sessionId, [frame](bool ok) {
-            Q_UNUSED(ok);
-            if(frame)
-                frame->pollViewers();
-        });
+    for(const QString& viewerId : std::as_const(viewerIds))
+    {
+        qInfo() << "[NetworkShare] Removing viewer" << viewerId;
+        _controller->tableServer()->removeViewer(viewerId);
     }
 }
 
@@ -206,48 +200,48 @@ void NetworkShareFrame::handleFirewallNoteOk()
     adjustSize();
 }
 
-void NetworkShareFrame::pollViewers()
+void NetworkShareFrame::updateViewers()
 {
-    if((!_controller) || (!_controller->apiClient()) || (_controller->state() != NetworkShareState_Live) || (_viewerPollPending))
+    if((!_controller) || (!_controller->tableServer()) || (_controller->state() != NetworkShareState_Live))
+    {
+        clearViewers();
         return;
+    }
 
-    _viewerPollPending = true;
-    const QString pathName = _controller->pathName();
-    QPointer<NetworkShareFrame> frame(this);
-    _controller->apiClient()->listWebRtcSessions([frame, pathName](bool ok, const QList<MediaMtxWebRtcSession>& sessions) {
-        if(!frame)
-            return;
+    // Keep the selection across updates
+    QStringList selectedIds;
+    const QList<QListWidgetItem*> selected = ui->listViewers->selectedItems();
+    for(QListWidgetItem* item : selected)
+        selectedIds.append(item->data(Qt::UserRole).toString());
 
-        frame->_viewerPollPending = false;
-        if((!ok) || (!frame->_controller) || (frame->_controller->state() != NetworkShareState_Live))
-            return;
+    ui->listViewers->clear();
+    const QList<TableViewerInfo> viewers = _controller->tableServer()->viewers();
+    for(const TableViewerInfo& viewer : viewers)
+    {
+        QString text = describeViewer(viewer.address, viewer.userAgent);
+        if(viewer.joined.isValid())
+            text += QString(", since %1").arg(viewer.joined.toString(VIEWER_TIME_FORMAT));
+        if(!viewer.hasVideo)
+            text += QString(" (video connecting)");
 
-        // Keep the selection across updates
-        QStringList selectedIds;
-        const QList<QListWidgetItem*> selected = frame->ui->listViewers->selectedItems();
-        for(QListWidgetItem* item : selected)
-            selectedIds.append(item->data(Qt::UserRole).toString());
+        QPixmap swatch(VIEWER_SWATCH_SIZE, VIEWER_SWATCH_SIZE);
+        swatch.fill(Qt::transparent);
+        QPainter painter(&swatch);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(viewer.colour);
+        painter.drawEllipse(swatch.rect());
+        painter.end();
 
-        frame->ui->listViewers->clear();
-        int viewerCount = 0;
-        for(const MediaMtxWebRtcSession& session : sessions)
-        {
-            // Only players watching the shared picture (DMHelper's own publishing session is not a viewer)
-            if((session.state != QLatin1String(VIEWER_STATE_READ)) || (session.path != pathName))
-                continue;
+        QListWidgetItem* item = new QListWidgetItem(QIcon(swatch), text);
+        item->setData(Qt::UserRole, viewer.id);
+        item->setToolTip(viewer.userAgent);
+        ui->listViewers->addItem(item);
+        item->setSelected(selectedIds.contains(viewer.id));
+    }
 
-            QListWidgetItem* item = new QListWidgetItem(describeViewer(session.remoteAddress, session.userAgent) +
-                                                        (session.created.isValid() ? QString(", since %1").arg(session.created.toLocalTime().toString(VIEWER_TIME_FORMAT)) : QString()));
-            item->setData(Qt::UserRole, session.id);
-            item->setToolTip(session.userAgent);
-            frame->ui->listViewers->addItem(item);
-            item->setSelected(selectedIds.contains(session.id));
-            ++viewerCount;
-        }
-
-        frame->ui->lblViewerCount->setText(QString::number(viewerCount));
-        frame->updateViewerButtons();
-    });
+    ui->lblViewerCount->setText(QString::number(viewers.count()));
+    updateViewerButtons();
 }
 
 void NetworkShareFrame::updateViewerButtons()
@@ -262,15 +256,9 @@ void NetworkShareFrame::clearViewers()
     updateViewerButtons();
 }
 
-QString NetworkShareFrame::describeViewer(const QString& remoteAddress, const QString& userAgent)
+QString NetworkShareFrame::describeViewer(const QString& address, const QString& userAgent)
 {
-    // "192.168.1.30:51234" -> "192.168.1.30"; IPv6 addresses come as "[...]:port"
-    QString host = remoteAddress;
-    const int portSeparator = host.lastIndexOf(QLatin1Char(':'));
-    if((portSeparator > 0) && (host.count(QLatin1Char(':')) == 1))
-        host = host.left(portSeparator);
-    else if(host.startsWith(QLatin1Char('[')) && (host.contains(QLatin1String("]:"))))
-        host = host.mid(1, host.indexOf(QLatin1String("]:")) - 1);
+    const QString host = address;
 
     // A rough device name from the browser's user agent, enough to tell the players' devices apart
     QString device;

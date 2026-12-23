@@ -41,6 +41,7 @@ class LayerTokens;
 class LayerDrawEngine;
 class Party;
 class UndoMarker;
+class PingGraphicsItem;
 
 namespace Ui {
 class BattleFrame;
@@ -108,6 +109,8 @@ public slots:
     void publishWindowMouseDown(const QPointF& position);
     void publishWindowMouseMove(const QPointF& position);
     void publishWindowMouseRelease(const QPointF& position);
+    // A viewer of Share on network pinged this publish position (dev/specs/viewer-interaction.md)
+    void publishWindowPing(const QPointF& position, const QColor& colour);
 
     void setGridScale(int gridScale);
     void setGridScale(int gridScale, int xOffset, int yOffset);
@@ -549,6 +552,9 @@ private:
 
     bool _isPublishing;
     bool _isVideo;
+
+    // Viewer pings showing on the DM's map (never saved; each deletes itself)
+    QList<QPointer<PingGraphicsItem>> _pings;
 
     QPixmap _fowImage;
     QImage _bwFoWImage;

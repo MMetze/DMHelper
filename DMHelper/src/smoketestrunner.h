@@ -5,6 +5,8 @@
 #include <QJsonObject>
 #include <QString>
 
+class MediaMtxApiClient;
+
 class SmokeTestRunner
 {
 public:
@@ -41,6 +43,14 @@ private:
     void checkStreamThroughput();
     void checkStreamPacerLoad();
     void checkStreamRgbaInput();
+    // Viewer interaction (smoketestrunnertable.cpp)
+    void checkTableProtocol();
+    void checkTableServer();
+    void checkWhepProxy();
+    void checkRemoteInputMapping();
+    void checkPingItem();
+    // Called by checkStreamEncoder while its MediaMTX path is live
+    void checkWhepProxyReal(quint16 mediaMtxHttpPort, MediaMtxApiClient* api, const QString& pathName);
 
     bool _skipOpenGL;
     QJsonArray _checks;

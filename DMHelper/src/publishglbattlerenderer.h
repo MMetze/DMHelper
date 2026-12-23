@@ -100,6 +100,11 @@ protected:
     void createMarkerTokensGL();
     void cleanupMarkerTokensGL();
 
+    // Viewer pings (dev/specs/viewer-interaction.md), one ring and one dot texture per colour
+    void paintPingsGL(QOpenGLFunctions* functions);
+    void cleanupPingsGL();
+    PublishGLImage* pingImageGL(QHash<QRgb, PublishGLImage*>& images, const QColor& colour, bool ring);
+
     bool _initialized;
     BattleDialogModel* _model;
     PublishGLScene _scene;
@@ -162,6 +167,9 @@ protected:
 
     QList<PublishGLImage*> _markerTokens;
     bool _recreateMarkers;
+
+    QHash<QRgb, PublishGLImage*> _pingRings;
+    QHash<QRgb, PublishGLImage*> _pingDots;
 };
 
 #endif // PUBLISHGLBATTLERENDERER_H

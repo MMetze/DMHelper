@@ -28,6 +28,15 @@ public:
 
     bool isWindowVisible() const;
 
+    // Viewer input (dev/specs/viewer-interaction.md): a point 0-1 over the stream frame,
+    // letterbox bars included, as a logical position in the player window. False while not
+    // capturing or for a point in the bars.
+    bool streamToWindow(const QPointF& normalized, QPointF& logicalPos) const;
+    // The same mapping as the capture blit (StreamCaptureGL): the window is fitted into the
+    // stream with its aspect ratio kept, centred.
+    static bool mapStreamToWindow(const QPointF& normalized, const QSize& streamSize, const QSize& windowDeviceSize,
+                                  qreal devicePixelRatio, QPointF& logicalPos);
+
 public slots:
     void setWindowVisible(bool visible);
 

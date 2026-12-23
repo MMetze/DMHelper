@@ -72,3 +72,5 @@ Qt
 --
 Copyright (c) The Qt Company Ltd. https://www.qt.io/
 Licence: GNU Lesser General Public License, version 3 (open source edition).
+This includes the Qt WebSockets module (Share on network viewer connections),
+under the same licence.

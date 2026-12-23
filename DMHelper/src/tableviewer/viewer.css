@@ -1,0 +1,104 @@
+/* DMHelper table viewer (dev/specs/viewer-interaction.md) */
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: #f0f0f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* Taps ping and pinches zoom the picture (viewer.js); the browser must not scroll, zoom or select */
+  touch-action: none;
+}
+
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+#ripples {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ripple {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  border: 4px solid currentColor;
+  box-sizing: border-box;
+  animation: ripple 0.9s ease-out forwards;
+}
+
+@keyframes ripple {
+  from { transform: scale(0.3); opacity: 1; }
+  to   { transform: scale(1.6); opacity: 0; }
+}
+
+#chip {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+  line-height: 1.2;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+#chip.quiet {
+  opacity: 0.35;
+}
+
+#chip.flash {
+  opacity: 1;
+  background: rgba(120, 40, 40, 0.85);
+}
+
+#chip-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #777;
+  flex: none;
+}
+
+#message {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.8);
+  font-size: 18px;
+  text-align: center;
+}
+
+#message[hidden] {
+  display: none;
+}

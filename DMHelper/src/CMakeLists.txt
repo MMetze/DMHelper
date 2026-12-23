@@ -73,6 +73,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     OpenGLWidgets
     Network
     UiTools
+    WebSockets
 )
 
 set(CMAKE_AUTOMOC ON)
@@ -328,6 +329,7 @@ set(DMHELPER_SOURCES
     partyframe.cpp
     partyframecharacter.cpp
     perroundresource.cpp
+    pinggraphicsitem.cpp
     placeholder.cpp
     playerwindowframesource.cpp
     popup.cpp
@@ -372,6 +374,7 @@ set(DMHELPER_SOURCES
     quickrefdatawidget.cpp
     quickrefframe.cpp
     randommarketdialog.cpp
+    remoteinputrouter.cpp
     ribbonframe.cpp
     ribbonframetext.cpp
     ribbonmain.cpp
@@ -406,6 +409,7 @@ set(DMHELPER_SOURCES
     sidepanelframe.cpp
     smoketestrunner.cpp
     smoketestrunnerstream.cpp
+    smoketestrunnertable.cpp
     soundboardframe.cpp
     soundboardgroup.cpp
     soundboardgroupframe.cpp
@@ -423,6 +427,8 @@ set(DMHELPER_SOURCES
     streamencodervlc.cpp
     streamframepacer.cpp
     streamnetworkaddress.cpp
+    tableprotocol.cpp
+    tableserver.cpp
     templatefactory.cpp
     templateframe.cpp
     templateobject.cpp
@@ -459,6 +465,7 @@ set(DMHELPER_SOURCES
     videoplayerscreenshot.cpp
     welcomeframe.cpp
     whatsnewdialog.cpp
+    whepproxy.cpp
     workspaceframe.cpp
     dmhstyle.cpp
     themediconengine.cpp
@@ -718,6 +725,7 @@ set(DMHELPER_HEADERS
     partyframe.h
     partyframecharacter.h
     perroundresource.h
+    pinggraphicsitem.h
     placeholder.h
     playerwindowframesource.h
     popup.h
@@ -762,6 +770,7 @@ set(DMHELPER_HEADERS
     quickrefdatawidget.h
     quickrefframe.h
     randommarketdialog.h
+    remoteinputrouter.h
     ribbonframe.h
     ribbonframetext.h
     ribbonmain.h
@@ -812,6 +821,8 @@ set(DMHELPER_HEADERS
     streamencodervlc.h
     streamframepacer.h
     streamnetworkaddress.h
+    tableprotocol.h
+    tableserver.h
     templatefactory.h
     templateframe.h
     templateobject.h
@@ -848,6 +859,7 @@ set(DMHELPER_HEADERS
     videoplayerscreenshot.h
     welcomeframe.h
     whatsnewdialog.h
+    whepproxy.h
     workspaceframe.h
     dmhstyle.h
     themediconengine.h
@@ -966,6 +978,7 @@ set(DMHELPER_FORMS
 
 set(DMHELPER_RESOURCES
     resources.qrc
+    tableviewer.qrc
 )
 
 # -------------------------------------------------
@@ -1015,6 +1028,7 @@ target_link_libraries(DMHelper PRIVATE
     Qt6::OpenGLWidgets
     Qt6::Network
     Qt6::UiTools
+    Qt6::WebSockets
 )
 
 # -------------------------------------------------

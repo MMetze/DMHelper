@@ -439,6 +439,7 @@ void FrameHost::createFrames()
         connect(_publishWindow, SIGNAL(publishMouseDown(const QPointF&)), _battleFrame, SLOT(publishWindowMouseDown(const QPointF&)));
         connect(_publishWindow, SIGNAL(publishMouseMove(const QPointF&)), _battleFrame, SLOT(publishWindowMouseMove(const QPointF&)));
         connect(_publishWindow, SIGNAL(publishMouseRelease(const QPointF&)), _battleFrame, SLOT(publishWindowMouseRelease(const QPointF&)));
+        connect(_publishWindow, &PublishWindow::publishPing, _battleFrame, &BattleFrame::publishWindowPing);
         connect(_battleFrame, SIGNAL(registerRenderer(PublishGLRenderer*)), _publishWindow, SLOT(setRenderer(PublishGLRenderer*)));
     }
     connect(_battleFrame, &BattleFrame::characterSelected, this, &FrameHost::characterSelected);

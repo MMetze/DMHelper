@@ -7,6 +7,7 @@
 #include "networkshareframe.h"
 #include "streamnetworkaddress.h"
 #include "playerwindowframesource.h"
+#include "remoteinputrouter.h"
 #include "publishglframe.h"
 #include "dicerolldialog.h"
 #include "countdownframe.h"
@@ -675,7 +676,10 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_pubWindow, &PublishWindow::windowVisible, playerWindowSource, &PlayerWindowFrameSource::setWindowVisible);
     connect(playerWindowSource, &PlayerWindowFrameSource::streamSizeChangeRequested, _networkShare, &NetworkShareController::restartStream);
     _networkShare->setFrameSource(playerWindowSource);
-    auto applyShareSettings = [this]() {
+    // Viewer taps come back as pings on the published map (dev/specs/viewer-interaction.md)
+    RemoteInputRouter* remoteInput = new RemoteInputRouter(_networkShare->tableServer(), playerWindowSource, _pubWindow->getPublishFrame(), this);
+    auto applyShareSettings = [this, remoteInput]() {
+        remoteInput->setPingsAllowed(_options->getShareAllowViewerPings());
         NetworkShareSettings shareSettings;
         shareSettings.httpPort = static_cast<quint16>(_options->getShareHttpPort());
         shareSettings.icePort = static_cast<quint16>(_options->getShareIcePort());

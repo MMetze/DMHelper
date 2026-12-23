@@ -47,7 +47,7 @@ jobs:
           arch: ${{ matrix.target.qt_arch }}
           tools: 'tools_vcredist,qt.tools.vcredist_64 tools_vcredist,qt.tools.vcredist_msvc2022_x64 tools_ifw'
           cache: true
-          modules: 'qtmultimedia qtnetworkauth qtimageformats'
+          modules: 'qtmultimedia qtnetworkauth qtimageformats qtwebsockets'
           add-tools-to-path: 'true'
           archives: 'qttranslations qttools qtsvg qtbase opengl32sw d3dcompiler_47'
 
@@ -58,7 +58,7 @@ jobs:
           version: 6.10.3
           arch: ${{ matrix.target.qt_arch }}
           cache: true
-          modules: 'qtmultimedia qtnetworkauth qtimageformats'
+          modules: 'qtmultimedia qtnetworkauth qtimageformats qtwebsockets'
           add-tools-to-path: 'true'
           archives: 'qttranslations qttools qtsvg qtbase'
 

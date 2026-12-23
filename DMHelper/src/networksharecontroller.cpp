@@ -6,7 +6,10 @@
 #include "streamencodervlc.h"
 #include "streamframepacer.h"
 #include "streamnetworkaddress.h"
+#include "tableserver.h"
+#include "whepproxy.h"
 #include <QDateTime>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPointer>
@@ -17,11 +20,18 @@ namespace
 {
 constexpr int PATH_POLL_INTERVAL_MS = 250;
 constexpr int PATH_READY_TIMEOUT_MS = 10000;
+// After a restart, viewer pages reconnect their video themselves; reader sessions still older
+// than the restart after this long belong to pages that did not, and are disconnected.
+constexpr int RECONNECT_GRACE_MS = 4000;
 const char* const H264_TRACK = "H264";
+const char* const VIEWER_SESSION_STATE = "read";
+const char* const OPTIONS_LOCATION = "Options › Network sharing";
 }
 
 NetworkShareController::NetworkShareController(QObject* parent) :
     QObject(parent),
+    _tableServer(new TableServer(this)),
+    _whepProxy(nullptr),
     _mediaMtx(new MediaMtxProcess(nullptr, this)),
     _encoder(new StreamEncoderVlc(this)),
     _pacer(new StreamFramePacer(this)),
@@ -38,8 +48,12 @@ NetworkShareController::NetworkShareController(QObject* parent) :
     _streamSize(),
     _pathWaitStartMs(0),
     _pathPollPending(false),
-    _reconnectViewersWhenLive(false)
+    _reconnectViewersWhenLive(false),
+    _restartTime()
 {
+    _tableServer->setPathName(QString::fromLatin1(MediaMtxConfig::DEFAULT_PATH_NAME));
+    _whepProxy = new WhepProxy(_tableServer, this);
+
     connect(_mediaMtx, &MediaMtxProcess::ready, this, &NetworkShareController::handleMediaMtxReady);
     connect(_mediaMtx, &MediaMtxProcess::error, this, &NetworkShareController::handleMediaMtxError);
     connect(_encoder, &IStreamEncoder::started, this, &NetworkShareController::handleEncoderStarted);
@@ -105,6 +119,16 @@ QString NetworkShareController::pathName() const
     return path.isEmpty() ? MediaMtxConfig::defaultSettings().pathName : path;
 }
 
+TableServer* NetworkShareController::tableServer() const
+{
+    return _tableServer;
+}
+
+WhepProxy* NetworkShareController::whepProxy() const
+{
+    return _whepProxy;
+}
+
 void NetworkShareController::toggle()
 {
     if((_state == NetworkShareState_Off) || (_state == NetworkShareState_Error))
@@ -130,11 +154,21 @@ void NetworkShareController::start()
     _lanAddress = ranked.at(chosen).address.toString();
     _interfaceName = ranked.at(chosen).interfaceName;
     qInfo() << "[NetworkShare] Starting on" << ranked.at(chosen).humanReadableName << _lanAddress;
+
+    // The share port belongs to the table server: viewers get the page at once, and the video as soon as it is live.
+    QString listenError;
+    if(!_tableServer->listen(QHostAddress::Any, _settings.httpPort, &listenError))
+    {
+        fail(QStringLiteral("Port %1 (HTTP, TCP) is already in use by another program. Choose another port in %2.")
+                 .arg(_settings.httpPort).arg(QString::fromUtf8(OPTIONS_LOCATION)));
+        return;
+    }
+
     setState(NetworkShareState_Starting, QStringLiteral("Starting the stream server..."));
 
+    // MediaMTX's WHEP listener picks a free port on localhost (MediaMtxConfig::defaultSettings)
     MediaMtxConfigSettings config = MediaMtxConfig::defaultSettings();
     config.lanAddress = _lanAddress;
-    config.httpPort = _settings.httpPort;
     config.icePort = _settings.icePort;
     _mediaMtx->start(config);  // reports failure through error()
 }
@@ -145,7 +179,9 @@ void NetworkShareController::handleMediaMtxReady()
         return;
 
     const MediaMtxConfigSettings& config = _mediaMtx->settings();
-    _publisher = std::make_unique<LocalMediaMtxPublisher>(_lanAddress, config.httpPort, config.sourcePort, config.pathName);
+    _whepProxy->setUpstream(config.httpPort, config.pathName);
+    // Viewers open the table server's port; MediaMTX only receives DMHelper's stream and forwarded WHEP
+    _publisher = std::make_unique<LocalMediaMtxPublisher>(_lanAddress, _tableServer->port(), config.sourcePort, config.pathName);
 
     // Size the stream from the source (fits the preset box, keeps the aspect).
     const QSize box = StreamEncoderSettings::presetBox(_settings.preset);
@@ -266,7 +302,7 @@ void NetworkShareController::restartStream()
     _encoder->stopBlocking();   // bounded; a libvlc stop takes tens of milliseconds
 
     // The new stream's timestamps start again from zero, which freezes browsers that keep
-    // playing; once it is live, disconnect them so the MediaMTX player reconnects (after 2 s).
+    // playing; once it is live, the viewer pages are asked to reconnect their video.
     _reconnectViewersWhenLive = true;
     setState(NetworkShareState_Starting, QStringLiteral("Adjusting the stream to the player window..."));
     handleMediaMtxReady();
@@ -274,21 +310,38 @@ void NetworkShareController::restartStream()
 
 void NetworkShareController::reconnectViewers()
 {
+    // Viewer pages redo WHEP when asked (and end their old session). A page that misses the
+    // message is disconnected by MediaMTX after the grace time, which makes it retry too.
+    _restartTime = QDateTime::currentDateTimeUtc();
+    _tableServer->broadcastReconnectVideo();
+
+    const QDateTime restartTime = _restartTime;
+    QPointer<NetworkShareController> self(this);
+    QTimer::singleShot(RECONNECT_GRACE_MS, this, [self, restartTime]() {
+        if((self) && (self->_state == NetworkShareState_Live) && (self->_restartTime == restartTime))
+            self->kickSessionsOlderThan(restartTime);
+    });
+}
+
+void NetworkShareController::kickSessionsOlderThan(const QDateTime& restartTime)
+{
     const QString pathName = _mediaMtx->settings().pathName;
     QPointer<MediaMtxApiClient> api = _mediaMtx->apiClient();
-    api->listWebRtcSessions([api, pathName](bool ok, const QList<MediaMtxWebRtcSession>& sessions) {
+    api->listWebRtcSessions([api, pathName, restartTime](bool ok, const QList<MediaMtxWebRtcSession>& sessions) {
         if((!ok) || (!api))
             return;
 
         int count = 0;
         for(const MediaMtxWebRtcSession& session : sessions)
         {
-            if((session.state != QLatin1String("read")) || (session.path != pathName))
+            if((session.state != QLatin1String(VIEWER_SESSION_STATE)) || (session.path != pathName) ||
+               (!session.created.isValid()) || (session.created >= restartTime))
                 continue;
             api->kickWebRtcSession(session.id, [](bool) {});
             ++count;
         }
-        qInfo() << "[NetworkShare] Asked" << count << "viewer(s) to reconnect to the restarted stream";
+        if(count > 0)
+            qInfo() << "[NetworkShare] Disconnected" << count << "video session(s) that did not reconnect after the restart";
     });
 }
 
@@ -335,6 +388,11 @@ void NetworkShareController::teardown(bool blocking)
 {
     _pathTimer->stop();
     _reconnectViewersWhenLive = false;
+    _restartTime = QDateTime();
+
+    // Viewers first: their pages stop retrying against a server that is going away
+    _whepProxy->setUpstream(0, QString());
+    _tableServer->close();
 
     if(_source)
     {
