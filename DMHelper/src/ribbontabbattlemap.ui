@@ -574,7 +574,7 @@
        <item>
         <widget class="QSpinBox" name="spinGridWidth">
          <property name="toolTip">
-          <string>Width: Set the scale of the party icon</string>
+          <string>Width: Set the width of the gridlines</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -1253,15 +1253,15 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>ColorPushButton</class>
-   <extends>QPushButton</extends>
-   <header>colorpushbutton.h</header>
-  </customwidget>
-  <customwidget>
    <class>PublishButtonRibbon</class>
    <extends>QFrame</extends>
    <header>publishbuttonribbon.h</header>
    <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>ColorPushButton</class>
+   <extends>QPushButton</extends>
+   <header>colorpushbutton.h</header>
   </customwidget>
  </customwidgets>
  <resources>
