@@ -184,7 +184,8 @@ that have no WebSocket.
 
 ## Later stages (architecture only; each gets its own detailed chunks when started)
 
-**Stage 2: identity.**
+**Stage 2: identity.** *Now specified in [viewer-identity.md](viewer-identity.md) (draft, 2026-12-23); the notes
+below are the original outline.*
 - `join {name}` puts the viewer in a "waiting" list in the share panel. The DM approves and optionally assigns a
   `Characterv2`.
 - A random viewer token stored in the browser's `localStorage` lets the same device rejoin without approval for the

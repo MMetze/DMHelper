@@ -36,6 +36,7 @@ public slots:
 private slots:
     void updateState();
     void handleRemoveViewer();
+    void handleForgetPlayer();
     void handleRestart();
     void handleFirewallNoteOk();
     void updateViewers();

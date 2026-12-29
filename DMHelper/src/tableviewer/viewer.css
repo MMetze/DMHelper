@@ -1,4 +1,4 @@
-/* DMHelper table viewer (dev/specs/viewer-interaction.md) */
+/* DMHelper table viewer (dev/specs/viewer-interaction.md; joining: dev/specs/viewer-identity.md) */
 
 html, body {
   margin: 0;
@@ -53,10 +53,35 @@ html, body {
   to   { transform: scale(1.6); opacity: 0; }
 }
 
-#chip {
+#bar {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
   left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;   /* only the buttons take taps; the rest reaches the map */
+}
+
+.bar-button {
+  pointer-events: auto;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.6);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.bar-button[hidden] {
+  display: none;
+}
+
+#chip {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -66,10 +91,13 @@ html, body {
   font-size: 14px;
   line-height: 1.2;
   pointer-events: none;
+}
+
+#bar {
   transition: opacity 0.4s;
 }
 
-#chip.quiet {
+#bar.quiet {
   opacity: 0.35;
 }
 
@@ -84,6 +112,92 @@ html, body {
   border-radius: 50%;
   background: #777;
   flex: none;
+}
+
+#join-form {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 12px;
+  background: rgba(20, 20, 20, 0.95);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  touch-action: manipulation;
+}
+
+#join-form[hidden] {
+  display: none;
+}
+
+#join-form h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+#join-form label {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* 16px stops iOS zooming into the field; the page-wide no-select would stop typing on iOS */
+#join-form input,
+#join-form select {
+  font: inherit;
+  font-size: 16px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #111;
+  color: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#join-error {
+  margin: 0;
+  color: #ff8a80;
+  font-size: 14px;
+}
+
+#join-error[hidden] {
+  display: none;
+}
+
+.join-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.join-buttons button {
+  min-height: 40px;
+  min-width: 88px;
+  padding: 6px 16px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #2a2a2a;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+#join-submit {
+  background: #2f5f9e;
+  border-color: #2f5f9e;
+}
+
+#join-submit:disabled {
+  opacity: 0.5;
 }
 
 #message {

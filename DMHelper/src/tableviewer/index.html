@@ -13,9 +13,27 @@
   <video id="video" muted playsinline autoplay disablepictureinpicture></video>
   <div id="ripples"></div>
 </div>
-<div id="chip" role="status" aria-live="polite">
-  <span id="chip-dot"></span><span id="chip-text">Connecting…</span>
+<div id="bar">
+  <div id="chip" role="status" aria-live="polite">
+    <span id="chip-dot"></span><span id="chip-text">Connecting…</span>
+  </div>
+  <button id="btn-join" class="bar-button" type="button" hidden>Join</button>
+  <button id="btn-change" class="bar-button" type="button" hidden>Change</button>
+  <button id="btn-leave" class="bar-button" type="button" hidden>Leave</button>
 </div>
+<!-- Join as a player (dev/specs/viewer-identity.md) -->
+<form id="join-form" hidden autocomplete="off" novalidate>
+  <h2 id="join-title">Join as a player</h2>
+  <label for="join-name">Your name</label>
+  <input id="join-name" type="text" maxlength="32" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+  <label for="join-pc">Your character</label>
+  <select id="join-pc"></select>
+  <p id="join-error" role="alert" hidden></p>
+  <div class="join-buttons">
+    <button id="join-cancel" type="button">Cancel</button>
+    <button id="join-submit" type="submit">Join</button>
+  </div>
+</form>
 <div id="message" hidden></div>
 <script src="/table/viewer.js"></script>
 </body>

@@ -427,6 +427,8 @@ set(DMHELPER_SOURCES
     streamencodervlc.cpp
     streamframepacer.cpp
     streamnetworkaddress.cpp
+    tablecampaignlink.cpp
+    tableplayerlist.cpp
     tableprotocol.cpp
     tableserver.cpp
     templatefactory.cpp
@@ -821,6 +823,8 @@ set(DMHELPER_HEADERS
     streamencodervlc.h
     streamframepacer.h
     streamnetworkaddress.h
+    tablecampaignlink.h
+    tableplayerlist.h
     tableprotocol.h
     tableserver.h
     templatefactory.h

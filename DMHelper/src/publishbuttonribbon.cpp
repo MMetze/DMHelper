@@ -117,6 +117,15 @@ void PublishButtonRibbon::setPlayersWindow(bool checked)
     ui->btnPlayersWindow->setChecked(checked);
 }
 
+void PublishButtonRibbon::setPublishEnabled(bool enabled)
+{
+    ui->btnPublish->setEnabled(enabled);
+    ui->btnPlayersWindow->setEnabled(enabled);
+    ui->btnCW->setEnabled(enabled);
+    ui->btnColor->setEnabled(enabled);
+    ui->btnCCW->setEnabled(enabled);
+}
+
 void PublishButtonRibbon::setShareState(int state)
 {
     _shareState = state;

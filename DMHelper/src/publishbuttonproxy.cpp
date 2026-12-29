@@ -31,7 +31,8 @@ void PublishButtonProxy::addPublishButton(PublishButtonRibbon* publishButton)
     connect(publishButton, SIGNAL(playersWindowClicked(bool)), this, SIGNAL(playersWindowClicked(bool)));
     connect(publishButton, SIGNAL(playersWindowClicked(bool)), this, SIGNAL(shareSetPlayersWindow(bool)));
 
-    connect(this, SIGNAL(sharePublishEnabled(bool)), publishButton, SLOT(setEnabled(bool)));
+    // Only the publish buttons follow the entry; the Share button is always available
+    connect(this, &PublishButtonProxy::sharePublishEnabled, publishButton, &PublishButtonRibbon::setPublishEnabled);
     connect(this, SIGNAL(shareSetChecked(bool)), publishButton, SLOT(setChecked(bool)));
     connect(this, SIGNAL(shareSetCheckable(bool)), publishButton, SLOT(setCheckable(bool)));
     connect(this, SIGNAL(shareSetRotation(int)), publishButton, SLOT(setRotation(int)));
@@ -47,7 +48,7 @@ void PublishButtonProxy::addPublishButton(PublishButtonRibbon* publishButton)
     publishButton->setShareState(_shareState);
 
     // A button added now must show the current state, not the one it had when its tab was last shown
-    publishButton->setEnabled(_publishEnabled);
+    publishButton->setPublishEnabled(_publishEnabled);
     publishButton->setChecked(_checked);
 }
 

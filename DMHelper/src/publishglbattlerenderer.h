@@ -104,6 +104,8 @@ protected:
     void paintPingsGL(QOpenGLFunctions* functions);
     void cleanupPingsGL();
     PublishGLImage* pingImageGL(QHash<QRgb, PublishGLImage*>& images, const QColor& colour, bool ring);
+    // A player's name above their pings (dev/specs/viewer-identity.md), one texture per name
+    PublishGLImage* pingLabelGL(const QString& name);
 
     bool _initialized;
     BattleDialogModel* _model;
@@ -170,6 +172,7 @@ protected:
 
     QHash<QRgb, PublishGLImage*> _pingRings;
     QHash<QRgb, PublishGLImage*> _pingDots;
+    QHash<QString, PublishGLImage*> _pingLabels;
 };
 
 #endif // PUBLISHGLBATTLERENDERER_H

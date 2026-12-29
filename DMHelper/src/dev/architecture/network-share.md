@@ -6,7 +6,11 @@
 [the plan](../plans/viewer-interaction.md)). Code: [tableserver.cpp](../../tableserver.cpp),
 [tableprotocol.cpp](../../tableprotocol.cpp), [whepproxy.cpp](../../whepproxy.cpp), [tableviewer/](../../tableviewer/),
 [remoteinputrouter.cpp](../../remoteinputrouter.cpp), [pinggraphicsitem.cpp](../../pinggraphicsitem.cpp),
-[networksharecontroller.cpp](../../networksharecontroller.cpp).
+[networksharecontroller.cpp](../../networksharecontroller.cpp). Stage 2 (players join as their PC) implemented
+2026-12-24, awaiting the user's device test (see [viewer-identity.md](../specs/viewer-identity.md) and
+[its plan](../plans/viewer-identity.md)). Code: [tableplayerlist.cpp](../../tableplayerlist.cpp),
+[tablecampaignlink.cpp](../../tablecampaignlink.cpp), plus additions to the files above and
+[networkshareframe.cpp](../../networkshareframe.cpp).
 
 ## Decision
 
@@ -26,6 +30,11 @@
   `BattleFrame::convertPublishToScene` and, for token moves later, `publishWindowMouseDown/Move/Release`.
 - **Transport-independent protocol.** Versioned JSON messages, parsed in a class with no network code. A future
   internet relay can carry them unchanged.
+- **Trust on the LAN for identity** (stage 2, user, 2026-12-24). A viewer joins as a PC by giving a name. There's no
+  acceptance step, password or device token, because the page is plain HTTP on the local network. The DM can remove
+  or forget a player. The player's name is stored with the character, in its template `player` value (every shipped
+  character template has it). Only PCs, meaning characters inside a party, can be joined, with one player per PC. A
+  future internet relay would need real authentication on top of this.
 
 ## Rejected alternatives (2026-12-23)
 
@@ -40,5 +49,6 @@
 ## User-facing summary
 
 Players open the same share address as before. They can watch, and tap the map to ping a spot that everyone (the DM
-included) sees for a few seconds. The DM can turn pings off or remove a viewer. The computer asks for network access
+included) sees for a few seconds. They can join as their character, so the DM sees who's who and their pings carry
+their name. The DM can turn pings off, remove a viewer or forget a player. The computer asks for network access
 twice the first time: once for DMHelper (port 8889) and once for MediaMTX (port 8189).

@@ -59,7 +59,8 @@ public slots:
 
     // A viewer ping at a scene position (dev/specs/viewer-interaction.md). Visual only:
     // never saved. Renderers that anchor on a scene draw it (PublishGLBattleRenderer).
-    void addPing(const QPointF& scenePos, const QColor& colour);
+    // name: the player's name (dev/specs/viewer-identity.md), empty for an anonymous viewer.
+    void addPing(const QPointF& scenePos, const QColor& colour, const QString& name = QString());
 
 protected slots:
     void expirePings();
@@ -70,6 +71,7 @@ protected:
         QPointF position;
         QColor colour;
         qint64 startMs;
+        QString name;
     };
     // Progress 0-1 of a ping through its life
     qreal pingProgress(const PingEntry& ping) const;

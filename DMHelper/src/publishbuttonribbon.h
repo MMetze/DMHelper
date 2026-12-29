@@ -31,6 +31,9 @@ public slots:
     void clickPublish();
     void cancelPublish();
     void setPlayersWindow(bool checked);
+    // Whether the current entry can be published: enables the publish buttons. The Share button stays
+    // available, since sharing works whatever is (or isn't) published.
+    void setPublishEnabled(bool enabled);
     // NetworkShareState: the Share button is checked while starting or live, and its label and icon show the state
     void setShareState(int state);
 

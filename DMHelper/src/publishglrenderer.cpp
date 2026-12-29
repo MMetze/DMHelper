@@ -144,7 +144,7 @@ void PublishGLRenderer::setPointerFileName(const QString& filename)
     emit updateWidget();
 }
 
-void PublishGLRenderer::addPing(const QPointF& scenePos, const QColor& colour)
+void PublishGLRenderer::addPing(const QPointF& scenePos, const QColor& colour, const QString& name)
 {
     // A viewer has at most a few pings showing: the oldest of their colour goes first
     int sameColour = 0;
@@ -166,7 +166,7 @@ void PublishGLRenderer::addPing(const QPointF& scenePos, const QColor& colour)
         }
     }
 
-    _pings.append({scenePos, colour, _pingClock.elapsed()});
+    _pings.append({scenePos, colour, _pingClock.elapsed(), name});
     if(!_pingTimer->isActive())
         _pingTimer->start();
 

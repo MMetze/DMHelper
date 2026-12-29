@@ -292,6 +292,7 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkStreamCapture();
     checkStreamQrCode();
     checkTableProtocol();
+    checkTablePlayerList();
     checkTableServer();
     checkWhepProxy();
     checkRemoteInputMapping();
@@ -592,6 +593,8 @@ void SmokeTestRunner::checkRulesetData()
     const QStringList uiKeys = { QStringLiteral("characterui"), QStringLiteral("monsterui"), QStringLiteral("combatantui"), QStringLiteral("spellui") };
     const QStringList dataKeys = { QStringLiteral("spellbook"), QStringLiteral("conditions") };
     static const QRegularExpression nonWordChars(QStringLiteral("[^A-Za-z0-9]+"));
+    int playerFieldTemplates = 0;
+    QStringList playerFieldProblems;
 
     QDomElement rulesetElement = rulesetDoc.documentElement().firstChildElement(QStringLiteral("ruleset"));
     while(!rulesetElement.isNull())
@@ -614,6 +617,8 @@ void SmokeTestRunner::checkRulesetData()
                 error = QStringLiteral("unexpected template root in ") + QFileInfo(path).fileName();
             if(!error.isEmpty())
                 problems.append(error);
+            else if(key == QStringLiteral("characterdata"))
+                checkCharacterPlayerField(doc, rulesetName, playerFieldTemplates, playerFieldProblems);
         }
 
         for(const QString& key : uiKeys)
@@ -693,6 +698,29 @@ void SmokeTestRunner::checkRulesetData()
 
         rulesetElement = rulesetElement.nextSiblingElement(QStringLiteral("ruleset"));
     }
+
+    // Viewer identity (dev/specs/viewer-identity.md, D3): a joining player is stored in the PC's "player" value
+    if(playerFieldTemplates == 0)
+        playerFieldProblems.prepend(QStringLiteral("no character templates found"));
+    addResult(QStringLiteral("ruleset_character_player_field"), playerFieldProblems.isEmpty(),
+              playerFieldProblems.isEmpty() ? QStringLiteral("%1 templates").arg(playerFieldTemplates) : playerFieldProblems.join(QStringLiteral("; ")));
+}
+
+void SmokeTestRunner::checkCharacterPlayerField(const QDomDocument& doc, const QString& rulesetName, int& templateCount, QStringList& problems)
+{
+    ++templateCount;
+    QDomElement attribute = doc.documentElement().firstChildElement(QStringLiteral("dmh:attribute"));
+    while(!attribute.isNull())
+    {
+        if(attribute.attribute(QStringLiteral("name")) == QStringLiteral("player"))
+        {
+            if(attribute.attribute(QStringLiteral("type")) != QStringLiteral("dmh:string"))
+                problems.append(rulesetName + QStringLiteral(": player is not dmh:string"));
+            return;
+        }
+        attribute = attribute.nextSiblingElement(QStringLiteral("dmh:attribute"));
+    }
+    problems.append(rulesetName + QStringLiteral(": no player attribute"));
 }
 
 // Data file install rules (dev/architecture/data-files.md): copy when missing,

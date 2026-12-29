@@ -25,7 +25,8 @@ public slots:
     void setPingsAllowed(bool allowed);
 
 private slots:
-    void handlePing(const QString& viewerId, const QPointF& point, const QColor& colour);
+    // name: the player's name, empty for an anonymous viewer
+    void handlePing(const QString& viewerId, const QPointF& point, const QColor& colour, const QString& name);
     void updateCapabilities();
 
 private:

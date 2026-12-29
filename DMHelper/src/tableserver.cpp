@@ -124,8 +124,11 @@ TableServer::TableServer(QObject* parent) :
     _viewers(),
     _departed(),
     _capabilities(),
+    _players(),
+    _joinable(false),
     _maxViewers(DEFAULT_MAX_VIEWERS),
     _helloTimeoutMs(DEFAULT_HELLO_TIMEOUT_MS),
+    _joinIntervalMs(JOIN_MIN_INTERVAL_MS),
     _nextViewerNumber(1),
     _droppedCount(0)
 {
@@ -162,6 +165,7 @@ void TableServer::close()
     _viewers.clear();
     for(Viewer* viewer : viewers)
     {
+        _players.release(viewer->id);
         if(viewer->socket)
         {
             viewer->socket->disconnect(this);
@@ -217,6 +221,11 @@ void TableServer::setHelloTimeoutMs(int timeoutMs)
     _helloTimeoutMs = timeoutMs;
 }
 
+void TableServer::setJoinIntervalMs(qint64 intervalMs)
+{
+    _joinIntervalMs = intervalMs;
+}
+
 QList<TableViewerInfo> TableServer::viewers() const
 {
     QList<TableViewerInfo> result;
@@ -231,6 +240,12 @@ QList<TableViewerInfo> TableServer::viewers() const
         info.userAgent = viewer->userAgent;
         info.joined = viewer->joined;
         info.hasVideo = !viewer->whepSession.isEmpty();
+        info.pcId = _players.pcOf(viewer->id);
+        if(!info.pcId.isNull())
+        {
+            info.name = _players.nameOf(viewer->id);
+            info.pcName = _players.pc(info.pcId).name;
+        }
         result.append(info);
     }
     return result;
@@ -259,6 +274,70 @@ QString TableServer::whepSessionOf(const QString& viewerId) const
             return viewer->whepSession;
     }
     return QString();
+}
+
+void TableServer::setPcs(const QList<TablePcEntry>& pcs, bool joinable)
+{
+    const bool joinableChanged = (_joinable != joinable);
+    _joinable = joinable;
+    const QStringList released = _players.setPcs(joinable ? pcs : QList<TablePcEntry>());
+    const QString releasedReason = QString::fromLatin1(joinable ? TableProtocol::REASON_UNKNOWN_PC : TableProtocol::REASON_NO_CAMPAIGN);
+
+    for(Viewer* viewer : std::as_const(_viewers))
+    {
+        if(!viewer->helloReceived)
+            continue;
+
+        if(released.contains(viewer->id))
+        {
+            qInfo() << "[TableServer] Viewer" << viewer->id << "is no longer a player:" << releasedReason;
+            viewer->colour = viewer->anonymousColour;
+            sendIdentity(viewer, releasedReason);
+        }
+        else if(!_players.pcOf(viewer->id).isNull())
+        {
+            // The PC may have been renamed or moved in the list (its colour follows its position)
+            viewer->colour = TableViewerPalette::colour(_players.colourIndex(_players.pcOf(viewer->id)));
+            sendIdentity(viewer, QString());
+        }
+    }
+
+    if(joinableChanged)
+        qInfo() << "[TableServer] Joining as a player is" << (joinable ? "open" : "closed") << "-" << _players.count() << "PC(s)";
+
+    broadcastPcs();
+    emit viewersChanged();
+}
+
+QList<TablePcEntry> TableServer::pcs() const
+{
+    return _players.entries();
+}
+
+bool TableServer::isJoinable() const
+{
+    return _joinable;
+}
+
+void TableServer::forgetPlayer(const QString& viewerId)
+{
+    for(Viewer* viewer : std::as_const(_viewers))
+    {
+        if((!viewer->helloReceived) || (viewer->id != viewerId))
+            continue;
+
+        const QUuid pcId = _players.pcOf(viewer->id);
+        if(pcId.isNull())
+            return;
+
+        qInfo() << "[TableServer] The DM forgot the player of viewer" << viewer->id;
+        releasePlayer(viewer);
+        sendIdentity(viewer, QString::fromLatin1(TableProtocol::REASON_FORGOTTEN));
+        broadcastPcs();
+        emit playerForgotten(pcId);
+        emit viewersChanged();
+        return;
+    }
 }
 
 void TableServer::linkWhepSession(const QString& viewerId, const QString& sessionPath)
@@ -311,6 +390,7 @@ void TableServer::removeViewer(const QString& viewerId)
 
         qInfo() << "[TableServer] Removing viewer" << viewer->id << viewer->address;
         _viewers.removeAt(i);
+        const bool wasPlayer = !_players.release(viewer->id).isNull();
         const QString session = viewer->whepSession;
         if(viewer->socket)
         {
@@ -320,6 +400,8 @@ void TableServer::removeViewer(const QString& viewerId)
             viewer->socket->deleteLater();
         }
         delete viewer;
+        if(wasPlayer)
+            broadcastPcs();
         emit viewerRemoved(viewerId, session);
         emit viewersChanged();
         return;
@@ -595,7 +677,7 @@ void TableServer::handleText(Viewer* viewer, const QString& text)
         {
             const DepartedViewer departed = _departed.take(message.viewerToken);
             viewer->id = message.viewerToken;
-            viewer->colour = departed.colour;
+            viewer->anonymousColour = departed.colour;
             viewer->whepSession = departed.whepSession;
             resumed = true;
         }
@@ -603,13 +685,17 @@ void TableServer::handleText(Viewer* viewer, const QString& text)
         {
             const int number = _nextViewerNumber++;
             viewer->id = QString::fromLatin1(VIEWER_ID_PREFIX) + QString::number(number);
-            viewer->colour = TableViewerPalette::colour(number - 1);
+            viewer->anonymousColour = TableViewerPalette::colour(number - 1);
         }
+        viewer->colour = viewer->anonymousColour;   // a page rejoins as a player after welcome
         viewer->helloReceived = true;
         viewer->joined = QDateTime::currentDateTime();
         qInfo() << "[TableServer] Viewer" << viewer->id << (resumed ? "resumed from" : "joined from") << viewer->address << message.client;
         if(viewer->socket)
-            viewer->socket->sendTextMessage(QString::fromUtf8(TableProtocol::buildWelcome(viewer->id, viewer->colour, _capabilities)));
+        {
+            viewer->socket->sendTextMessage(QString::fromUtf8(TableProtocol::buildWelcome(viewer->id, viewer->colour, _capabilities, _joinable)));
+            viewer->socket->sendTextMessage(QString::fromUtf8(TableProtocol::buildPcs(_players.entries(), _joinable)));
+        }
         emit viewersChanged();
         return;
     }
@@ -629,13 +715,108 @@ void TableServer::handleText(Viewer* viewer, const QString& text)
             logDropped(viewer->id, QStringLiteral("ping rate limit"));
             return;
         }
-        emit pingRequested(viewer->id, message.point, viewer->colour);
+        emit pingRequested(viewer->id, message.point, viewer->colour, _players.nameOf(viewer->id));
+        return;
+    }
+
+    if(message.type == TableMessageType_Join)
+    {
+        handleJoin(viewer, message);
+        return;
+    }
+
+    if(message.type == TableMessageType_Leave)
+    {
+        handleLeave(viewer);
         return;
     }
 
     // Unknown or DMHelper-to-page types: ignored (a newer page may send more)
     if(message.type == TableMessageType_Unknown)
         logDropped(viewer->id, QStringLiteral("unknown type ") + message.typeName);
+}
+
+void TableServer::handleJoin(Viewer* viewer, const TableMessage& message)
+{
+    const qint64 now = steadyMs();
+    if((viewer->lastJoinMs >= 0) && (now - viewer->lastJoinMs < _joinIntervalMs))
+    {
+        logDropped(viewer->id, QStringLiteral("join rate limit"));
+        return;
+    }
+    viewer->lastJoinMs = now;
+
+    if(!_joinable)
+    {
+        sendIdentity(viewer, QString::fromLatin1(TableProtocol::REASON_NO_CAMPAIGN));
+        return;
+    }
+
+    const TableJoinResult result = _players.claim(viewer->id, message.pcId, message.name);
+    if(result != TableJoinResult_Ok)
+    {
+        // A player keeps its current PC when a change is refused
+        const char* reason = (result == TableJoinResult_Taken) ? TableProtocol::REASON_TAKEN : TableProtocol::REASON_UNKNOWN_PC;
+        qInfo() << "[TableServer] Join refused for viewer" << viewer->id << ":" << reason;
+        sendIdentity(viewer, QString::fromLatin1(reason));
+        return;
+    }
+
+    viewer->colour = TableViewerPalette::colour(_players.colourIndex(message.pcId));
+    qInfo() << "[TableServer] Viewer" << viewer->id << "joined as a player, PC" << message.pcId.toString(QUuid::WithoutBraces);
+    sendIdentity(viewer, QString());
+    broadcastPcs();
+    emit playerJoined(viewer->id, message.pcId, message.name);
+    emit viewersChanged();
+}
+
+void TableServer::handleLeave(Viewer* viewer)
+{
+    const bool wasPlayer = releasePlayer(viewer);
+    sendIdentity(viewer, QString::fromLatin1(TableProtocol::REASON_LEFT));
+    if(wasPlayer)
+    {
+        qInfo() << "[TableServer] Viewer" << viewer->id << "left its PC";
+        broadcastPcs();
+        emit viewersChanged();
+    }
+}
+
+bool TableServer::releasePlayer(Viewer* viewer)
+{
+    viewer->colour = viewer->anonymousColour;
+    return !_players.release(viewer->id).isNull();
+}
+
+TableIdentity TableServer::identityOf(const Viewer* viewer, const QString& reason) const
+{
+    TableIdentity identity;
+    identity.pcId = _players.pcOf(viewer->id);
+    identity.state = identity.pcId.isNull() ? TableIdentityState_None : TableIdentityState_Joined;
+    if(identity.state == TableIdentityState_Joined)
+    {
+        identity.name = _players.nameOf(viewer->id);
+        identity.pcName = _players.pc(identity.pcId).name;
+    }
+    identity.colour = viewer->colour;
+    identity.reason = reason;
+    return identity;
+}
+
+void TableServer::sendIdentity(Viewer* viewer, const QString& reason)
+{
+    if(viewer->socket)
+        viewer->socket->sendTextMessage(QString::fromUtf8(TableProtocol::buildIdentity(identityOf(viewer, reason))));
+}
+
+void TableServer::broadcastPcs()
+{
+    const QString message = QString::fromUtf8(TableProtocol::buildPcs(_players.entries(), _joinable));
+    for(const Viewer* viewer : std::as_const(_viewers))
+    {
+        if((viewer->helloReceived) && (viewer->socket))
+            viewer->socket->sendTextMessage(message);
+    }
 }
 
 void TableServer::handleViewerGone(QWebSocket* socket)
@@ -647,11 +828,12 @@ void TableServer::handleViewerGone(QWebSocket* socket)
             continue;
 
         _viewers.removeAt(i);
+        const bool wasPlayer = viewer->helloReceived && (!_players.release(viewer->id).isNull());
         if(viewer->helloReceived)
         {
             qInfo() << "[TableServer] Viewer" << viewer->id << "disconnected";
             DepartedViewer departed;
-            departed.colour = viewer->colour;
+            departed.colour = viewer->anonymousColour;
             departed.whepSession = viewer->whepSession;
             departed.leftMs = steadyMs();
             _departed.insert(viewer->id, departed);
@@ -659,6 +841,8 @@ void TableServer::handleViewerGone(QWebSocket* socket)
         const bool listed = viewer->helloReceived;
         delete viewer;
         socket->deleteLater();
+        if(wasPlayer)
+            broadcastPcs();
         if(listed)
             emit viewersChanged();
         return;

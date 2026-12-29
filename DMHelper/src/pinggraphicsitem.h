@@ -22,7 +22,8 @@ public:
     static constexpr qreal RING_MAX_DIAMETER = 96.0;    // screen pixels
     static constexpr qreal DOT_DIAMETER = 14.0;         // screen pixels
 
-    PingGraphicsItem(const QPointF& scenePos, const QColor& colour, QGraphicsItem* parent = nullptr);
+    // name: the player's name (dev/specs/viewer-identity.md), empty for an anonymous viewer
+    PingGraphicsItem(const QPointF& scenePos, const QColor& colour, const QString& name = QString(), QGraphicsItem* parent = nullptr);
     virtual ~PingGraphicsItem() override;
 
     virtual int type() const override;
@@ -30,6 +31,7 @@ public:
     virtual void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget = nullptr) override;
 
     QColor colour() const;
+    QString name() const;
     // Ends the ping now (an older ping of a viewer with too many on the map)
     void finish();
 
@@ -42,12 +44,20 @@ public:
     // The on-screen size of a ringImage / dotImage drawn so its ring or dot has this diameter
     static qreal ringImageExtent(qreal diameter);
     static qreal dotImageExtent(qreal diameter);
+    // The player's name above the rings (dev/specs/viewer-identity.md), faded like the dot.
+    // labelRect: screen pixels around the ping's centre (empty for no name). labelImage: the
+    // label rendered at scale image pixels per screen pixel, for the player window's texture.
+    static QRectF labelRect(const QString& name);
+    static QImage labelImage(const QString& name, qreal scale);
 
 private:
     static void paintRing(QPainter& painter, const QColor& colour, const QPointF& centre, qreal diameter);
     static void paintDot(QPainter& painter, const QColor& colour, const QPointF& centre, qreal diameter);
+    static void paintLabel(QPainter& painter, const QString& name, const QPointF& centre);
 
     QColor _colour;
+    QString _name;
+    QRectF _labelRect;
     QVariantAnimation* _animation;
     qreal _progress;
 };

@@ -27,7 +27,7 @@ signals:
     void publishMouseMove(const QPointF& position);
     void publishMouseRelease(const QPointF& position);
     // A viewer pinged this publish position (dev/specs/viewer-interaction.md)
-    void publishPing(const QPointF& position, const QColor& colour);
+    void publishPing(const QPointF& position, const QColor& colour, const QString& name);
     void frameResized(const QSize& newSize);
     void labelResized(const QSize& newSize);
     void backgroundColorChanged(const QColor& color);

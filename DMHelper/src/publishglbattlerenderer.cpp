@@ -28,6 +28,7 @@
 
 const int MOVEMENT_TOKEN_SIZE = 512;
 const int PING_TEXTURE_SIZE = 256;     // texture pixels for a ping's ring or dot
+const qreal PING_LABEL_TEXTURE_SCALE = 2.0;    // texture pixels per screen pixel of a ping's name label, for sharp text
 
 PublishGLBattleRenderer::PublishGLBattleRenderer(BattleDialogModel* model, QObject *parent) :
     PublishGLRenderer(parent),
@@ -86,7 +87,8 @@ PublishGLBattleRenderer::PublishGLBattleRenderer(BattleDialogModel* model, QObje
     _markerTokens(),
     _recreateMarkers(false),
     _pingRings(),
-    _pingDots()
+    _pingDots(),
+    _pingLabels()
 {
     if(_model)
     {
@@ -1281,7 +1283,7 @@ void PublishGLBattleRenderer::paintPingsGL(QOpenGLFunctions* functions)
     if(_pings.isEmpty())
     {
         // The last ping has ended: free its textures
-        if((!_pingRings.isEmpty()) || (!_pingDots.isEmpty()))
+        if((!_pingRings.isEmpty()) || (!_pingDots.isEmpty()) || (!_pingLabels.isEmpty()))
             cleanupPingsGL();
         return;
     }
@@ -1328,6 +1330,21 @@ void PublishGLBattleRenderer::paintPingsGL(QOpenGLFunctions* functions)
             functions->glUniform1f(_shaderAlphaRGBA, dotOpacity);
             dot->paintGL(functions, nullptr);
         }
+
+        // A player's name, above the rings and fading with the dot; anonymous pings have none
+        PublishGLImage* label = ping.name.isEmpty() ? nullptr : pingLabelGL(ping.name);
+        if((label) && (dotOpacity > 0.0))
+        {
+            // The label's centre is above the ping in screen pixels (negative y); GL's y points up
+            const QPointF labelCentre = PingGraphicsItem::labelRect(ping.name).center();
+            const QPointF labelPos(glPos.x() + (labelCentre.x() * _pointerScaleFactor), glPos.y() - (labelCentre.y() * _pointerScaleFactor));
+            label->setPositionScale(labelPos, _pointerScaleFactor / PING_LABEL_TEXTURE_SCALE);
+            DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, label->getMatrixData(), label->getMatrix());
+            functions->glUniformMatrix4fv(_shaderModelMatrixRGBA, 1, GL_FALSE, label->getMatrixData());
+            DMH_DEBUG_OPENGL_glUniform1f(_shaderAlphaRGBA, dotOpacity);
+            functions->glUniform1f(_shaderAlphaRGBA, dotOpacity);
+            label->paintGL(functions, nullptr);
+        }
     }
 
     DMH_DEBUG_OPENGL_glUseProgram(_shaderProgramRGB);
@@ -1340,6 +1357,23 @@ void PublishGLBattleRenderer::cleanupPingsGL()
     _pingRings.clear();
     qDeleteAll(_pingDots);
     _pingDots.clear();
+    qDeleteAll(_pingLabels);
+    _pingLabels.clear();
+}
+
+PublishGLImage* PublishGLBattleRenderer::pingLabelGL(const QString& name)
+{
+    PublishGLImage* image = _pingLabels.value(name, nullptr);
+    if(!image)
+    {
+        const QImage labelImage = PingGraphicsItem::labelImage(name, PING_LABEL_TEXTURE_SCALE);
+        if(labelImage.isNull())
+            return nullptr;
+        image = new PublishGLImage(labelImage);
+        _pingLabels.insert(name, image);
+    }
+
+    return image;
 }
 
 PublishGLImage* PublishGLBattleRenderer::pingImageGL(QHash<QRgb, PublishGLImage*>& images, const QColor& colour, bool ring)

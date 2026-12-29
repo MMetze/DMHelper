@@ -38,6 +38,7 @@ class BattleFrame;
 class CharacterTemplateFrame;
 class NetworkShareController;
 class NetworkShareFrame;
+class TableCampaignLink;
 class ModeSwitch;
 class FrameHost;
 class StagingPanelFrame;
@@ -233,6 +234,7 @@ private:
     PublishWindow* _pubWindow;
     NetworkShareController* _networkShare;
     NetworkShareFrame* _networkShareFrame;
+    TableCampaignLink* _tableCampaignLink;
     QPointer<QWidget> _shareAnchor; // the Share button last clicked, to place the share panel
     QDialog* _dmScreenDlg;
     QDialog* _tableDlg;

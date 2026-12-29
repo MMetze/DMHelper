@@ -136,6 +136,16 @@
         </spacer>
        </item>
        <item>
+        <widget class="QPushButton" name="btnForget">
+         <property name="toolTip">
+          <string>Clear this PC's player and stop this device joining by itself</string>
+         </property>
+         <property name="text">
+          <string>Forget</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QPushButton" name="btnRemoveViewer">
          <property name="text">
           <string>Remove</string>

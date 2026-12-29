@@ -712,7 +712,9 @@ constexpr int I420_TOLERANCE = 2;
 constexpr int RGBA_BYTES = 4;
 constexpr unsigned char RGB_FULL = 255;
 
-// Counts frames and remembers distinct frame objects.
+// Counts frames and remembers distinct frame objects. The pacer's thread can tick before the
+// test pushes its frame, and then sends its black "until the first capture" frame first: that
+// leading placeholder is counted apart, so it doesn't make the check flaky.
 class CountingSink : public IStreamFrameSink
 {
 public:
@@ -720,14 +722,27 @@ public:
     {
         std::lock_guard<std::mutex> lock(mutex);
         ++count;
-        if(frame.get() != last)
-            ++distinct;
+        if((frame) && (frame.get() != last))
+        {
+            if((distinct == 0) && isBlackPlaceholder(*frame))
+                ++placeholders;
+            else
+                ++distinct;
+        }
         last = frame.get();
     }
     std::mutex mutex;
     int count = 0;
-    int distinct = 0;
+    int distinct = 0;       // captured frames, after any leading placeholder
+    int placeholders = 0;
     const StreamFrame* last = nullptr;
+
+private:
+    static bool isBlackPlaceholder(const StreamFrame& frame)
+    {
+        const StreamFramePtr black = StreamFramePacer::makeBlackFrame(frame.size, frame.format);
+        return (black) && (black->data == frame.data);
+    }
 };
 
 StreamFrame solidRgba(const QSize& size, unsigned char r, unsigned char g, unsigned char b)
@@ -795,15 +810,18 @@ void SmokeTestRunner::checkStreamPacer()
 
     int count = 0;
     int distinct = 0;
+    int placeholders = 0;
     {
         std::lock_guard<std::mutex> lock(sink.mutex);
         count = sink.count;
         distinct = sink.distinct;
+        placeholders = sink.placeholders;
     }
     addResult(QStringLiteral("stream_pacer_rate"), qAbs(count - PACER_FPS) <= PACER_RATE_TOLERANCE,
               QStringLiteral("%1 frames in %2 ms").arg(count).arg(PACER_TEST_MS));
-    addResult(QStringLiteral("stream_pacer_repeat"), (distinct == 1) && (pacer.framesRepeated() > 0),
-              QStringLiteral("distinct=%1 repeated=%2").arg(distinct).arg(pacer.framesRepeated()));
+    // One captured frame, repeated; at most one black placeholder before it (a race with the pacer's first tick)
+    addResult(QStringLiteral("stream_pacer_repeat"), (distinct == 1) && (placeholders <= 1) && (pacer.framesRepeated() > 0),
+              QStringLiteral("distinct=%1 placeholders=%2 repeated=%3").arg(distinct).arg(placeholders).arg(pacer.framesRepeated()));
 }
 
 namespace

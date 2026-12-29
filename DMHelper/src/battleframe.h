@@ -110,7 +110,8 @@ public slots:
     void publishWindowMouseMove(const QPointF& position);
     void publishWindowMouseRelease(const QPointF& position);
     // A viewer of Share on network pinged this publish position (dev/specs/viewer-interaction.md)
-    void publishWindowPing(const QPointF& position, const QColor& colour);
+    // name: the player's name, empty for an anonymous viewer (dev/specs/viewer-identity.md)
+    void publishWindowPing(const QPointF& position, const QColor& colour, const QString& name);
 
     void setGridScale(int gridScale);
     void setGridScale(int gridScale, int xOffset, int yOffset);

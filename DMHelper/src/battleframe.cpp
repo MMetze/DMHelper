@@ -1041,7 +1041,7 @@ void BattleFrame::publishWindowMouseRelease(const QPointF& position)
     _publishMouseDown = false;
 }
 
-void BattleFrame::publishWindowPing(const QPointF& position, const QColor& colour)
+void BattleFrame::publishWindowPing(const QPointF& position, const QColor& colour, const QString& name)
 {
     if((!_battle) || (!_isPublishing) || (!_scene) || (!_renderer))
         return;
@@ -1073,10 +1073,10 @@ void BattleFrame::publishWindowPing(const QPointF& position, const QColor& colou
     }
 
     // Visual only: the DM's map and the player window show it, nothing is saved
-    PingGraphicsItem* item = new PingGraphicsItem(scenePos, colour);
+    PingGraphicsItem* item = new PingGraphicsItem(scenePos, colour, name);
     _scene->addItem(item);
     _pings.append(item);
-    _renderer->addPing(scenePos, colour);
+    _renderer->addPing(scenePos, colour, name);
 }
 
 void BattleFrame::setGridScale(int gridScale)

@@ -36,8 +36,8 @@ signals:
     void publishMouseDown(const QPointF& position);
     void publishMouseMove(const QPointF& position);
     void publishMouseRelease(const QPointF& position);
-    // A viewer pinged this publish position (dev/specs/viewer-interaction.md)
-    void publishPing(const QPointF& position, const QColor& colour);
+    // A viewer pinged this publish position (dev/specs/viewer-interaction.md); name is empty for anonymous viewers
+    void publishPing(const QPointF& position, const QColor& colour, const QString& name);
     // The active renderer was set, replaced or removed
     void rendererChanged();
     void frameResized(const QSize& newSize);
@@ -67,7 +67,7 @@ public slots:
     void setTransition(int type, int durationMs);
 
     // Viewer ping at a logical widget position: emits publishPing when it is inside the picture.
-    void requestPing(const QPointF& logicalPos, const QColor& colour);
+    void requestPing(const QPointF& logicalPos, const QColor& colour, const QString& name = QString());
 
 protected:
     virtual void mousePressEvent(QMouseEvent* event) override;

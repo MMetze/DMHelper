@@ -4,8 +4,10 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 
 class MediaMtxApiClient;
+class QDomDocument;
 
 class SmokeTestRunner
 {
@@ -28,6 +30,7 @@ private:
     void checkHealthResources();
     void checkCombatModel();
     void checkRulesetData();
+    void checkCharacterPlayerField(const QDomDocument& doc, const QString& rulesetName, int& templateCount, QStringList& problems);
     void checkDataFileInstall();
     void checkDice();
     void checkCalendar();
@@ -45,7 +48,11 @@ private:
     void checkStreamRgbaInput();
     // Viewer interaction (smoketestrunnertable.cpp)
     void checkTableProtocol();
+    void checkTableProtocolIdentity();
+    void checkTablePlayerList();
     void checkTableServer();
+    void checkTableServerJoin();
+    void checkTableCampaignLink();
     void checkWhepProxy();
     void checkRemoteInputMapping();
     void checkPingItem();

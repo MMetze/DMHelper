@@ -391,14 +391,14 @@ bool PublishGLFrame::convertWindowPosition(const QPointF& position, const QRect&
     return true;
 }
 
-void PublishGLFrame::requestPing(const QPointF& logicalPos, const QColor& colour)
+void PublishGLFrame::requestPing(const QPointF& logicalPos, const QColor& colour, const QString& name)
 {
     if(!_renderer)
         return;
 
     QPointF result;
     if(convertWindowPosition(logicalPos, _renderer->getScissorRect(), result))
-        emit publishPing(result, colour);
+        emit publishPing(result, colour, name);
 }
 
 void PublishGLFrame::initializeRenderer()

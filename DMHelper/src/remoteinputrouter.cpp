@@ -41,7 +41,7 @@ void RemoteInputRouter::setPingsAllowed(bool allowed)
     updateCapabilities();
 }
 
-void RemoteInputRouter::handlePing(const QString& viewerId, const QPointF& point, const QColor& colour)
+void RemoteInputRouter::handlePing(const QString& viewerId, const QPointF& point, const QColor& colour, const QString& name)
 {
     if((!_pingsAllowed) || (!pingCapable()) || (!_source) || (!_frame))
         return;
@@ -51,7 +51,7 @@ void RemoteInputRouter::handlePing(const QString& viewerId, const QPointF& point
         return;     // in the stream's letterbox bars, or not capturing
 
     qDebug() << "[RemoteInputRouter] Ping from" << viewerId << "at" << point << "-> window" << logicalPos;
-    _frame->requestPing(logicalPos, colour);
+    _frame->requestPing(logicalPos, colour, name);
 }
 
 void RemoteInputRouter::updateCapabilities()

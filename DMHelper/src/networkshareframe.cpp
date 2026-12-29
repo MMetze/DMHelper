@@ -15,6 +15,8 @@
 static const char* const VIEWER_TIME_FORMAT = "hh:mm";
 // The viewer's ping colour, shown as a dot in the list
 static constexpr int VIEWER_SWATCH_SIZE = 12;
+// List item data: true when the viewer joined as a player (Forget applies)
+static constexpr int PLAYER_ROLE = Qt::UserRole + 1;
 
 NetworkShareFrame::NetworkShareFrame(NetworkShareController* controller, OptionsContainer* options, QWidget *parent) :
     QFrame(parent),
@@ -31,6 +33,7 @@ NetworkShareFrame::NetworkShareFrame(NetworkShareController* controller, Options
     connect(ui->btnCopy, &QAbstractButton::clicked, this, &NetworkShareFrame::copyViewerAddress);
     connect(ui->btnQrCode, &QAbstractButton::clicked, this, &NetworkShareFrame::showQrCode);
     connect(ui->btnRemoveViewer, &QAbstractButton::clicked, this, &NetworkShareFrame::handleRemoveViewer);
+    connect(ui->btnForget, &QAbstractButton::clicked, this, &NetworkShareFrame::handleForgetPlayer);
     connect(ui->btnRestart, &QAbstractButton::clicked, this, &NetworkShareFrame::handleRestart);
     connect(ui->btnFirewallNoteOk, &QAbstractButton::clicked, this, &NetworkShareFrame::handleFirewallNoteOk);
     connect(ui->listViewers, &QListWidget::itemSelectionChanged, this, &NetworkShareFrame::updateViewerButtons);
@@ -185,6 +188,27 @@ void NetworkShareFrame::handleRemoveViewer()
     }
 }
 
+void NetworkShareFrame::handleForgetPlayer()
+{
+    if((!_controller) || (!_controller->tableServer()))
+        return;
+
+    // Forget clears the PC's stored player (TableCampaignLink) and stops that page rejoining by itself
+    QStringList viewerIds;
+    const QList<QListWidgetItem*> selected = ui->listViewers->selectedItems();
+    for(QListWidgetItem* item : selected)
+    {
+        if((item) && (item->data(PLAYER_ROLE).toBool()))
+            viewerIds.append(item->data(Qt::UserRole).toString());
+    }
+
+    for(const QString& viewerId : std::as_const(viewerIds))
+    {
+        qInfo() << "[NetworkShare] Forgetting the player of viewer" << viewerId;
+        _controller->tableServer()->forgetPlayer(viewerId);
+    }
+}
+
 void NetworkShareFrame::handleRestart()
 {
     if(_controller)
@@ -218,7 +242,11 @@ void NetworkShareFrame::updateViewers()
     const QList<TableViewerInfo> viewers = _controller->tableServer()->viewers();
     for(const TableViewerInfo& viewer : viewers)
     {
+        // Players as "Name (PC)", with the device after it; anonymous viewers by their device
+        const bool isPlayer = !viewer.pcId.isNull();
         QString text = describeViewer(viewer.address, viewer.userAgent);
+        if(isPlayer)
+            text = QString("%1 (%2) - %3").arg(viewer.name, viewer.pcName, text);
         if(viewer.joined.isValid())
             text += QString(", since %1").arg(viewer.joined.toString(VIEWER_TIME_FORMAT));
         if(!viewer.hasVideo)
@@ -235,6 +263,7 @@ void NetworkShareFrame::updateViewers()
 
         QListWidgetItem* item = new QListWidgetItem(QIcon(swatch), text);
         item->setData(Qt::UserRole, viewer.id);
+        item->setData(PLAYER_ROLE, isPlayer);
         item->setToolTip(viewer.userAgent);
         ui->listViewers->addItem(item);
         item->setSelected(selectedIds.contains(viewer.id));
@@ -246,7 +275,14 @@ void NetworkShareFrame::updateViewers()
 
 void NetworkShareFrame::updateViewerButtons()
 {
-    ui->btnRemoveViewer->setEnabled((_controller) && (_controller->state() == NetworkShareState_Live) && (!ui->listViewers->selectedItems().isEmpty()));
+    const bool live = (_controller) && (_controller->state() == NetworkShareState_Live);
+    const QList<QListWidgetItem*> selected = ui->listViewers->selectedItems();
+    bool playerSelected = false;
+    for(const QListWidgetItem* item : selected)
+        playerSelected = playerSelected || ((item) && (item->data(PLAYER_ROLE).toBool()));
+
+    ui->btnRemoveViewer->setEnabled(live && (!selected.isEmpty()));
+    ui->btnForget->setEnabled(live && playerSelected);
 }
 
 void NetworkShareFrame::clearViewers()

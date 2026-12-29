@@ -15,6 +15,7 @@
     <dmh:attribute type="dmh:string" name="pronouns"/>
     <dmh:attribute type="dmh:string" name="heritage"/>
     <dmh:attribute type="dmh:string" name="subclass"/>
+    <dmh:attribute type="dmh:string" name="player"/>
     <dmh:attribute type="dmh:integer" name="level" default="1"/>
     <dmh:attribute type="dmh:integer" name="evasion" default="10"/>
     <dmh:attribute type="dmh:integer" name="armor" default="1"/>

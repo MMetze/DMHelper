@@ -8,6 +8,7 @@
 #include "streamnetworkaddress.h"
 #include "playerwindowframesource.h"
 #include "remoteinputrouter.h"
+#include "tablecampaignlink.h"
 #include "publishglframe.h"
 #include "dicerolldialog.h"
 #include "countdownframe.h"
@@ -150,6 +151,7 @@ MainWindow::MainWindow(QWidget *parent) :
     _pubWindow(nullptr),
     _networkShare(nullptr),
     _networkShareFrame(nullptr),
+    _tableCampaignLink(nullptr),
     _shareAnchor(),
     _dmScreenDlg(nullptr),
     _tableDlg(nullptr),
@@ -678,6 +680,8 @@ MainWindow::MainWindow(QWidget *parent) :
     _networkShare->setFrameSource(playerWindowSource);
     // Viewer taps come back as pings on the published map (dev/specs/viewer-interaction.md)
     RemoteInputRouter* remoteInput = new RemoteInputRouter(_networkShare->tableServer(), playerWindowSource, _pubWindow->getPublishFrame(), this);
+    // Viewers join as the open campaign's PCs (dev/specs/viewer-identity.md)
+    _tableCampaignLink = new TableCampaignLink(_networkShare->tableServer(), this);
     auto applyShareSettings = [this, remoteInput]() {
         remoteInput->setPingsAllowed(_options->getShareAllowViewerPings());
         NetworkShareSettings shareSettings;
@@ -2259,6 +2263,8 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
     _treeModel->setCampaign(campaign);
 
     ui->framePopups->setCampaign(campaign);
+    if(_tableCampaignLink)
+        _tableCampaignLink->setCampaign(campaign);
     if(_pubWindow->getOverlayRenderer())
         _pubWindow->getOverlayRenderer()->setCampaign(campaign);
 

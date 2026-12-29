@@ -3,7 +3,13 @@
 
 #include "smoketestrunner.h"
 #include "tableprotocol.h"
+#include "tableplayerlist.h"
 #include "tableserver.h"
+#include "tablecampaignlink.h"
+#include "campaign.h"
+#include "party.h"
+#include "characterv2.h"
+#include "monsterfactory.h"
 #include "whepproxy.h"
 #include "mediamtxapiclient.h"
 #include "playerwindowframesource.h"
@@ -16,6 +22,9 @@
 #include <QTcpServer>
 #include <QEventLoop>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -31,6 +40,7 @@ constexpr int NET_WAIT_MS = 3000;
 constexpr int NET_POLL_MS = 10;
 constexpr int TEST_HELLO_TIMEOUT_MS = 200;
 constexpr int TEST_OVERSIZE_HEAD_BYTES = 9 * 1024;
+constexpr int TEST_EXTRA_PCS = 6;
 constexpr int HTTP_STATUS_OK = 200;
 constexpr int HTTP_STATUS_FOUND = 302;
 constexpr int HTTP_STATUS_NOT_FOUND = 404;
@@ -298,6 +308,8 @@ public:
     bool timerActive() const { return _pingTimer->isActive(); }
 };
 constexpr int PING_EXPIRY_GRACE_MS = 1000;
+constexpr qreal PING_LABEL_TEST_SCALE = 2.0;
+constexpr int PING_LABEL_LIGHT_THRESHOLD = 200;     // the label's white letters
 }
 
 void SmokeTestRunner::checkRemoteInputMapping()
@@ -393,6 +405,42 @@ void SmokeTestRunner::checkPingItem()
               QStringLiteral("look %1, middle alpha %2, ring coloured %3, flags %4, removed %5, deleted %6")
                   .arg(lookOk).arg(middle.alpha()).arg(ringColoured).arg(flagsOk).arg(removed).arg(deleted));
 
+    // A player's ping carries their name above the rings (dev/specs/viewer-identity.md); anonymous pings are unchanged
+    {
+        PingGraphicsItem anonymous(QPointF(), Qt::red);
+        PingGraphicsItem named(QPointF(), Qt::red, QStringLiteral("Aria"));
+        const QRectF plainRect = anonymous.boundingRect();
+        const QRectF namedRect = named.boundingRect();
+        const qreal ringHalf = PingGraphicsItem::ringImageExtent(PingGraphicsItem::RING_MAX_DIAMETER) / 2.0;
+        const QRectF label = PingGraphicsItem::labelRect(QStringLiteral("Aria"));
+        const bool rectOk = (namedRect.height() > plainRect.height()) && (namedRect.top() < plainRect.top()) &&
+                            qFuzzyCompare(plainRect.height(), 2.0 * ringHalf) && (label.bottom() <= -ringHalf) &&
+                            (named.name() == QStringLiteral("Aria")) && anonymous.name().isEmpty();
+
+        const QImage labelImage = PingGraphicsItem::labelImage(QStringLiteral("Aria"), PING_LABEL_TEST_SCALE);
+        int opaque = 0;
+        int light = 0;
+        for(int y = 0; y < labelImage.height(); ++y)
+        {
+            for(int x = 0; x < labelImage.width(); ++x)
+            {
+                const QColor c = labelImage.pixelColor(x, y);
+                if(c.alpha() == 255)
+                {
+                    ++opaque;
+                    if(c.lightness() > PING_LABEL_LIGHT_THRESHOLD)
+                        ++light;
+                }
+            }
+        }
+        const bool sizeOk = (labelImage.width() >= qFloor(label.width() * PING_LABEL_TEST_SCALE)) && (labelImage.height() >= qFloor(label.height() * PING_LABEL_TEST_SCALE));
+        const bool noLabel = PingGraphicsItem::labelRect(QString()).isEmpty() && PingGraphicsItem::labelImage(QString(), PING_LABEL_TEST_SCALE).isNull();
+        addResult(QStringLiteral("ping_item_label"), rectOk && sizeOk && (opaque > 0) && (light > 0) && noLabel,
+                  QStringLiteral("rect %1 (plain height %2, named %3), image %4x%5 opaque %6 light %7, no name no label %8")
+                      .arg(rectOk).arg(plainRect.height()).arg(namedRect.height()).arg(labelImage.width()).arg(labelImage.height())
+                      .arg(opaque).arg(light).arg(noLabel));
+    }
+
     // The renderer: at most MAX_PER_COLOUR per viewer colour; the repaint timer runs only while pings show
     TestPingRenderer renderer;
     const bool idleBefore = !renderer.timerActive();
@@ -480,6 +528,185 @@ void SmokeTestRunner::checkTableProtocol()
             distinct = distinct && (TableViewerPalette::colour(i) != TableViewerPalette::colour(j));
     addResult(QStringLiteral("table_palette"),
               distinct && (TableViewerPalette::colour(TableViewerPalette::count()) == TableViewerPalette::colour(0)));
+
+    checkTableProtocolIdentity();
+}
+
+void SmokeTestRunner::checkTableProtocolIdentity()
+{
+    QStringList problems;
+    const QUuid pcId = QUuid::createUuid();
+
+    // A valid join, with the name trimmed
+    const TableMessage join = TableProtocol::parse(TableProtocol::buildJoin(QStringLiteral("  Aria  "), pcId));
+    if((!join.valid) || (join.type != TableMessageType_Join) || (join.name != QStringLiteral("Aria")) || (join.pcId != pcId))
+        problems << QStringLiteral("valid join: ") + join.error;
+
+    // Bad joins
+    const QString pcText = pcId.toString(QUuid::WithoutBraces);
+    const QList<QPair<QString, QByteArray>> badJoins = {
+        { QStringLiteral("empty name"), QByteArray("{\"v\":1,\"type\":\"join\",\"name\":\"   \",\"pcId\":\"") + pcText.toLatin1() + "\"}" },
+        { QStringLiteral("33-character name"), TableProtocol::buildJoin(QString(TableProtocol::MAX_PLAYER_NAME_LENGTH + 1, QLatin1Char('a')), pcId) },
+        { QStringLiteral("control character"), TableProtocol::buildJoin(QStringLiteral("Ar\u0007ia"), pcId) },
+        { QStringLiteral("direction override"), TableProtocol::buildJoin(QStringLiteral("Ar\u202Eia"), pcId) },
+        { QStringLiteral("non-UUID pcId"), QByteArray("{\"v\":1,\"type\":\"join\",\"name\":\"Aria\",\"pcId\":\"not-a-uuid\"}") },
+        { QStringLiteral("missing pcId"), QByteArray("{\"v\":1,\"type\":\"join\",\"name\":\"Aria\"}") }
+    };
+    for(const auto& bad : badJoins)
+    {
+        if(TableProtocol::parse(bad.second).valid)
+            problems << QStringLiteral("accepted ") + bad.first;
+    }
+    if(!TableProtocol::cleanPlayerName(QString(TableProtocol::MAX_PLAYER_NAME_LENGTH, QLatin1Char('b'))).length())
+        problems << QStringLiteral("32-character name refused");
+
+    // leave, welcome.joinable
+    if(TableProtocol::parse(TableProtocol::buildLeave()).type != TableMessageType_Leave)
+        problems << QStringLiteral("leave");
+    if(!TableProtocol::parse(TableProtocol::buildWelcome(QStringLiteral("v1"), Qt::red, TableCapabilities(), true)).joinable)
+        problems << QStringLiteral("welcome joinable");
+
+    // pcs: field names, round trip, and the 64-entry cap
+    TablePcEntry entry;
+    entry.id = pcId;
+    entry.name = QStringLiteral("Aria");
+    entry.party = QStringLiteral("The Company");
+    entry.player = QStringLiteral("Sam");
+    entry.playedBy = QStringLiteral("Sam");
+    const QByteArray pcsBytes = TableProtocol::buildPcs({ entry }, true);
+    const QJsonObject pcsFirst = QJsonDocument::fromJson(pcsBytes).object().value(QStringLiteral("list")).toArray().first().toObject();
+    for(const char* key : { "id", "name", "party", "player", "playedBy" })
+    {
+        if(!pcsFirst.contains(QLatin1String(key)))
+            problems << QStringLiteral("pcs lacks ") + QLatin1String(key);
+    }
+    const TableMessage pcs = TableProtocol::parse(pcsBytes);
+    if((pcs.type != TableMessageType_Pcs) || (pcs.pcs.count() != 1) || (pcs.pcs.first().id != pcId) || (pcs.pcs.first().party != entry.party) || (!pcs.joinable))
+        problems << QStringLiteral("pcs round trip");
+    if(TableProtocol::parse(TableProtocol::buildPcs({}, false)).joinable)
+        problems << QStringLiteral("pcs joinable false");
+    QList<TablePcEntry> many;
+    for(int i = 0; i < TableProtocol::MAX_PC_ENTRIES + TEST_EXTRA_PCS; ++i)
+        many.append(entry);
+    const int sentCount = QJsonDocument::fromJson(TableProtocol::buildPcs(many, true)).object().value(QStringLiteral("list")).toArray().count();
+    if(sentCount != TableProtocol::MAX_PC_ENTRIES)
+        problems << QStringLiteral("pcs cap sent %1").arg(sentCount);
+
+    // identity: field names and round trip
+    TableIdentity identity;
+    identity.state = TableIdentityState_Joined;
+    identity.name = QStringLiteral("Sam");
+    identity.pcId = pcId;
+    identity.pcName = QStringLiteral("Aria");
+    identity.colour = QColor(Qt::green);
+    identity.reason = QLatin1String(TableProtocol::REASON_TAKEN);
+    const QByteArray identityBytes = TableProtocol::buildIdentity(identity);
+    const QJsonObject identityObject = QJsonDocument::fromJson(identityBytes).object();
+    for(const char* key : { "state", "name", "pcId", "pcName", "colour", "reason" })
+    {
+        if(!identityObject.contains(QLatin1String(key)))
+            problems << QStringLiteral("identity lacks ") + QLatin1String(key);
+    }
+    const TableMessage parsedIdentity = TableProtocol::parse(identityBytes);
+    if((parsedIdentity.type != TableMessageType_Identity) || (parsedIdentity.identity.state != TableIdentityState_Joined) ||
+       (parsedIdentity.identity.pcId != pcId) || (parsedIdentity.identity.colour != identity.colour) ||
+       (identityObject.value(QStringLiteral("state")).toString() != QStringLiteral("joined")))
+        problems << QStringLiteral("identity round trip");
+
+    addResult(QStringLiteral("table_protocol_identity"), problems.isEmpty(), problems.join(QStringLiteral("; ")));
+}
+
+void SmokeTestRunner::checkTablePlayerList()
+{
+    const auto makePc = [](const QString& name, const QString& party, const QString& player) {
+        TablePcEntry entry;
+        entry.id = QUuid::createUuid();
+        entry.name = name;
+        entry.party = party;
+        entry.player = player;
+        return entry;
+    };
+    const TablePcEntry aria = makePc(QStringLiteral("Aria"), QStringLiteral("Day"), QStringLiteral("Sam"));
+    const TablePcEntry bram = makePc(QStringLiteral("Bram"), QStringLiteral("Day"), QStringLiteral("Robin"));
+    const TablePcEntry cass = makePc(QStringLiteral("Cass"), QStringLiteral("Night"), QString());
+    const QString viewerA = QStringLiteral("v1");
+    const QString viewerB = QStringLiteral("v2");
+
+    // Joining
+    {
+        QStringList problems;
+        TablePlayerList list;
+        list.setPcs({ aria, bram, cass });
+        if(list.claim(viewerA, aria.id, QStringLiteral("Sam")) != TableJoinResult_Ok)
+            problems << QStringLiteral("free PC refused");
+        if(list.canJoin(viewerB, aria.id) != TableJoinResult_Taken)
+            problems << QStringLiteral("taken PC not refused");
+        if(list.claim(viewerB, aria.id, QStringLiteral("Kim")) != TableJoinResult_Taken || !list.pcOf(viewerB).isNull())
+            problems << QStringLiteral("refused claim changed the list");
+        if(list.canJoin(viewerA, aria.id) != TableJoinResult_Ok)
+            problems << QStringLiteral("own PC counted as taken");
+        if(list.canJoin(viewerB, QUuid::createUuid()) != TableJoinResult_Unknown)
+            problems << QStringLiteral("unknown PC not reported");
+        if(list.playerOf(aria.id) != QStringLiteral("Sam") || list.viewerOf(aria.id) != viewerA)
+            problems << QStringLiteral("playerOf/viewerOf");
+        if(list.claim(viewerA, bram.id, QStringLiteral("Sam")) != TableJoinResult_Ok || !list.viewerOf(aria.id).isEmpty() || list.pcOf(viewerA) != bram.id)
+            problems << QStringLiteral("second PC did not release the first");
+        if(list.release(viewerA) != bram.id || !list.viewerOf(bram.id).isEmpty() || !list.pcOf(viewerA).isNull())
+            problems << QStringLiteral("release");
+        if(!list.release(viewerA).isNull())
+            problems << QStringLiteral("second release returned a PC");
+        addResult(QStringLiteral("table_player_list_join"), problems.isEmpty(), problems.join(QStringLiteral("; ")));
+    }
+
+    // Suggestion (D5)
+    {
+        QStringList problems;
+        TablePlayerList list;
+        list.setPcs({ aria, bram, cass });
+        if(list.suggest(cass.id, QStringLiteral("Sam")) != cass.id)
+            problems << QStringLiteral("free last PC not chosen");
+        list.claim(viewerB, cass.id, QStringLiteral("Kim"));
+        if(list.suggest(cass.id, QStringLiteral("Robin")) != bram.id)
+            problems << QStringLiteral("taken last PC did not fall back to the name");
+        if(list.suggest(cass.id, QStringLiteral("Kim"), viewerB) != cass.id)
+            problems << QStringLiteral("viewer's own PC not suggested");
+        if(list.suggest(QUuid(), QStringLiteral("  sAm ")) != aria.id)
+            problems << QStringLiteral("name match is case-sensitive");
+        if(!list.suggest(QUuid(), QStringLiteral("Nobody")).isNull() || !list.suggest(QUuid(), QString()).isNull())
+            problems << QStringLiteral("no match gave a PC");
+        list.claim(viewerA, aria.id, QStringLiteral("Lee"));
+        if(!list.suggest(QUuid(), QStringLiteral("Sam")).isNull())
+            problems << QStringLiteral("name matched a taken PC");
+        addResult(QStringLiteral("table_player_list_suggest"), problems.isEmpty(), problems.join(QStringLiteral("; ")));
+    }
+
+    // A new PC list
+    {
+        QStringList problems;
+        TablePlayerList list;
+        list.setPcs({ aria, bram, cass });
+        list.claim(viewerA, aria.id, QStringLiteral("Sam"));
+        list.claim(viewerB, bram.id, QStringLiteral("Robin"));
+        TablePcEntry renamed = aria;
+        renamed.name = QStringLiteral("Aria the Bold");
+        const QStringList released = list.setPcs({ cass, renamed });
+        if(released != QStringList{ viewerB })
+            problems << QStringLiteral("released: ") + released.join(QLatin1Char(','));
+        if(list.pcOf(viewerA) != aria.id || list.pc(aria.id).name != renamed.name)
+            problems << QStringLiteral("kept claim lost");
+        if(list.colourIndex(cass.id) != 0 || list.colourIndex(aria.id) != 1 || list.colourIndex(bram.id) != -1)
+            problems << QStringLiteral("colour index not by list order");
+        const QList<TablePcEntry> entries = list.entries();
+        if(entries.count() != 2 || entries.at(1).playedBy != QStringLiteral("Sam") || !entries.at(0).playedBy.isEmpty())
+            problems << QStringLiteral("playedBy");
+        QList<TablePcEntry> many;
+        for(int i = 0; i < TableProtocol::MAX_PC_ENTRIES + TEST_EXTRA_PCS; ++i)
+            many.append(makePc(QString::number(i), QStringLiteral("Big"), QString()));
+        list.setPcs(many);
+        if(list.count() != TableProtocol::MAX_PC_ENTRIES)
+            problems << QStringLiteral("cap %1").arg(list.count());
+        addResult(QStringLiteral("table_player_list_update"), problems.isEmpty(), problems.join(QStringLiteral("; ")));
+    }
 }
 
 void SmokeTestRunner::checkTableServer()
@@ -636,6 +863,329 @@ void SmokeTestRunner::checkTableServer()
               QStringLiteral("told=%1 closed=%2 reported=%3").arg(toldRemoved).arg(firstClosed).arg(removedIds.join(QStringLiteral(","))));
 
     server.close();
+
+    checkTableServerJoin();
+    checkTableCampaignLink();
+}
+
+namespace
+{
+// Says hello and waits for welcome and the PC list; returns the viewer id
+QString helloAndWait(TestViewer& viewer, quint16 port, TableMessage* welcome = nullptr)
+{
+    if(!viewer.open(port))
+        return QString();
+    viewer.socket.sendTextMessage(QString::fromUtf8(TableProtocol::buildHello(QStringLiteral("smoke"))));
+    TableMessage received;
+    if((!viewer.waitForType(TableMessageType_Welcome, &received)) || (!viewer.waitForType(TableMessageType_Pcs)))
+        return QString();
+    if(welcome)
+        *welcome = received;
+    return received.viewerId;
+}
+
+// Clears what the viewer received, sends the message and waits for a reply of the given type
+bool sendAndWait(TestViewer& viewer, const QByteArray& message, TableMessageType replyType, TableMessage* reply)
+{
+    viewer.received.clear();
+    viewer.socket.sendTextMessage(QString::fromUtf8(message));
+    return viewer.waitForType(replyType, reply);
+}
+
+TablePcEntry entryOf(const TableMessage& pcs, const QUuid& pcId)
+{
+    for(const TablePcEntry& entry : pcs.pcs)
+    {
+        if(entry.id == pcId)
+            return entry;
+    }
+    return TablePcEntry();
+}
+}
+
+void SmokeTestRunner::checkTableServerJoin()
+{
+    TableServer server;
+    if(!server.listen(QHostAddress::LocalHost, 0))
+    {
+        addResult(QStringLiteral("table_server_join_flow"), false, QStringLiteral("cannot listen"));
+        return;
+    }
+    const quint16 port = server.port();
+    TableCapabilities capabilities;
+    capabilities.ping = true;
+    server.setCapabilities(capabilities);
+    server.setJoinIntervalMs(0);
+
+    const auto makePc = [](const QString& name, const QString& party) {
+        TablePcEntry entry;
+        entry.id = QUuid::createUuid();
+        entry.name = name;
+        entry.party = party;
+        return entry;
+    };
+    const TablePcEntry aria = makePc(QStringLiteral("Aria"), QStringLiteral("Day"));
+    const TablePcEntry bram = makePc(QStringLiteral("Bram"), QStringLiteral("Day"));
+    const TablePcEntry cass = makePc(QStringLiteral("Cass"), QStringLiteral("Night"));
+    server.setPcs({ aria, bram, cass }, true);
+
+    QStringList joinedSignals;
+    QObject::connect(&server, &TableServer::playerJoined, [&joinedSignals](const QString& viewerId, const QUuid&, const QString& name) {
+        joinedSignals.append(viewerId + QLatin1Char('=') + name);
+    });
+    QList<QUuid> forgottenSignals;
+    QObject::connect(&server, &TableServer::playerForgotten, [&forgottenSignals](const QUuid& pcId) { forgottenSignals.append(pcId); });
+    QStringList pingNames;
+    QObject::connect(&server, &TableServer::pingRequested, [&pingNames](const QString&, const QPointF&, const QColor&, const QString& name) {
+        pingNames.append(name);
+    });
+
+    TestViewer first;
+    TestViewer second;
+    TableMessage welcome;
+    const QString firstId = helloAndWait(first, port, &welcome);
+    // Flow: welcome + pcs, join, a taken PC, playedBy, names in the viewer list and on pings
+    {
+        QStringList problems;
+        if(firstId.isEmpty() || !welcome.joinable)
+            problems << QStringLiteral("welcome not joinable");
+        TableMessage pcs;
+        first.waitForType(TableMessageType_Pcs, &pcs);
+        if(pcs.pcs.count() != 3 || !pcs.joinable)
+            problems << QStringLiteral("pcs after welcome: %1").arg(pcs.pcs.count());
+
+        TableMessage identity;
+        if(!sendAndWait(first, TableProtocol::buildJoin(QStringLiteral(" Sam "), aria.id), TableMessageType_Identity, &identity))
+            problems << QStringLiteral("no identity after join");
+        else if((identity.identity.state != TableIdentityState_Joined) || (identity.identity.pcId != aria.id) ||
+                (identity.identity.name != QStringLiteral("Sam")) || (identity.identity.pcName != aria.name) ||
+                (identity.identity.colour != TableViewerPalette::colour(0)))
+            problems << QStringLiteral("joined identity");
+        waitUntil([&joinedSignals]() { return !joinedSignals.isEmpty(); });
+        if(joinedSignals != QStringList{ firstId + QStringLiteral("=Sam") })
+            problems << QStringLiteral("playerJoined: ") + joinedSignals.join(QLatin1Char(','));
+
+        const QString secondId = helloAndWait(second, port);
+        TableMessage secondPcs;
+        second.waitForType(TableMessageType_Pcs, &secondPcs);
+        if(entryOf(secondPcs, aria.id).playedBy != QStringLiteral("Sam"))
+            problems << QStringLiteral("playedBy not filled in");
+        TableMessage refused;
+        if(!sendAndWait(second, TableProtocol::buildJoin(QStringLiteral("Kim"), aria.id), TableMessageType_Identity, &refused) ||
+           (refused.identity.state != TableIdentityState_None) || (refused.identity.reason != QLatin1String(TableProtocol::REASON_TAKEN)))
+            problems << QStringLiteral("taken PC not refused");
+        TableMessage unknown;
+        if(!sendAndWait(second, TableProtocol::buildJoin(QStringLiteral("Kim"), QUuid::createUuid()), TableMessageType_Identity, &unknown) ||
+           (unknown.identity.reason != QLatin1String(TableProtocol::REASON_UNKNOWN_PC)))
+            problems << QStringLiteral("unknown PC not refused");
+
+        bool listed = false;
+        for(const TableViewerInfo& info : server.viewers())
+            listed = listed || ((info.id == firstId) && (info.name == QStringLiteral("Sam")) && (info.pcId == aria.id) && (info.pcName == aria.name));
+        if(!listed)
+            problems << QStringLiteral("viewer list lacks the player");
+
+        first.socket.sendTextMessage(QString::fromUtf8(TableProtocol::buildPing(QPointF(TEST_X, TEST_Y))));
+        second.socket.sendTextMessage(QString::fromUtf8(TableProtocol::buildPing(QPointF(TEST_X, TEST_Y))));
+        waitUntil([&pingNames]() { return pingNames.count() >= 2; });
+        if(!pingNames.contains(QStringLiteral("Sam")) || !pingNames.contains(QString()))
+            problems << QStringLiteral("ping names: ") + pingNames.join(QLatin1Char(','));
+
+        addResult(QStringLiteral("table_server_join_flow"), problems.isEmpty() && !secondId.isEmpty(), problems.join(QStringLiteral("; ")));
+    }
+
+    // Other: change PC, leave, disconnect, forget, the join limit, campaign closed
+    {
+        QStringList problems;
+        TableMessage identity;
+        second.received.clear();
+        if(!sendAndWait(first, TableProtocol::buildJoin(QStringLiteral("Sam"), bram.id), TableMessageType_Identity, &identity) ||
+           (identity.identity.pcId != bram.id) || (identity.identity.colour != TableViewerPalette::colour(1)))
+            problems << QStringLiteral("change PC");
+        TableMessage changedPcs;
+        second.waitForType(TableMessageType_Pcs, &changedPcs);
+        if(!entryOf(changedPcs, aria.id).playedBy.isEmpty() || entryOf(changedPcs, bram.id).playedBy != QStringLiteral("Sam"))
+            problems << QStringLiteral("change did not free the old PC");
+
+        if(!sendAndWait(second, TableProtocol::buildJoin(QStringLiteral("Kim"), aria.id), TableMessageType_Identity, &identity) ||
+           (identity.identity.state != TableIdentityState_Joined))
+            problems << QStringLiteral("freed PC not joinable");
+
+        second.received.clear();
+        if(!sendAndWait(first, TableProtocol::buildLeave(), TableMessageType_Identity, &identity) ||
+           (identity.identity.state != TableIdentityState_None) || (identity.identity.reason != QLatin1String(TableProtocol::REASON_LEFT)))
+            problems << QStringLiteral("leave");
+        TableMessage leftPcs;
+        second.waitForType(TableMessageType_Pcs, &leftPcs);
+        if(!entryOf(leftPcs, bram.id).playedBy.isEmpty())
+            problems << QStringLiteral("leave did not free the PC");
+
+        // Closing the socket frees the PC for the others
+        first.received.clear();
+        second.socket.close();
+        TableMessage closedPcs;
+        const bool closedSeen = waitUntil([&first, &closedPcs, &aria]() {
+            for(const TableMessage& message : std::as_const(first.received))
+            {
+                if((message.type == TableMessageType_Pcs) && entryOf(message, aria.id).playedBy.isEmpty())
+                {
+                    closedPcs = message;
+                    return true;
+                }
+            }
+            return false;
+        });
+        if(!closedSeen)
+            problems << QStringLiteral("disconnect did not free the PC");
+
+        // Forget
+        sendAndWait(first, TableProtocol::buildJoin(QStringLiteral("Sam"), bram.id), TableMessageType_Identity, &identity);
+        first.received.clear();
+        server.forgetPlayer(firstId);
+        if(!first.waitForType(TableMessageType_Identity, &identity) || (identity.identity.state != TableIdentityState_None) ||
+           (identity.identity.reason != QLatin1String(TableProtocol::REASON_FORGOTTEN)) || (forgottenSignals != QList<QUuid>{ bram.id }))
+            problems << QStringLiteral("forget");
+        if(identity.identity.colour != welcome.colour)
+            problems << QStringLiteral("forgotten player kept the PC colour");
+
+        // One join per interval: the second one is ignored
+        server.setJoinIntervalMs(TableServer::JOIN_MIN_INTERVAL_MS);
+        TestViewer third;
+        helloAndWait(third, port);
+        sendAndWait(third, TableProtocol::buildJoin(QStringLiteral("Lee"), cass.id), TableMessageType_Identity, &identity);
+        third.received.clear();
+        third.socket.sendTextMessage(QString::fromUtf8(TableProtocol::buildJoin(QStringLiteral("Lee"), aria.id)));
+        waitUntil([]() { return false; }, TEST_HELLO_TIMEOUT_MS);
+        bool thirdOnCass = false;
+        for(const TablePcEntry& entry : server.pcs())
+            thirdOnCass = thirdOnCass || ((entry.id == cass.id) && (entry.playedBy == QStringLiteral("Lee")));
+        bool answered = false;
+        for(const TableMessage& message : std::as_const(third.received))
+            answered = answered || (message.type == TableMessageType_Identity);
+        if(answered || !thirdOnCass)
+            problems << QStringLiteral("join limit");
+
+        // Campaign closed
+        third.received.clear();
+        server.setPcs({}, false);
+        TableMessage closedIdentity;
+        TableMessage closedList;
+        if(!third.waitForType(TableMessageType_Identity, &closedIdentity) || (closedIdentity.identity.reason != QLatin1String(TableProtocol::REASON_NO_CAMPAIGN)) ||
+           !third.waitForType(TableMessageType_Pcs, &closedList) || closedList.joinable || !closedList.pcs.isEmpty() || server.isJoinable())
+            problems << QStringLiteral("campaign closed");
+
+        addResult(QStringLiteral("table_server_join_other"), problems.isEmpty(), problems.join(QStringLiteral("; ")));
+    }
+
+    server.close();
+}
+
+namespace
+{
+// A character template with only a name, and optionally the "player" value (MonsterFactory as
+// the concrete base, as the health checks do)
+class PlayerTestFactory : public MonsterFactory
+{
+public:
+    explicit PlayerTestFactory(bool withPlayer)
+    {
+        _attributes.insert(QStringLiteral("name"), DMHAttribute(TemplateType_string, QString()));
+        if(withPlayer)
+            _attributes.insert(QString::fromLatin1(TableCampaignLink::PLAYER_KEY), DMHAttribute(TemplateType_string, QString()));
+    }
+};
+}
+
+void SmokeTestRunner::checkTableCampaignLink()
+{
+    QStringList problems;
+    PlayerTestFactory factory(true);
+    PlayerTestFactory noPlayerFactory(false);
+    Campaign campaign(QStringLiteral("Link test"));
+    Party* day = new Party(QStringLiteral("Day"));
+    Party* night = new Party(QStringLiteral("Night"));
+    campaign.addObject(day);
+    campaign.addObject(night);
+    const auto makeCharacter = [](const QString& name, CampaignObjectBase* parent, TemplateFactory* templateFactory) {
+        Characterv2* character = new Characterv2(name);
+        character->setFactory(templateFactory);
+        parent->addObject(character);
+        return character;
+    };
+    Characterv2* aria = makeCharacter(QStringLiteral("Aria"), day, &factory);
+    Characterv2* bram = makeCharacter(QStringLiteral("Bram"), day, &factory);
+    Characterv2* cass = makeCharacter(QStringLiteral("Cass"), night, &noPlayerFactory);
+    Characterv2* npc = makeCharacter(QStringLiteral("Innkeeper"), &campaign, &factory);
+    const QString playerKey = QString::fromLatin1(TableCampaignLink::PLAYER_KEY);
+
+    TableServer server;
+    TableCampaignLink link(&server);
+    link.setCampaign(&campaign);
+
+    // Exactly the three PCs, in campaign order, with their parties
+    const QList<TablePcEntry> pcs = server.pcs();
+    const bool listOk = (pcs.count() == 3) && server.isJoinable() &&
+                        (pcs.value(0).id == aria->getID()) && (pcs.value(0).party == QStringLiteral("Day")) &&
+                        (pcs.value(1).id == bram->getID()) && (pcs.value(2).id == cass->getID()) && (pcs.value(2).party == QStringLiteral("Night"));
+    if(!listOk)
+        problems << QStringLiteral("PC list (%1 entries)").arg(pcs.count());
+    for(const TablePcEntry& entry : pcs)
+    {
+        if(entry.id == npc->getID())
+            problems << QStringLiteral("NPC listed");
+    }
+
+    // Join stores the player; the same name again doesn't make the campaign dirty
+    int dirtyCount = 0;
+    QObject::connect(&campaign, &CampaignObjectBase::dirty, &campaign, [&dirtyCount]() { ++dirtyCount; });
+    link.handlePlayerJoined(QStringLiteral("v1"), aria->getID(), QStringLiteral("Sam"));
+    if((aria->getStringValue(playerKey) != QStringLiteral("Sam")) || (dirtyCount == 0))
+        problems << QStringLiteral("join did not store the player");
+    const int dirtyAfterJoin = dirtyCount;
+    link.handlePlayerJoined(QStringLiteral("v1"), aria->getID(), QStringLiteral("Sam"));
+    if(dirtyCount != dirtyAfterJoin)
+        problems << QStringLiteral("unchanged player made the campaign dirty");
+    const auto storedIn = [&server](const QUuid& id) {
+        for(const TablePcEntry& entry : server.pcs())
+        {
+            if(entry.id == id)
+                return entry.player;
+        }
+        return QString();
+    };
+    if(!waitUntil([&storedIn, aria]() { return storedIn(aria->getID()) == QStringLiteral("Sam"); }))
+        problems << QStringLiteral("stored player not re-sent");
+
+    // NPCs and templates without "player" are left alone
+    link.handlePlayerJoined(QStringLiteral("v2"), npc->getID(), QStringLiteral("Kim"));
+    link.handlePlayerJoined(QStringLiteral("v3"), cass->getID(), QStringLiteral("Lee"));
+    if(!npc->getStringValue(playerKey).isEmpty() || cass->getStringValue(playerKey) == QStringLiteral("Lee"))
+        problems << QStringLiteral("wrote a player it should not");
+
+    // Forget clears it
+    link.handlePlayerForgotten(aria->getID());
+    if(!aria->getStringValue(playerKey).isEmpty())
+        problems << QStringLiteral("forget did not clear the player");
+
+    // Renaming a PC re-sends the list
+    bram->setName(QStringLiteral("Bram the Bold"));
+    const bool renamed = waitUntil([&server, bram]() {
+        for(const TablePcEntry& entry : server.pcs())
+        {
+            if((entry.id == bram->getID()) && (entry.name == QStringLiteral("Bram the Bold")))
+                return true;
+        }
+        return false;
+    });
+    if(!renamed)
+        problems << QStringLiteral("rename not re-sent");
+
+    // Campaign closed
+    link.setCampaign(nullptr);
+    if(server.isJoinable() || !server.pcs().isEmpty())
+        problems << QStringLiteral("closing did not close joining");
+
+    addResult(QStringLiteral("table_campaign_link"), problems.isEmpty(), problems.join(QStringLiteral("; ")));
 }
 
 void SmokeTestRunner::checkWhepProxy()
