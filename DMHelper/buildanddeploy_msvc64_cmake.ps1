@@ -27,10 +27,10 @@ if ($env:QT_ROOT_DIR) {
     Write-Host "Using Qt from environment: $QtDir"
 } else {
     $QtRoot = "C:\Qt"
-    $QtDir = Join-Path $QtDir "$QtVersion\msvc${MsvcYear}_64"
     $QtVersion  = "6.10.3"
     $QtInstallerVersion = "4.10"
     $MsvcYear   = "2022"
+    $QtDir = Join-Path $QtRoot "$QtVersion\msvc${MsvcYear}_64"
     Write-Host "Using default Qt path: $QtDir"
 }
 
@@ -56,18 +56,7 @@ Write-Host ""
 # Helper functions
 # =========================
 
-function Write-Section($msg) {
-    Write-Host ""
-    Write-Host "================================================================================"
-    Write-Host $msg
-    Write-Host "================================================================================"
-}
-
-function Assert-Exists($path, $name) {
-    if (-not (Test-Path $path)) {
-        throw "$name not found: $path"
-    }
-}
+. (Join-Path $ScriptRoot "buildanddeploy_common.ps1")
 
 # =========================
 # Confirmation
@@ -143,6 +132,8 @@ $env:Qt6_DIR           = $Qt6Dir
 # Prepare output directories
 # =========================
 
+Assert-InstallerVersion $SrcDir "config_win64.xml"
+
 Write-Section "Preparing output directories"
 
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BinDir
@@ -175,8 +166,11 @@ if (-not $SkipBuild) {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BuildDir
     New-Item -ItemType Directory $BuildDir | Out-Null
 
-    cmake -S $SrcDir -B $BuildDir -G "Visual Studio 17 2022"
+    # No -G: CMake picks the newest installed Visual Studio, like vswhere above
+    cmake -S $SrcDir -B $BuildDir -A x64
+    Assert-LastExitCode "CMake configure"
     cmake --build $BuildDir --config Release
+    Assert-LastExitCode "CMake build"
 }
 else {
     Write-Section "Skipping build (using existing binaries)"
@@ -206,6 +200,7 @@ Copy-Item `
 Copy-Item -Recurse -Force `
     "$SrcDir\bin-win64\*" `
     "$BinDir\packages\com.dmhelper.app\data\"
+Restore-VlcPluginTimes "$BinDir\packages\com.dmhelper.app\data\plugins"
 
 Copy-Item -Recurse -Force "$SrcDir\bestiary\*"  "$BinDir\packages\com.dmhelper.app\data\resources\"
 Copy-Item -Recurse -Force "$SrcDir\doc\*"       "$BinDir\packages\com.dmhelper.app\data\doc\"
@@ -222,6 +217,10 @@ Write-Section "Running windeployqt"
     --no-opengl-sw `
     --no-svg `
     "$BinDir\packages\com.dmhelper.app\data\DMHelper.exe"
+Assert-LastExitCode "windeployqt"
+
+# Run by installscript.qs during installation
+Assert-Exists "$BinDir\packages\com.dmhelper.app\data\vc_redist.x64.exe" "Visual C++ runtime installer"
 
 # =========================
 # Create installer
@@ -233,8 +232,10 @@ Push-Location $BinDir
 & $BinaryCreator `
     -c config\config_win64.xml `
     -p packages `
+    --resources config\resources.qrc `
     "DMHelper-64-bit-release-Installer"
 Pop-Location
+Assert-LastExitCode "binarycreator"
 
 Move-Item `
     "$BinDir\DMHelper-64-bit-release-Installer.exe" `
@@ -247,9 +248,12 @@ Move-Item `
 
 Write-Section "Creating ZIP distribution"
 
+# Without plugins.dat: extracting a ZIP can round the plugins' modification times,
+# which invalidates it. The app creates a new one on its first start.
 & $SevenZip `
-    a -tzip archive.zip `
+    a -tzip "-xr!plugins.dat" archive.zip `
     "$BinDir\packages\com.dmhelper.app\data\*"
+Assert-LastExitCode "7-Zip"
 
 Move-Item archive.zip "DMHelper-64-bit-release.zip" -Force
 

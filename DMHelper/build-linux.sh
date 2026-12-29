@@ -38,7 +38,7 @@ cd build-release
 cp -r "$REPO_ROOT/DMHelper/src/resources" .
 cp -r "$REPO_ROOT/DMHelper/src/doc" .
 mkdir -p resources
-cp "$REPO_ROOT/DMHelper/src/bestiary/"*.xml resources/
+cp -r "$REPO_ROOT/DMHelper/src/bestiary/"* resources/
 
 echo "=== Deploying VLC 4 libraries ==="
 mkdir -p lib

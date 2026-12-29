@@ -58,18 +58,7 @@ Write-Host ""
 # Helper functions
 # =========================
 
-function Write-Section($msg) {
-    Write-Host ""
-    Write-Host "================================================================================"
-    Write-Host $msg
-    Write-Host "================================================================================"
-}
-
-function Assert-Exists($path, $name) {
-    if (-not (Test-Path $path)) {
-        throw "$name not found: $path"
-    }
-}
+. (Join-Path $ScriptRoot "buildanddeploy_common.ps1")
 
 # =========================
 # Confirmation
@@ -151,6 +140,8 @@ $env:Qt6_DIR           = $Qt6Dir
 # Prepare output directories
 # =========================
 
+Assert-InstallerVersion $SrcDir "config_winarm64.xml"
+
 Write-Section "Preparing output directories"
 
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BinDir
@@ -191,7 +182,9 @@ if (-not $SkipBuild) {
         -DCMAKE_PREFIX_PATH=$QtDir `
         -DQt6_DIR=$Qt6Dir `
         -DDMH_WINDOWS_ARCH=arm64
+    Assert-LastExitCode "CMake configure"
     cmake --build $BuildDir --config Release
+    Assert-LastExitCode "CMake build"
 }
 else {
     Write-Section "Skipping build (using existing binaries)"
@@ -222,6 +215,7 @@ Copy-Item `
 Copy-Item -Recurse -Force `
     "$SrcDir\bin-winarm64\*" `
     "$BinDir\packages\com.dmhelper.app\data\"
+Restore-VlcPluginTimes "$BinDir\packages\com.dmhelper.app\data\plugins"
 
 Copy-Item -Recurse -Force "$SrcDir\bestiary\*"  "$BinDir\packages\com.dmhelper.app\data\resources\"
 Copy-Item -Recurse -Force "$SrcDir\doc\*"       "$BinDir\packages\com.dmhelper.app\data\doc\"
@@ -238,6 +232,10 @@ Write-Section "Running windeployqt"
     --no-opengl-sw `
     --no-svg `
     "$BinDir\packages\com.dmhelper.app\data\DMHelper.exe"
+Assert-LastExitCode "windeployqt"
+
+# Run by installscript.qs during installation
+Assert-Exists "$BinDir\packages\com.dmhelper.app\data\vc_redist.arm64.exe" "Visual C++ runtime installer"
 
 # =========================
 # Create installer
@@ -249,8 +247,10 @@ Push-Location $BinDir
 & $BinaryCreator `
     -c config\config_winarm64.xml `
     -p packages `
+    --resources config\resources.qrc `
     "DMHelper-arm64-release-Installer"
 Pop-Location
+Assert-LastExitCode "binarycreator"
 
 Move-Item `
     "$BinDir\DMHelper-arm64-release-Installer.exe" `
@@ -263,9 +263,12 @@ Move-Item `
 
 Write-Section "Creating ZIP distribution"
 
+# Without plugins.dat: extracting a ZIP can round the plugins' modification times,
+# which invalidates it. The app creates a new one on its first start.
 & $SevenZip `
-    a -tzip archive.zip `
+    a -tzip "-xr!plugins.dat" archive.zip `
     "$BinDir\packages\com.dmhelper.app\data\*"
+Assert-LastExitCode "7-Zip"
 
 Move-Item archive.zip "DMHelper-arm64-release.zip" -Force
 

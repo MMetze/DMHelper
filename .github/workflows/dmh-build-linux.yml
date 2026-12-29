@@ -85,9 +85,9 @@ jobs:
         # Copy the built binary
         cp DMHelper/build-release/DMHelper AppDir/usr/bin/
 
-        # Copy resources, bestiary, and doc directories
+        # Copy resources, bestiary, and doc directories (the app reads the bestiary files from resources/)
         cp -r DMHelper/src/resources AppDir/usr/bin/resources
-        cp -r DMHelper/src/bestiary AppDir/usr/bin/bestiary
+        cp -r DMHelper/src/bestiary/* AppDir/usr/bin/resources/
         cp -r DMHelper/src/doc AppDir/usr/bin/doc
 
         # Copy VLC 4 libraries from snap (plugins added after linuxdeploy)
