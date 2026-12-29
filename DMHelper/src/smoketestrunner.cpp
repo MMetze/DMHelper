@@ -637,6 +637,34 @@ void SmokeTestRunner::checkMonsterIcons()
         }
     }
 
+    // A token picked with a file dialog has an absolute path, a refresh finds the same file relative to the
+    // bestiary: it has to stay one token, however it was added. Only on a bestiary created here, as this moves it.
+    if(ownBestiary)
+    {
+        Bestiary::Instance()->setDirectory(root);
+        const QString otherName = QString::fromLatin1(TEST_ICON_OTHER_FILE);
+        const QString renamedName = QString::fromLatin1(TEST_ICON_RENAMED_FILE);
+
+        HealthTestFactory factory(false);
+        MonsterClassv2 monster(QStringLiteral("Icon Test"));
+        monster.setFactory(&factory);
+        const int addedIndex = monster.addIcon(otherFile);
+        const int repeatedIndex = monster.addIcon(QStringLiteral("./") + otherName);
+        const bool added = (addedIndex == 0) && (repeatedIndex == addedIndex) && (monster.getIconList() == QStringList(otherName));
+        monster.searchForIcons();
+        monster.searchForIcons();
+        addResult(QStringLiteral("monster_icon_add_then_refresh_no_duplicate"),
+                  added && (monster.getIconList() == (QStringList() << otherName << renamedName)),
+                  monster.getIconList().join(QStringLiteral(", ")));
+
+        monster.setIcon(0, otherFile);
+        addResult(QStringLiteral("monster_icon_replace_stored_relative"), monster.getIcon(0) == otherName, monster.getIcon(0));
+    }
+    else
+    {
+        addResult(QStringLiteral("monster_icon_add_then_refresh_no_duplicate"), false, QStringLiteral("not run: a bestiary is already loaded"));
+    }
+
     if(ownBestiary)
         Bestiary::Shutdown();
 }

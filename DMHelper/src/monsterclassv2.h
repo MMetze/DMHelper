@@ -47,7 +47,7 @@ public:
 
 public slots:
     void setPrivate(bool isPrivate);
-    void addIcon(const QString& iconFile);
+    int addIcon(const QString& iconFile); // Returns the index of the icon, also if it was already there, or -1 if it can't be loaded
     void setIcon(int index, const QString& iconFile);
     void removeIcon(int index);
     void removeIcon(const QString& iconFile);

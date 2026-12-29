@@ -568,6 +568,13 @@ void SmokeTestRunner::checkStreamEncoder()
             ok = encoder.start(settings, target) && waitForEncoderStart(encoder, &detail);
             if(ok)
                 pushTestFrames(encoder, settings.frameSize, settings.framesPerSecond, TEST_CYCLE_FRAMES * (MS_PER_SECOND / settings.framesPerSecond));
+            // The late "stopped" message of the previous cycle must not mark this one as stopped:
+            // stopBlocking would then free the session while libvlc still reads from it.
+            if(ok && !encoder.isRunning())
+            {
+                ok = false;
+                detail = QStringLiteral("cycle %1 was marked as stopped while encoding").arg(i + 1);
+            }
             QElapsedTimer stopTimer;
             stopTimer.start();
             encoder.stopBlocking();

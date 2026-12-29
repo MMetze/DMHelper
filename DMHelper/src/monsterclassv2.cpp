@@ -2,6 +2,22 @@
 #include "monsterfactory.h"
 #include "bestiary.h"
 #include <QDomElement>
+#include <QDir>
+
+// One spelling per icon file, the one Bestiary::findMonsterImages() uses: files in the bestiary directory are
+// relative to it, so the same file can't be listed twice. Files anywhere else are kept as they were given.
+static QString normalizeIconPath(const QString& iconFile)
+{
+    if(iconFile.isEmpty())
+        return iconFile;
+
+    const QDir& bestiaryDir = Bestiary::Instance()->getDirectory();
+    const QString relativePath = bestiaryDir.relativeFilePath(QDir::cleanPath(bestiaryDir.absoluteFilePath(iconFile)));
+    if((QDir::isAbsolutePath(relativePath)) || (relativePath.startsWith(QString("../"))))
+        return iconFile;
+
+    return relativePath;
+}
 
 MonsterClassv2::MonsterClassv2(const QString& name, QObject *parent) :
     QObject{parent},
@@ -259,19 +275,25 @@ void MonsterClassv2::setPrivate(bool isPrivate)
     registerChange();
 }
 
-void MonsterClassv2::addIcon(const QString &newIcon)
+int MonsterClassv2::addIcon(const QString &iconFile)
 {
-    if((newIcon.isEmpty()) || (_icons.contains(newIcon)))
-        return;
+    const QString newIcon = normalizeIconPath(iconFile);
+    if(newIcon.isEmpty())
+        return -1;
+
+    const int existingIndex = _icons.indexOf(newIcon);
+    if(existingIndex >= 0)
+        return existingIndex;
 
     ScaledPixmap newPixmap;
     QString basePixmap = Bestiary::Instance()->getDirectory().filePath(newIcon);
     if(!newPixmap.setBasePixmap(basePixmap))
     {
         qDebug() << "[MonsterClassv2] ERROR: Unable to set icon pixmap for monster: " << getStringValue("name") << " - " << basePixmap;
-        return;
+        return -1;
     }
 
+    const int newIndex = _icons.count();
     _icons.append(newIcon);
     _scaledPixmaps.append(newPixmap);
     registerChange();
@@ -280,6 +302,8 @@ void MonsterClassv2::addIcon(const QString &newIcon)
         _iconChanged = true;
     else
         emit iconChanged(this);
+
+    return newIndex;
 }
 
 void MonsterClassv2::setIcon(int index, const QString& iconFile)
@@ -287,7 +311,7 @@ void MonsterClassv2::setIcon(int index, const QString& iconFile)
     if((index < 0) || (index >= _icons.count()))
         return;
 
-    QString searchResult = Bestiary::Instance()->findMonsterImage(getStringValue("name"), iconFile);
+    QString searchResult = normalizeIconPath(Bestiary::Instance()->findMonsterImage(getStringValue("name"), iconFile));
     if(searchResult.isEmpty())
         return;
 
@@ -326,7 +350,7 @@ void MonsterClassv2::removeIcon(int index)
 
 void MonsterClassv2::removeIcon(const QString& iconFile)
 {
-    removeIcon(_icons.indexOf(iconFile));
+    removeIcon(_icons.indexOf(normalizeIconPath(iconFile)));
 }
 
 void MonsterClassv2::searchForIcons()

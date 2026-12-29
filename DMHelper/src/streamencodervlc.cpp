@@ -39,6 +39,10 @@ constexpr bool FORWARD_LIBVLC_DEBUG = false;
 // outlives the encoder (an abandoned stop at exit) never uses freed memory.
 struct StreamEncoderVlcSession
 {
+    // Identifies the session in queued worker messages. Never use the session's address for this:
+    // a new session can get the address of the one just freed, and would then receive its late messages.
+    const quint64 id = nextId();
+
     QPointer<StreamEncoderVlc> owner;
     StreamEncoderSettings settings;
     StreamPublishTarget target;
@@ -76,6 +80,12 @@ struct StreamEncoderVlcSession
     std::shared_future<void> stopDoneFuture = stopDone.get_future().share();
     std::atomic<bool> stopLaunched{false};
 
+    static quint64 nextId()
+    {
+        static std::atomic<quint64> lastId{0};
+        return ++lastId;
+    }
+
     // Posts work to the owner's thread; dropped if the owner is gone.
     void post(std::function<void(StreamEncoderVlc*)> function)
     {
@@ -93,19 +103,19 @@ struct StreamEncoderVlcSession
     {
         if(failureReported.exchange(true))
             return;
-        const void* key = this;
+        const quint64 key = id;
         post([key, message](StreamEncoderVlc* encoder) { encoder->onWorkerFailed(key, message); });
     }
 
     void reportStarted(const QString& description)
     {
-        const void* key = this;
+        const quint64 key = id;
         post([key, description](StreamEncoderVlc* encoder) { encoder->onWorkerStarted(key, description); });
     }
 
     void reportStopped()
     {
-        const void* key = this;
+        const quint64 key = id;
         post([key](StreamEncoderVlc* encoder) { encoder->onWorkerStopped(key); });
     }
 
@@ -297,11 +307,13 @@ const libvlc_media_player_cbs PLAYER_CALLBACKS = []() {
 std::mutex g_instanceMutex;
 libvlc_instance_t* g_sharedInstance = nullptr;
 
+// Returns a reference of the caller's own (libvlc_release it), or null. A start or stop that is
+// abandoned at exit can still be running when releaseSharedInstance drops the shared reference.
 libvlc_instance_t* acquireSharedInstance()
 {
     std::lock_guard<std::mutex> lock(g_instanceMutex);
     if(g_sharedInstance)
-        return g_sharedInstance;
+        return libvlc_retain(g_sharedInstance);
 
     const QByteArray muxCaching = QByteArray("--sout-mux-caching=") + QByteArray::number(SOUT_MUX_CACHING_MS);
     const char* args[] = {
@@ -322,8 +334,9 @@ libvlc_instance_t* acquireSharedInstance()
     {
         libvlc_log_set(g_sharedInstance, &StreamEncoderVlcSession::logCallback, nullptr);
         qInfo() << LOG_PREFIX << "Streaming libvlc instance created";
+        return libvlc_retain(g_sharedInstance);
     }
-    return g_sharedInstance;
+    return nullptr;
 }
 
 bool waitForState(StreamEncoderVlcSession& session, int timeoutMs, std::function<bool(libvlc_state_t)> accept, libvlc_state_t* finalState)
@@ -345,6 +358,10 @@ void runStart(std::shared_ptr<StreamEncoderVlcSession> session)
         session->reportFailure(QStringLiteral("libvlc could not be started for the stream encoder."));
         return;
     }
+
+    // Loading libvlc's plugins can take seconds the first time: the share may be over already
+    if(session->isStopRequested())
+        return;
 
     session->media = libvlc_media_new_callbacks(&MEDIA_CALLBACKS, session.get());
     if(!session->media)
@@ -442,8 +459,12 @@ void runStop(std::shared_ptr<StreamEncoderVlcSession> session, std::thread start
         session->media = nullptr;
     }
 
-    // The shared instance stays alive (see acquireSharedInstance).
-    session->instance = nullptr;
+    // Only this session's reference: the shared instance stays alive (see acquireSharedInstance).
+    if(session->instance)
+    {
+        libvlc_release(session->instance);
+        session->instance = nullptr;
+    }
 
     qInfo() << LOG_PREFIX << "Stopped; frames dropped:" << session->droppedFrames.load();
     session->reportStopped();
@@ -660,18 +681,24 @@ quint64 StreamEncoderVlc::droppedFrameCount() const
     return session ? session->droppedFrames.load() : 0;
 }
 
-void StreamEncoderVlc::onWorkerStarted(const void* sessionKey, const QString& description)
+bool StreamEncoderVlc::isCurrentSession(quint64 sessionId) const
 {
-    if(sessionKey != std::atomic_load(&_session).get())
+    std::shared_ptr<StreamEncoderVlcSession> session = std::atomic_load(&_session);
+    return session && (session->id == sessionId);
+}
+
+void StreamEncoderVlc::onWorkerStarted(quint64 sessionId, const QString& description)
+{
+    if(!isCurrentSession(sessionId))
         return;
 
     qInfo() << LOG_PREFIX << "Encoding:" << description;
     emit started(description);
 }
 
-void StreamEncoderVlc::onWorkerFailed(const void* sessionKey, const QString& message)
+void StreamEncoderVlc::onWorkerFailed(quint64 sessionId, const QString& message)
 {
-    if(sessionKey != std::atomic_load(&_session).get())
+    if(!isCurrentSession(sessionId))
         return;
 
     qCritical() << LOG_PREFIX << message;
@@ -680,9 +707,9 @@ void StreamEncoderVlc::onWorkerFailed(const void* sessionKey, const QString& mes
     launchStop();
 }
 
-void StreamEncoderVlc::onWorkerStopped(const void* sessionKey)
+void StreamEncoderVlc::onWorkerStopped(quint64 sessionId)
 {
-    if(sessionKey != std::atomic_load(&_session).get())
+    if(!isCurrentSession(sessionId))
         return;
 
     if(_stopThread.joinable())

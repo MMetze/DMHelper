@@ -43,9 +43,10 @@ private:
     friend struct StreamEncoderVlcSession;
 
     // Called on the owner's thread (queued) by the worker threads.
-    void onWorkerStarted(const void* sessionKey, const QString& description);
-    void onWorkerFailed(const void* sessionKey, const QString& message);
-    void onWorkerStopped(const void* sessionKey);
+    void onWorkerStarted(quint64 sessionId, const QString& description);
+    void onWorkerFailed(quint64 sessionId, const QString& message);
+    void onWorkerStopped(quint64 sessionId);
+    bool isCurrentSession(quint64 sessionId) const;
 
     void launchStop();
     void joinWorkers(int timeoutMs);

@@ -385,10 +385,7 @@ void BestiaryTemplateDialog::handleAddToken()
 
     QString filename = selectToken();
     if(!filename.isEmpty())
-    {
-        _monster->addIcon(filename);
-        setTokenIndex(_monster->getIconList().indexOf(filename));
-    }
+        setTokenIndex(_monster->addIcon(filename));
 }
 
 void BestiaryTemplateDialog::handleEditToken()
@@ -424,12 +421,10 @@ void BestiaryTemplateDialog::handleEditToken()
         QString finalTokenPath = tokenDir.absoluteFilePath(tokenFile);
         newToken.save(finalTokenPath);
 
-        // Relative to the bestiary, as searchForIcons() stores it: otherwise a refresh adds the same file again
-        const QString tokenIcon = bestiaryDir.relativeFilePath(finalTokenPath);
         if(_monster->getIconCount() == 0)
-            _monster->addIcon(tokenIcon);
+            _monster->addIcon(finalTokenPath);
         else
-            _monster->setIcon(_currentToken, tokenIcon);
+            _monster->setIcon(_currentToken, finalTokenPath);
         setTokenIndex(_currentToken);
 
         if(dlg->getEditor())

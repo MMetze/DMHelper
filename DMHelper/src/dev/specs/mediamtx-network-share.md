@@ -243,6 +243,11 @@ gives SRT or WHIP.
 - Stop order: source stops capturing → worker sets the stop flag, `libvlc_media_player_stop_async`, waits ≤ 2 s for
   stopped, releases the player and instance → MediaMTX stops. At app exit the GUI waits at most `QThread::wait(3000)`,
   then logs and exits anyway. This happens before `DMH_VLC::Shutdown()`.
+- Worker results reach the encoder as queued messages and can arrive after a restart. They carry the session's unique
+  id, never its address: a new session can reuse the freed one's address, and the old "stopped" message would then make
+  DMHelper free a session that libvlc is still reading (crash 0xC0000005 / signal 11, smoke check `stream_encoder_cycles`).
+- Each session holds its own reference to the shared libvlc instance. When a stop at app exit is abandoned after 3 s (for
+  example while libvlc is still loading its plugins), the worker can outlive `releaseSharedInstance()`.
 
 ## MediaMTX
 
