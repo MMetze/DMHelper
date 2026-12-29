@@ -397,7 +397,7 @@ void BestiaryTemplateDialog::handleEditToken()
     if((!_monster) || (!_options))
         return;
 
-    TokenEditDialog* dlg = new TokenEditDialog(_monster->getIconPixmap(DMHelper::PixmapSize_Full).toImage(),
+    TokenEditDialog* dlg = new TokenEditDialog(_monster->getIconPixmap(DMHelper::PixmapSize_Full, _currentToken).toImage(),
                                                *_options,
                                                1.0,
                                                QPoint(),
@@ -461,7 +461,9 @@ void BestiaryTemplateDialog::handleReloadImage()
 
     _monster->searchForIcons();
     _monster->refreshIconPixmaps();
-    setTokenIndex(_currentToken);
+
+    // The refresh drops tokens whose files are gone, so the current index may be past the end
+    setTokenIndex(qMin(_currentToken, _monster->getIconCount() - 1));
 }
 
 void BestiaryTemplateDialog::handleClearImage()
@@ -469,26 +471,29 @@ void BestiaryTemplateDialog::handleClearImage()
     if(!_monster)
         return;
 
-    QString currentIconPath = Bestiary::Instance()->getDirectory().absoluteFilePath(_monster->getIcon(_currentToken));
-    if((currentIconPath.isEmpty()) || (!QFile::exists(currentIconPath)))
-    {
-        qDebug() << "[BestiaryTemplateDialog] Unable to find token file to remove from monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
+    const QString currentIcon = _monster->getIcon(_currentToken);
+    if(currentIcon.isEmpty())
         return;
-    }
 
-    // Ask if the app should remove the file
-    QMessageBox::StandardButton result = DMHMessageBox::question(this, tr("Delete Image"), tr("Do you want to also delete the token file from the disk?\n\n") + currentIconPath);
-    if(result == QMessageBox::Yes)
+    QString currentIconPath = Bestiary::Instance()->getDirectory().absoluteFilePath(currentIcon);
+    if(QFile::exists(currentIconPath))
     {
-        qDebug() << "[BestiaryTemplateDialog] Removing token file for monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
-        QFile::remove(currentIconPath);
+        // Ask if the app should remove the file
+        QMessageBox::StandardButton result = DMHMessageBox::question(this, tr("Delete Image"), tr("Do you want to also delete the token file from the disk?\n\n") + currentIconPath);
+        if(result == QMessageBox::Yes)
+        {
+            qDebug() << "[BestiaryTemplateDialog] Removing token file for monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
+            QFile::remove(currentIconPath);
+        }
+    }
+    else
+    {
+        // The file is already gone, but the monster's reference to it still has to be removable
+        qDebug() << "[BestiaryTemplateDialog] Token file not found, only removing it from monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
     }
 
     _monster->removeIcon(_currentToken);
-    if(_monster->getIconCount() == 0)
-        ui->lblIcon->clear();
-    else
-        setTokenIndex(_currentToken > 0 ? _currentToken - 1 : 0);
+    setTokenIndex(_currentToken > 0 ? _currentToken - 1 : 0);
 }
 
 void BestiaryTemplateDialog::handleNextToken()
@@ -505,7 +510,7 @@ void BestiaryTemplateDialog::handlePopulateTokens()
     dlg->exec();
     dlg->deleteLater();
 
-    loadMonsterImage();
+    setTokenIndex(_currentToken);
 }
 
 void BestiaryTemplateDialog::loadMonsterImage()
@@ -536,6 +541,10 @@ bool BestiaryTemplateDialog::eventFilter(QObject* object, QEvent* event)
 
             popupMenu->exec(mouseEvent->globalPosition().toPoint());
             popupMenu->deleteLater();
+
+            // Consume the click: otherwise it propagates to the enclosing scroll area, which shows its own menu
+            event->accept();
+            return true;
         }
     }
 
@@ -577,7 +586,7 @@ void BestiaryTemplateDialog::mouseReleaseEvent(QMouseEvent* event)
     else
         _monster->setIcon(_currentToken, filename);
 
-    loadMonsterImage();
+    setTokenIndex(_currentToken);
 }
 
 void BestiaryTemplateDialog::showEvent(QShowEvent* event)
@@ -708,9 +717,12 @@ void BestiaryTemplateDialog::setTokenIndex(int index)
 
     if((index < 0) || (index >= _monster->getIconCount()))
     {
+        if(_monster->getIconCount() == 0)
+            _currentToken = 0;
         ui->lblIcon->setPixmap(QPixmap());
         ui->btnPreviousToken->setEnabled(false);
         ui->btnNextToken->setEnabled(false);
+        ui->btnClear->setEnabled(_monster->getIconCount() > 0);
         return;
     }
 

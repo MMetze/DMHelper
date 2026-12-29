@@ -194,6 +194,10 @@ bool CharacterTemplateFrame::eventFilter(QObject *object, QEvent *event)
 
             popupMenu->exec(mouseEvent->globalPosition().toPoint());
             popupMenu->deleteLater();
+
+            // Consume the click: otherwise it propagates to the enclosing scroll area, which shows its own menu
+            event->accept();
+            return true;
         }
     }
 

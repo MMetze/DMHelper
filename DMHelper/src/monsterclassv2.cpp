@@ -316,6 +316,12 @@ void MonsterClassv2::removeIcon(int index)
 
     _icons.removeAt(index);
     _scaledPixmaps.removeAt(index);
+    registerChange();
+
+    if(_batchChanges)
+        _iconChanged = true;
+    else
+        emit iconChanged(this);
 }
 
 void MonsterClassv2::removeIcon(const QString& iconFile)
@@ -332,12 +338,23 @@ void MonsterClassv2::searchForIcons()
 
 void MonsterClassv2::refreshIconPixmaps()
 {
+    // _icons and _scaledPixmaps are parallel lists: an icon whose file no longer exists (e.g. it was
+    // renamed on disk) is dropped from both, the same way addIcon() rejects it when loading.
+    const QStringList previousIcons = _icons;
+    _icons.clear();
     _scaledPixmaps.clear();
-    for(int i = 0; i < _icons.count(); ++i)
+    for(const QString& icon : previousIcons)
     {
         ScaledPixmap newPixmap;
-        if(newPixmap.setBasePixmap(Bestiary::Instance()->getDirectory().filePath(_icons.at(i))))
+        if(newPixmap.setBasePixmap(Bestiary::Instance()->getDirectory().filePath(icon)))
+        {
+            _icons.append(icon);
             _scaledPixmaps.append(newPixmap);
+        }
+        else
+        {
+            qDebug() << "[MonsterClassv2] Icon file no longer available, removing it from monster: " << getStringValue("name") << " - " << icon;
+        }
     }
 
     registerChange();

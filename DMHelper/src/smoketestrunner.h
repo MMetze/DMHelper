@@ -29,6 +29,7 @@ private:
     void checkOpenGL();
     void checkHealthResources();
     void checkCombatModel();
+    void checkMonsterIcons();
     void checkRulesetData();
     void checkCharacterPlayerField(const QDomDocument& doc, const QString& rulesetName, int& templateCount, QStringList& problems);
     void checkDataFileInstall();

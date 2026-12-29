@@ -6,6 +6,7 @@
 #include "battledialogmodelcharacter.h"
 #include "characterv2.h"
 #include "combatanttemplateadapter.h"
+#include "bestiary.h"
 #include "monsterclassv2.h"
 #include "monsterfactory.h"
 #include "campaign.h"
@@ -61,6 +62,11 @@ namespace
     static constexpr int TEST_EVENT_INITIATIVE = 20;
     static constexpr int TEST_RESOURCE_MAX = 3;
     static constexpr int TEST_SORT_COMBATANT_COUNT = 3;
+
+    // Monster token files: one renamed on disk while the monster still refers to it
+    static const char* const TEST_ICON_OLD_FILE = "Icon Test Old.png";
+    static const char* const TEST_ICON_RENAMED_FILE = "Icon Test Renamed.png";
+    static const char* const TEST_ICON_OTHER_FILE = "Icon Test Other.png";
 
     // Ruleset data (WP-F2): one converted 3.5e monster, pinned to its source stat block
     static const char* const TEST_RULESET_FILE = "ruleset.xml";
@@ -279,6 +285,7 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     }
     checkHealthResources();
     checkCombatModel();
+    checkMonsterIcons();
     checkRulesetData();
     checkDataFileInstall();
     checkDice();
@@ -573,6 +580,65 @@ void SmokeTestRunner::checkCombatModel()
     addResult(QStringLiteral("combat_active_event_restored"),
               (!event->getID().isNull()) && (active != nullptr) &&
               (dynamic_cast<const BattleDialogModelInitiativeEvent*>(active) != nullptr) && (active->getID() == event->getID()));
+}
+
+// Monster token list after a token file is renamed on disk: a refresh drops the
+// missing file from the monster, and removing the last token is then safe (it
+// used to run past the end of the pixmap list and crash).
+void SmokeTestRunner::checkMonsterIcons()
+{
+    QTemporaryDir tempDir;
+    if(!tempDir.isValid())
+    {
+        addResult(QStringLiteral("monster_icon_tempdir"), false, tempDir.errorString());
+        return;
+    }
+
+    const bool ownBestiary = (Bestiary::Instance() == nullptr);
+    if(ownBestiary)
+        Bestiary::Initialize();
+
+    // Absolute paths, so the result doesn't depend on the bestiary's directory
+    const QDir root(tempDir.path());
+    const QString oldFile = root.filePath(QString::fromLatin1(TEST_ICON_OLD_FILE));
+    const QString renamedFile = root.filePath(QString::fromLatin1(TEST_ICON_RENAMED_FILE));
+    const QString otherFile = root.filePath(QString::fromLatin1(TEST_ICON_OTHER_FILE));
+    QPixmap token(TEST_TOKEN_SIZE, TEST_TOKEN_SIZE);
+    token.fill(TEST_TOKEN_COLOR);
+    const bool filesWritten = token.save(oldFile) && token.save(otherFile);
+
+    {
+        HealthTestFactory factory(false);
+        MonsterClassv2 monster(QStringLiteral("Icon Test"));
+        monster.setFactory(&factory);
+        monster.addIcon(oldFile);
+        monster.addIcon(otherFile);
+        const bool renamed = QFile::rename(oldFile, renamedFile);
+        monster.addIcon(renamedFile);
+        const bool setupOk = filesWritten && renamed && (monster.getIconList() == (QStringList() << oldFile << otherFile << renamedFile));
+
+        monster.refreshIconPixmaps();
+        const bool refreshed = setupOk && (monster.getIconList() == (QStringList() << otherFile << renamedFile));
+        addResult(QStringLiteral("monster_icon_refresh_drops_missing"), refreshed, monster.getIconList().join(QStringLiteral(", ")));
+
+        // Only safe to run when the lists line up: a mismatch here is an out-of-range access, not a failed check
+        if(refreshed)
+        {
+            int dirtyCount = 0;
+            QObject::connect(&monster, &MonsterClassv2::dirty, &monster, [&dirtyCount]() { ++dirtyCount; });
+            monster.removeIcon(monster.getIconCount() - 1);
+            addResult(QStringLiteral("monster_icon_remove_last"),
+                      (monster.getIconList() == QStringList(otherFile)) && (dirtyCount == 1) &&
+                      (monster.getIconPixmap(DMHelper::PixmapSize_Full, 0).size() == token.size()));
+        }
+        else
+        {
+            addResult(QStringLiteral("monster_icon_remove_last"), false, QStringLiteral("not run: the refresh check failed"));
+        }
+    }
+
+    if(ownBestiary)
+        Bestiary::Shutdown();
 }
 
 // Shipped ruleset data (WP-F2, K11): every ruleset's data files exist and load

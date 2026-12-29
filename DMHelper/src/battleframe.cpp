@@ -6178,10 +6178,23 @@ bool BattleFrame::validateTokenLayerExists()
     if(_model->getLayerScene().layerCount(DMHelper::LayerType_Tokens) > 0)
         return true;
 
-    if(DMHMessageBox::question(this, tr("No Token Layer"), tr("No token layer has been created for this battle. Would you like to create a token layer to be able to add tokens?")) == QMessageBox::Yes)
+    if(DMHMessageBox::question(this, tr("No Token Layer"), tr("No token layer has been created for this battle. Would you like to create a token layer to be able to add tokens?")) != QMessageBox::Yes)
         return false;
 
-    _model->getLayerScene().prependLayer(new LayerTokens(nullptr, tr("Token Layer")));
+    // Above the map picture but below the fog of war, so that hidden tokens stay hidden from the players
+    LayerScene& layerScene = _model->getLayerScene();
+    LayerTokens* tokenLayer = new LayerTokens(_model, tr("Token Layer"));
+    for(int i = 0; i < layerScene.layerCount(); ++i)
+    {
+        Layer* layer = layerScene.layerAt(i);
+        if((layer) && (layer->getFinalType() == DMHelper::LayerType_Fow))
+        {
+            layerScene.insertLayer(i, tokenLayer);
+            return true;
+        }
+    }
+
+    layerScene.appendLayer(tokenLayer);
     return true;
 }
 

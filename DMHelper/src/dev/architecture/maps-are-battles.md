@@ -22,6 +22,9 @@ Status: decided and implemented 2026-12-08 (v3.1 file format, Prep/Play plan Pha
   turned on and there is no token layer). Its size is the grid scale of the grid nearest the selected layer, so the
   World Map tab's Scale and Resize edit that grid (`BattleFrame::setPartyScale`, `getCurrentGridScale`). Show Party
   starts off where there is no party icon.
+- **Adding tokens to a map.** Adding a combatant, effect or spell where there is no token layer asks to create one
+  (`BattleFrame::validateTokenLayerExists`). It goes directly below the first fog of war layer, so fog still hides
+  tokens from the players, or on top if there is no fog.
 - **Markers** live on the battle model and work on maps and battles alike. Icon scale 100 is one grid square.
 - **Conversion.** Opening a campaign older than v3.1 warns the user, then `LegacyMapConverter::convert` replaces
   every `Map` with a battle that keeps its ID, tree position, children, layers, markers (rescaled to keep their size),
