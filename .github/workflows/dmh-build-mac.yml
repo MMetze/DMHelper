@@ -95,8 +95,9 @@ jobs:
       - name: Verify bundled MediaMTX
         working-directory: ${{ github.workspace }}/DMHelper
         run: |
-          HELPER="${{ matrix.bin-dir }}/DMHelper.app/Contents/Helpers"
-          for f in "$HELPER/mediamtx" "$HELPER/mediamtx-LICENSE"; do
+          CONTENTS="${{ matrix.bin-dir }}/DMHelper.app/Contents"
+          HELPER="$CONTENTS/Helpers"
+          for f in "$HELPER/mediamtx" "$CONTENTS/Resources/mediamtx-LICENSE"; do
             if [ ! -f "$f" ]; then echo "Missing from the bundle: $f"; exit 1; fi
           done
           if [ ! -x "$HELPER/mediamtx" ]; then echo "mediamtx is not executable"; exit 1; fi

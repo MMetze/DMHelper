@@ -125,17 +125,24 @@ function(dmh_mediamtx_deploy target)
     if (NOT DMH_MEDIAMTX_ENABLED)
         return()
     endif()
+    set(_sign_command "")
     if (APPLE)
+        # Xcode signs the bundle after this step and accepts only signed code in Contents/Helpers. So the licence
+        # goes to Contents/Resources, and the binary is signed here (the darwin_amd64 release has no signature).
         set(_dest "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Helpers")
+        set(_license_dest "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources")
         set(_license_name "mediamtx-LICENSE")
+        set(_sign_command COMMAND /usr/bin/codesign --force --sign - --timestamp=none "${_dest}/mediamtx")
     else()
         set(_dest "$<TARGET_FILE_DIR:${target}>/mediamtx")
+        set(_license_dest "${_dest}")
         set(_license_name "LICENSE")
     endif()
     add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${_dest}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${_dest}" "${_license_dest}"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DMH_MEDIAMTX_BINARY}" "${_dest}/"
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DMH_MEDIAMTX_LICENSE}" "${_dest}/${_license_name}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DMH_MEDIAMTX_LICENSE}" "${_license_dest}/${_license_name}"
+        ${_sign_command}
         COMMENT "Deploying MediaMTX ${DMH_MEDIAMTX_VERSION}"
         VERBATIM)
 endfunction()

@@ -342,7 +342,9 @@ UDP and TCP (private networks).
 ## Packaging and CI
 
 - `cmake/MediaMTX.cmake`: pinned version and SHA-256s; `file(DOWNLOAD ... EXPECTED_HASH SHA256=...)` at configure time;
-  POST_BUILD copies the binary and `LICENSE` next to the executable (Windows `mediamtx/`, macOS `Contents/Helpers/`).
+  POST_BUILD copies the binary and `LICENSE` next to the executable (Windows `mediamtx/`). On macOS the binary goes to
+  `Contents/Helpers/` and is ad-hoc signed there, and the licence goes to `Contents/Resources/mediamtx-LICENSE`: Xcode's
+  signing step rejects anything in `Helpers` that isn't signed code.
   `-DDMH_MEDIAMTX_ARCHIVE=<path>` allows offline builds. Enabled on Windows and macOS; Linux stays off until K24.
 - Windows (`dmh-build-windows.yml`, both matrix legs; `buildanddeploy_msvc64_cmake.ps1`,
   `buildanddeploy_msvcarm64_cmake.ps1`): copy `mediamtx/` into `packages/com.dmhelper.app/data/`; a smoke step runs

@@ -408,7 +408,9 @@ void BestiaryTemplateDialog::handleEditToken()
         if(newToken.isNull())
             return;
 
-        QString tokenPath = QFileDialog::getExistingDirectory(this, tr("Select Token Directory"), _monster->getIcon(_currentToken).isEmpty() ? QString() : QFileInfo(_monster->getIcon(_currentToken)).absolutePath());
+        const QDir& bestiaryDir = Bestiary::Instance()->getDirectory();
+        const QString currentIcon = _monster->getIcon(_currentToken);
+        QString tokenPath = QFileDialog::getExistingDirectory(this, tr("Select Token Directory"), currentIcon.isEmpty() ? QString() : QFileInfo(bestiaryDir.absoluteFilePath(currentIcon)).absolutePath());
         if(tokenPath.isEmpty())
             return;
 
@@ -422,8 +424,13 @@ void BestiaryTemplateDialog::handleEditToken()
         QString finalTokenPath = tokenDir.absoluteFilePath(tokenFile);
         newToken.save(finalTokenPath);
 
-        _monster->setIcon(_currentToken, finalTokenPath);
-        loadMonsterImage();
+        // Relative to the bestiary, as searchForIcons() stores it: otherwise a refresh adds the same file again
+        const QString tokenIcon = bestiaryDir.relativeFilePath(finalTokenPath);
+        if(_monster->getIconCount() == 0)
+            _monster->addIcon(tokenIcon);
+        else
+            _monster->setIcon(_currentToken, tokenIcon);
+        setTokenIndex(_currentToken);
 
         if(dlg->getEditor())
             dlg->getEditor()->applyEditorToOptions(*_options);
