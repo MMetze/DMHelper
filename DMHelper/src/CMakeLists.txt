@@ -1041,6 +1041,13 @@ target_link_libraries(DMHelper PRIVATE
 if (WIN32)
     target_compile_definitions(DMHelper PRIVATE WIN32)
 
+    # Since VS 2022 17.10 std::mutex is constexpr-constructed, and an older msvcp140.dll on the
+    # machine then crashes (0xC0000005) at the first lock. Keep the runtime-initialised mutex:
+    # the ZIP distribution uses whatever C++ runtime is installed.
+    if (MSVC)
+        target_compile_definitions(DMHelper PRIVATE _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
+    endif()
+
     # DbgHelp provides MiniDumpWriteDump used by the crash handler
     target_link_libraries(DMHelper PRIVATE dbghelp)
 

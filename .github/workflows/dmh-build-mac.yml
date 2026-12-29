@@ -170,14 +170,19 @@ jobs:
           APP="${{ matrix.bin-dir }}/DMHelper.app"
           EXE="$APP/Contents/MacOS/DMHelper"
           if [ ! -f "$EXE" ]; then echo "DMHelper not found at $EXE"; exit 1; fi
-          output=$("$EXE" --smoke-test --skip-opengl 2>&1) || true
+          exit_code=0
+          output=$("$EXE" --smoke-test --skip-opengl 2>&1) || exit_code=$?
           echo "$output"
+          # 1 = a check failed (evaluated below); 128 or more = DMHelper was stopped by a signal (a crash)
+          echo "DMHelper exit code: $exit_code"
           if echo "$output" | grep -q '"passed"\s*:\s*false'; then
             echo "Smoke test reported failures"
             exit 1
           fi
           if ! echo "$output" | grep -q '"passed"\s*:\s*true'; then
-            echo "Smoke test did not produce expected JSON output"
+            echo "Smoke test did not produce expected JSON output (exit code $exit_code)"
+            log=$(ls -t "$HOME/Library/Application Support/DMHelper/log/"*.log 2>/dev/null | head -n 1) || true
+            if [ -n "$log" ]; then echo "Last lines of $log:"; tail -n 40 "$log"; fi
             exit 1
           fi
         env:

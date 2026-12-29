@@ -151,11 +151,24 @@ jobs:
         run: |
           $exe = "${{ matrix.target.bin_subdir }}\packages\com.dmhelper.app\data\DMHelper.exe"
           if (-not (Test-Path $exe)) { throw "DMHelper.exe not found at $exe" }
+          # The package has no C++ runtime DLLs of its own, so the runner's version is the one in use
+          Write-Host "msvcp140.dll: $((Get-Item "$env:SystemRoot\System32\msvcp140.dll" -ErrorAction Ignore).VersionInfo.FileVersion)"
           $output = & $exe --smoke-test --skip-opengl 2>&1 | Out-String
+          $exitCode = $LASTEXITCODE
           $global:LASTEXITCODE = 0  # DMHelper exits 1 when any check fails; we evaluate failures ourselves below
           Write-Host $output
+          # "cannot load plug-in ...libplacebo_vk_plugin.dll" is harmless: the runner has no Vulkan loader (vulkan-1.dll)
+          $exitText = "exit code $exitCode (0x$('{0:X8}' -f $exitCode))"
+          Write-Host "DMHelper $exitText"
           $json = ($output -split "`r?`n") | Select-String -Pattern '^\{"checks":' | Select-Object -Last 1
-          if (-not $json) { throw "Smoke test did not produce JSON output" }
+          if (-not $json) {
+            $log = Get-ChildItem "$env:APPDATA\DMHelper\log\*.log" -ErrorAction Ignore | Sort-Object LastWriteTime | Select-Object -Last 1
+            if ($log) {
+              Write-Host "Last lines of $($log.Name):"
+              Get-Content $log -Tail 40 | Write-Host
+            }
+            throw "Smoke test did not produce JSON output: DMHelper stopped early with $exitText"
+          }
           $result = $json.Line | ConvertFrom-Json
           # plugins.dat is provided manually in the binary folders
           $failures = $result.checks | Where-Object { $_.passed -eq $false -and $_.name -ne 'vlc_plugins_dat' }
