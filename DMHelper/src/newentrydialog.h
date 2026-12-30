@@ -2,6 +2,9 @@
 #define NEWENTRYDIALOG_H
 
 #include <QDialog>
+#include <QColor>
+#include <QList>
+#include <QSize>
 #include "dmconstants.h"
 
 namespace Ui {
@@ -43,8 +46,8 @@ protected:
     CampaignObjectBase* createCharacterEntry();
     CampaignObjectBase* createMediaEntry();
     CampaignObjectBase* createMapEntry();
-    // A map or media entry is a battle without token layers
-    CampaignObjectBase* createMapBattle(Layer* mediaLayer, bool addFow);
+    // A map or media entry is a battle without token layers. Takes ownership of the layers (bottom layer first).
+    CampaignObjectBase* createMapBattle(const QList<Layer*>& layers, Layer* mainLayer);
     CampaignObjectBase* createBattleEntry();
 
 protected slots:
@@ -77,6 +80,10 @@ protected slots:
     void readMapFile(const QString& mapFile);
     void readMapFileFromEdit();
     void browseMapFile();
+    void clearMapFile();
+    bool isMapFileValid() const;
+    void updateMapBlankOptions();
+    void updateMapPreview();
 
     // Combat Page members
     void readCombatFile(const QString& combatFile);
@@ -106,6 +113,8 @@ private:
     VideoPlayerScreenshot* _screenshot;
     DMHelper::FileType _imageType;
     int _gridSizeGuess;
+    QSize _mediaSize; // Size of the primary image or video, invalid until it is known
+    bool _mapBlankChosen; // The user set the map's blank layer option: it no longer follows the map file
 
     EncounterBattle* _referenceMap;
     QSize _imageSize;

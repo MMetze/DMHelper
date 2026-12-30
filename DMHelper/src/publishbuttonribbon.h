@@ -3,6 +3,7 @@
 
 #include "ribbonframe.h"
 #include <QColor>
+#include <QList>
 
 namespace Ui {
 class PublishButtonRibbon;
@@ -16,12 +17,14 @@ public:
     explicit PublishButtonRibbon(QWidget *parent = nullptr);
     virtual ~PublishButtonRibbon();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
 
     virtual bool isChecked() const;
     virtual bool isCheckable() const;
     virtual int getRotation() const;
     virtual QColor getColor() const;
+
+    // The controls of the toolbox's Player's Window group (the Publish button itself is not shown anywhere)
+    QList<QWidget*> getPlayersWindowControls() const;
 
 public slots:
     void setChecked(bool checked);
@@ -53,9 +56,8 @@ signals:
     void colorChanged(const QColor& color);
     void buttonColorChanged(const QColor& color);
     void playersWindowClicked(bool checked);
-
-protected:
-    virtual void showEvent(QShowEvent *event) override;
+    void overlaysClicked();
+    void transitionsClicked();
 
 private slots:
     void handleShareClicked(bool checked);

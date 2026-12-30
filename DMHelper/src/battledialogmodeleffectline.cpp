@@ -95,10 +95,11 @@ void BattleDialogModelEffectLine::applyEffectValues(QGraphicsItem& item, qreal g
     qreal effectHeight = static_cast<qreal>(getSize());
     qreal rectWidth = (effectHeight > 0.1) ? 100.0 * effectWidth / effectHeight : 100.0 * effectWidth;
     QGraphicsRectItem* rectItem = dynamic_cast<QGraphicsRectItem*>(&item);
+    // Applying the effect's values to its graphics item changes the view only, not the effect: no registerChange()
+    // here, or showing a battle would mark the campaign as changed
     if(rectItem)
     {
         rectItem->setRect(QRectF(-rectWidth / 2.0, 0.0, rectWidth, 100.0));
-        registerChange();
     }
     else
     {
@@ -113,7 +114,6 @@ void BattleDialogModelEffectLine::applyEffectValues(QGraphicsItem& item, qreal g
     {
         shapeItem->setPen(QPen(QColor(getColor().red(), getColor().green(), getColor().blue(), 255), 1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         shapeItem->setBrush(QBrush(getColor()));
-        registerChange();
     }
 
     endBatchChanges();

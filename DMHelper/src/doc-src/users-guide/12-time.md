@@ -13,7 +13,7 @@ shown on top of the Player's Window.
 
 ## The calendar and clock {#time-calendar}
 
-Open the calendar with **Calendar** on the **Legacy** tab, or <kbd>Ctrl</kbd>+<kbd>K</kbd>.
+Open the calendar with <kbd>Ctrl</kbd>+<kbd>K</kbd>.
 
 - **Choose a calendar**: DMHelper comes with the everyday Gregorian calendar and the Harptos calendar of the Forgotten
   Realms, with its festival days. Your choice is saved with the campaign.
@@ -36,7 +36,12 @@ calendar file when it updates.
 
 ## The countdown {#time-countdown}
 
-**Countdown** on the **Legacy** tab opens a countdown timer: for a real-time puzzle, a bomb, or "you have five minutes to
+::: note
+The countdown timer isn't on the ribbon in this version. For a timer your players can see, use a **Timer** overlay
+(see [Overlays](#time-overlays)).
+:::
+
+The countdown timer is for a real-time puzzle, a bomb, or "you have five minutes to
 decide".
 
 1. Set the **Hours**, **Minutes** and **Seconds**.
@@ -55,7 +60,7 @@ Daggerheart's Fear. They stay visible whatever you publish (maps, battles, text)
 
 ### Add and arrange overlays {#time-overlays-edit}
 
-Click **Overlays** on the **Campaign** tab to open the **Overlays** dialog:
+Click **Overlays** in the toolbox's **Player's Window** group to open the **Overlays** dialog:
 
 - **Add Layer...** adds an overlay. Choose **Counter**, **Timer** or **Fear**.
 - **Remove Layer...** removes the selected overlay. There's no undo.

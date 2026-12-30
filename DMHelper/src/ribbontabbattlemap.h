@@ -3,13 +3,14 @@
 
 #include "ribbonframe.h"
 #include <QAction>
+#include <QList>
 
 namespace Ui {
 class RibbonTabBattleMap;
 }
 
-class PublishButtonRibbon;
 class QMenu;
+class QActionGroup;
 class GridConfig;
 
 class RibbonTabBattleMap : public RibbonFrame
@@ -20,7 +21,10 @@ public:
     explicit RibbonTabBattleMap(QWidget *parent = nullptr);
     ~RibbonTabBattleMap();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
+    // Grid type, size, shift, colour, width, distance per square and snap
+    QList<QWidget*> getGridControls() const;
+    // Fog of War edit, draw/erase, smooth, brush, brush size and fill
+    QList<QWidget*> getFoWControls() const;
 
 public slots:
     void setGridConfig(const GridConfig& config);
@@ -32,6 +36,7 @@ public slots:
     void setGridWidth(int gridWidth);
     void setGridColor(const QColor& gridColor);
     void setSnapToGrid(bool checked);
+    void setGridDistance(int distancePerSquare);
 
     void setEditFoW(bool checked);
     void setDrawErase(bool checked);
@@ -50,6 +55,8 @@ signals:
     void gridWidthChanged(int gridWidth);
     void gridColorChanged(const QColor& gridColor);
     void snapToGridClicked(bool checked);
+    // The distance per grid square, for measuring
+    void gridDistanceChanged(int distancePerSquare);
 
     void editFoWClicked(bool checked);
     void drawEraseClicked(bool checked);
@@ -62,7 +69,6 @@ signals:
     void fillFoWClicked();
 
 protected:
-    virtual void showEvent(QShowEvent *event) override;
     virtual void timerEvent(QTimerEvent *event) override;
 
 private slots:
@@ -70,11 +76,14 @@ private slots:
     void spinChanged(int value);
     void selectAction(QAction* action);
     void setGridButtonIcon(const QIcon &icon);
+    void selectBrushAction(QAction* action);
 
 private:
     Ui::RibbonTabBattleMap *ui;
 
     QMenu* _menu;
+    QActionGroup* _brushGroup;
+    QAction* _brushSelectAction;
     int _timerId;
     int _lastGridScale;
     int _lastGridAngle;

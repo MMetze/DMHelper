@@ -8,10 +8,10 @@ K13 - global search double-click also opens the bestiary. K14 - no in-app editor
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
-The **Tools** tab collects everything you look things up in or roll on: the bestiary, the spellbook, the DM screen,
-random tables, the quick reference and the search. Dice, the market generator, the calendar and the countdown are on
-the **Legacy** tab, and bestiary import and export are on the **Campaign** tab. Most have
-a keyboard shortcut, so you can open them in the middle of a session without leaving the map.
+The **DMHelper** tab collects everything you look things up in or roll on: the bestiary, the spellbook, the
+soundboard, the DM screen, random tables, the quick reference and the Maps manager. **Search** and bestiary import and
+export are on the **Campaign** tab. Dice and the calendar have no button, only a keyboard shortcut. Most tools have a
+shortcut, so you can open them in the middle of a session without leaving the map.
 
 | Tool | Shortcut | Covered in |
 |---|---|---|
@@ -21,17 +21,17 @@ a keyboard shortcut, so you can open them in the middle of a session without lea
 | **DM Screen** | <kbd>Ctrl</kbd>+<kbd>E</kbd> | [The DM screen](#ref-dm-screen) |
 | **Tables** | <kbd>Ctrl</kbd>+<kbd>T</kbd> | [Random tables](#ref-tables) |
 | **Reference** | <kbd>Ctrl</kbd>+<kbd>R</kbd> | [Quick reference](#ref-quickref) |
-| **Search** | <kbd>Ctrl</kbd>+<kbd>F</kbd> | [Search](#ref-search) |
+| **Search** (**Campaign** tab) | <kbd>Ctrl</kbd>+<kbd>F</kbd> | [Search](#ref-search) |
 | **Maps** | | [The Maps manager](#maps-manager) |
-| **Roll Dice** (**Legacy** tab) | <kbd>Ctrl</kbd>+<kbd>D</kbd> | [Dice](#ref-dice) |
-| **Market Gen** (**Legacy** tab) | | [Random markets](#ref-market) |
-| **Calendar** (**Legacy** tab) | <kbd>Ctrl</kbd>+<kbd>K</kbd> | [Time, counters and overlays](#ch-time) |
-| **Countdown** (**Legacy** tab) | | [Time, counters and overlays](#ch-time) |
-| **Lock Ratio**, **Lock Grid**, **Configure** | | [Real-size grids for table screens](#player-grid-lock) |
+| Dice (no button) | <kbd>Ctrl</kbd>+<kbd>D</kbd> | [Dice](#ref-dice) |
+| Calendar (no button) | <kbd>Ctrl</kbd>+<kbd>K</kbd> | [Time, counters and overlays](#ch-time) |
+| **Lock Ratio**, **Lock Grid**, **Configure** (**Table Display** group, with a map or battle) | | [Real-size grids for table screens](#player-grid-lock) |
+
+The market generator and the countdown timer aren't on the ribbon in this version.
 
 ## The bestiary {#ref-bestiary}
 
-The bestiary holds every monster your campaign's rule set knows about. Open it with **Bestiary** on the **Tools** tab
+The bestiary holds every monster your campaign's rule set knows about. Open it with **Bestiary** on the **DMHelper** tab
 or <kbd>Ctrl</kbd>+<kbd>M</kbd>. A campaign must be open, because the bestiary belongs to the campaign's rule set.
 
 ### Find a monster {#ref-bestiary-find}
@@ -94,7 +94,7 @@ Import it to add hundreds of monsters.
 
 ## The DM screen {#ref-dm-screen}
 
-**DM Screen** on the **Tools** tab (<kbd>Ctrl</kbd>+<kbd>E</kbd>) shows equipment tables to answer "how much does that
+**DM Screen** on the **DMHelper** tab (<kbd>Ctrl</kbd>+<kbd>E</kbd>) shows equipment tables to answer "how much does that
 cost?" or "what does that weapon do?" mid-session. Like the reference cards, the tables belong to the campaign's rule
 set, and DMHelper loads them when you open the campaign or change its rule set:
 
@@ -109,7 +109,7 @@ shown. It's a reference only: it doesn't track what anyone owns.
 
 ## Random tables {#ref-tables}
 
-**Tables** on the **Tools** tab (<kbd>Ctrl</kbd>+<kbd>T</kbd>) rolls on random tables: names, weather, rumours, loot,
+**Tables** on the **DMHelper** tab (<kbd>Ctrl</kbd>+<kbd>T</kbd>) rolls on random tables: names, weather, rumours, loot,
 encounters. Pick a table from the list and DMHelper rolls on it straight away. Roll again for another result.
 
 Results aren't saved anywhere; note down the ones you use. The tables are XML files in the **Tables Directory** set in
@@ -119,14 +119,14 @@ the format). DMHelper never overwrites your tables when it updates.
 
 ## Quick reference {#ref-quickref}
 
-**Reference** on the **Tools** tab (<kbd>Ctrl</kbd>+<kbd>R</kbd>) is a set of rules reference cards: actions in
+**Reference** on the **DMHelper** tab (<kbd>Ctrl</kbd>+<kbd>R</kbd>) is a set of rules reference cards: actions in
 combat, conditions, cover, travel and so on. Choose a section at the top, and click a card to read it in full. The
 cards belong to the campaign's rule set: the D&D 5e rule sets (2014 and 2024) come with them, and DMHelper loads them
 when you open the campaign or change its rule set. For a rule set without reference cards, **Reference** isn't shown.
 
 ## Search {#ref-search}
 
-**Search** on the **Tools** tab (<kbd>Ctrl</kbd>+<kbd>F</kbd>) looks through your campaign, the bestiary and the
+**Search** on the **Campaign** tab (<kbd>Ctrl</kbd>+<kbd>F</kbd>) looks through your campaign, the bestiary and the
 spellbook at once. Click a result to see more of it, and double-click it to open it.
 
 <!-- VERIFY (K13): double-clicking a campaign result also opens the bestiary on a monster of the same name, if there
@@ -134,7 +134,7 @@ spellbook at once. Click a result to see more of it, and double-click it to open
 
 ## Dice {#ref-dice}
 
-**Roll Dice** on the **Legacy** tab (<kbd>Ctrl</kbd>+<kbd>D</kbd>) opens the **Dice Rolling** dialog:
+Press <kbd>Ctrl</kbd>+<kbd>D</kbd> to open the **Dice Rolling** dialog:
 
 1. Set the number and type of dice (for example `1` d `20`) and the bonus to add.
 2. Set a **Target:** if you want each roll marked as a success or failure against a DC.
@@ -153,7 +153,11 @@ numbers. Subtract penalties yourself for now. (K12)
 
 ## Random markets {#ref-market}
 
-**Market Gen** on the **Legacy** tab opens **Create Random Market**: what's for sale in this town today?
+::: note
+The market generator isn't on the ribbon in this version. This section describes it for when it returns.
+:::
+
+**Create Random Market** shows what's for sale in this town today.
 
 1. Choose the **Location:** (from a hamlet to a metropolis) and the **Shop:** (a general store, a blacksmith, a magic
    shop...).

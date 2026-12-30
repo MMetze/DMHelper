@@ -73,7 +73,7 @@ of the map or a second floor can sit in the stack, visible to you and hidden fro
 | **Effect Video** | A video used as an effect, such as flames or mist laid over the map. Parts of it can be made see-through. | **Video Effect Settings**: make a colour channel or a chosen colour transparent, and **Colorize** it. |
 | **FoW** | Fog of war. | Fog colour or texture (see [Fog settings](#fog-settings)). |
 | **Tokens** | The tokens of a battle: characters, monsters and effects, and the party token of a world map. Adding a token layer to a map turns it into a battle. | Position. |
-| **Grid** | A square, hex or isometric grid. | Set on the battle's **Map** tab (see [Building and running encounters](#ch-encounters)). |
+| **Grid** | A square, hex or isometric grid. | Set in the **Grid** group (see [Building and running encounters](#ch-encounters)). |
 | **Blank** | A plain coloured rectangle, for an empty battlefield or a backdrop. | Colour and size. |
 | **Cloud Effect** | Drifting cloud, smoke or mist. | **Effect Layer Settings**: size, thickness, direction, speed, how fast it changes (**Morph**), colour. |
 | **Particle Effect** | Rain, snow or other falling particles. | **Particle Layer Settings**: a **Preset** (rain or snow), then count, speed, direction, drop angle, length, opacity, width, movement and colour. |
@@ -96,15 +96,16 @@ dialog.
 
 ### Reveal and hide {#fog-tools}
 
-The fog tools are on the **Map** tab (for a map or a battle):
+The fog tools are in the **Fog of War** group, for a map or a battle. It's in the **Map** tab in PLAY and in the
+toolbox in PREP (see [The map controls](#workspace-map-controls)):
 
 1. Click **Fog of War** to start editing fog.
 2. Check **Draw/Erase**. When it's on (the default), the tools **remove** fog. When it's off, they **add** fog back.
-3. Pick a tool under **Brush**:
-   - **Fog of War circular brush** and **Fog of War square brush** paint freehand while you drag. **Size** sets how
+3. Pick a tool from the **Brush** menu:
+   - **Circle Brush** and **Square Brush** paint freehand while you drag. **Size** sets how
      big they are, and **Smooth** gives them soft edges.
-   - **Remove a rectangular area of Fog of War**: drag a rectangle.
-   - **Remove a polygonal area of Fog of War**: click the corners of an area one by one, then double-click,
+   - **Rectangle Select**: drag a rectangle.
+   - **Polygon**: click the corners of an area one by one, then double-click,
      right-click or press <kbd>Enter</kbd> to finish. Press <kbd>Esc</kbd> to give up on the shape.
 4. Click **Fog of War** again when you're done.
 
@@ -141,24 +142,25 @@ the battle too, and the other way round.
 
 ## Drawing {#layers-draw}
 
-You can draw lines, shapes and notes over a **battle** map, for example to mark a collapsed tunnel, an area of
-difficult terrain, or a spell's wall.
+You can draw lines, shapes and notes on any map or battle, for example to mark a collapsed tunnel, an area of
+difficult terrain, or a spell's wall, or to sketch a whole map on a blank layer.
 
-1. Add a **Drawing Layer** to the battle in the Layers dialog.
-2. On the **View** tab, click **Draw**. The **Drawing Tools** palette opens.
-3. Pick a tool: **Line** (freehand), **Straight Line**, **Rectangle**, **Ellipse**, **Text** (**T**), or
-   **Eraser**.
-4. Choose a **Brush Color**, **Line Type** and **Width**. For shapes, tick **Fill** and pick a **Fill Color**. For
-   text, pick a **Font:**.
+1. Add a **Drawing Layer** in the Layers dialog, or tick **Add Drawing Layer** when you create the map.
+2. Click **Draw** in the **Draw** group (the **Map** tab in PLAY, the toolbox in PREP).
+3. Pick a tool from the drawing tool menu next to it: **Path** (freehand), **Straight Line**, **Ellipse**,
+   **Rectangle**, **Text** (**T**) or **Eraser**. The button shows the tool you picked.
+4. Set the drawing colour, line type and **Width** in the toolbox, under **Draw**. For rectangles and ellipses, tick
+   **Fill** and pick a fill colour. For text, pick the font and its size. Settings that don't apply to the tool are
+   ignored.
 5. Draw on the map. For text, click where it goes and type it in.
 6. Click **Draw** again to stop.
 
 Drawings are separate objects: you can select and move them, and press <kbd>Delete</kbd> to remove the selected one.
-The **Eraser** removes whole drawings you click on, not parts of them. Drawings are saved with the battle.
+The **Eraser** removes whole drawings you click on, not parts of them. Drawings are saved with the map or battle.
 
 ::: note
-Drawing works on battles only for now. On an ordinary map, **Draw** does nothing even if the map has a drawing layer.
-<!-- VERIFY: Draw on a battle without a Drawing Layer does nothing (battleframe.cpp:3660 needs a LayerDraw). -->
+**Draw** needs a drawing layer. On a map or battle without one, it does nothing.
+<!-- VERIFY: Draw on an entry without a Drawing Layer does nothing (BattleFrame::handleDrawToggled needs a LayerDraw). -->
 :::
 
 ## Colourise a map {#layers-colorize}
@@ -186,5 +188,5 @@ Picture and video files stay where they are on your computer: the campaign only 
 ## Related {#layers-related}
 
 - [Maps and world travel](#ch-maps)
-- [Building and running encounters](#ch-encounters): battle grids and the battle's **Map** tab.
+- [Building and running encounters](#ch-encounters): battle grids and the grid controls.
 - [Player screen and privacy](#ch-player-screen): what players see and when.

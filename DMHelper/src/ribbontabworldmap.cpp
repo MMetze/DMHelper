@@ -12,9 +12,6 @@ RibbonTabWorldMap::RibbonTabWorldMap(QWidget *parent) :
     ui->setupUi(this);
 
     connect(ui->btnShowParty, &QAbstractButton::toggled, this, &RibbonTabWorldMap::showPartyClicked);
-    connect(ui->spinScale, SIGNAL(valueChanged(int)), this, SIGNAL(scaleChanged(int)));
-
-    connect(ui->btnGridResize, SIGNAL(clicked(bool)), this, SIGNAL(gridResizeClicked()));
 
     ui->btnShowParty->setMenu(_menu);
 
@@ -38,11 +35,6 @@ RibbonTabWorldMap::RibbonTabWorldMap(QWidget *parent) :
 RibbonTabWorldMap::~RibbonTabWorldMap()
 {
     delete ui;
-}
-
-PublishButtonRibbon* RibbonTabWorldMap::getPublishRibbon()
-{
-    return ui->framePublish;
 }
 
 void RibbonTabWorldMap::setShowParty(bool showParty)
@@ -71,16 +63,6 @@ void RibbonTabWorldMap::setParty(Party* party)
 void RibbonTabWorldMap::setPartyIcon(const QString& partyIcon)
 {
     setPartyButtonIcon(QIcon(partyIcon));
-}
-
-void RibbonTabWorldMap::setScale(int scale)
-{
-    if((scale != ui->spinScale->value()) &&
-       (scale >= ui->spinScale->minimum()) &&
-       (scale <= ui->spinScale->maximum()))
-    {
-        ui->spinScale->setValue(scale);
-    }
 }
 
 void RibbonTabWorldMap::registerPartyIcon(Party* party)
@@ -132,17 +114,19 @@ void RibbonTabWorldMap::setShowMarkers(bool checked)
         ui->btnShowMarkers->setChecked(checked);
 }
 
-void RibbonTabWorldMap::showEvent(QShowEvent *event)
+QList<QWidget*> RibbonTabWorldMap::getPartyControls() const
 {
-    RibbonFrame::showEvent(event);
+    return {ui->btnShowParty};
+}
 
-    int frameHeight = height();
-    setStandardButtonSize(*ui->btnShowParty, frameHeight);
-    setWidgetSize(*ui->spinScale, frameHeight, frameHeight / 2);
-    setStandardButtonSize(*ui->btnGridResize, frameHeight);
+QWidget* RibbonTabWorldMap::getShowMarkersButton() const
+{
+    return ui->btnShowMarkers;
+}
 
-    setStandardButtonSize(*ui->btnShowMarkers, frameHeight);
-    setStandardButtonSize(*ui->btnAddMarker, frameHeight);
+QWidget* RibbonTabWorldMap::getAddMarkerButton() const
+{
+    return ui->btnAddMarker;
 }
 
 void RibbonTabWorldMap::selectAction(QAction* action)

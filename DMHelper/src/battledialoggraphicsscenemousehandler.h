@@ -42,8 +42,8 @@ public:
 
 public:
     virtual void cleanup() = 0;
-    virtual void setHeightDelta(qreal heightDelta);
-    virtual void setDistanceScale(qreal scale);
+    // pixelsPerSquare: the size of a grid square in pixels; unitsPerSquare: the distance one square stands for
+    virtual void setDistanceScale(qreal pixelsPerSquare, qreal unitsPerSquare);
     virtual void setDistanceLineColor(const QColor& color);
     virtual void setDistanceLineType(int lineType);
     virtual void setDistanceLineWidth(int lineWidth);
@@ -59,8 +59,8 @@ signals:
     void distanceItemChanged(QGraphicsItem* shapeItem, QGraphicsSimpleTextItem* textItem);
 
 protected:
-    qreal _heightDelta;
     qreal _scale;
+    qreal _unitsPerSquare;
     QColor _color;
     int _lineType;
     int _lineWidth;

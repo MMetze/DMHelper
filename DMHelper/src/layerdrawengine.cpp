@@ -1,5 +1,4 @@
 #include "layerdrawengine.h"
-#include "layerdrawtooldialog.h"
 #include "layerdraw.h"
 #include "layerdrawshape.h"
 #include <QGraphicsItem>
@@ -12,10 +11,20 @@
 #include <QKeyEvent>
 #include <QCursor>
 
+// The drawing settings before the Draw controls set them (the same defaults as the controls)
+static constexpr int DEFAULT_DRAW_LINE_WIDTH = 5;
+static constexpr int DEFAULT_DRAW_FONT_SIZE = 12;
+static const char* const DEFAULT_DRAW_FONT_FAMILY = "Arial";
+
+// The eraser end of the pencil in icon_erase.png, in the picture's own pixels: the point that erases
+static constexpr int ERASER_TIP_X = 68;
+static constexpr int ERASER_TIP_Y = 330;
+
 LayerDrawEngine::LayerDrawEngine(QObject *parent) :
     QObject{parent},
     _drawLayer{nullptr},
-    _toolDialog{nullptr},
+    _settings{DMHelper::DrawToolType_Path, QColor(Qt::black), DEFAULT_DRAW_LINE_WIDTH, Qt::SolidLine, false, QColor(Qt::white), QString::fromLatin1(DEFAULT_DRAW_FONT_FAMILY), DEFAULT_DRAW_FONT_SIZE},
+    _active{false},
     _mouseDownPos{},
     _activeTool{DMHelper::DrawToolType_Path},
     _activeDrawObject{nullptr},
@@ -29,36 +38,32 @@ void LayerDrawEngine::setDrawLayer(LayerDraw* drawLayer)
 
 void LayerDrawEngine::setActive(bool active)
 {
-    if(active)
-    {
-        if(!_toolDialog)
-        {
-            QWidget* parentWidget = qobject_cast<QWidget*>(parent());
-            _toolDialog = new LayerDrawToolDialog(parentWidget ? parentWidget->window() : nullptr);
-            connect(_toolDialog, &LayerDrawToolDialog::toolTypeChanged, this, &LayerDrawEngine::handleToolTypeChanged);
-        }
-
-        _toolDialog->show();
-        handleToolTypeChanged(_toolDialog->getToolType());
-    }
+    _active = active;
+    if(_active)
+        handleToolTypeChanged(_settings.toolType);
     else
-    {
-        if(_toolDialog)
-            _toolDialog->hide();
+        discardActiveObject();
+}
 
-        _activeItem = nullptr;
-    }
+void LayerDrawEngine::setToolSettings(const LayerDrawToolSettings& settings)
+{
+    const bool toolChanged = (settings.toolType != _settings.toolType);
+    _settings = settings;
+
+    // The cursor shows the eraser or the pen
+    if((toolChanged) && (_active))
+        handleToolTypeChanged(_settings.toolType);
 }
 
 void LayerDrawEngine::handleMouseDown(const QPointF& pos, const Qt::MouseButtons buttons, const Qt::KeyboardModifiers modifiers)
 {
     Q_UNUSED(modifiers);
 
-    if((!_drawLayer) || (!_toolDialog) || (buttons == Qt::NoButton))
+    if((!_drawLayer) || (!_active) || (buttons == Qt::NoButton))
         return;
 
     _mouseDownPos = pos;
-    _activeTool = _toolDialog->getToolType();
+    _activeTool = _settings.toolType;
 
     if(_activeDrawObject)
         discardActiveObject();
@@ -148,13 +153,18 @@ bool LayerDrawEngine::handleKeyPress(QKeyEvent* event)
 
 void LayerDrawEngine::handlePathMouseDown(const QPointF& pos)
 {
-    _activeDrawObject = new LayerDrawObjectPath(pos, _toolDialog->getToolLineColor(), _toolDialog->getToolLineWidth(), _toolDialog->getToolLineType());
+    _activeDrawObject = new LayerDrawObjectPath(pos, _settings.lineColor, _settings.lineWidth, _settings.lineType);
 }
 
 void LayerDrawEngine::handlePathMouseMoved(const QPointF& pos)
 {
     LayerDrawObjectPath* pathObject = dynamic_cast<LayerDrawObjectPath*>(_activeDrawObject);
     if(!pathObject)
+        return;
+
+    // A move that stays on the last point adds nothing. As the first move it would also break the path: a path without
+    // any line is empty, QGraphicsPathItem drops empty paths, and the next lineTo would then start at (0,0).
+    if((!pathObject->getPoints().isEmpty()) && (pathObject->getPoints().constLast() == pos))
         return;
 
     pathObject->addPoint(pos);
@@ -179,7 +189,7 @@ void LayerDrawEngine::handlePathMouseMoved(const QPointF& pos)
 
 void LayerDrawEngine::handleLineMouseDown(const QPointF& pos)
 {
-    _activeDrawObject = new LayerDrawObjectLine(pos, pos, _toolDialog->getToolLineColor(), _toolDialog->getToolLineWidth(), _toolDialog->getToolLineType());
+    _activeDrawObject = new LayerDrawObjectLine(pos, pos, _settings.lineColor, _settings.lineWidth, _settings.lineType);
 }
 
 void LayerDrawEngine::handleLineMouseMoved(const QPointF& pos)
@@ -209,9 +219,9 @@ void LayerDrawEngine::handleLineMouseMoved(const QPointF& pos)
 void LayerDrawEngine::handleRectMouseDown(const QPointF& pos)
 {
     QRectF rect(pos, QSizeF(0.0, 0.0));
-    bool filled = _toolDialog->isToolFilled();
-    QColor fillColor = filled ? _toolDialog->getToolFillColor() : Qt::transparent;
-    _activeDrawObject = new LayerDrawObjectRect(rect, _toolDialog->getToolLineColor(), _toolDialog->getToolLineWidth(), _toolDialog->getToolLineType(), fillColor, filled);
+    bool filled = _settings.filled;
+    QColor fillColor = filled ? _settings.fillColor : Qt::transparent;
+    _activeDrawObject = new LayerDrawObjectRect(rect, _settings.lineColor, _settings.lineWidth, _settings.lineType, fillColor, filled);
 }
 
 void LayerDrawEngine::handleRectMouseMoved(const QPointF& pos)
@@ -242,9 +252,9 @@ void LayerDrawEngine::handleRectMouseMoved(const QPointF& pos)
 void LayerDrawEngine::handleEllipseMouseDown(const QPointF& pos)
 {
     QRectF rect(pos, QSizeF(0.0, 0.0));
-    bool filled = _toolDialog->isToolFilled();
-    QColor fillColor = filled ? _toolDialog->getToolFillColor() : Qt::transparent;
-    _activeDrawObject = new LayerDrawObjectEllipse(rect, _toolDialog->getToolLineColor(), _toolDialog->getToolLineWidth(), _toolDialog->getToolLineType(), fillColor, filled);
+    bool filled = _settings.filled;
+    QColor fillColor = filled ? _settings.fillColor : Qt::transparent;
+    _activeDrawObject = new LayerDrawObjectEllipse(rect, _settings.lineColor, _settings.lineWidth, _settings.lineType, fillColor, filled);
 }
 
 void LayerDrawEngine::handleEllipseMouseMoved(const QPointF& pos)
@@ -279,7 +289,7 @@ void LayerDrawEngine::handleTextMouseDown(const QPointF& pos)
     if(!ok || text.isEmpty())
         return;
 
-    LayerDrawObjectText* textObject = new LayerDrawObjectText(pos, text, _toolDialog->getToolLineColor(), _toolDialog->getToolFontFamily(), _toolDialog->getToolFontSize());
+    LayerDrawObjectText* textObject = new LayerDrawObjectText(pos, text, _settings.lineColor, _settings.fontFamily, _settings.fontSize);
     _activeDrawObject = textObject;
     _activeItem = _drawLayer->createGraphicsItem(_activeDrawObject);
 
@@ -303,7 +313,9 @@ void LayerDrawEngine::handleToolTypeChanged(DMHelper::DrawToolType toolType)
         QPixmap erasePixmap(":/img/data/icon_erase.png");
         int cursorSize = DMHelper::CURSOR_SIZE / 2;
         QPixmap scaled = erasePixmap.scaled(cursorSize, cursorSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-        emit cursorChanged(QCursor(scaled, cursorSize / 2, cursorSize / 2));
+        emit cursorChanged(QCursor(scaled,
+                                   ERASER_TIP_X * cursorSize / erasePixmap.width(),
+                                   ERASER_TIP_Y * cursorSize / erasePixmap.height()));
     }
     else
     {
@@ -330,6 +342,10 @@ void LayerDrawEngine::commitActiveObject()
 
 void LayerDrawEngine::discardActiveObject()
 {
+    // The layer must forget the object: a new one can get the same address and would then find the deleted item
+    if((_drawLayer) && (_activeDrawObject))
+        _drawLayer->removeObject(_activeDrawObject);
+
     if(_activeItem)
     {
         if(_activeItem->scene())

@@ -256,7 +256,6 @@ set(DMHELPER_SOURCES
     layerdrawobject.cpp
     layerdrawshape.cpp
     layerdrawstate.cpp
-    layerdrawtooldialog.cpp
     layereffect.cpp
     layereffectsettings.cpp
     layerfow.cpp
@@ -387,6 +386,10 @@ set(DMHELPER_SOURCES
     ribbontabfile.cpp
     ribbontabtext.cpp
     ribbontabtools.cpp
+    ribbontabmap.cpp
+    toolboxgroupframe.cpp
+    controlgroupmanager.cpp
+    flowlayout.cpp
     ribbontabworldmap.cpp
     rulefactory.cpp
     rulehealth.cpp
@@ -654,7 +657,6 @@ set(DMHELPER_HEADERS
     layerdrawobject.h
     layerdrawshape.h
     layerdrawstate.h
-    layerdrawtooldialog.h
     layerseditdialog.h
     layereffect.h
     layereffectsettings.h
@@ -785,6 +787,10 @@ set(DMHELPER_HEADERS
     ribbontabfile.h
     ribbontabtext.h
     ribbontabtools.h
+    ribbontabmap.h
+    toolboxgroupframe.h
+    controlgroupmanager.h
+    flowlayout.h
     ribbontabworldmap.h
     rulefactory.h
     rulehealth.h
@@ -917,7 +923,6 @@ set(DMHELPER_FORMS
     initiativelistdialog.ui
     initiativeeventwidget.ui
     itemselectdialog.ui
-    layerdrawtooldialog.ui
     layereffectsettings.ui
     layerfowsettings.ui
     layerframe.ui
@@ -961,6 +966,8 @@ set(DMHELPER_FORMS
     ribbontabfile.ui
     ribbontabtext.ui
     ribbontabtools.ui
+    ribbontabmap.ui
+    toolboxgroupframe.ui
     ribbontabworldmap.ui
     selectcombatantdialog.ui
     selectitemdialog.ui

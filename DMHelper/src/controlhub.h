@@ -6,6 +6,10 @@
 #include <QPointer>
 
 class QWidget;
+class QBoxLayout;
+class ControlGroupManager;
+class PublishButtonRibbon;
+class RibbonTabMap;
 class CampaignObjectFrame;
 class PublishButtonProxy;
 class RibbonMain;
@@ -29,8 +33,9 @@ class ControlHub : public QObject
     Q_OBJECT
 
 public:
-    // Creates the ribbon tabs. tabParent owns the tabs that are not currently shown in the ribbon.
-    ControlHub(RibbonMain* ribbon, QWidget* tabParent, QObject* parent = nullptr);
+    // Creates the ribbon tabs. tabParent owns the tabs that are not currently shown in the ribbon. toolboxLayout is
+    // the layout of the toolbox (right side panel) that takes the control groups not shown in the ribbon.
+    ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolboxLayout, QObject* parent = nullptr);
     virtual ~ControlHub() override;
 
     RibbonMain* getRibbon() const;
@@ -46,6 +51,10 @@ public:
     RibbonTabWorldMap* getWorldMapControls() const;
     RibbonTabAudio* getAudioControls() const;
     RibbonTabLegacy* getLegacyControls() const;
+    // The Map tab: the map and battle controls of the current mode (see ControlGroupManager)
+    RibbonTabMap* getMapTab() const;
+    // The Player's Window controls (in the toolbox)
+    PublishButtonRibbon* getPlayersWindowControls() const;
 
     CampaignObjectFrame* getActiveFrame() const;
     CampaignObjectFrame* getPublishFrame() const;
@@ -53,6 +62,12 @@ public:
 public slots:
     // Shows the control tabs that an entry of the given campaign type uses and hides the others
     void showControlsForType(int objectType);
+
+    // PLAY or PREP: moves the map control groups between the Map tab and the toolbox
+    void setPlay(bool play);
+
+    // The Campaign tab is only shown while a campaign is open (its controls are disabled otherwise)
+    void setCampaignOpen(bool open);
 
     // The editor controls (ribbon tabs): unbinds the previously active frame (if any) and binds the given one
     // (nullptr = no active frame)
@@ -66,7 +81,12 @@ public slots:
     // state it emits while closing does not reach the publish controls.
     void releasePublishControls();
 
+private slots:
+    void handleRibbonTabChanged(int index);
+
 private:
+    bool isEditorTab(QWidget* page) const;
+
     RibbonMain* _ribbon;
     RibbonTabFile* _fileControls;
     RibbonTabCampaign* _campaignControls;
@@ -78,6 +98,14 @@ private:
     RibbonTabWorldMap* _worldMapControls;
     RibbonTabAudio* _audioControls;
     RibbonTabLegacy* _legacyControls;
+    RibbonTabMap* _mapTab;
+    PublishButtonRibbon* _playersWindowControls;
+    ControlGroupManager* _groupManager;
+
+    // Whether the DM last chose an editor tab (Map, Text or Audio). The editor tabs are removed and added again as the
+    // entry or the pane changes (for example on a PREP / PLAY switch), so the shown editor tab is selected again.
+    bool _editorTabSelected;
+    bool _updatingTabs;
 
     QPointer<CampaignObjectFrame> _activeFrame;
     QPointer<CampaignObjectFrame> _publishFrame;

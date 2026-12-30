@@ -21,6 +21,14 @@ RibbonTabFile::RibbonTabFile(QWidget *parent) :
     connect(ui->btnSaveAs, SIGNAL(clicked(bool)), this, SIGNAL(saveAsClicked()));
     connect(ui->btnClose, SIGNAL(clicked(bool)), this, SIGNAL(closeClicked()));
 
+    connect(ui->btnBestiary, &QAbstractButton::clicked, this, &RibbonTabFile::bestiaryClicked);
+    connect(ui->btnSpellbook, &QAbstractButton::clicked, this, &RibbonTabFile::spellbookClicked);
+    connect(ui->btnSoundboard, &QAbstractButton::clicked, this, &RibbonTabFile::soundboardClicked);
+    connect(ui->btnScreen, &QAbstractButton::clicked, this, &RibbonTabFile::screenClicked);
+    connect(ui->btnTables, &QAbstractButton::clicked, this, &RibbonTabFile::tablesClicked);
+    connect(ui->btnQuickRef, &QAbstractButton::clicked, this, &RibbonTabFile::referenceClicked);
+    connect(ui->btnMapManager, &QAbstractButton::clicked, this, &RibbonTabFile::mapManagerClicked);
+
     connect(ui->btnUsersGuide, SIGNAL(clicked(bool)), this, SIGNAL(userGuideClicked()));
     connect(ui->btnGettingStarted, SIGNAL(clicked(bool)), this, SIGNAL(gettingStartedClicked()));
     connect(ui->btnPreferences, SIGNAL(clicked(bool)), this, SIGNAL(optionsClicked()));
@@ -34,14 +42,19 @@ RibbonTabFile::~RibbonTabFile()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabFile::getPublishRibbon()
-{
-    return nullptr;
-}
-
 QMenu* RibbonTabFile::getMRUMenu() const
 {
     return _mruMenu;
+}
+
+void RibbonTabFile::setReferenceVisible(bool visible)
+{
+    ui->btnQuickRef->setVisible(visible);
+}
+
+void RibbonTabFile::setScreenVisible(bool visible)
+{
+    ui->btnScreen->setVisible(visible);
 }
 
 void RibbonTabFile::showEvent(QShowEvent *event)
@@ -56,6 +69,15 @@ void RibbonTabFile::showEvent(QShowEvent *event)
     setStandardButtonSize(*ui->btnSaveAs, frameHeight);
     setLineHeight(*ui->line, frameHeight);
     setStandardButtonSize(*ui->btnClose, frameHeight);
+
+    setLineHeight(*ui->lineTools, frameHeight);
+    setStandardButtonSize(*ui->btnBestiary, frameHeight);
+    setStandardButtonSize(*ui->btnSpellbook, frameHeight);
+    setStandardButtonSize(*ui->btnSoundboard, frameHeight);
+    setStandardButtonSize(*ui->btnScreen, frameHeight);
+    setStandardButtonSize(*ui->btnTables, frameHeight);
+    setStandardButtonSize(*ui->btnQuickRef, frameHeight);
+    setStandardButtonSize(*ui->btnMapManager, frameHeight);
 
     // Open shares its column with the recent-campaigns arrow underneath
     int mruHeight = frameHeight / RIBBON_FILE_RECENT_HEIGHT_DIVISOR;

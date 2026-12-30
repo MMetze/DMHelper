@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>RibbonTabFile</class>
  <widget class="QFrame" name="RibbonTabFile">
@@ -70,7 +70,7 @@
         <string>New: Create a new campaign</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -112,7 +112,7 @@
         <string>Open: Open an existing campaign (Ctrl+O)</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -147,7 +147,7 @@
         <string>Open a recent campaign...</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -192,7 +192,7 @@
         <string>Save: Save the campaign (Ctrl+S)</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -234,7 +234,7 @@
         <string>Save As: Save the campaign to a new location</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -276,7 +276,7 @@
         <string>Close: Close the campaign</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -294,6 +294,291 @@
       </widget>
      </item>
     </layout>
+   </item>
+   <item>
+    <widget class="Line" name="lineTools">
+     <property name="minimumSize">
+      <size>
+       <width>10</width>
+       <height>0</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>10</width>
+       <height>40</height>
+      </size>
+     </property>
+     <property name="orientation">
+      <enum>Qt::Orientation::Vertical</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnBestiary">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Bestiary: Open the Bestiary (Ctrl+M)</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_bestiary.png</normaloff>:/img/data/icon_bestiary.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>false</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnSpellbook">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Spellbook: Open the Spellbook (Ctrl+H)</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_pdf.png</normaloff>:/img/data/icon_pdf.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>false</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnSoundboard">
+     <property name="minimumSize">
+      <size>
+       <width>52</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>52</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Soundboard: Open the Soundboard (Ctrl+G)</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_soundboard.png</normaloff>:/img/data/icon_soundboard.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>false</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnScreen">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>DM Screen: Open the DM Screen (Ctrl+E)</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_dmscreen.png</normaloff>:/img/data/icon_dmscreen.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>false</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnTables">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Tables: Open the custom table dialog (Ctrl+T)</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_table.png</normaloff>:/img/data/icon_table.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>false</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnQuickRef">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Reference: Open the quick reference list (Ctrl+R)</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_pdf.png</normaloff>:/img/data/icon_pdf.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>false</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnMapManager">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Maps: Open the map management dialog</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_map.png</normaloff>:/img/data/icon_map.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>false</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
    </item>
    <item>
     <widget class="Line" name="line">
@@ -337,7 +622,7 @@
         <string>User Guide: Open the User's Guide</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -382,7 +667,7 @@
         <string>Get Started: Open the Getting Started Guide</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -427,7 +712,7 @@
         <string>Options: Open the DMHelper preferences window</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -475,7 +760,7 @@
         <string>Updates: Check for available updates</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -520,7 +805,7 @@
         <string>Help: Help with DMHelper</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -565,7 +850,7 @@
         <string>About: About DMHelper</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -603,7 +888,7 @@
   </layout>
  </widget>
  <resources>
-  <include location="resources.qrc"/>
+  <include location="resources.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

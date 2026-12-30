@@ -22,9 +22,9 @@ RibbonTabLegacy::~RibbonTabLegacy()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabLegacy::getPublishRibbon()
+QWidget* RibbonTabLegacy::getStatisticsButton() const
 {
-    return ui->framePublish;
+    return ui->btnStatistics;
 }
 
 void RibbonTabLegacy::setCampaignEnabled(bool enabled)
@@ -43,7 +43,6 @@ void RibbonTabLegacy::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    setStandardButtonSize(*ui->btnStatistics, frameHeight);
     setLineHeight(*ui->line, frameHeight);
     setStandardButtonSize(*ui->btnYouTube, frameHeight);
     setLineHeight(*ui->line_2, frameHeight);

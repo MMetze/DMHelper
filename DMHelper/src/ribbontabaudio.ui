@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>RibbonTabAudio</class>
  <widget class="QFrame" name="RibbonTabAudio">
@@ -61,7 +61,7 @@
         </size>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="pixmap">
         <pixmap resource="resources.qrc">:/img/data/icon_soundboard.png</pixmap>
@@ -121,7 +121,7 @@
         <string>Play: Play audio</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -166,7 +166,7 @@
         <string>Pause: Pause audio</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -211,7 +211,7 @@
         <string>Stop: Stop audio</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -284,7 +284,7 @@
         <string>Repeat: Repeat audio</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -332,7 +332,7 @@
         <string>Mute: Mute audio</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -437,34 +437,12 @@
      </property>
     </spacer>
    </item>
-   <item>
-    <widget class="PublishButtonRibbon" name="framePublish">
-     <property name="minimumSize">
-      <size>
-       <width>50</width>
-       <height>0</height>
-      </size>
-     </property>
-     <property name="frameShape">
-      <enum>QFrame::Shape::StyledPanel</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Shadow::Raised</enum>
-     </property>
-    </widget>
-   </item>
   </layout>
  </widget>
  <customwidgets>
-  <customwidget>
-   <class>PublishButtonRibbon</class>
-   <extends>QFrame</extends>
-   <header>publishbuttonribbon.h</header>
-   <container>1</container>
-  </customwidget>
- </customwidgets>
+  </customwidgets>
  <resources>
-  <include location="resources.qrc"/>
+  <include location="resources.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

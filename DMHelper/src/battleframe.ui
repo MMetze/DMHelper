@@ -18,19 +18,19 @@
   </property>
   <layout class="QGridLayout" name="gridLayout">
    <property name="leftMargin">
-    <number>3</number>
+    <number>0</number>
    </property>
    <property name="topMargin">
-    <number>3</number>
+    <number>0</number>
    </property>
    <property name="rightMargin">
-    <number>3</number>
+    <number>0</number>
    </property>
    <property name="bottomMargin">
-    <number>3</number>
+    <number>0</number>
    </property>
    <property name="spacing">
-    <number>3</number>
+    <number>0</number>
    </property>
    <item row="0" column="0">
     <widget class="QSplitter" name="splitter">
@@ -206,6 +206,9 @@
          </item>
          <item>
           <widget class="QPushButton" name="btnSort">
+           <property name="visible">
+            <bool>false</bool>
+           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>
@@ -247,6 +250,9 @@
          </item>
          <item>
           <widget class="QPushButton" name="btnClear">
+           <property name="visible">
+            <bool>false</bool>
+           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>

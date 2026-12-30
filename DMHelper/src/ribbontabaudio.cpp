@@ -31,11 +31,6 @@ RibbonTabAudio::~RibbonTabAudio()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabAudio::getPublishRibbon()
-{
-    return ui->framePublish;
-}
-
 void RibbonTabAudio::setTrackType(int type)
 {
     if(type == _trackType)

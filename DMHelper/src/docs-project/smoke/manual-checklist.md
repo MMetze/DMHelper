@@ -47,6 +47,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 ### S02 Campaign lifecycle and tree
 - [ ] **Open** `C:\SmokeRun\Smoke Realm.xml`. Tree: Notes, Party (Smoke Fighter, Smoke Wizard), Adventures › Smoke Adventure › Secret Notes, World › Linked Lore, Smoke Tone A.
 - [ ] Select **Adventures**, **Campaign › Map**, name `Square Map`, file `smoke-map-square.png`, **Add Fow Layer** ticked → **Create Entry**.
+- [ ] Select **Adventures**, **Campaign › Map**, name `Blank Map`, no file, **Add Blank Layer** ticked with a colour of your choice, **Add Drawing Layer** ticked, **Add Fow Layer** unticked → **Create Entry**. → an empty map in that colour. **Draw** a path and a straight line → both start where you pressed, not in the top-left corner.
 - [ ] Under Square Map add **Combat** `Smoke Battle` (**Select Source...** → Square Map, **Add Grid Layer** ticked, **Add Fow Layer** unticked).
 - [ ] Rename *Smoke Adventure* to `Smoke Adventure 2` (<kbd>F2</kbd>). Drag *Linked Lore* under *Adventures*. **Set Icon...** on Notes → `smoke-token.png`.
 - [ ] **Save As** `C:\SmokeRun\Smoke Realm 2.xml`, **Close**, reopen from **Recent Campaigns**. → same tree, names, parents, icon; the entry you had selected is selected.
@@ -80,14 +81,14 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 - [ ] **Damage...** `40` → 0, *unconscious* condition shown, **Next** skips it.
 - [ ] **Edit Conditions...** on a PC → tick *Poisoned* → icon shown; remove it → gone.
 - [ ] Smoke Sentinel row: *Smoke Burst* 2 → use once → 1; reset → 2. Nothing refills it on Next (K7, expected).
-- [ ] **Tools › Bestiary** › Smoke Sentinel still HP 22 (battle edits don't change the bestiary).
+- [ ] **DMHelper › Bestiary** › Smoke Sentinel still HP 22 (battle edits don't change the bestiary).
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
 ### S06 Grid, camera, Player's Window
 - [ ] Select *Square Map*, **Publish** → Player's Window opens; all black (fog).
 - [ ] Map tab **Fog of War**, **Clear** (confirm) → Player's Window shows the map; the four coloured corners and centre cross are visible.
-- [ ] View tab: **Select an area for the camera**, drag a box around the red corner only → Player's Window shows only that area.
+- [ ] **Camera** group: **Camera › Select...**, drag a box around the red corner only → Player's Window shows only that area.
 - [ ] Zoom and pan your own view (<kbd>Ctrl</kbd>+wheel, <kbd>Space</kbd>+drag) → Player's Window unchanged.
 - [ ] Rotate clockwise → players' picture turns 90°; rotate back.
 - [ ] Click in Player's Window, <kbd>F</kbd> → full screen; <kbd>Esc</kbd> → windowed. **Player's Window** button hides/shows it.
@@ -148,16 +149,18 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 ### S29 Workspace modes (PREP/PLAY)
 Uses `Smoke Realm.xml`, Square Map and the Smoke Battle from S02/S04, and *Smoke Sentinel* from S19's bestiary import
 (import `smoke-bestiary.xml` first if S19 hasn't run). Guide: *The workspace: PREP and PLAY*.
-- [ ] No campaign open → no PREP/PLAY switch in the bottom-right corner. Open the campaign → switch shows **PREP**.
-- [ ] PREP: select *Notes* → opens in the main area; no publish strip in the ribbon, no corner **Publish**.
+- [ ] No campaign open → no PREP/PLAY switch in the bottom-right corner, and only the **DMHelper** tab. Open the campaign → switch shows **PREP**; **Campaign** tab second, selected.
+- [ ] PREP: select *Notes* → opens in the main area; no corner **Publish**, <kbd>Ctrl</kbd>+<kbd>P</kbd> does nothing. Ribbon tabs: **DMHelper**, **Campaign**, **Entry** only (no Tools or Legacy). Toolbox: only the **Player's Window** group.
+- [ ] PREP: select Square Map → **Map** tab: View, Grid, Add, Table Display. Toolbox: Player's Window, Measure Distance (Line, Path, colour, width, style), Display, Combat, then Camera (5 buttons), Draw (Draw, tool menu, colour, line type, Width, Fill, font), Fog of War, Actions, Party (small buttons, wrapping to the panel width).
 - [ ] Tree: **Collapse** → edge tab only; click the tab → back. Unpin → tree lies over the main area; click in the main area → it closes. Pin again. Same for the toolbox (right).
+- [ ] Switch to **PLAY** with Square Map selected → **Map** tab: View, Camera (5 buttons), Draw (Draw and the tool menu), Fog of War, Actions, Party; Grid, Add, Table Display and the Draw settings are in the toolbox. The drawing tool button and **Brush** open menus. Back to **PREP** → groups return. With the **Map** tab selected, both switches keep **Map** selected. The title bar shows no `*` after either switch (nothing was edited).
 - [ ] Switch to **PLAY** with nothing published → main area blank in the Player's Window background colour; *Notes* moves to the staging panel (orange border).
 - [ ] Staging publish button → *Notes* moves to the main area, Player's Window shows `SMOKE-NOTES-001`; staging closes (nothing was published before).
 - [ ] Select Square Map → opens in staging. Zoom in on the red corner. Publish from staging → Square Map in the main area **at the same zoom**, Player's Window shows the map; *Notes* is now in staging, same panel width.
 - [ ] Select Square Map in the tree → staging minimises. Drag the grip on the edge → staging opens again.
 - [ ] Drag the staging edge narrower than a third of the main area → content is clipped, not squashed. **Move staging to the other side** → panel moves.
 - [ ] Select the Smoke Battle → staging, initiative list hidden. **Show the initiative list** → shown; rows wider than the list scroll sideways. Hide it again, publish → battle in the main area with the list **still hidden**; publish Square Map back from staging → the battle returns to staging with the list hidden.
-- [ ] Double-click *Smoke Sentinel* (or **Tools › Bestiary**) → bestiary page in staging, title **Bestiary**. Publish → bestiary page in the main area, Player's Window shows the monster's picture.
+- [ ] Double-click *Smoke Sentinel* (or **DMHelper › Bestiary**) → bestiary page in staging, title **Bestiary**. Publish → bestiary page in the main area, Player's Window shows the monster's picture.
 - [ ] <kbd>Alt</kbd>+<kbd>Left</kbd> / <kbd>Alt</kbd>+<kbd>Right</kbd> → steps through staging; the published entry is skipped. Switch to **PREP** → main area shows the selected entry; back/forward steps through the main area and skips the monster. Player's Window keeps its picture.
 - [ ] Note the panel widths and the staging side, close DMHelper and restart → same layout, starts in **PREP**.
 
@@ -175,8 +178,8 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 
 ### S14 World map and markers
-- [ ] New map `Wide Map` (`smoke-map-wide.png`). **World Map › Show Party**, **Scale** to taste, drag the token to the green corner.
-- [ ] **View › Scale** `100` (1000 px = 100). **Line** from red to green corner centre (750 px) → about 75.
+- [ ] New map `Wide Map` (`smoke-map-wide.png`). **Party › Show Party**, grid **Size** to taste, drag the token to the green corner.
+- [ ] **Edit Layers...** › add a Grid. **Grid** group: **Size** `50`, **Dist.** `10`. **Line** from red to green corner centre (750 px) → about 150, shown on the map next to the line. Save/reopen → **Dist.** still 10.
 - [ ] **Add Marker...** at the blue corner: title `Smoke Keep`, Encounter = *Secret Notes*, player-visible on. Another at yellow, player-visible off.
 - [ ] <kbd>Ctrl</kbd>+click Smoke Keep → *Secret Notes* opens.
 - [ ] Publish → Smoke Keep visible, the other not; descriptions never shown. **Show Markers** off → none.
@@ -189,7 +192,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 - [ ] Reorder: Blank above the map → covers the corner; Up/Down move it. **DM Visibility** off → hidden for you only.
 - [ ] **Link Visibilty to previous layer** on the Image row → follows the layer above.
 - [ ] **Remove Layer...** → confirm → gone.
-- [ ] Smoke Battle: add a **Drawing Layer**, **View › Draw**: line, rectangle (filled), text `SMOKE-DRAW`. Select one, <kbd>Delete</kbd> → gone. Save/reopen → drawings kept.
+- [ ] Smoke Battle: add a **Drawing Layer**, **Draw**: line, rectangle (filled), text `SMOKE-DRAW`. Select one, <kbd>Delete</kbd> → gone. Save/reopen → drawings kept.
 - [ ] Map **Colorize** › Sepia › OK → tinted; picture file unchanged.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
@@ -249,7 +252,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 ### S23 Calendar, countdown, overlays
 - [ ] <kbd>Ctrl</kbd>+<kbd>K</kbd>: Smoke Realm shows 31 December 1491. **Next Day** → 1 January 1492, 07:00. Set 28 February 1492, **Next Day** → 29 February.
 - [ ] **Countdown**: 0 h 0 m 5 s, **Start** → counts to 0 and stops; **Reset** → 5 s.
-- [ ] **Campaign › Overlays**: add Counter (10), Timer (600), Fear. Publish a map → overlays on top. Counter +1 → 11. Timer play → counts down. Reorder, hide one.
+- [ ] Toolbox **Player's Window › Overlays**: add Counter (10), Timer (600), Fear. Publish a map → overlays on top. Counter +1 → 11. Timer play → counts down. Reorder, hide one.
 - [ ] Save/reopen → date, overlays, counter 11 kept; timer not running.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
@@ -282,7 +285,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 ### S27 Platforms and displays
 - [ ] Repeat S01, S06–S08, S11, S12, S17 on each released package (Windows x64, Windows ARM64, macOS Apple Silicon/Intel).
 - [ ] Two monitors with different scaling: Player's Window full screen on the second → no clipping; drag between monitors.
-- [ ] **Tools › Configure** › **Auto-Fit** on the table screen (or Blocked: no physical size reported); **Lock Grid** → camera can't zoom.
+- [ ] **Table Display › Configure** › **Auto-Fit** on the table screen (or Blocked: no physical size reported); **Lock Grid** → camera can't zoom.
 - [ ] Offline (network off): open Smoke Realm and run a battle → no errors.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:

@@ -19,7 +19,7 @@ DMHelper can play four kinds of sound track:
 | Kind | Add it with | What it is |
 |---|---|---|
 | **Sound file** | **Add Sound** on the **Campaign** tab | A music or sound file on your computer: MP3, WAV, OGG and the other usual formats. |
-| **YouTube** | **YouTube** on the **Legacy** tab | The sound from a YouTube video, streamed while you play. Needs an internet connection. |
+| **YouTube** | Not on the ribbon in this version (campaigns that have YouTube sounds still play them) | The sound from a YouTube video, streamed while you play. Needs an internet connection. |
 | **Syrinscape** | **Syrinscape** on the **Campaign** tab | A link that starts a mood or one-shot in the Syrinscape desktop app. Windows only. |
 | **Syrinscape Online** | **Syrin Online** on the **Campaign** tab | A remote-control link for the Syrinscape online player. Needs an internet connection. |
 
@@ -32,8 +32,8 @@ Click **Add Sound** and pick a file. The track is named after the file.
 
 ### YouTube {#audio-youtube}
 
-Click **YouTube**, paste the video's address (for example `https://www.youtube.com/watch?v=...`), and click **OK**.
-DMHelper plays the video's sound.
+The **YouTube** button isn't on the ribbon in this version, so you can't add new YouTube tracks. YouTube tracks
+already in a campaign still play the video's sound.
 
 ::: warning
 YouTube playback depends on YouTube and on DMHelper's link service, and YouTube changes often. If a track won't play,
@@ -96,7 +96,7 @@ the track in the tree.
 ## The soundboard {#audio-soundboard}
 
 The soundboard puts your sounds in groups on one screen: *Tavern*, *Combat*, *Weather*, *Dragon*. Open it with
-**Soundboard** on the **Tools** tab, or <kbd>Ctrl</kbd>+<kbd>G</kbd>.
+**Soundboard** on the **DMHelper** tab, or <kbd>Ctrl</kbd>+<kbd>G</kbd>.
 
 - **New Group** adds a group. Type its name in the group's header.
 - **Sound File**, **Youtube** and **Syrinscape** add a new track to the campaign, ready to drag into a group.

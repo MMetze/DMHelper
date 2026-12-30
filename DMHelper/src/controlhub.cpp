@@ -13,9 +13,16 @@
 #include "ribbontabworldmap.h"
 #include "ribbontabaudio.h"
 #include "ribbontablegacy.h"
+#include "ribbontabmap.h"
+#include "publishbuttonribbon.h"
+#include "controlgroupmanager.h"
+#include <QScopedValueRollback>
 #include <QDebug>
 
-ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QObject* parent) :
+// The Campaign tab comes right after the DMHelper tab
+static constexpr int CAMPAIGN_TAB_POSITION = 1;
+
+ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolboxLayout, QObject* parent) :
     QObject(parent),
     _ribbon(ribbon),
     _fileControls(nullptr),
@@ -28,38 +35,68 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QObject* parent) 
     _worldMapControls(nullptr),
     _audioControls(nullptr),
     _legacyControls(nullptr),
+    _mapTab(nullptr),
+    _playersWindowControls(nullptr),
+    _groupManager(nullptr),
+    _editorTabSelected(false),
+    _updatingTabs(false),
     _activeFrame(),
     _publishFrame(),
     _publishConnections()
 {
-    // The File, Campaign and Tools tabs are always shown
+    // The DMHelper (File) tab is always shown, the Campaign tab while a campaign is open (see setCampaignOpen)
     _fileControls = new RibbonTabFile(tabParent);
     _ribbon->enableTab(_fileControls);
     _campaignControls = new RibbonTabCampaign(tabParent);
-    _ribbon->enableTab(_campaignControls);
+    _campaignControls->hide();
+
+    // Controllers whose controls are placed by the group manager (in the Map tab or the toolbox): never shown as tabs
     _toolsControls = new RibbonTabTools(tabParent);
-    _ribbon->enableTab(_toolsControls);
-
-    // The Legacy tab is always shown and always the last tab
-    _legacyControls = new RibbonTabLegacy(tabParent);
-    _ribbon->setTrailingTab(_legacyControls);
-
-    // The editor tabs are shown for the entry types that use them (see showControlsForType)
+    _toolsControls->hide();
     _battleMapControls = new RibbonTabBattleMap(tabParent);
     _battleMapControls->hide();
     _battleViewControls = new RibbonTabBattleView(tabParent);
     _battleViewControls->hide();
     _battleControls = new RibbonTabBattle(tabParent);
     _battleControls->hide();
-    _textControls = new RibbonTabText(tabParent);
-    _textControls->hide();
     _worldMapControls = new RibbonTabWorldMap(tabParent);
     _worldMapControls->hide();
+    _playersWindowControls = new PublishButtonRibbon(tabParent);
+    _playersWindowControls->hide();
+    _ribbon->setPublishButtons(_playersWindowControls);
+
+    // The Legacy tab keeps its controls but is not shown (its Statistics button is with the combat controls)
+    _legacyControls = new RibbonTabLegacy(tabParent);
+    _legacyControls->hide();
+
+    // The editor tabs are shown for the entry types that use them (see showControlsForType)
+    _mapTab = new RibbonTabMap(tabParent);
+    _mapTab->hide();
+    _textControls = new RibbonTabText(tabParent);
+    _textControls->hide();
     _audioControls = new RibbonTabAudio(tabParent);
     _audioControls->hide();
 
-    // Maps are battles: the View tab always works in battle mode
-    _battleViewControls->setIsBattle(true);
+    // The map and battle controls: ALWAYS in the Map tab, PREP/PLAY in the Map tab in that mode and in the toolbox in
+    // the other one, NEVER in the toolbox. The Player's Window group is always in the toolbox, and so are the drawing
+    // settings (under Draw).
+    _groupManager = new ControlGroupManager(_mapTab, toolboxLayout, this);
+    _groupManager->addGroup(tr("Player's Window"), ControlGroupManager::Category_Global, _playersWindowControls->getPlayersWindowControls());
+    _groupManager->addGroup(tr("View"), ControlGroupManager::Category_Always, _battleViewControls->getViewControls());
+    _groupManager->addGroup(tr("Grid"), ControlGroupManager::Category_Prep, _battleMapControls->getGridControls());
+    _groupManager->addGroup(tr("Add"), ControlGroupManager::Category_Prep, _battleControls->getAddControls() << _worldMapControls->getAddMarkerButton());
+    _groupManager->addGroup(tr("Table Display"), ControlGroupManager::Category_Prep, _toolsControls->getTableDisplayControls());
+    _groupManager->addGroup(tr("Camera"), ControlGroupManager::Category_Play, _battleViewControls->getCameraControls());
+    _groupManager->addGroup(tr("Draw"), ControlGroupManager::Category_Play, _battleViewControls->getDrawControls(), _battleViewControls->getDrawSettingsControls());
+    _groupManager->addGroup(tr("Fog of War"), ControlGroupManager::Category_Play, _battleMapControls->getFoWControls());
+    _groupManager->addGroup(tr("Actions"), ControlGroupManager::Category_Play, _battleControls->getActionControls());
+    _groupManager->addGroup(tr("Party"), ControlGroupManager::Category_Play, _worldMapControls->getPartyControls());
+    _groupManager->addGroup(tr("Measure Distance"), ControlGroupManager::Category_Never, _battleViewControls->getMeasureControls());
+    _groupManager->addGroup(tr("Display"), ControlGroupManager::Category_Never, _battleControls->getDisplayControls() << _worldMapControls->getShowMarkersButton());
+    _groupManager->addGroup(tr("Combat"), ControlGroupManager::Category_Never, _battleControls->getCombatControls() << _legacyControls->getStatisticsButton());
+    _groupManager->initialize();
+
+    connect(_ribbon, &QTabWidget::currentChanged, this, &ControlHub::handleRibbonTabChanged);
 }
 
 ControlHub::~ControlHub()
@@ -128,6 +165,16 @@ RibbonTabLegacy* ControlHub::getLegacyControls() const
     return _legacyControls;
 }
 
+RibbonTabMap* ControlHub::getMapTab() const
+{
+    return _mapTab;
+}
+
+PublishButtonRibbon* ControlHub::getPlayersWindowControls() const
+{
+    return _playersWindowControls;
+}
+
 CampaignObjectFrame* ControlHub::getActiveFrame() const
 {
     return _activeFrame;
@@ -143,14 +190,16 @@ void ControlHub::showControlsForType(int objectType)
     if(!_ribbon)
         return;
 
+    // Removing the current tab makes Qt select another one: that is not the DM's choice, so it is not remembered
+    QScopedValueRollback<bool> updatingGuard(_updatingTabs, true);
+
+    bool mapControls = false;
     switch(objectType)
     {
         case DMHelper::CampaignType_Battle:
         case DMHelper::CampaignType_BattleContent:
-            _ribbon->enableTab(_battleViewControls);
-            _ribbon->enableTab(_battleMapControls);
-            _ribbon->enableTab(_battleControls);
-            _ribbon->enableTab(_worldMapControls); // party icon and markers
+            mapControls = true;
+            _ribbon->enableTab(_mapTab);
             _ribbon->disableTab(_textControls);
             _ribbon->disableTab(_audioControls);
             break;
@@ -158,18 +207,12 @@ void ControlHub::showControlsForType(int objectType)
         case DMHelper::CampaignType_Text:
         case DMHelper::CampaignType_LinkedText:
             _ribbon->enableTab(_textControls);
-            _ribbon->disableTab(_battleMapControls);
-            _ribbon->disableTab(_battleViewControls);
-            _ribbon->disableTab(_battleControls);
-            _ribbon->disableTab(_worldMapControls);
+            _ribbon->disableTab(_mapTab);
             _ribbon->disableTab(_audioControls);
             break;
         case DMHelper::CampaignType_AudioTrack:
             _ribbon->enableTab(_audioControls);
-            _ribbon->disableTab(_battleMapControls);
-            _ribbon->disableTab(_battleViewControls);
-            _ribbon->disableTab(_battleControls);
-            _ribbon->disableTab(_worldMapControls);
+            _ribbon->disableTab(_mapTab);
             _ribbon->disableTab(_textControls);
             break;
         case DMHelper::CampaignType_Party:
@@ -178,14 +221,65 @@ void ControlHub::showControlsForType(int objectType)
         case DMHelper::CampaignType_WelcomeScreen:
         case DMHelper::CampaignType_Combatant:
         default:
-            _ribbon->disableTab(_battleMapControls);
-            _ribbon->disableTab(_battleViewControls);
-            _ribbon->disableTab(_battleControls);
-            _ribbon->disableTab(_worldMapControls);
+            _ribbon->disableTab(_mapTab);
             _ribbon->disableTab(_textControls);
             _ribbon->disableTab(_audioControls);
             break;
     }
+
+    if(_groupManager)
+        _groupManager->setMapControlsActive(mapControls);
+
+    // The DM was working in an editor tab: keep them in the editor tab that is now shown
+    if(_editorTabSelected)
+    {
+        const QList<QWidget*> editorTabs = {_mapTab, _textControls, _audioControls};
+        for(QWidget* editorTab : editorTabs)
+        {
+            if((editorTab) && (_ribbon->indexOf(editorTab) != -1))
+            {
+                _ribbon->setCurrentWidget(editorTab);
+                break;
+            }
+        }
+    }
+}
+
+void ControlHub::setPlay(bool play)
+{
+    if(_groupManager)
+        _groupManager->setPlay(play);
+}
+
+void ControlHub::setCampaignOpen(bool open)
+{
+    if(!_ribbon)
+        return;
+
+    if(_campaignControls)
+    {
+        _campaignControls->setCampaignEnabled(open);
+        if(open)
+            _ribbon->enableTab(_campaignControls, CAMPAIGN_TAB_POSITION);
+        else
+            _ribbon->disableTab(_campaignControls);
+    }
+
+    if(_legacyControls)
+        _legacyControls->setCampaignEnabled(open);
+}
+
+void ControlHub::handleRibbonTabChanged(int index)
+{
+    if((_updatingTabs) || (!_ribbon) || (index < 0))
+        return;
+
+    _editorTabSelected = isEditorTab(_ribbon->widget(index));
+}
+
+bool ControlHub::isEditorTab(QWidget* page) const
+{
+    return (page) && ((page == _mapTab) || (page == _textControls) || (page == _audioControls));
 }
 
 void ControlHub::setActiveFrame(CampaignObjectFrame* frame)

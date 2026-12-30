@@ -4,6 +4,7 @@
 #include "ribbonframe.h"
 
 class QActionGroup;
+#include <QList>
 
 namespace Ui {
 class RibbonTabBattle;
@@ -17,7 +18,14 @@ public:
     explicit RibbonTabBattle(QWidget *parent = nullptr);
     ~RibbonTabBattle();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
+    // Add PC, monsters, NPC, object and event
+    QList<QWidget*> getAddControls() const;
+    // Cast spell, effects and duplicate
+    QList<QWidget*> getActionControls() const;
+    // Show living, dead, effects and movement
+    QList<QWidget*> getDisplayControls() const;
+    // Initiative display, lair actions, sort and clear done
+    QList<QWidget*> getCombatControls() const;
 
 public slots:
     void setShowLiving(bool checked);
@@ -27,6 +35,11 @@ public slots:
     void setLairActionsVisible(bool visible);
     void setLairActionsChecked(bool checked);
     void setInitiativeType(int initiativeType);
+    // Sort is only available while the initiative order is in use
+    void setSortEnabled(bool enabled);
+    void setSortVisible(bool visible);
+    // Clear Done is only shown when the ruleset has a Done checkbox for combatants
+    void setClearDoneVisible(bool visible);
 
 signals:
     void addCharacterClicked();
@@ -50,9 +63,8 @@ signals:
     void lairActionsClicked(bool checked);
     void addEventClicked();
     void initiativeTypeSelected(int initiativeType);
-
-protected:
-    virtual void showEvent(QShowEvent *event) override;
+    void sortClicked();
+    void clearDoneClicked();
 
 protected slots:
     void selectEffectAction(QAction* action);

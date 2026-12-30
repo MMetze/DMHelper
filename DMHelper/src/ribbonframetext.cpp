@@ -34,11 +34,6 @@ RibbonFrameText::~RibbonFrameText()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonFrameText::getPublishRibbon()
-{
-    return nullptr;
-}
-
 void RibbonFrameText::setColor(const QColor& color)
 {
     ui->btnColor->setColor(color); // color button takes care of the signal and duplicates

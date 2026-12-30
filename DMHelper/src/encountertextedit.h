@@ -168,6 +168,7 @@ protected:
     bool _isPublishing;
     bool _isCodeView;
     bool _storingEncounter;
+    QString _loadedText; // Linked entries: toHtml() as last loaded or stored, to tell real edits from Qt's reformatting
 
     QSize _targetSize;
     int _rotation;

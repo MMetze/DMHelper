@@ -23,6 +23,8 @@ RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     connect(ui->btnShowMovement, SIGNAL(clicked(bool)), this, SIGNAL(showMovementClicked(bool)));
     connect(ui->btnLairActions, SIGNAL(clicked(bool)), this, SIGNAL(lairActionsClicked(bool)));
     connect(ui->btnAddEvent, SIGNAL(clicked(bool)), this, SIGNAL(addEventClicked()));
+    connect(ui->btnSort, &QAbstractButton::clicked, this, &RibbonTabBattle::sortClicked);
+    connect(ui->btnClear, &QAbstractButton::clicked, this, &RibbonTabBattle::clearDoneClicked);
 
     QMenu* effectMenu = new QMenu(this);
     QAction* actionAddRadius = new QAction(QIcon(":/img/data/icon_neweffectradius.png"), QString("Add Radius" ));
@@ -86,11 +88,6 @@ RibbonTabBattle::~RibbonTabBattle()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabBattle::getPublishRibbon()
-{
-    return ui->framePublish;
-}
-
 void RibbonTabBattle::setShowLiving(bool checked)
 {
     ui->btnShowLiving->setChecked(checked);
@@ -133,29 +130,39 @@ void RibbonTabBattle::setInitiativeType(int initiativeType)
     }
 }
 
-void RibbonTabBattle::showEvent(QShowEvent *event)
+QList<QWidget*> RibbonTabBattle::getAddControls() const
 {
-    RibbonFrame::showEvent(event);
+    return {ui->btnAddCharacter, ui->btnAddMonsters, ui->btnAddNPC, ui->btnAddObject, ui->btnAddEvent};
+}
 
-    int frameHeight = height();
+QList<QWidget*> RibbonTabBattle::getActionControls() const
+{
+    return {ui->btnCastSpell, ui->btnEffects, ui->btnDuplicate};
+}
 
-    setStandardButtonSize(*ui->btnAddCharacter, frameHeight);
-    setStandardButtonSize(*ui->btnAddMonsters, frameHeight);
-    setStandardButtonSize(*ui->btnAddNPC, frameHeight);
-    setStandardButtonSize(*ui->btnAddObject, frameHeight);
-    setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->btnCastSpell, frameHeight);
-    setLineHeight(*ui->line_5, frameHeight);
-    setStandardButtonSize(*ui->btnEffects, frameHeight);
-    setStandardButtonSize(*ui->btnDuplicate, frameHeight);
-    setLineHeight(*ui->line_4, frameHeight);
-    setStandardButtonSize(*ui->btnShowLiving, frameHeight);
-    setStandardButtonSize(*ui->btnShowDead, frameHeight);
-    setStandardButtonSize(*ui->btnShowEffects, frameHeight);
-    setStandardButtonSize(*ui->btnShowMovement, frameHeight);
-    setStandardButtonSize(*ui->btnLairActions, frameHeight);
-    setStandardButtonSize(*ui->btnAddEvent, frameHeight);
-    setStandardButtonSize(*ui->btnInitiativeDisplay, frameHeight);
+QList<QWidget*> RibbonTabBattle::getDisplayControls() const
+{
+    return {ui->btnShowLiving, ui->btnShowDead, ui->btnShowEffects, ui->btnShowMovement};
+}
+
+QList<QWidget*> RibbonTabBattle::getCombatControls() const
+{
+    return {ui->btnInitiativeDisplay, ui->btnLairActions, ui->btnSort, ui->btnClear};
+}
+
+void RibbonTabBattle::setSortEnabled(bool enabled)
+{
+    ui->btnSort->setEnabled(enabled);
+}
+
+void RibbonTabBattle::setSortVisible(bool visible)
+{
+    ui->btnSort->setVisible(visible);
+}
+
+void RibbonTabBattle::setClearDoneVisible(bool visible)
+{
+    ui->btnClear->setVisible(visible);
 }
 
 void RibbonTabBattle::selectEffectAction(QAction* action)

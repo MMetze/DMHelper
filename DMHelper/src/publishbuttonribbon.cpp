@@ -37,6 +37,8 @@ PublishButtonRibbon::PublishButtonRibbon(QWidget *parent) :
     connect(ui->btnColor, SIGNAL(colorChanged(const QColor&)), this, SLOT(handleColorChanged(const QColor&)));
 
     connect(ui->btnPlayersWindow, SIGNAL(clicked(bool)), this, SIGNAL(playersWindowClicked(bool)));
+    connect(ui->btnOverlays, &QAbstractButton::clicked, this, &PublishButtonRibbon::overlaysClicked);
+    connect(ui->btnTransitions, &QAbstractButton::clicked, this, &PublishButtonRibbon::transitionsClicked);
 
     setDefaults();
 
@@ -69,9 +71,9 @@ int PublishButtonRibbon::getRotation() const
     return ui->btnColor->getRotation();
 }
 
-PublishButtonRibbon* PublishButtonRibbon::getPublishRibbon()
+QList<QWidget*> PublishButtonRibbon::getPlayersWindowControls() const
 {
-    return this;
+    return {ui->btnShareNetwork, ui->btnPlayersWindow, ui->btnCW, ui->btnColor, ui->btnCCW, ui->btnOverlays, ui->btnTransitions};
 }
 
 void PublishButtonRibbon::setChecked(bool checked)
@@ -159,24 +161,6 @@ void PublishButtonRibbon::setShareState(int state)
             ui->btnShareNetwork->setToolTip(QString("Share: Share the Player's Window on the network, so players can watch it in a web browser"));
             break;
     }
-}
-
-void PublishButtonRibbon::showEvent(QShowEvent *event)
-{
-    RibbonFrame::showEvent(event);
-
-    int frameHeight = height();
-
-    setStandardButtonSize(*ui->btnPublish, frameHeight);
-    setStandardButtonSize(*ui->btnShareNetwork, frameHeight);
-
-    setLineHeight(*ui->line_2, frameHeight);
-
-    setStandardButtonSize(*ui->btnPlayersWindow, frameHeight);
-    setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->btnCW, frameHeight);
-    setStandardButtonSize(*ui->btnColor, frameHeight);
-    setStandardButtonSize(*ui->btnCCW, frameHeight);
 }
 
 void PublishButtonRibbon::handleShareClicked(bool checked)

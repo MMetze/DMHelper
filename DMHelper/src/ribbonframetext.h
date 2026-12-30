@@ -15,7 +15,6 @@ public:
     explicit RibbonFrameText(QWidget *parent = nullptr);
     ~RibbonFrameText();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
 
 public slots:
     void setColor(const QColor& color);

@@ -5,7 +5,6 @@
 
 class QLabel;
 class QAbstractButton;
-class PublishButtonRibbon;
 
 class RibbonFrame : public QFrame
 {
@@ -13,8 +12,6 @@ class RibbonFrame : public QFrame
 public:
     explicit RibbonFrame(QWidget *parent = nullptr);
     virtual ~RibbonFrame() override;
-
-    virtual PublishButtonRibbon* getPublishRibbon() = 0;
 
     // Ribbon buttons have no label (the name is in the tooltip): a square button filling the ribbon height, wider for
     // tool buttons with a separate menu arrow

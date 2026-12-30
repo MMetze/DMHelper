@@ -81,6 +81,7 @@
 #include "battledialogmodel.h"
 #include "ribbontabfile.h"
 #include "ribbontabcampaign.h"
+#include "publishbuttonribbon.h"
 #include "ribbontabtools.h"
 #include "ribbontabbattlemap.h"
 #include "ribbontabbattleview.h"
@@ -394,8 +395,8 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_controlHub->getLegacyControls(), SIGNAL(newYoutubeClicked()), this, SLOT(newYoutubeEntry()));
     connect(_controlHub->getCampaignControls(), SIGNAL(removeItemClicked()), this, SLOT(removeCurrentItem()));
     connect(_controlHub->getCampaignControls(), SIGNAL(showNotesClicked()), this, SLOT(showNotes()));
-    connect(_controlHub->getCampaignControls(), SIGNAL(showOverlaysClicked()), this, SLOT(showOverlays()));
-    connect(_controlHub->getCampaignControls(), SIGNAL(showTransitionsClicked()), this, SLOT(showPublishTransitions()));
+    connect(_controlHub->getPlayersWindowControls(), &PublishButtonRibbon::overlaysClicked, this, &MainWindow::showOverlays);
+    connect(_controlHub->getPlayersWindowControls(), &PublishButtonRibbon::transitionsClicked, this, &MainWindow::showPublishTransitions);
     QShortcut* notesShortcut = new QShortcut(QKeySequence(tr("Ctrl+Alt+N", "Add Note")), this);
     connect(notesShortcut, SIGNAL(activated()), this, SLOT(addNote()));
     connect(_controlHub->getCampaignControls(), SIGNAL(exportItemClicked()), this, SLOT(exportCurrentItem()));
@@ -404,15 +405,15 @@ MainWindow::MainWindow(QWidget *parent) :
     enableCampaignMenu();
 
     // Tools Menu
-    connect(_controlHub->getToolsControls(), SIGNAL(bestiaryClicked()), this, SLOT(openBestiary()));
+    connect(_controlHub->getFileControls(), SIGNAL(bestiaryClicked()), this, SLOT(openBestiary()));
     QShortcut* bestiaryShortcut = new QShortcut(QKeySequence(tr("Ctrl+M", "Open Bestiary")), this);
     connect(bestiaryShortcut, SIGNAL(activated()), this, SLOT(openBestiary()));
     connect(_controlHub->getCampaignControls(), SIGNAL(exportBestiaryClicked()), this, SLOT(exportBestiary()));
     connect(_controlHub->getCampaignControls(), SIGNAL(importBestiaryClicked()), this, SLOT(importBestiary()));
-    connect(_controlHub->getToolsControls(), SIGNAL(spellbookClicked()), this, SLOT(openSpellbook()));
+    connect(_controlHub->getFileControls(), SIGNAL(spellbookClicked()), this, SLOT(openSpellbook()));
     QShortcut* openSpellbookShortcut = new QShortcut(QKeySequence(tr("Ctrl+H", "Open Spellbook")), this);
     connect(openSpellbookShortcut, SIGNAL(activated()), this, SLOT(openSpellbook()));
-    connect(_controlHub->getToolsControls(), SIGNAL(mapManagerClicked()), this, SLOT(openMapManager()));
+    connect(_controlHub->getFileControls(), SIGNAL(mapManagerClicked()), this, SLOT(openMapManager()));
     connect(_controlHub->getLegacyControls(), SIGNAL(rollDiceClicked()), this, SLOT(openDiceDialog()));
     QShortcut* diceRollShortcut = new QShortcut(QKeySequence(tr("Ctrl+D", "Roll Dice")), this);
     connect(diceRollShortcut, SIGNAL(activated()), this, SLOT(openDiceDialog()));
@@ -646,19 +647,19 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(this, &MainWindow::campaignLoaded, this, &MainWindow::updateDMScreen);
     updateDMScreen();
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::screenClicked, this, &MainWindow::handleOpenDMScreen);
+    connect(_controlHub->getFileControls(), &RibbonTabFile::screenClicked, this, &MainWindow::handleOpenDMScreen);
     QShortcut* dmScreenShortcut = new QShortcut(QKeySequence(tr("Ctrl+E", "DM Screen")), this);
     connect(dmScreenShortcut, &QShortcut::activated, this, &MainWindow::handleOpenDMScreen);
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::tablesClicked, this, &MainWindow::handleOpenTables);
+    connect(_controlHub->getFileControls(), &RibbonTabFile::tablesClicked, this, &MainWindow::handleOpenTables);
     QShortcut* tablesShortcut = new QShortcut(QKeySequence(tr("Ctrl+T", "Tables")), this);
     connect(tablesShortcut, &QShortcut::activated, this, &MainWindow::handleOpenTables);
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::referenceClicked, this, [this]() {openQuickref(QString());});
+    connect(_controlHub->getFileControls(), &RibbonTabFile::referenceClicked, this, [this]() {openQuickref(QString());});
     QShortcut* referenceShortcut = new QShortcut(QKeySequence(tr("Ctrl+R", "Reference")), this);
     connect(referenceShortcut, &QShortcut::activated, this, [=]() {openQuickref(QString());});
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::soundboardClicked, this, &MainWindow::handleOpenSoundboard);
+    connect(_controlHub->getFileControls(), &RibbonTabFile::soundboardClicked, this, &MainWindow::handleOpenSoundboard);
     QShortcut* soundboardShortcut = new QShortcut(QKeySequence(tr("Ctrl+G", "Soundboard")), this);
     connect(soundboardShortcut, &QShortcut::activated, this, &MainWindow::handleOpenSoundboard);
 
@@ -668,7 +669,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
     connect(_controlHub->getLegacyControls(), &RibbonTabLegacy::countdownClicked, this, &MainWindow::handleOpenCountdown);
 
-    connect(_controlHub->getToolsControls(), &RibbonTabTools::searchClicked, this, &MainWindow::handleOpenGlobalSearch);
+    connect(_controlHub->getCampaignControls(), &RibbonTabCampaign::searchClicked, this, &MainWindow::handleOpenGlobalSearch);
     QShortcut* searchShortcut = new QShortcut(QKeySequence(tr("Ctrl+F", "Search")), this);
     connect(searchShortcut, &QShortcut::activated, this, &MainWindow::handleOpenGlobalSearch);
 
@@ -1466,7 +1467,7 @@ void MainWindow::readQuickRef()
     QuickRef::Instance()->readQuickRef(quickRefFile);
 
     // The Reference button is only shown while the campaign's ruleset has a quick reference
-    _controlHub->getToolsControls()->setReferenceVisible(QuickRef::Instance()->count() > 0);
+    _controlHub->getFileControls()->setReferenceVisible(QuickRef::Instance()->count() > 0);
 
     qDebug() << "[MainWindow] Quick Reference reading complete: " << quickRefFile;
 }
@@ -1682,7 +1683,7 @@ void MainWindow::setupRibbonBar()
 {
     // The control hub creates the ribbon tabs and binds them to the active editor frame
     RibbonMain* ribbon = new RibbonMain(this);
-    _controlHub = new ControlHub(ribbon, this, this);
+    _controlHub = new ControlHub(ribbon, this, ui->layoutToolboxGroups, this);
 
     connect(ribbon->getPublishRibbon(), SIGNAL(playersWindowClicked(bool)), this, SLOT(showPublishWindow(bool)));
     QShortcut* publishShortcut = new QShortcut(QKeySequence(tr("Ctrl+P", "Publish")), this);
@@ -1829,8 +1830,7 @@ void MainWindow::deleteCampaign()
 
 void MainWindow::enableCampaignMenu()
 {
-    _controlHub->getCampaignControls()->setCampaignEnabled(_campaign != nullptr);
-    _controlHub->getLegacyControls()->setCampaignEnabled(_campaign != nullptr);
+    _controlHub->setCampaignOpen(_campaign != nullptr);
 }
 
 bool MainWindow::selectIndex(const QModelIndex& index)
@@ -2195,9 +2195,13 @@ void MainWindow::setWorkspaceMode(int mode)
         _modeSwitch->update();
     }
 
-    // No publishing in PREP: hide the publish controls. Anything already published stays on the player's window.
+    // No publishing in PREP: Ctrl+P does nothing. Anything already published stays on the player's window. The map
+    // controls of the mode move into the Map tab and those of the other mode into the toolbox.
     if(_controlHub)
+    {
         _controlHub->getRibbon()->setPublishVisible(play);
+        _controlHub->setPlay(play);
+    }
     _bestiaryDlg.setPublishVisible(play);
     updatePublishCornerButton();
 
@@ -2287,6 +2291,9 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
     if(_modeSwitch)
         _modeSwitch->setVisible(campaign != nullptr);
 
+    // Shows or hides the Campaign tab, before a tab is selected below
+    enableCampaignMenu();
+
     if(campaign)
     {
         QModelIndex firstIndex = _treeModel->index(0, 0);
@@ -2308,7 +2315,7 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
         connect(campaign, &Campaign::nameChanged, [=](CampaignObjectBase* object, const QString& name) {Q_UNUSED(object); setWindowTitle(QString("DMHelper - ") + name + QString("[*]")); });
         setWindowTitle(QString("DMHelper - ") + campaign->getName() + QString("[*]"));
 
-        _controlHub->getRibbon()->setCurrentIndex(1); // Shift to the Campaign tab
+        _controlHub->getRibbon()->setCurrentWidget(_controlHub->getCampaignControls()); // Shift to the Campaign tab
         QList<CampaignObjectBase*> parties = campaign->getChildObjectsByType(DMHelper::CampaignType_Party);
         for(CampaignObjectBase* party : parties)
             _controlHub->getWorldMapControls()->registerPartyIcon(dynamic_cast<Party*>(party));
@@ -2321,7 +2328,7 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
         // places, and the welcome page is only in the original central pane)
         _playController->closeAll();
         _playController->getCentralHost()->showPage(DMHelper::CampaignType_WelcomeScreen);
-        _controlHub->getRibbon()->setCurrentIndex(0); // Shift to the File tab
+        _controlHub->getRibbon()->setCurrentWidget(_controlHub->getFileControls()); // Shift to the File tab
         _controlHub->getCampaignControls()->setAddPCButton(false);
         _controlHub->getWorldMapControls()->clearPartyIcons();
 
@@ -2332,8 +2339,6 @@ void MainWindow::handleCampaignLoaded(Campaign* campaign)
 
         //too many calls to loadUITemplate, and to setMonster - let's minimize this...
     }
-
-    enableCampaignMenu();
 }
 
 void MainWindow::updateCampaignTree()
@@ -2670,7 +2675,7 @@ void MainWindow::updateDMScreen()
     }
 
     // The DM Screen button is only shown while the campaign's ruleset has a DM Screen
-    _controlHub->getToolsControls()->setScreenVisible(!dmScreenFile.isEmpty());
+    _controlHub->getFileControls()->setScreenVisible(!dmScreenFile.isEmpty());
 }
 
 void MainWindow::handleOpenTables()

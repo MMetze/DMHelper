@@ -21,6 +21,8 @@ static const QColor DEFAULT_DISTANCE_LINE_COLOR(Qt::yellow);
 static constexpr int DEFAULT_DISTANCE_LINE_TYPE = Qt::SolidLine;
 static constexpr int DEFAULT_DISTANCE_LINE_WIDTH = 1;
 static constexpr int DEFAULT_DISTANCE_SCALE = 0; // measure with the grid
+// The battle's own (legacy) distance scale is in units per this many pixels
+static constexpr qreal DISTANCE_SCALE_PIXELS = 1000.0;
 static constexpr bool DEFAULT_SHOW_MARKERS = true;
 
 BattleDialogModel::BattleDialogModel(EncounterBattle* encounter, const QString& name, QObject *parent) :
@@ -231,6 +233,29 @@ void BattleDialogModel::inputXML(const QDomElement &element, bool isImport)
             if(gridLayer)
                 _layerScene.insertLayer(fowPosition, gridLayer);
         }
+    }
+
+    // Older files could set a distance scale for the whole battle (units per DISTANCE_SCALE_PIXELS pixels). Measuring
+    // now uses each grid's distance per square: convert it for the grids. Without a grid the battle keeps the old scale.
+    if(_distanceScale > 0)
+    {
+        bool converted = false;
+        const QList<Layer*> gridLayers = _layerScene.getLayers(DMHelper::LayerType_Grid);
+        for(Layer* layer : gridLayers)
+        {
+            LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(layer);
+            if(!gridLayer)
+                continue;
+
+            GridConfig& config = gridLayer->getConfig();
+            const int distancePerSquare = qRound(static_cast<qreal>(_distanceScale) * config.getGridScale() / DISTANCE_SCALE_PIXELS);
+            QSignalBlocker blocker(&config);
+            config.setDistancePerSquare(qMax(1, distancePerSquare));
+            converted = true;
+        }
+
+        if(converted)
+            _distanceScale = DEFAULT_DISTANCE_SCALE;
     }
 
     // Todo: Layers - include active ID

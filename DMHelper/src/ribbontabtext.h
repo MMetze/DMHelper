@@ -15,7 +15,6 @@ public:
     explicit RibbonTabText(QWidget *parent = nullptr);
     virtual ~RibbonTabText() override;
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
 
     bool isPasteRich() const;
 

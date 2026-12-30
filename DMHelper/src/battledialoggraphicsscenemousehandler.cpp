@@ -11,6 +11,10 @@
 #include <QLine>
 #include <QtMath>
 
+// Measuring defaults until a scale is set: a grid square of this many pixels stands for this distance
+static constexpr qreal DEFAULT_DISTANCE_PIXELS_PER_SQUARE = 5.0;
+static constexpr qreal DEFAULT_DISTANCE_UNITS_PER_SQUARE = 5.0;
+
 BattleDialogGraphicsSceneMouseHandlerBase::BattleDialogGraphicsSceneMouseHandlerBase(BattleDialogGraphicsScene& scene) :
     QObject(),
     _scene(scene)
@@ -51,8 +55,8 @@ bool BattleDialogGraphicsSceneMouseHandlerBase::mouseReleaseEvent(QGraphicsScene
 
 BattleDialogGraphicsSceneMouseHandlerDistanceBase::BattleDialogGraphicsSceneMouseHandlerDistanceBase(BattleDialogGraphicsScene& scene)  :
     BattleDialogGraphicsSceneMouseHandlerBase(scene),
-    _heightDelta(0.0),
-    _scale(5.0),
+    _scale(DEFAULT_DISTANCE_PIXELS_PER_SQUARE),
+    _unitsPerSquare(DEFAULT_DISTANCE_UNITS_PER_SQUARE),
     _color(Qt::yellow),
     _lineType(Qt::SolidLine),
     _lineWidth(1)
@@ -63,15 +67,10 @@ BattleDialogGraphicsSceneMouseHandlerDistanceBase::~BattleDialogGraphicsSceneMou
 {
 }
 
-void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setHeightDelta(qreal heightDelta)
+void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setDistanceScale(qreal pixelsPerSquare, qreal unitsPerSquare)
 {
-    _heightDelta = heightDelta;
-    updateDistance();
-}
-
-void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setDistanceScale(qreal scale)
-{
-    _scale = scale;
+    _scale = pixelsPerSquare;
+    _unitsPerSquare = unitsPerSquare;
 }
 
 void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setDistanceLineColor(const QColor& color)
@@ -91,11 +90,7 @@ void BattleDialogGraphicsSceneMouseHandlerDistanceBase::setDistanceLineWidth(int
 
 QString BattleDialogGraphicsSceneMouseHandlerDistanceBase::createDistanceString(qreal lineDistance) const
 {
-    if(_heightDelta == 0.0)
-        return QString::number(lineDistance, 'f', 1);
-
-    qreal diagonal = qSqrt((lineDistance*lineDistance) + (_heightDelta*_heightDelta));
-    return QString::number(diagonal, 'f', 1) + QChar::LineFeed + QString("(") + QString::number(lineDistance, 'f', 1) + QString (")");
+    return QString::number(lineDistance, 'f', 1);
 }
 
 
@@ -217,7 +212,7 @@ void BattleDialogGraphicsSceneMouseHandlerDistance::updateDistance()
         return;
 
     QLineF line = _distanceLine->line();
-    qreal lineDistance = 5.0 * line.length() / _scale;
+    qreal lineDistance = _unitsPerSquare * line.length() / _scale;
 
     QString distanceText = createDistanceString(lineDistance);
 
@@ -265,6 +260,11 @@ bool BattleDialogGraphicsSceneMouseHandlerFreeDistance::mouseMoveEvent(QGraphics
     }
     else
     {
+        // Wait for a real move: a path without any line is empty, QGraphicsPathItem drops empty paths, and the next
+        // lineTo would then start at (0,0)
+        if(scenePos == _mouseDownPos)
+            return false;
+
         currentPath.moveTo(_mouseDownPos);
         currentPath.lineTo(scenePos);
         _distancePath = _scene.addPath(currentPath, QPen(QBrush(_color), _lineWidth, static_cast<Qt::PenStyle>(_lineType)));
@@ -284,8 +284,6 @@ bool BattleDialogGraphicsSceneMouseHandlerFreeDistance::mousePressEvent(QGraphic
     _mouseDownPos = mouseEvent->scenePos();
 
     _distanceText = _scene.addSimpleText(QString("0"));
-    if(_heightDelta != 0.0)
-        _distanceText->setText(QString::number(_heightDelta, 'f', 1) + QChar::LineFeed + QString("(0)"));
     _distanceText->setBrush(QBrush(_color));
     QFont textFont = _distanceText->font();
     textFont.setPointSize(16);
@@ -319,7 +317,7 @@ void BattleDialogGraphicsSceneMouseHandlerFreeDistance::updateDistance()
     if((!_distancePath) || (!_distanceText) || (_scale <= 0.0))
         return;
 
-    qreal lineDistance = 5.0 * _distancePath->path().length() / _scale;
+    qreal lineDistance = _unitsPerSquare * _distancePath->path().length() / _scale;
     QString distanceText = createDistanceString(lineDistance);
     _distanceText->setText(distanceText);
 

@@ -6,6 +6,7 @@
 RibbonMain::RibbonMain(QWidget *parent) :
     QTabWidget(parent),
     _publishProxy(),
+    _publishButtons(nullptr),
     _publishVisible(true),
     _trailingTab(nullptr)
 {
@@ -21,29 +22,42 @@ PublishButtonProxy* RibbonMain::getPublishRibbon()
     return &_publishProxy;
 }
 
-void RibbonMain::enableTab(RibbonFrame* page)
+void RibbonMain::setPublishButtons(PublishButtonRibbon* publishButtons)
 {
-    if(!page)
+    if(_publishButtons == publishButtons)
         return;
 
-    if(indexOf(page) == -1)
+    if(_publishButtons)
+        _publishProxy.removePublishButton(_publishButtons);
+
+    _publishButtons = publishButtons;
+
+    if(_publishButtons)
+        _publishProxy.addPublishButton(_publishButtons);
+}
+
+PublishButtonRibbon* RibbonMain::getPublishButtons() const
+{
+    return _publishButtons;
+}
+
+void RibbonMain::enableTab(RibbonFrame* page, int position)
+{
+    if((!page) || (indexOf(page) != -1))
+        return;
+
+    if(position >= 0)
     {
-        // New tabs go before the trailing tab, if it is shown
-        int trailingIndex = ((_trailingTab) && (page != _trailingTab)) ? indexOf(_trailingTab) : -1;
-        int index = (trailingIndex == -1) ? addTab(page, page->windowTitle()) : insertTab(trailingIndex, page, page->windowTitle());
-        if(index > 1)
-        {
-            // Set the publish button of the new page to match the state of the Campaign Tab publish button
-            RibbonFrame* campaignFrame = dynamic_cast<RibbonFrame*>(widget(1));
-            if(campaignFrame)
-            {
-                page->getPublishRibbon()->setColor(campaignFrame->getPublishRibbon()->getColor());
-                page->getPublishRibbon()->setRotation(campaignFrame->getPublishRibbon()->getRotation());
-            }
-        }
-        _publishProxy.addPublishButton(page->getPublishRibbon());
-        applyPublishVisible(page);
+        insertTab(qMin(position, count()), page, page->windowTitle());
+        return;
     }
+
+    // New tabs go before the trailing tab, if it is shown
+    int trailingIndex = ((_trailingTab) && (page != _trailingTab)) ? indexOf(_trailingTab) : -1;
+    if(trailingIndex == -1)
+        addTab(page, page->windowTitle());
+    else
+        insertTab(trailingIndex, page, page->windowTitle());
 }
 
 void RibbonMain::disableTab(RibbonFrame* page)
@@ -56,7 +70,6 @@ void RibbonMain::disableTab(RibbonFrame* page)
     {
         removeTab(pageIndex);
         page->hide();
-        _publishProxy.removePublishButton(page->getPublishRibbon());
     }
 }
 
@@ -68,35 +81,18 @@ void RibbonMain::setTrailingTab(RibbonFrame* page)
 
 void RibbonMain::clickPublish()
 {
-    if(!_publishVisible)
+    if((!_publishVisible) || (!_publishButtons))
         return;
 
-    // Set the publishbutton of the new page to match the state of the Campaign Tab publish button
-    RibbonFrame* campaignFrame = dynamic_cast<RibbonFrame*>(widget(1));
-    if(!campaignFrame)
-        return;
-
-    PublishButtonRibbon* publishRibbon = campaignFrame->getPublishRibbon();
-    if(!publishRibbon)
-        return;
-
-    publishRibbon->clickPublish();
+    _publishButtons->clickPublish();
 }
 
 void RibbonMain::setPublishVisible(bool visible)
 {
     _publishVisible = visible;
-    for(int i = 0; i < count(); ++i)
-        applyPublishVisible(dynamic_cast<RibbonFrame*>(widget(i)));
 }
 
 void RibbonMain::handleIndexChanged(int index)
 {
     qDebug() << "[RibbonMain] Ribbon index changed to " << index;
-}
-
-void RibbonMain::applyPublishVisible(RibbonFrame* page)
-{
-    if((page) && (page->getPublishRibbon()))
-        page->getPublishRibbon()->setVisible(_publishVisible);
 }

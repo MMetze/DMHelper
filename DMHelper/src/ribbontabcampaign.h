@@ -15,11 +15,9 @@ public:
     explicit RibbonTabCampaign(QWidget *parent = nullptr);
     ~RibbonTabCampaign();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
 
 public slots:
     void setCampaignEnabled(bool enabled);
-    void setUndoEnabled(bool enabled);
     void setAddPCButton(bool isPC);
 
 signals:
@@ -35,16 +33,13 @@ signals:
     void newSyrinscapeOnlineClicked();
     void removeItemClicked();
     void showNotesClicked();
-    void showOverlaysClicked();
-    void showTransitionsClicked();
     void importCharacterClicked();
     void exportItemClicked();
     void importItemClicked();
     void importBestiaryClicked();
     void exportBestiaryClicked();
 
-    void undoClicked();
-    void redoClicked();
+    void searchClicked();
 
 protected:
     virtual void showEvent(QShowEvent *event) override;

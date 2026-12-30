@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>RibbonTabText</class>
  <widget class="QFrame" name="RibbonTabText">
@@ -157,7 +157,7 @@
         <string>Paste Rich: Paste rich text including formatting or only as plain text</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -202,7 +202,7 @@
         <string>Hyperlink: Add a hyperlink</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -244,7 +244,7 @@
         <string>Checkbox: Add a checkbox</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -305,7 +305,7 @@
         <string>Animation: Toggle animation</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -399,7 +399,7 @@
         <string>Play: Play or pause the animation</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -444,7 +444,7 @@
         <string>Rewind: Restart the animation</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -508,7 +508,7 @@
         <string>Translate: Open the random text translation dialog</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -553,7 +553,7 @@
         <string>Code: Show the code view for the current content</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -607,31 +607,9 @@
      </property>
     </spacer>
    </item>
-   <item>
-    <widget class="PublishButtonRibbon" name="framePublish">
-     <property name="minimumSize">
-      <size>
-       <width>50</width>
-       <height>0</height>
-      </size>
-     </property>
-     <property name="frameShape">
-      <enum>QFrame::Shape::StyledPanel</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Shadow::Raised</enum>
-     </property>
-    </widget>
-   </item>
   </layout>
  </widget>
  <customwidgets>
-  <customwidget>
-   <class>PublishButtonRibbon</class>
-   <extends>QFrame</extends>
-   <header>publishbuttonribbon.h</header>
-   <container>1</container>
-  </customwidget>
   <customwidget>
    <class>RibbonFrameText</class>
    <extends>QFrame</extends>
@@ -640,7 +618,7 @@
   </customwidget>
  </customwidgets>
  <resources>
-  <include location="resources.qrc"/>
+  <include location="resources.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

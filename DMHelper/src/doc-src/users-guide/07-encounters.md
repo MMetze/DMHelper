@@ -43,8 +43,8 @@ A grid sizer (a see-through box with a 5 × 5 grid) appears in the top-left corn
   size.
 - Click the cross, or press <kbd>Esc</kbd>, if you'd rather set the grid by hand.
 
-You can bring the sizer back any time with **Resize** on the battle's **Map** tab. The same tab has the rest of the
-grid settings:
+You can bring the sizer back any time with **Resize** in the **Grid** group (the **Map** tab in PREP, the toolbox in
+PLAY). The same group has the rest of the grid settings:
 
 | Control | What it does |
 |---|---|
@@ -54,20 +54,22 @@ grid settings:
 | **Angle** | The angle of an isometric grid. |
 | **H-Shift**, **V-Shift** | Slide the grid sideways or up and down to line it up with the map. |
 | **Color**, **Width** | How the grid lines look. |
+| **Dist.** | The distance one grid square stands for when you measure, 5 unless you change it (see [Measure distances](#maps-measure)). |
 | **Snap** | Snaps tokens to the grid when you move them. |
 | **Refresh** | Reloads the battle's map. |
 
 ::: note
 When the battle uses a map from your campaign, the **Grid Size** you type in the **New Entry** dialog is ignored,
-and the grid starts at the map's own scale (often 96). Set **Size** on the **Map** tab afterwards, or use the grid
+and the grid starts at the map's own scale (often 96). Set **Size** in the **Grid** group afterwards, or use the grid
 sizer. (K19)
 :::
 
-Fog of war tools are on the battle's **Map** tab too; they work as described in [Fog of war](#fog).
+The fog of war tools work on battles as described in [Fog of war](#fog).
 
 ## Add combatants {#battle-combatants}
 
-The **Combat** tab (and the right-click menu on an empty part of the battle map) adds combatants:
+The **Add** group (the **Map** tab in PREP, the toolbox in PLAY) and the right-click menu on an empty part of the
+battle map add combatants:
 
 | Button | Right-click menu | Adds |
 |---|---|---|
@@ -103,7 +105,7 @@ image object) or a **Monster**. **Monster** asks for a name and creates a new be
 
 - <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> copy the selected monsters and paste copies in the middle
   of your view, keeping their positions relative to each other.
-- **Duplicate** on the **Combat** tab, or **Duplicate...** on a token's right-click menu, duplicates the selected
+- **Duplicate** in the **Actions** group, or **Duplicate...** on a token's right-click menu, duplicates the selected
   monsters.
 
 Characters can't be duplicated: each character appears in a battle at most once.
@@ -139,14 +141,14 @@ the hit points and stress you've marked, but their maximums are fixed during a b
 major | severe.
 
 Moving around the battle map works as on any map: hold <kbd>Ctrl</kbd> and turn the mouse wheel to zoom, hold
-<kbd>Space</kbd> and drag to move, and use the **View** tab for zoom buttons, the player camera, measuring and the
-pointer (see [Maps and world travel](#ch-maps) and [The player camera](#player-camera)).
+<kbd>Space</kbd> and drag to move, and use the map controls for zoom buttons, the player camera, measuring and the
+pointer (see [The map controls](#workspace-map-controls)) (see [Maps and world travel](#ch-maps) and [The player camera](#player-camera)).
 
 ### Select and move tokens {#battle-tokens}
 
 - **Click** a token or a tracker row to select it. The token and the row are highlighted together.
 - **Select several**: drag a box around tokens, or <kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click rows.
-- **Move**: drag a token. With **Movement** on (on the **Combat** tab), a circle shows how far it can move this turn,
+- **Move**: drag a token. With **Movement** on (in the toolbox's **Display** group), a circle shows how far it can move this turn,
   and the distance it has moved is counted. This is a guide only; DMHelper doesn't stop a token going further.
 - **Rotate**: drag a token with the *right* mouse button.
 - **Details**: click a row to see the combatant's actions and traits; click an action to read it in full.
@@ -241,12 +243,12 @@ Each member still takes its own turn: **Next** steps through the members one by 
 
 ### Events and lair actions {#battle-events}
 
-**Add Event** on the **Combat** tab adds a reminder row to the tracker: give it a name and an initiative (20 is the
+**Add Event** in the **Add** group adds a reminder row to the tracker: give it a name and an initiative (20 is the
 default). When **Next** reaches it, DMHelper pops up a message that it *triggers*. Use events for lair actions, a
 collapsing ceiling, reinforcements arriving or a spell running out. An event's **Active** button (the smiling face; highlighted means active) turns it on or off. An
 inactive event's text is greyed out, but you can still edit it.
 
-**Lair Actions** on the **Combat** tab adds (or removes) a ready-made "Lair Actions" event at initiative 20.
+**Lair Actions** in the toolbox's **Combat** group adds (or removes) a ready-made "Lair Actions" event at initiative 20.
 
 Events are reminders only: they don't do anything to the battle by themselves.
 
@@ -278,7 +280,7 @@ On the players' initiative bar, a known but invisible combatant shows as an anon
 maximum, so watch out for that. In Daggerheart, damage counts up towards the maximum and stops there.
 
 When a combatant drops to 0 hit points, it's marked **unconscious**, and dead monsters are skipped by **Next**.
-**Show Dead** and **Show Living** on the **Combat** tab show or hide dead and living combatants in the tracker.
+**Show Dead** and **Show Living** in the toolbox's **Display** group show or hide dead and living combatants in the tracker.
 
 ::: note
 DMHelper doesn't track death saving throws, and doesn't recharge abilities automatically at the start of a turn or
@@ -307,7 +309,7 @@ Click the minus button to use one, and the reset button to restore the full coun
 
 ## Statistics {#battle-statistics}
 
-**Statistics** on the **Legacy** tab opens **Battle Statistics**: damage taken and dealt by each character and each
+**Statistics** in the toolbox's **Combat** group opens **Battle Statistics**: damage taken and dealt by each character and each
 monster, damage per round, total damage for the party and the enemies, the number of rounds, and the total
 **Experience** for the monsters in the battle.
 

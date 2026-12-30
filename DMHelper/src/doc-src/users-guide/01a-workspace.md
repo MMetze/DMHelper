@@ -24,7 +24,8 @@ DMHelper always starts in PREP, and closing, opening or creating a campaign retu
 |---|---|---|
 | The main area shows | The entry you selected, for editing | The published entry |
 | Selecting an entry in the tree | Opens it in the main area | Opens it in the staging panel |
-| Publish controls | Hidden | In the ribbon's publish strip, the corner **Publish** button and the staging panel |
+| Publishing | Not possible | The corner **Publish** button, the staging panel and <kbd>Ctrl</kbd>+<kbd>P</kbd> |
+| Map controls | Preparation controls in the **Map** tab, play controls in the toolbox | Play controls in the **Map** tab, preparation controls in the toolbox |
 | Monsters (bestiary) | Open in the **Bestiary** window | Open in the staging panel |
 | Back and forward | Step through the main area | Step through the staging panel |
 
@@ -33,8 +34,9 @@ keeps running.
 
 ## The side panels {#workspace-panels}
 
-The campaign tree is on the left. The **toolbox** on the right lists the campaign's overlays and the sounds that are
-playing. Each side panel has two buttons in its header:
+The campaign tree is on the left. The **toolbox** on the right has the **Player's Window** controls and, while a map or
+battle is selected, the map controls that aren't in the ribbon (see [The map controls](#workspace-map-controls)). Each
+side panel has two buttons in its header:
 
 - **Collapse** (*Collapse the campaign tree to a tab on the window edge*) hides the panel. A small tab stays on the
   window edge. Click the tab to bring the panel back.
@@ -49,11 +51,36 @@ Drag a panel's inner edge to change its width. DMHelper remembers each panel's w
 The panels slide in and out. If you'd rather they switched instantly, untick **Animate side panels** in **Options**.
 The same option turns the staging panel's slide and the publish animation on and off.
 
+## The map controls {#workspace-map-controls}
+
+While a map or a battle is selected, its controls are split between the **Map** tab of the ribbon and the toolbox, in
+named groups. What's in the ribbon depends on the mode: the controls you need now are in the ribbon, the others wait
+in the toolbox. Toolbox buttons are smaller; hover over one for its name.
+
+| Group | Controls | Where |
+|---|---|---|
+| **View** | **Pointer**, **Zoom in**, **Zoom out**, **Zoom to fit the entire battle**, **Select an area to zoom into** | Always the first group in the **Map** tab |
+| **Grid** | **Grid** type, **Resize**, **Size** and **Angle**, the shift sliders, grid **Color** and **Width**, **Dist.** (the distance per grid square, see [Measure distances](#maps-measure)), **Snap** | **Map** tab in PREP, toolbox in PLAY |
+| **Add** | **Add PC**, **Monsters**, **Add NPC**, **Add Object**, **Add Event**, **Add Marker** | **Map** tab in PREP, toolbox in PLAY |
+| **Table Display** | **Lock Ratio**, **Lock Grid**, **Configure** (see [Real-size grids for table screens](#player-grid-lock)) | **Map** tab in PREP, toolbox in PLAY |
+| **Camera** | **Move and edit the camera rectangle**, and the four camera presets: whole map, current zoom, visible area, select an area (see [The player camera](#player-camera)) | **Map** tab in PLAY, toolbox in PREP |
+| **Draw** | **Draw** and the drawing tool menu (see [Drawing](#layers-draw)). The drawing colour, line type and width, fill and font are always in the toolbox, under **Draw**. | **Map** tab in PLAY, toolbox in PREP |
+| **Fog of War** | **Fog of War**, **Draw/Erase**, **Smooth**, **Brush** (a menu: circle, square, rectangle or polygon), the brush **Size**, **Fill** | **Map** tab in PLAY, toolbox in PREP |
+| **Actions** | **Cast Spell**, **Effects**, **Duplicate** | **Map** tab in PLAY, toolbox in PREP |
+| **Party** | **Show Party**, with the party menu | **Map** tab in PLAY, toolbox in PREP |
+| **Measure Distance** | **Line**, **Path**, and the measuring line's **Color**, **Width** and **Style** (see [Measure distances](#maps-measure)) | Always in the toolbox |
+| **Display** | **Show Living**, **Show Dead**, **Show Effects**, **Movement**, **Show Markers** | Always in the toolbox |
+| **Combat** | **Initiative** (how the initiative order is shown on the Player's Window), **Lair Actions**, **Sort**, **Clear**, **Statistics** | Always in the toolbox |
+
+The toolbox's **Player's Window** group is always at the top, whatever is selected.
+
+<!-- SCREENSHOT: the Map tab in PLAY with a battle selected, and the toolbox beside it. -->
 ## PREP: prepare your game {#workspace-prep}
 
 In PREP, DMHelper works like an ordinary editor. Select an entry in the campaign tree and it opens in the main area,
 with the matching ribbon tabs (see [The ribbon tabs](#install-ribbon)). There's nothing to publish in PREP, so the
-publish strip and the corner **Publish** button are hidden.
+corner **Publish** button is hidden and <kbd>Ctrl</kbd>+<kbd>P</kbd> does nothing. The **Player's Window** controls in
+the toolbox still work: you can open the Player's Window, rotate it or share it.
 
 The top-right corner of the main area has a **Layers** button while the open entry has layers (a map, a battle or a
 text). Click it to edit the layers, or use its arrow to choose the selected layer (see [The layer
@@ -69,8 +96,8 @@ can still work in it: reveal fog, move tokens, run the battle.
 - If you stop publishing, it keeps showing the last entry you published.
 - If nothing has been published yet, it's blank, in the Player's Window's background colour.
 
-The top-right corner of the main area has a **Publish** button. It does the same as **Publish** in the ribbon and
-shows the same state: click it again to stop publishing (see [Publish](#publish)). Next to it, the **Layers** button
+The top-right corner of the main area has a **Publish** button, the same as <kbd>Ctrl</kbd>+<kbd>P</kbd>: click it again
+to stop publishing (see [Publish](#publish)). Next to it, the **Layers** button
 works on the layers of the published entry, as in PREP.
 
 ### The staging panel {#workspace-staging}
@@ -117,7 +144,7 @@ If nothing was published before, the staging panel closes after the swap.
 
 ### Monsters {#workspace-monsters}
 
-In PLAY, the bestiary opens in the staging panel instead of its own window: from **Bestiary** on the **Tools** tab, by
+In PLAY, the bestiary opens in the staging panel instead of its own window: from **Bestiary** on the **DMHelper** tab, by
 double-clicking a monster in a battle, or with back and forward. You can edit the monster there as usual.
 
 Click the staging panel's publish button to publish the monster's picture. The bestiary page swaps into the main area

@@ -52,13 +52,13 @@
      <property name="minimumSize">
       <size>
        <width>32</width>
-       <height>50</height>
+       <height>32</height>
       </size>
      </property>
      <property name="maximumSize">
       <size>
        <width>32</width>
-       <height>50</height>
+       <height>32</height>
       </size>
      </property>
      <property name="frameShape">

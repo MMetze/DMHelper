@@ -16,7 +16,8 @@ resolving saving throws for everything caught in an area, and setting up spells 
 
 On a battle, either:
 
-- click **Effects** on the **Combat** tab and choose the kind of effect, or
+- click **Effects** in the **Actions** group (the **Map** tab in PLAY, the toolbox in PREP) and choose the kind of
+  effect, or
 - right-click an empty part of the battle map and choose one of the **Create ... Effect** items. The effect appears
   where you clicked.
 
@@ -34,7 +35,7 @@ On a battle, either:
 The effect's settings open straight away. If you click **Cancel**, the effect stays on the map with its default
 settings; delete it if you didn't want it.
 
-You can also add pictures and videos to a battle as objects: **Add Object** on the **Combat** tab (or **Add Image
+You can also add pictures and videos to a battle as objects: **Add Object** in the **Add** group (or **Add Image
 Object...** on the background's right-click menu) for a picture, and **Add Video Object...** for a video. Use them
 for things that sit on the map: a wagon, a statue, a portal, a swirling vortex.
 
@@ -44,7 +45,7 @@ for things that sit on the map: a wagon, a statue, a portal, a swirling vortex.
 - **Rotate**: drag it with the *right* mouse button. Or type a **Rotation** in its settings.
 - **Edit**: double-click it, or right-click it and choose **Edit Effect...**. If you've selected several effects of the
   same kind, you edit them all at once.
-- **Duplicate**: right-click it and choose **Duplicate...**, or click **Duplicate** on the **Combat** tab.
+- **Duplicate**: right-click it and choose **Duplicate...**, or click **Duplicate** in the **Actions** group.
 - **Delete**: press <kbd>Delete</kbd> (or <kbd>Backspace</kbd>), or right-click and choose **Delete Effect...**.
   You're asked to confirm.
 - **Attach to a token**: right-click it and choose **Link Effect...**, then pick a combatant. The effect then moves
@@ -112,8 +113,8 @@ The **spellbook** holds spell descriptions, and each spell can say what effect t
 
 ### Cast a spell {#effects-cast}
 
-In a battle, right-click the map where the spell goes and choose **Cast Spell...**, or click **Cast Spell** on the
-**Combat** tab, then pick the spell. DMHelper places the spell's shape (and its picture, if it has one) on the map,
+In a battle, right-click the map where the spell goes and choose **Cast Spell...**, or click **Cast Spell** in the
+**Actions** group, then pick the spell. DMHelper places the spell's shape (and its picture, if it has one) on the map,
 named after the spell.
 
 Casting places the effect only: it doesn't roll attacks, use up spell slots or deal damage by itself. To resolve it,
@@ -121,7 +122,7 @@ use **Apply Effect...** as above. If the spell lists conditions, they're ready t
 
 ### The spellbook {#effects-spellbook}
 
-Open the spellbook with **Spellbook** on the **Tools** tab, or <kbd>Ctrl</kbd>+<kbd>H</kbd>.
+Open the spellbook with **Spellbook** on the **DMHelper** tab, or <kbd>Ctrl</kbd>+<kbd>H</kbd>.
 
 - Find a spell by typing its name, or step through the spells with the arrow buttons (or the <kbd>Left</kbd> and
   <kbd>Right</kbd> keys).

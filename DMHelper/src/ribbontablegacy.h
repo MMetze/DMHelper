@@ -16,7 +16,9 @@ public:
     explicit RibbonTabLegacy(QWidget *parent = nullptr);
     ~RibbonTabLegacy();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
+    // Statistics is shown with the other combat controls, not on this (hidden) tab
+    QWidget* getStatisticsButton() const;
+
 
 public slots:
     void setCampaignEnabled(bool enabled);

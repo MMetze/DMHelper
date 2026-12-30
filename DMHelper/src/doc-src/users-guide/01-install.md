@@ -88,31 +88,30 @@ The main window has these parts:
    (<kbd>Alt</kbd>+<kbd>Left</kbd> / <kbd>Alt</kbd>+<kbd>Right</kbd>).
 4. **The main area** in the middle. In **PREP** mode it shows whatever is selected in the tree; in **PLAY** mode it
    shows what's published.
-5. **The toolbox** on the right, listing the campaign's overlays and the sounds that are playing.
+5. **The toolbox** on the right: the **Player's Window** controls (**Share**, the **Player's Window** button, rotation,
+   background colour, **Overlays** and **Transitions**, see [Player screen and privacy](#ch-player-screen)) and, while
+   a map or battle is selected, the map controls that aren't in the ribbon (see [The map controls](#workspace-map-controls)).
 6. **The PREP / PLAY switch** in the bottom-right corner, while a campaign is open.
-7. In **PLAY** mode only: **the publish strip** at the right-hand end of the ribbon (**Publish**, the **Player's
-   Window** button, rotation and background colour, see [Player screen and privacy](#ch-player-screen)), and **the
-   staging panel** beside the main area. Each pane has its own **Layers** button (see [The layer stack](#layers-stack)).
+7. In **PLAY** mode only: **the staging panel** beside the main area, and the **Publish** button in the main area's
+   corner. Each pane has its own **Layers** button (see [The layer stack](#layers-stack)).
 
 The tree and the toolbox can be pinned, laid over the main area or collapsed to a tab on the window edge. [The
 workspace: PREP and PLAY](#ch-workspace) explains the two modes, the side panels and the staging panel.
 
 ### The ribbon tabs {#install-ribbon}
 
-Four tabs are always there (**Legacy** is always the last tab):
+The **DMHelper** tab is always there. The **Campaign** tab appears when a campaign is open:
 
 | Tab | What's on it |
 |---|---|
-| **DMHelper** | **New**, **Open**, **Save**, **Save As** and **Close** for campaigns; **User Guide** and **Get Started**; **Options**; **Updates**; **Help**; **About**. |
-| **Campaign** | Add entries (**Entry**, **Linked**, **Media**, **Party**, **Character**, **Map**, **Combat**), sounds (**Add Sound**, **Syrinscape**, **Syrin Online**), **Remove**, **Notes**, **Overlays**, **Transitions**, then the import and export group: **Import PC**, **Export** and **Import** for campaign items, and bestiary **Import** and **Export**. |
-| **Tools** | The bestiary and spellbook, the soundboard, the DM screen, tables, quick reference, search, the Maps manager and the grid locks (see [Reference and preparation tools](#ch-reference)). |
-| **Legacy** | Older or less used tools: **Statistics** (for the selected battle), **YouTube** sounds, **Roll Dice**, **Market Gen**, **Calendar** and **Countdown**. |
+| **DMHelper** | **New**, **Open**, **Save**, **Save As** and **Close** for campaigns; the tools: **Bestiary**, **Spellbook**, **Soundboard**, **DM Screen**, **Tables**, **Reference** and **Maps** (see [Reference and preparation tools](#ch-reference)); **User Guide** and **Get Started**; **Options**; **Updates**; **Help**; **About**. |
+| **Campaign** | Add entries (**Entry**, **Linked**, **Media**, **Party**, **Character**, **Map**, **Combat**), sounds (**Add Sound**, **Syrinscape**, **Syrin Online**), **Remove**, **Notes**, the import and export group (**Import PC**, **Export** and **Import** for campaign items, and bestiary **Import** and **Export**), then **Search**. |
 
-More tabs appear depending on what's selected:
+One more tab appears depending on what's selected:
 
-| Selected | Extra tabs |
+| Selected | Extra tab |
 |---|---|
-| A map or a battle | **View** (zoom, camera, measuring, pointer), **Map** (grid and fog), **Combat** (combatants, effects, turn tools), **World Map** (party token, markers) |
+| A map or a battle | **Map**: the map controls for the current mode. The others are in the toolbox (see [The map controls](#workspace-map-controls)). |
 | A text entry | **Entry** (formatting, links, animation, translation) |
 | A sound | **Track** (play, pause, stop, repeat, volume) |
 
@@ -128,7 +127,7 @@ DMHelper works with two windows:
 - **The Player's Window** shows only what you *publish*: a map with its fog, a battle with the monsters the players
   know about, a handout, a scrolling text.
 
-Switch to **PLAY** mode, click **Player's Window** in the publish strip to open it, drag it onto the screen your players can see, and press
+Click **Player's Window** in the toolbox's **Player's Window** group to open it, drag it onto the screen your players can see, and press
 <kbd>F</kbd> inside it to go full screen. [Player screen and privacy](#ch-player-screen) explains everything you can
 control there.
 

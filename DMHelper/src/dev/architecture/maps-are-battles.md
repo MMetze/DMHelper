@@ -10,17 +10,22 @@ Status: decided and implemented 2026-12-08 (v3.1 file format, Prep/Play plan Pha
   tree shows the map icon for such a battle and switches to the battle icon as soon as it stops being one.
 - `Map` and `MapFrame` are gone from the active code. `Map` remains only to read v3.0 and older files; it is never
   created, edited or saved.
-- **New entries.** Map and Media in New Entry create a battle with a picture/video layer (plus a FoW layer for Map),
-  initiative type `InitiativeType_None` and the initiative panel collapsed (`newentrydialog.cpp`).
+- **New entries.** Map and Media in New Entry create a battle without token layers, with initiative type
+  `InitiativeType_None` and the initiative panel collapsed (`newentrydialog.cpp`). Media has one picture/video layer.
+  Map (since 2026-12-30) takes an optional map file and optional layers, but needs a map file or a blank layer, because
+  one of them sets the scene size. Order from the bottom: blank, picture/video, grid, drawing, FoW, cloud, particle.
+  The effects sit above the fog because a token layer added later goes below the fog and must be below the weather.
 - **Picture files belong to layers.** Change, reload and colourise are image-layer actions
   (`LayerImage::editSettings`: Change Image File…, Reload Image File, Colorize…). The Map tab's Edit File and the
   tree's Edit File… were removed.
-- **Distance scale.** `BattleDialogModel::distanceScale` is per battle: 0 means "use the grid scale"; a value above 0
-  is units per `MAP_DISTANCE_SCALE_PIXELS` (1000) scene pixels (`BattleDialogGraphicsScene::applyDistanceScale`). It
-  is edited in the View tab's Scale box.
+- **Distance scale.** Superseded 2026-12-29 (see [workspace-modes.md](workspace-modes.md), Ribbon simplification):
+  measuring uses the nearest grid's distance per square (`GridConfig::getDistancePerSquare`, default 5). The old
+  per-battle `BattleDialogModel::distanceScale` (units per `MAP_DISTANCE_SCALE_PIXELS` = 1000 scene pixels) has no UI;
+  on load it becomes each grid's distance per square, and only a battle without a grid still measures with it
+  (`BattleDialogGraphicsScene::applyDistanceScale`).
 - **Party icon.** It is a token on a token layer (normally one called "Party", added on top when Show Party is first
   turned on and there is no token layer). Its size is the grid scale of the grid nearest the selected layer, so the
-  World Map tab's Scale and Resize edit that grid (`BattleFrame::setPartyScale`, `getCurrentGridScale`). Show Party
+  grid's Size and Resize set it (the World Map tab's own Scale and Resize were removed 2026-12-29). Show Party
   starts off where there is no party icon.
 - **Adding tokens to a map.** Adding a combatant, effect or spell where there is no token layer asks to create one
   (`BattleFrame::validateTokenLayerExists`). It goes directly below the first fog of war layer, so fog still hides

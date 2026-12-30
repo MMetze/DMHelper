@@ -106,7 +106,7 @@ The **Entry** tab has a few presentation controls:
 - **Text Width** sets how wide the text is compared with the window (or its background picture).
 - **Animation** turns the text into a scrolling crawl, like the opening of a space opera. **Speed** sets how fast it
   scrolls, **Play** starts and pauses it, and **Rewind** goes back to the start.
-- The background colour button in the publish strip sets the colour behind the text.
+- The background colour button in the toolbox's **Player's Window** group sets the colour behind the text.
 
 A text entry can have layers behind the text, like a map: add a picture or a video in the Layers dialog (see [The
 layer stack](#layers-stack)) to scroll your crawl over a starfield, or show a letter on a parchment background.

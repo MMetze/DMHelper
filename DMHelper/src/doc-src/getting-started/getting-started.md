@@ -113,7 +113,7 @@ The **Entry** tab in the ribbon has the usual formatting tools: bold, italics, c
 1. Select **Lair of the Necromancer** in the campaign tree, so the map goes under it.
 2. On the **Campaign** tab, click **Map**.
 3. Type the **Name**: `Lair Map`.
-4. Next to **Map File**, click **Browse...** and pick `LairoftheNecromancer.jpg` from the sample pictures folder.
+4. Next to **Map File (optional)**, click **Browse...** and pick `LairoftheNecromancer.jpg` from the sample pictures folder.
 5. Leave **Add Fow Layer** ticked. That's the fog of war.
 6. Click **Create Entry**.
 
@@ -123,7 +123,7 @@ map, but your players will see solid black until you clear it.
 <!-- SCREENSHOT: the Lair Map with the fog veil in the DM view. -->
 
 To look around, hold <kbd>Ctrl</kbd> and turn the mouse wheel to zoom, and hold <kbd>Space</kbd> while you drag to
-move the map. The zoom buttons are on the **View** tab too. Zooming and moving only change your view, never the map
+move the map. The zoom buttons are at the left of the **Map** tab too. Zooming and moving only change your view, never the map
 or what your players see.
 <!-- VERIFY: Ctrl+wheel zoom (mapframescene.cpp:173) and Space-drag panning (mapframe.cpp:1091) on a map. -->
 
@@ -131,20 +131,21 @@ or what your players see.
 
 The party has landed in Room 1 (near the bottom of the map, in the middle). Let's reveal it.
 
-1. With **Lair Map** selected, click the **Map** tab in the ribbon.
+1. With **Lair Map** selected, find the **Fog of War** group in the toolbox on the right. (If the toolbox is
+   collapsed, click its tab on the right-hand edge of the window. In PLAY mode the fog tools move to the **Map** tab.)
 2. Click **Fog of War** to start editing the fog.
 3. Check that **Draw/Erase** is on (it is by default). On means you're *removing* fog.
-4. Under **Brush**, pick the rectangle tool (**Remove a rectangular area of Fog of War**).
+4. Click **Brush** and choose **Rectangle Select**.
 5. Drag a rectangle over Room 1. The fog disappears from that area.
 6. Click **Fog of War** again to stop editing.
 
-<!-- SCREENSHOT: the Map tab fog tools, with the rectangle tool selected. -->
+<!-- SCREENSHOT: the toolbox's Fog of War group, with the rectangle brush selected. -->
 <!-- VERIFY: the rectangle is applied when the mouse button is released (mapframe.cpp:1381-1407). -->
 
 Revealed too much? There's no undo for fog, but you can paint it back: click **Draw/Erase** so it's off, and the
 same tools now *add* fog. Turn **Draw/Erase** back on to carry on revealing.
-<!-- VERIFY: with Draw/Erase off, the rectangle tool adds fog back. (The Campaign tab's Undo/Redo buttons are hidden
-     in code, ribbontabcampaign.cpp:34-38, and nothing else reaches the fog undo stack: KNOWN-ISSUES K20.) -->
+<!-- VERIFY: with Draw/Erase off, the rectangle tool adds fog back. (The Undo/Redo buttons under the campaign tree are
+     hidden in mainwindow.ui, and nothing else reaches the fog undo stack: KNOWN-ISSUES K20.) -->
 
 ::: tip
 The round and square brushes paint fog away freehand, and **Size** sets how big they are. On this small map the
@@ -158,11 +159,14 @@ off, the same button is called **Fill** and covers the whole map again. Both ask
 
 The **Player's Window** is what your players see. It's worth checking it on your own before anyone else is looking.
 
-1. With **Lair Map** selected, click **Publish** at the right-hand end of the ribbon (or press
-   <kbd>Ctrl</kbd>+<kbd>P</kbd>). The Player's Window opens.
-2. Look at it: Room 1 is visible and everything else is black. That's exactly what your players will see.
-3. While **Publish** is on, the Player's Window follows along. Clear more fog and it updates straight away.
-4. Click **Publish** again to stop publishing.
+1. Switch to **PLAY** with the switch in the bottom-right corner. **Lair Map** opens in the staging panel beside the
+   main area. (PLAY is the mode for running the game; see the *User's Guide* for more.)
+2. Click the staging panel's publish button (**Publish the staged entry to the player's window**). The map moves to
+   the main area, and the Player's Window opens.
+3. Look at it: Room 1 is visible and everything else is black. That's exactly what your players will see.
+4. While the map is published, the Player's Window follows along. Clear more fog and it updates straight away.
+5. Click **Publish** in the main area's top-right corner (or press <kbd>Ctrl</kbd>+<kbd>P</kbd>) to stop publishing,
+   then switch back to **PREP**.
 
 <!-- SCREENSHOT: DM view and Player's Window side by side, Room 1 revealed. -->
 <!-- VERIFY: publishing opens the Player's Window automatically (MainWindow::showPublishWindow), and the window
@@ -203,7 +207,7 @@ the top-left corner. The sizer is for maps whose square size you don't know: you
 there's a quicker way:
 
 8. Click the cross in the sizer's top-right corner (or press <kbd>Esc</kbd>) to put it away.
-9. Click the **Map** tab (the one that appears with the battle) and set **Size** to `14`.
+9. Click the **Map** tab (the one that appears with the battle) and set **Size** to `14` in the grid controls.
 
 The grid now lines up with the squares drawn on the map, and the tokens shrink to one square each.
 
@@ -212,12 +216,12 @@ The grid now lines up with the squares drawn on the map, and the tokens shrink t
      Grid Size field on the Combat page is ignored when the source is an existing map (see KNOWN-ISSUES K19), so
      the tutorial sets the size afterwards. -->
 
-10. Drag Aroc and Immarel into Room 19. If the **Movement** button on the **Combat** tab is on, you'll see how far
+10. Drag Aroc and Immarel into Room 19. If the **Movement** button (in the toolbox's **Display** group) is on, you'll see how far
     each one can move while you drag.
 
 ## Add the monsters
 
-1. On the **Combat** tab, click **Monsters**.
+1. On the **Map** tab, click **Monsters**.
 2. Set **Class** to `Giant Rat` and **Number of Monsters** to `2`.
 3. Leave **Visible** and **Known** ticked, and click **OK**.
 4. Drag the two rats somewhere in Room 19.
@@ -246,12 +250,13 @@ DMHelper sorts the list, and whoever goes first is highlighted.
 <!-- VERIFY: the Damage... dialog (value entry, confirm button), and that Mark Known applies to all selected tokens
      (battleframe.cpp:2614-2660). -->
 
-To show the battle to your players, click **Publish**, the same as with the map. Players see the revealed parts of
+To show the battle to your players, switch to **PLAY** and publish it from the staging panel, the same as with the
+map. Players see the revealed parts of
 the map, the characters and the known rats, but not the hidden ones.
 
 ::: tip
-If you only want players to see part of the battle map, use **Player Camera** on the **View** tab to choose the
-area that's published.
+If you only want players to see part of the battle map, use the **Camera** controls (in the toolbox in PREP, on the
+**Map** tab in PLAY) to choose the area that's published.
 :::
 
 # Save, close and reopen {#gs-save}

@@ -16,6 +16,8 @@
 #include "publishglframe.h"
 #include "pinggraphicsitem.h"
 #include "publishglrenderer.h"
+#include "dmconstants.h"
+#include "layerdrawengine.h"
 #include <QGraphicsScene>
 #include <QPointer>
 #include <QElapsedTimer>
@@ -310,6 +312,13 @@ public:
 constexpr int PING_EXPIRY_GRACE_MS = 1000;
 constexpr qreal PING_LABEL_TEST_SCALE = 2.0;
 constexpr int PING_LABEL_LIGHT_THRESHOLD = 200;     // the label's white letters
+
+// Pointer placement: an odd-sized map, a point on it, and scene units per screen pixel from zoomed in to zoomed out
+const QSizeF POINTER_SCENE_SIZE(4001.0, 2999.0);
+const QPointF POINTER_SCENE_POS(1234.5, 678.25);
+constexpr qreal POINTER_SCALES[] = {0.05, 0.25, 1.0, 1.37, 8.0};
+constexpr int POINTER_TEST_IMAGE_SIZE = 20;
+const QPoint POINTER_TEST_TIP(3, 5);
 }
 
 void SmokeTestRunner::checkRemoteInputMapping()
@@ -456,6 +465,57 @@ void SmokeTestRunner::checkPingItem()
               idleBefore && (redCount == PingGraphicsItem::MAX_PER_COLOUR) && (blueCount == 1) && activeWhileShowing && expired,
               QStringLiteral("idle before %1, red %2, blue %3, timer while showing %4, expired and timer stopped %5")
                   .arg(idleBefore).arg(redCount).arg(blueCount).arg(activeWhileShowing).arg(expired));
+}
+
+void SmokeTestRunner::checkPointerPlacement()
+{
+    // The hotspot is the picture's visible tip, not the corner of its transparent margin
+    QImage margin(POINTER_TEST_IMAGE_SIZE, POINTER_TEST_IMAGE_SIZE, QImage::Format_ARGB32);
+    margin.fill(Qt::transparent);
+    const QPoint emptyHotspot = PublishGLRenderer::pointerHotspot(margin);
+    for(int i = 0; POINTER_TEST_TIP.y() + i < POINTER_TEST_IMAGE_SIZE; ++i)
+        margin.setPixelColor(POINTER_TEST_TIP + QPoint(i, i), Qt::black);
+    const QPoint marginHotspot = PublishGLRenderer::pointerHotspot(margin);
+
+    QImage full(POINTER_TEST_IMAGE_SIZE, POINTER_TEST_IMAGE_SIZE, QImage::Format_ARGB32);
+    full.fill(Qt::black);
+    const QPoint fullHotspot = PublishGLRenderer::pointerHotspot(full);
+
+    const QImage arrow = QImage(QStringLiteral(":/img/data/arrow.png")).scaled(DMHelper::CURSOR_SIZE, DMHelper::CURSOR_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    const QPoint arrowHotspot = PublishGLRenderer::pointerHotspot(arrow);
+
+    addResult(QStringLiteral("pointer_hotspot"),
+              emptyHotspot.isNull() && (marginHotspot == POINTER_TEST_TIP) && fullHotspot.isNull() && !arrowHotspot.isNull(),
+              QStringLiteral("empty %1, margin %2, full %3, arrow %4")
+                  .arg(pointText(emptyHotspot), pointText(marginHotspot), pointText(fullHotspot), pointText(arrowHotspot)));
+
+    // The hotspot lands on the pointed-at map position at every zoom: the image's bottom left corner plus the scaled hotspot
+    const QPointF expected(POINTER_SCENE_POS.x() - (POINTER_SCENE_SIZE.width() / 2.0), (POINTER_SCENE_SIZE.height() / 2.0) - POINTER_SCENE_POS.y());
+    QStringList misplaced;
+    for(const qreal scale : POINTER_SCALES)
+    {
+        const QPointF corner = PublishGLRenderer::pointerImagePosition(POINTER_SCENE_POS, POINTER_SCENE_SIZE, arrowHotspot, arrow.height(), scale);
+        const QPointF tip(corner.x() + (arrowHotspot.x() * scale), corner.y() + ((arrow.height() - arrowHotspot.y()) * scale));
+        if(!nearPoint(tip, expected))
+            misplaced.append(QStringLiteral("scale %1: %2").arg(scale).arg(pointText(tip)));
+    }
+    addResult(QStringLiteral("pointer_position_any_zoom"), misplaced.isEmpty(),
+              QStringLiteral("expected %1, misplaced: %2").arg(pointText(expected), misplaced.join(QStringLiteral("; "))));
+
+    // The eraser cursor works from the eraser end of its picture: bottom left, on the picture itself
+    LayerDrawEngine drawEngine;
+    QCursor eraserCursor;
+    QObject::connect(&drawEngine, &LayerDrawEngine::cursorChanged, &drawEngine, [&eraserCursor](const QCursor& cursor) { eraserCursor = cursor; });
+    LayerDrawToolSettings eraserSettings{};
+    eraserSettings.toolType = DMHelper::DrawToolType_Eraser;
+    drawEngine.setToolSettings(eraserSettings);
+    drawEngine.setActive(true);
+    const QImage eraserImage = eraserCursor.pixmap().toImage();
+    const QPoint eraserHotspot = eraserCursor.hotSpot();
+    addResult(QStringLiteral("eraser_cursor_hotspot"),
+              eraserImage.rect().contains(eraserHotspot) && (eraserHotspot.x() < eraserImage.width() / 3) &&
+                  (eraserHotspot.y() > eraserImage.height() * 2 / 3) && (eraserImage.pixelColor(eraserHotspot).alpha() > 0),
+              QStringLiteral("hotspot %1 in %2x%3").arg(pointText(eraserHotspot)).arg(eraserImage.width()).arg(eraserImage.height()));
 }
 
 void SmokeTestRunner::checkTableProtocol()

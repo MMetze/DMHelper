@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>PublishButtonRibbon</class>
  <widget class="QFrame" name="PublishButtonRibbon">
@@ -80,7 +80,7 @@
         <string>Share: Share the publish window on your local network</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -130,7 +130,7 @@
           <string>Open the Player's Window</string>
          </property>
          <property name="text">
-          <string/>
+          <string />
          </property>
          <property name="icon">
           <iconset resource="resources.qrc">
@@ -196,7 +196,7 @@
           <string>Rotate the published image clockwise</string>
          </property>
          <property name="text">
-          <string/>
+          <string />
          </property>
          <property name="icon">
           <iconset resource="resources.qrc">
@@ -237,7 +237,7 @@
           <string>Set the background color for the Player's Window</string>
          </property>
          <property name="text">
-          <string/>
+          <string />
          </property>
          <property name="flat">
           <bool>false</bool>
@@ -268,7 +268,7 @@
           <string>Rotate the published image counter-clockwise</string>
          </property>
          <property name="text">
-          <string/>
+          <string />
          </property>
          <property name="icon">
           <iconset resource="resources.qrc">
@@ -337,7 +337,7 @@
         <string notr="true">border-color: rgb(255, 0, 0);</string>
        </property>
        <property name="text">
-        <string/>
+        <string />
        </property>
        <property name="icon">
         <iconset resource="resources.qrc">
@@ -355,9 +355,82 @@
        <property name="flat">
         <bool>true</bool>
        </property>
+       <property name="visible">
+        <bool>false</bool>
+       </property>
       </widget>
      </item>
     </layout>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnOverlays">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Overlays: View and edit the campaign overlays</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_overlay.png</normaloff>:/img/data/icon_overlay.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="btnTransitions">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Transitions: Choose how the player's window changes when something new is published</string>
+     </property>
+     <property name="text">
+      <string />
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_publish.png</normaloff>:/img/data/icon_publish.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
    </item>
   </layout>
  </widget>
@@ -369,7 +442,7 @@
   </customwidget>
  </customwidgets>
  <resources>
-  <include location="resources.qrc"/>
+  <include location="resources.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

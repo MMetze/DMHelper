@@ -14,17 +14,19 @@ players see, and how to set the window up on a second screen or a table TV.
 
 ## The Player's Window {#player-window}
 
-The publish strip at the right-hand end of the ribbon is there on every tab in **PLAY** mode (see [The workspace:
-PREP and PLAY](#ch-workspace)). In **PREP** mode it's hidden, but whatever is published stays on the Player's Window.
+The **Player's Window** group is always at the top of the toolbox, in both modes (see [The workspace: PREP and
+PLAY](#ch-workspace)). Whatever is published stays on the Player's Window when you switch to **PREP**.
 
 | Control | What it does |
 |---|---|
 | **Player's Window** | Shows or hides the Player's Window. It doesn't change what's published. |
 | **Rotate the published image counter-clockwise** / **clockwise** | Turns the players' picture by a quarter turn, for a TV lying flat on the table with players on several sides. |
 | **Set the background color for the Player's Window** | The colour around the edges when the picture doesn't fill the window. |
-| **Publish** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) | Shows the selected entry on the Player's Window (see below). |
+| **Share** | Shares the Player's Window on your local network (see [Share on network](#ch-share)). |
+| **Overlays** | Counters and timers on top of the Player's Window (see [Overlays](#time-overlays)). |
+| **Transitions** | How the Player's Window changes to a newly published entry (see [Transitions](#publish-transitions)). |
 
-The **Layers** button isn't in the publish strip: each pane has its own, in the main area's top-right corner and in the
+Publishing itself is in the main area and the staging panel (see below). The **Layers** button is there too: each pane has its own, in the main area's top-right corner and in the
 staging header (see [The layer stack](#layers-stack)).
 
 ### Put the window on the right screen {#player-window-screen}
@@ -60,14 +62,12 @@ DM view too, with its notes, hidden monsters and see-through fog.
 3. Click the staging panel's publish button (**Publish the staged entry to the player's window**). The entry moves to
    the main area and is published. If the Player's Window isn't open yet, it opens.
 
-**Publish** in the ribbon (<kbd>Ctrl</kbd>+<kbd>P</kbd>) works on the entry in the main area. It stays on
+In **PLAY** mode there's a **Publish** button in the top-right corner of the main area (or press
+<kbd>Ctrl</kbd>+<kbd>P</kbd>). It works on the entry in the main area. It stays on
 (highlighted) while that entry is published. While it's on, the Player's Window follows along: reveal fog, move a
 token or scroll the text, and players see it straight away. Click it to stop publishing, and again to publish the
 main area's entry once more.
 <!-- VERIFY: Ctrl+P acts on the central pane's entry in PLAY (publish controls belong to the central host). -->
-
-In **PLAY** mode there's also a **Publish** button in the top-right corner of the main area. It does the same as the
-ribbon's **Publish** button and shows the same state; click it again to unpublish.
 
 When you publish the entry in the staging panel, it swaps places with the main area: the main area shows the
 newly published entry, and the staging panel keeps its place and size, now holding the entry that was published
@@ -77,7 +77,7 @@ before. A short animation shows the two changing places. It follows the **Animat
 ### Transitions {#publish-transitions}
 
 By default the Player's Window changes straight to the newly published entry. To soften the change, click
-**Transitions** on the **Campaign** tab and choose a **Transition**:
+**Transitions** in the toolbox's **Player's Window** group and choose a **Transition**:
 
 - **None**: the new entry appears straight away.
 - **Crossfade**: the previous entry fades into the new one.
@@ -128,8 +128,8 @@ catch a layer that's visible to players by mistake.
 ## The player camera {#player-camera}
 
 For maps and battles, players don't have to see the whole picture. The **player camera** is a rectangle that marks
-the part of the map that's published. You see it as an outline on your map. The **Player Camera** buttons are on
-the **View** tab:
+the part of the map that's published. You see it as an outline on your map. The camera controls are in the
+**Camera** group (the **Map** tab in PLAY, the toolbox in PREP):
 
 | Button (tooltip) | What it does |
 |---|---|
@@ -140,14 +140,14 @@ the **View** tab:
 | **Select an area for the camera** | Drag a box to set the camera. |
 
 The camera is saved with each map and battle, so each one reopens with the players' view you last set.
-<!-- VERIFY: camera button icons/order on the View tab; Esc leaves camera select/edit mode. -->
+<!-- VERIFY: Esc leaves camera select/edit mode. -->
 
 Your own zoom and scrolling never change the players' view; only the camera does. That means you can zoom right in to
 read a room's notes while players keep looking at the whole floor.
 
 ### The pointer {#player-pointer}
 
-Click **Pointer** on the **View** tab, or press <kbd>A</kbd> with the map or battle selected, to show a pointer on
+Click **Pointer** at the left of the **Map** tab, or press <kbd>A</kbd> with the map or battle selected, to show a pointer on
 the Player's Window wherever your mouse is. Use it to show the players exactly which door you mean. Press
 <kbd>A</kbd> again to turn it off. You can choose your own pointer picture in **Options** (**Pointer Image:**).
 
@@ -156,18 +156,18 @@ the Player's Window wherever your mouse is. Use it to show the players exactly w
 If your players put miniatures on a TV lying on the table, you want the battle grid's squares to be exactly the size
 of a miniature's base on the screen, whatever the zoom. The grid lock does that.
 
-1. On the **Tools** tab, click **Configure**. The **Configure Locked Grid** dialog opens.
+1. In the **Table Display** group (the **Map** tab in PREP, the toolbox in PLAY), click **Configure**. The **Configure Locked Grid** dialog opens.
 2. Drag the dialog onto the table screen (where you'd put the Player's Window), and click **Fullscreen** so it fills
    the screen.
 3. Set the **Grid Type** and adjust **Grid Size** until the squares on the screen match your miniatures' bases (one
    inch, usually). **Auto-Fit** calculates it from the screen's reported size, if the screen reports it.
 4. Close the dialog.
-5. Click **Lock Grid** on the **Tools** tab.
+5. Click **Lock Grid** in the same group.
 
 With **Lock Grid** on, published battles are shown at that fixed scale: the camera keeps its size, and you can only
-move it around, not zoom it. The camera buttons that would change its size are greyed out.
+move it around, not zoom it. The four camera preset buttons, which would change its size, are greyed out.
 
-**Lock Ratio** on the **Tools** tab is a lighter option: it keeps the camera rectangle the same shape as the Player's
+**Lock Ratio**, in the same group, is a lighter option: it keeps the camera rectangle the same shape as the Player's
 Window, so the picture is never squashed or letterboxed.
 
 These settings are saved in DMHelper's settings, not in a campaign, because they describe your table, not your game.

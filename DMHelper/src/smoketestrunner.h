@@ -36,6 +36,8 @@ private:
     void checkDice();
     void checkCalendar();
     void checkSmokeFixtures();
+    void checkLinkedTextSave();
+    void checkLinkedTextEditor();
     // Share on network (smoketestrunnerstream.cpp)
     void checkStreamConfig();
     void checkStreamSidecar();
@@ -57,6 +59,7 @@ private:
     void checkWhepProxy();
     void checkRemoteInputMapping();
     void checkPingItem();
+    void checkPointerPlacement();
     // Called by checkStreamEncoder while its MediaMTX path is live
     void checkWhepProxyReal(quint16 mediaMtxHttpPort, MediaMtxApiClient* api, const QString& pathName);
 

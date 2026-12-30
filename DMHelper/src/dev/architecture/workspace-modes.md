@@ -13,9 +13,11 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
   opening or creating a campaign returns to PREP. The mode is not saved.
 - **Side panels.** The tree and the toolbox each have three states: collapsed (edge tab), overlay (over the central
   pane, closed by an outside click) and pinned (own column), with a Collapse button and one Pin toggle. Width and open
-  state are user settings (`OptionsContainer`). The toolbox holds the overlays/sounds list (`PopupsPreviewFrame`).
-- **PREP** (D2): the central pane shows the selected entry for editing. There are no publish controls (publish strip,
-  corner Publish, bestiary publish are hidden), but whatever is published stays published.
+  state are user settings (`OptionsContainer`). The toolbox holds the Player's Window group and the map control groups
+  not in the ribbon (see Ribbon simplification below). The overlays/sounds list (`PopupsPreviewFrame`) is under the tree.
+- **PREP** (D2): the central pane shows the selected entry for editing. Nothing can be published (corner Publish and
+  bestiary publish are hidden, Ctrl+P does nothing), but whatever is published stays published. The Player's Window
+  controls in the toolbox stay available.
 - **PLAY:** the central pane shows the published entry, or the last published entry when publishing is off, or a blank
   page in the Player's Window background colour when nothing has been published. Everything opened goes to the
   staging panel; selecting the published entry minimises staging.
@@ -23,7 +25,7 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
   editing. The ribbon is bound to the pane the DM last clicked (`ControlHub` + `PlayModeController::eventFilter`); the
   publish controls always belong to the central pane. The staging panel's border shows when the ribbon is bound to it.
 - **Layer buttons per pane** (2026-12-22, user request). Layer selection and the Layers dialog are not publish
-  controls: the publish strip has no layer button. Each pane has its own `LayerMenuButton` (the central pane's corner
+  controls. Each pane has its own `LayerMenuButton` (the central pane's corner
   button, in PREP and PLAY, and the staging header button), shown while its entry has layers. Its `FrameHost` binds it
   to that host's current frame only, so the selected layer and the dialog are independent per pane. The buttons stay
   with their panes: the publish swap exchanges them between the hosts (`FrameHost::setLayerButton`).
@@ -44,6 +46,29 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
   the state moves with the battle (`moveInitiativeViewState`): going to the centre, it becomes the saved state. The
   list takes at most 40% of a narrow pane, never less than its header; rows scroll sideways
   (`BattleFrame::limitInitiativeWidth`). None of this changes the player-window initiative display (M2).
+- **Ribbon simplification** (2026-12-29, user request: simplify). The publish strip is gone; Publish is the corner
+  button, the staging header and Ctrl+P (`RibbonMain::clickPublish`, PLAY only). One `PublishButtonRibbon` (never
+  shown itself) provides the toolbox's **Player's Window** group: Share, Player's Window, rotate CW, colour, rotate
+  CCW, Overlays, Transitions. The Tools tab is gone (its tools are on the DMHelper tab, Search on the Campaign tab, the
+  table display locks with the map controls); the Legacy tab is hidden (Statistics joins the Combat group; dice and
+  calendar keep Ctrl+D/Ctrl+K; Market Gen, Countdown and YouTube have no entry point); Undo/Redo sit under the tree,
+  still hidden (K20). View, Map, Combat and World Map merge into one **Map** tab. `ControlGroupManager` moves the
+  widgets of the old tab classes (which keep all signals and slots, so editor wiring is unchanged) into the Map tab
+  (`RibbonTabMap`) or titled toolbox groups (`ToolboxGroupFrame`, `FlowLayout`, small 26 px buttons) by category:
+  ALWAYS (ribbon: View), PREP (ribbon in PREP, toolbox in PLAY: Grid, Add, Table Display), PLAY (the reverse: Camera,
+  Draw, Fog of War, Actions, Party), NEVER (toolbox: Measure Distance, Display, Combat). A group can also have
+  toolbox-only items, shown under its title in the toolbox while the rest is in the ribbon: Draw's settings (colour,
+  line type, width, fill, font) are always in the toolbox. The fog brushes and the six drawing tools are one menu
+  button each; the five camera buttons stay separate (user decision, 2026-12-29). The Drawing Tools dialog
+  (`LayerDrawToolDialog`) is gone: `RibbonTabBattleView` holds the drawing settings and sends them to each
+  `BattleFrame`'s `LayerDrawEngine` (`LayerDrawToolSettings`); settings a tool doesn't use are ignored, not disabled.
+  Measuring (Line, Path) is with the measuring line's style in Measure Distance. Removed: the distance readout (the distance is drawn on the map), height
+  in measuring, the battle-wide distance scale (replaced by each grid's distance per square, `GridConfig`, default 5;
+  old scales convert on load when there is a grid), the World Map scale and resize (the grid's size and Resize do
+  the same). The Campaign tab is only shown while a campaign is open (`ControlHub::setCampaignOpen`). The editor
+  tabs (Map, Entry, Track) are removed and re-added as the active pane changes, which made Qt select another tab
+  on a PREP/PLAY switch: `ControlHub` remembers whether the DM last chose an editor tab (ignoring Qt's own changes
+  during `showControlsForType`) and selects the shown editor tab again.
 - **History** (D4). One back/forward history for both modes (`CampaignTreeActiveStack`): PREP cycles the central pane
   and skips monsters; PLAY cycles staging, includes monsters and skips the published entry. Deleted entries are
   dropped.
@@ -62,6 +87,8 @@ panel beside it, where you can edit it as usual. Publish in the staging panel sw
 published in the main area and the previous one moves to staging. Monsters open in staging in PLAY and publish the same
 way. Back and forward step through the main area in PREP and the staging panel in PLAY. The tree and the toolbox can be
 pinned, laid over the main area or collapsed; their widths, and the staging panel's side and width, are remembered.
+With a map or battle selected, the Map tab has the controls for the current mode and the toolbox has the rest; the
+toolbox always has the Player's Window controls.
 
 ## Code
 
@@ -69,5 +96,6 @@ pinned, laid over the main area or collapsed; their widths, and the staging pane
 `updatePublishCornerButton`, history check), `playmodecontroller.h/.cpp`, `framehost.h/.cpp`, `controlhub.h/.cpp`,
 `workspaceframe.h/.cpp`, `sidepanelframe.h/.cpp`, `stagingpanelframe.h/.cpp/.ui`, `publishswapoverlay.h/.cpp`,
 `modeswitch.h/.cpp`, `campaigntreeactivestack.h/.cpp`, `layermenubutton.h/.cpp`, `battleframe.cpp` (initiative view state and width),
-`optionscontainer.cpp` (panel and staging settings). User guide: `doc-src/users-guide/01a-workspace.md`. Smoke: S29 in
+`optionscontainer.cpp` (panel and staging settings), `controlgroupmanager.h/.cpp`, `ribbontabmap.h/.cpp/.ui`,
+`toolboxgroupframe.h/.cpp/.ui`, `flowlayout.h/.cpp`, `ribbonmain.cpp`, `gridconfig.cpp` (distance per square). User guide: `doc-src/users-guide/01a-workspace.md`. Smoke: S29 in
 `docs-project/smoke/manual-checklist.md`.

@@ -37,7 +37,7 @@ and no account to create.
 ## Start and stop sharing {#share-start}
 
 1. Open the Player's Window and publish something, as usual (see [Player screen and privacy](#ch-player-screen)).
-2. Click **Share** on the publish buttons at the right of the ribbon, next to **Player's Window**. The share panel opens
+2. Click **Share** in the toolbox's **Player's Window** group, next to **Player's Window**. The share panel opens
    below the button. (The publish buttons are only shown in **PLAY** mode; sharing keeps running when you switch to
    **PREP**.)
 3. After a few seconds the label under the button changes from **Starting** to **Live**, and the panel shows the
@@ -233,7 +233,7 @@ Window in your video call or streaming software, as described in [Put the window
 ## Troubleshooting {#share-troubleshooting}
 
 When something goes wrong, the label under **Share** shows **Error** and the share panel opens with the reason.
-Click **Restart** in the panel (or **Share** on the ribbon) to try again.
+Click **Restart** in the panel (or **Share** in the toolbox) to try again.
 
 | What you see | What to do |
 |---|---|

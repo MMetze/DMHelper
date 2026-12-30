@@ -43,6 +43,7 @@ EncounterTextEdit::EncounterTextEdit(QWidget *parent) :
     _isPublishing(false),
     _isCodeView(false),
     _storingEncounter(false),
+    _loadedText(),
     _targetSize(),
     _rotation(0),
     _textPos(),
@@ -416,6 +417,8 @@ void EncounterTextEdit::setHtml()
     }
 
     updateAnchors();
+    if(_encounter->getObjectType() == DMHelper::CampaignType_LinkedText)
+        _loadedText = toHtml();
     queueScrollRestore(previousScrollPos);
 }
 
@@ -571,6 +574,9 @@ void EncounterTextEdit::setCodeView(bool active)
 {
     if(active == _isCodeView)
         return;
+
+    // Switching reloads the browser from the entry, so keep any edit the store timer hasn't written yet
+    storeEncounter();
 
     _isCodeView = active;
     setHtml();
@@ -757,10 +763,15 @@ void EncounterTextEdit::storeEncounter()
     }
     else if(_encounter->getObjectType() == DMHelper::CampaignType_LinkedText)
     {
+        // Only a real edit may write the linked file: Qt writes HTML and Markdown back differently from how it read them,
+        // and textChanged() also fires for reloads and for the margin changes made while publishing.
         // Never overwrite the linked file with an empty string unless the entry really is empty
         QString newText = toHtml();
-        if((!newText.isEmpty()) || (ui->textBrowser->document()->isEmpty()))
+        if((newText != _loadedText) && ((!newText.isEmpty()) || (ui->textBrowser->document()->isEmpty())))
+        {
             _encounter->setText(newText);
+            _loadedText = newText;
+        }
     }
 
     _storingEncounter = false;

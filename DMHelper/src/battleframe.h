@@ -39,6 +39,7 @@ class CombatantRolloverFrame;
 class PublishGLBattleRenderer;
 class LayerTokens;
 class LayerDrawEngine;
+struct LayerDrawToolSettings;
 class Party;
 class UndoMarker;
 class PingGraphicsItem;
@@ -196,8 +197,8 @@ public slots:
 
     void setDistance(bool enabled);
     void setFreeDistance(bool enabled);
-    void setDistanceHeight(bool heightEnabled, qreal height);
-    void setDistanceScale(int scale);
+    // The distance per square of the nearest grid, for measuring
+    void setGridDistance(int distancePerSquare);
     void setDistanceLineColor(const QColor& color);
     void setDistanceLineType(int lineType);
     void setDistanceLineWidth(int lineWidth);
@@ -257,7 +258,6 @@ signals:
     void distanceToggled(bool enabled);
     void freeDistanceToggled(bool enabled);
     void distanceChanged(const QString&);
-    void distanceScaleChanged(int scale);
     void distanceLineColorChanged(const QColor& color);
     void distanceLineTypeChanged(int lineType);
     void distanceLineWidthChanged(int lineWidth);
@@ -294,6 +294,8 @@ private slots:
     void handleRendererDeactivated();
     void bindModelControls(BattleDialogModel* model);
     void releaseModelControls();
+    // Sort and Clear Done on the combat controls follow this battle
+    void applyCombatControlState();
     void updateCombatantVisibility();
     void updateMap();
     void handleContextMenu(BattleDialogModelCombatant* combatant, const QPoint& position);
@@ -340,6 +342,9 @@ private slots:
     void handleLayerSelected(Layer* layer);
 
     void handleDrawToggled(bool enabled);
+    // The drawing tool and its settings, from the Draw controls
+    void setDrawSettings(const LayerDrawToolSettings& settings);
+    void createDrawEngine();
 
     void itemLink();
     void itemUnlink();
@@ -508,6 +513,7 @@ private:
     void endMovement();
 
     QPixmap getPointerPixmap();
+    static QCursor createPointerCursor(const QPixmap& pointerPixmap);
 
     // State Machine
     void prepareStateMachine();
@@ -567,6 +573,7 @@ private:
     GridSizer* _gridSizer;
     bool _isRatioLocked;
     bool _isGridLocked;
+    bool _clearDoneVisible;
     qreal _gridLockScale;
 
     BattleFrameMapDrawer* _mapDrawer;

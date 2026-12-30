@@ -26,6 +26,7 @@
 #include "rulefactory.h"
 #include "encountertext.h"
 #include "encountertextlinked.h"
+#include "encountertextedit.h"
 #include "audiotrack.h"
 #include "party.h"
 #include <QDomDocument>
@@ -36,6 +37,9 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QTemporaryDir>
+#include <QTextBrowser>
+#include <QTextDocument>
+#include <QTextFrame>
 #include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -145,6 +149,31 @@ namespace
                                                      "Smoke Adventure", "Secret Notes", "World", "Linked Lore", "Smoke Tone A" };
     static const char* const TEST_FIXTURE_CHILD_PARENT[][2] = { { "Smoke Fighter", "Party" }, { "Secret Notes", "Smoke Adventure" },
                                                                 { "Smoke Adventure", "Adventures" }, { "Linked Lore", "World" } };
+
+    // Linked text entries: saving the campaign must leave the linked file alone
+    static const char* const TEST_LINKED_FILE = "linked.md";
+    static const char* const TEST_LINKED_MISSING_FILE = "missing.md";
+    static const char* const TEST_LINKED_ORIGINAL = "Original text";
+    static const char* const TEST_LINKED_EXTERNAL = "Edited in another program";
+    static const char* const TEST_LINKED_EDITED = "Edited in DMHelper";
+    static const char* const TEST_LINKED_MISSING_HTML_FILE = "missing.html";
+    static const char* const TEST_LINKED_TEXT_BROWSER = "textBrowser";
+    static constexpr qreal TEST_LINKED_RENDER_MARGIN = 40.0;
+    // Valid Markdown that Qt writes back differently (blank line after the heading), so any rewrite shows up
+    static const char* const TEST_LINKED_MARKDOWN = "# Title\n* one\n* two\n\nSome *text* here\n";
+
+    bool writeTextFile(const QString& filename, const QString& text)
+    {
+        QFile file(filename);
+        const QByteArray data = text.toUtf8();
+        return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && (file.write(data) == data.size());
+    }
+
+    QString readTextFile(const QString& filename)
+    {
+        QFile file(filename);
+        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    }
 
     // Collects name -> object for every object below root
     void collectObjects(CampaignObjectBase* root, QHash<QString, CampaignObjectBase*>& objects)
@@ -291,6 +320,8 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkDice();
     checkCalendar();
     checkSmokeFixtures();
+    checkLinkedTextSave();
+    checkLinkedTextEditor();
     checkStreamConfig();
     checkStreamSidecar();
     checkStreamEncoder();
@@ -304,6 +335,7 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkWhepProxy();
     checkRemoteInputMapping();
     checkPingItem();
+    checkPointerPlacement();
     checkStreamDiagnostics();
     checkStreamThroughput();
     checkStreamPacerLoad();
@@ -1214,4 +1246,125 @@ void SmokeTestRunner::checkSmokeFixtures()
               reloadedProblem);
 
     QDir::setCurrent(previousDir);
+}
+
+// Saving the campaign doesn't touch linked files: a missing file isn't recreated as an empty one, and a change made
+// in another program while the entry isn't open survives. Edits made in DMHelper are written by setText().
+void SmokeTestRunner::checkLinkedTextSave()
+{
+    QTemporaryDir tempDir;
+    if(!tempDir.isValid())
+    {
+        addResult(QStringLiteral("linked_text_tempdir"), false, tempDir.errorString());
+        return;
+    }
+
+    QDir root(tempDir.path());
+    const QString linkedFile = root.filePath(QString::fromLatin1(TEST_LINKED_FILE));
+    const QString missingFile = root.filePath(QString::fromLatin1(TEST_LINKED_MISSING_FILE));
+    const QString originalText = QString::fromLatin1(TEST_LINKED_ORIGINAL);
+    const QString externalText = QString::fromLatin1(TEST_LINKED_EXTERNAL);
+    const QString editedText = QString::fromLatin1(TEST_LINKED_EDITED);
+
+    QDomDocument doc(QStringLiteral("DMHelperXML"));
+    QDomElement rootElement = doc.createElement(QStringLiteral("root"));
+    doc.appendChild(rootElement);
+
+    EncounterTextLinked missing(QStringLiteral("Missing"));
+    missing.setLinkedFile(missingFile);
+    const QDomElement missingElement = missing.outputXML(doc, rootElement, root, false);
+    addResult(QStringLiteral("linked_text_save_keeps_missing_file_missing"),
+              (!QFile::exists(missingFile)) &&
+              (missingElement.attribute(QStringLiteral("linkedFile")) == QString::fromLatin1(TEST_LINKED_MISSING_FILE)),
+              missingElement.attribute(QStringLiteral("linkedFile")));
+
+    const bool originalWritten = writeTextFile(linkedFile, originalText);
+    EncounterTextLinked linked(QStringLiteral("Linked"));
+    linked.setLinkedFile(linkedFile);
+    const bool originalRead = originalWritten && (linked.getText() == originalText);
+    const bool externalWritten = writeTextFile(linkedFile, externalText);
+    linked.outputXML(doc, rootElement, root, false);
+    addResult(QStringLiteral("linked_text_save_keeps_external_edit"),
+              originalRead && externalWritten && (readTextFile(linkedFile) == externalText), readTextFile(linkedFile));
+
+    linked.setText(editedText);
+    addResult(QStringLiteral("linked_text_edit_written"), readTextFile(linkedFile) == editedText, readTextFile(linkedFile));
+}
+
+// The text editor writes a linked file only after a real edit: opening and leaving an entry, switching the code view
+// and rendering for the player's window all leave the file as it is on disk.
+void SmokeTestRunner::checkLinkedTextEditor()
+{
+    QTemporaryDir tempDir;
+    EncounterTextEdit editor;
+    QTextBrowser* browser = editor.findChild<QTextBrowser*>(QString::fromLatin1(TEST_LINKED_TEXT_BROWSER));
+    if((!tempDir.isValid()) || (!browser))
+    {
+        addResult(QStringLiteral("linked_editor_setup"), false, tempDir.errorString());
+        return;
+    }
+
+    const QDir root(tempDir.path());
+    const QString linkedFile = root.filePath(QString::fromLatin1(TEST_LINKED_FILE));
+    const QString missingFile = root.filePath(QString::fromLatin1(TEST_LINKED_MISSING_HTML_FILE));
+    const QString markdown = QString::fromLatin1(TEST_LINKED_MARKDOWN);
+    const QString externalText = QString::fromLatin1(TEST_LINKED_EXTERNAL);
+    const QString editedText = QString::fromLatin1(TEST_LINKED_EDITED);
+
+    if(!writeTextFile(linkedFile, markdown))
+    {
+        addResult(QStringLiteral("linked_editor_setup"), false, linkedFile);
+        return;
+    }
+
+    EncounterTextLinked linked(QStringLiteral("Linked"));
+    linked.setLinkedFile(linkedFile);
+
+    editor.activateObject(&linked, nullptr);
+    const bool shown = !browser->toPlainText().isEmpty();
+    editor.deactivateObject();
+    addResult(QStringLiteral("linked_editor_view_keeps_file"), shown && (readTextFile(linkedFile) == markdown), readTextFile(linkedFile));
+
+    editor.activateObject(&linked, nullptr);
+    editor.setCodeView(true);
+    editor.setCodeView(false);
+    // As EncounterTextEdit::getDocumentTextImage does while publishing
+    QTextFrame* rootFrame = browser->document()->rootFrame();
+    const QTextFrameFormat frameFormat = rootFrame->frameFormat();
+    QTextFrameFormat renderFormat = frameFormat;
+    renderFormat.setLeftMargin(TEST_LINKED_RENDER_MARGIN);
+    rootFrame->setFrameFormat(renderFormat);
+    rootFrame->setFrameFormat(frameFormat);
+    editor.deactivateObject();
+    addResult(QStringLiteral("linked_editor_code_view_and_render_keep_file"), readTextFile(linkedFile) == markdown, readTextFile(linkedFile));
+
+    // Left before the file watcher has reported the change. A fresh entry, so its text is exactly what was read from disk.
+    const bool markdownWritten = writeTextFile(linkedFile, markdown);
+    EncounterTextLinked external(QStringLiteral("External"));
+    external.setLinkedFile(linkedFile);
+    editor.activateObject(&external, nullptr);
+    const bool externalWritten = markdownWritten && writeTextFile(linkedFile, externalText);
+    editor.deactivateObject();
+    addResult(QStringLiteral("linked_editor_leave_keeps_external_edit"),
+              externalWritten && (readTextFile(linkedFile) == externalText), readTextFile(linkedFile));
+
+    // A real edit is written, also when the code view is switched before the store timer has run
+    editor.activateObject(&linked, nullptr);
+    browser->append(editedText);
+    editor.setCodeView(true);
+    editor.deactivateObject();
+    const QString storedText = readTextFile(linkedFile);
+    addResult(QStringLiteral("linked_editor_edit_written"), storedText.contains(externalText) && storedText.contains(editedText), storedText);
+
+    // A missing file stays missing until text is really added
+    EncounterTextLinked missing(QStringLiteral("Missing"));
+    missing.setLinkedFile(missingFile);
+    editor.activateObject(&missing, nullptr);
+    editor.deactivateObject();
+    addResult(QStringLiteral("linked_editor_view_keeps_missing_file_missing"), !QFile::exists(missingFile));
+
+    editor.activateObject(&missing, nullptr);
+    browser->append(editedText);
+    editor.deactivateObject();
+    addResult(QStringLiteral("linked_editor_edit_creates_missing_file"), readTextFile(missingFile).contains(editedText));
 }

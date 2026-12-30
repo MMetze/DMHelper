@@ -13,11 +13,20 @@ scratchpad only. If you need it again, ask Claude to recreate it.
 
 | Always shown | Contextual (appear with the active object) |
 |---|---|
-| **DMHelper** (file/app tab: New, Open, Save, Save As, Close, User Guide, Get Started, Options, Updates, Help, About) | **Map** (map FoW tools) · **World Map** (party icon, markers, scale) · **Combat** (battle) · **Map** (battle grid/FoW: same caption as the map tab) · **View** (zoom, camera, ruler, pointer, draw) · **Entry** (text) · **Track** (audio) |
-| **Campaign** · **Tools** | |
+| **DMHelper** (file/app tab: New, Open, Save, Save As, Close, the tools Bestiary..Maps, User Guide, Get Started, Options, Updates, Help, About) | **Map** (maps and battles: the map controls of the current mode; the rest are in toolbox groups) · **Entry** (text) · **Track** (audio) |
+| **Campaign** (ends with Search) | |
+
+Updated 2026-12-29 (ribbon simplification): the Tools, View, Combat and World Map tabs and the publish strip are gone,
+and Legacy is hidden. The raw tables below predate this and still list the old tabs' widgets; removed widgets include
+the brush buttons (now the Brush menu), edtMeasurement, btnHeight, edtHeightDiff, edtDistanceScale, the World Map
+spinScale and btnGridResize, and btnPublish (hidden). The camera buttons btnCameraFullMap/Couple/Visible/Select stay
+separate. The Drawing Tools dialog (layerdrawtooldialog.ui) is gone: its tools are the Draw group's tool menu
+(btnDrawTool: Path, Straight Line, Ellipse, Rectangle, Text, Eraser) and its settings are in the toolbox under Draw
+(btnDrawColor, btnDrawLineType, Width, Fill + btnDrawFillColor, cmbDrawFont, spinDrawFontSize). See
+`dev/architecture/workspace-modes.md`.
 
 Ribbon buttons are icon buttons. Their visible caption is the sibling `lbl*` QLabel (e.g. `btnAddMonsters` → "Monsters").
-The publish strip (Player's Window, rotate CW/CCW, background colour, Publish, layer selector) shows on every tab.
+The toolbox's Player's Window group (Share, Player's Window, rotate CW/CCW, background colour, Overlays, Transitions) is always shown.
 The Copilot inventory calls the first tab "File"; **its real caption is "DMHelper"**.
 
 ### Verified keyboard shortcuts (from code; confirm in the app before publishing)
@@ -1172,26 +1181,6 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | ItemSelectDialog | QDialog | Select Item |  |  |
 | lblSelect | QLabel | Select Item: |  |  |
 
-## layerdrawtooldialog.ui  (QDialog)
-
-| Widget | Class | Label / title | Tooltip | Shortcut |
-|---|---|---|---|---|
-| LayerDrawToolDialog | QDialog | Drawing Tools |  |  |
-| btnCircle | QPushButton |  | Ellipse |  |
-| btnLine | QPushButton |  | Line |  |
-| btnStraightLine | QPushButton |  | Straight Line |  |
-| btnRectangle | QPushButton |  | Rectangle |  |
-| btnText | QPushButton | T | Text |  |
-| btnErase | QPushButton |  | Eraser |  |
-| groupBox | QGroupBox | Line |  |  |
-| btnColor | ColorPushButton |  | Brush Color |  |
-| btnLineType | QToolButton |  | Line Type |  |
-| lblSize | QLabel | Width |  |  |
-| spinSize | QSpinBox |  | Pen Size |  |
-| fillCheck | QCheckBox | Fill |  |  |
-| btnFillColor | ColorPushButton |  | Fill Color |  |
-| fontLabel | QLabel | Font: |  |  |
-
 ## layereffectsettings.ui  (QDialog)
 
 | Widget | Class | Label / title | Tooltip | Shortcut |
@@ -1503,7 +1492,7 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | btnPlayAudio | QPushButton |  | Turn on/off audio for this media |  |
 | btnLooping | QPushButton |  | Turn on/off looping playback for this media |  |
 | btnMediaBrowse | QPushButton | Browse... |  |  |
-| label_5 | QLabel | Map File: |  |  |
+| label_5 | QLabel | Map File (optional): |  |  |
 | btnMapBrowse | QPushButton | Browse... |  |  |
 | chkMapFow | QCheckBox | Add Fow Layer |  |  |
 | label_6 | QLabel | Combat Source: |  |  |

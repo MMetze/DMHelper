@@ -19,33 +19,18 @@ RibbonTabCampaign::RibbonTabCampaign(QWidget *parent) :
     connect(ui->btnSyrinscapeOnline, SIGNAL(clicked(bool)), this, SIGNAL(newSyrinscapeOnlineClicked()));
     connect(ui->btnRemove, SIGNAL(clicked(bool)), this, SIGNAL(removeItemClicked()));
     connect(ui->btnNotes, SIGNAL(clicked(bool)), this, SIGNAL(showNotesClicked()));
-    connect(ui->btnOverlays, SIGNAL(clicked(bool)), this, SIGNAL(showOverlaysClicked()));
-    connect(ui->btnTransitions, SIGNAL(clicked(bool)), this, SIGNAL(showTransitionsClicked()));
     connect(ui->btnImportCharacter, SIGNAL(clicked(bool)), this, SIGNAL(importCharacterClicked()));
     connect(ui->btnExportItem, SIGNAL(clicked(bool)), this, SIGNAL(exportItemClicked()));
     connect(ui->btnImportItem, SIGNAL(clicked(bool)), this, SIGNAL(importItemClicked()));
     connect(ui->btnImportBestiary, SIGNAL(clicked(bool)), this, SIGNAL(importBestiaryClicked()));
     connect(ui->btnExportBestiary, SIGNAL(clicked(bool)), this, SIGNAL(exportBestiaryClicked()));
 
-    connect(ui->btnUndo, SIGNAL(clicked(bool)), this, SIGNAL(undoClicked()));
-    connect(ui->btnRedo, SIGNAL(clicked(bool)), this, SIGNAL(redoClicked()));
-
-    ui->btnUndo->setEnabled(false);
-    ui->btnRedo->setEnabled(false);
-
-    // Todo: add a proper undo/redo behavior
-    ui->btnUndo->hide();
-    ui->btnRedo->hide();
+    connect(ui->btnSearch, &QAbstractButton::clicked, this, &RibbonTabCampaign::searchClicked);
 }
 
 RibbonTabCampaign::~RibbonTabCampaign()
 {
     delete ui;
-}
-
-PublishButtonRibbon* RibbonTabCampaign::getPublishRibbon()
-{
-    return ui->framePublish;
 }
 
 void RibbonTabCampaign::setCampaignEnabled(bool enabled)
@@ -62,17 +47,12 @@ void RibbonTabCampaign::setCampaignEnabled(bool enabled)
     ui->btnSyrinscapeOnline->setEnabled(enabled);
     ui->btnRemove->setEnabled(enabled);
     ui->btnNotes->setEnabled(enabled);
-    ui->btnOverlays->setEnabled(enabled);
-    ui->btnTransitions->setEnabled(enabled);
     ui->btnExportItem->setEnabled(enabled);
     ui->btnImportItem->setEnabled(enabled);
     ui->btnImportCharacter->setEnabled(enabled);
-}
-
-void RibbonTabCampaign::setUndoEnabled(bool enabled)
-{
-    ui->btnUndo->setEnabled(enabled);
-    ui->btnRedo->setEnabled(enabled);
+    ui->btnImportBestiary->setEnabled(enabled);
+    ui->btnExportBestiary->setEnabled(enabled);
+    ui->btnSearch->setEnabled(enabled);
 }
 
 void RibbonTabCampaign::setAddPCButton(bool isPC)
@@ -102,8 +82,6 @@ void RibbonTabCampaign::showEvent(QShowEvent *event)
     setStandardButtonSize(*ui->btnRemove, frameHeight);
     setLineHeight(*ui->line, frameHeight);
     setStandardButtonSize(*ui->btnNotes, frameHeight);
-    setStandardButtonSize(*ui->btnOverlays, frameHeight);
-    setStandardButtonSize(*ui->btnTransitions, frameHeight);
     setLineHeight(*ui->line_3, frameHeight);
     setStandardButtonSize(*ui->btnImportCharacter, frameHeight);
     setStandardButtonSize(*ui->btnExportItem, frameHeight);
@@ -111,6 +89,5 @@ void RibbonTabCampaign::showEvent(QShowEvent *event)
     setStandardButtonSize(*ui->btnImportBestiary, frameHeight);
     setStandardButtonSize(*ui->btnExportBestiary, frameHeight);
     setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->btnUndo, frameHeight);
-    setStandardButtonSize(*ui->btnRedo, frameHeight);
+    setStandardButtonSize(*ui->btnSearch, frameHeight);
 }

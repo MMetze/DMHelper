@@ -20,6 +20,9 @@
 #include "layertokens.h"
 #include "layerreference.h"
 #include "layerblank.h"
+#include "layerdraw.h"
+#include "layereffect.h"
+#include "layerparticle.h"
 #include "videoplayerscreenshot.h"
 #include "layerscene.h"
 #include "encounterbattle.h"
@@ -40,6 +43,10 @@
 #include <QDebug>
 #include "dmhmessagebox.h"
 
+// The map page's blank layer: its color until the user picks one, and the space around its preview
+static const QColor DEFAULT_MAP_BLANK_COLOR(Qt::white);
+static constexpr int MAP_PREVIEW_MARGIN = 20;
+
 NewEntryDialog::NewEntryDialog(Campaign* campaign, OptionsContainer* options, CampaignObjectBase* currentObject, QWidget *parent) :
     QDialog(parent),
     ui(new Ui::NewEntryDialog),
@@ -50,6 +57,8 @@ NewEntryDialog::NewEntryDialog(Campaign* campaign, OptionsContainer* options, Ca
     _screenshot(nullptr),
     _imageType(DMHelper::FileType_Unknown),
     _gridSizeGuess(DMHelper::STARTING_GRID_SCALE),
+    _mediaSize(),
+    _mapBlankChosen(false),
     _referenceMap(nullptr),
     _imageSize(),
     _imageColor()
@@ -101,6 +110,17 @@ NewEntryDialog::NewEntryDialog(Campaign* campaign, OptionsContainer* options, Ca
     connect(ui->edtMapFile, &QLineEdit::editingFinished, this, &NewEntryDialog::readMapFileFromEdit);
     connect(ui->btnMapBrowse, &QPushButton::clicked, this, &NewEntryDialog::browseMapFile);
     ui->lblMapPreview->installEventFilter(this);
+    ui->btnMapBlankColor->setRotationVisible(false);
+    ui->btnMapBlankColor->setColor(DEFAULT_MAP_BLANK_COLOR);
+    connect(ui->chkMapBlank, &QCheckBox::clicked, this, [this]() {_mapBlankChosen = true;});
+    connect(ui->chkMapBlank, &QCheckBox::toggled, ui->btnMapBlankColor, &QWidget::setEnabled);
+    connect(ui->chkMapBlank, &QCheckBox::toggled, ui->spinMapBlankWidth, &QWidget::setEnabled);
+    connect(ui->chkMapBlank, &QCheckBox::toggled, ui->spinMapBlankHeight, &QWidget::setEnabled);
+    connect(ui->chkMapBlank, &QCheckBox::toggled, this, &NewEntryDialog::updateMapPreview);
+    connect(ui->chkMapBlank, &QCheckBox::toggled, this, &NewEntryDialog::validateNewEntry);
+    connect(ui->btnMapBlankColor, &ColorPushButton::colorChanged, this, &NewEntryDialog::updateMapPreview);
+    connect(ui->spinMapBlankWidth, &QSpinBox::valueChanged, this, &NewEntryDialog::updateMapPreview);
+    connect(ui->spinMapBlankHeight, &QSpinBox::valueChanged, this, &NewEntryDialog::updateMapPreview);
 
     // Combat Page
     connect(ui->edtCombatFile, &QLineEdit::editingFinished, this, &NewEntryDialog::readCombatFileFromEdit);
@@ -242,7 +262,11 @@ bool NewEntryDialog::eventFilter(QObject *obj, QEvent *event)
 {
     if((event) && (obj))
     {
-        if(event->type() == QEvent::DragEnter)
+        if((event->type() == QEvent::Resize) && (obj == ui->lblMapPreview))
+        {
+            updateMapPreview();
+        }
+        else if(event->type() == QEvent::DragEnter)
         {
             if((obj == ui->textBrowserEntry->viewport()) || (obj == ui->btnPartyIcon) || (obj == ui->btnCharacterIcon) ||
                (obj == ui->lblMediaPreview) || (obj == ui->lblMapPreview) || (obj == ui->lblCombatPreview))
@@ -403,42 +427,67 @@ CampaignObjectBase* NewEntryDialog::createMediaEntry()
         return nullptr;
     }
 
-    return createMapBattle(mediaLayer, false);
+    return createMapBattle(QList<Layer*>{mediaLayer}, mediaLayer);
 }
 
 CampaignObjectBase* NewEntryDialog::createMapEntry()
 {
-    if((_primaryImageFile.isEmpty())|| (_imageType == DMHelper::FileType_Unknown))
+    const bool hasMapFile = isMapFileValid();
+    if((!hasMapFile) && ((!ui->edtMapFile->text().trimmed().isEmpty()) || (!ui->chkMapBlank->isChecked())))
         return nullptr;
 
-    Layer* mediaLayer;
-    if(_imageType == DMHelper::FileType_Image)
+    // From the bottom layer to the top one
+    QList<Layer*> layers;
+    Layer* mainLayer = nullptr;
+
+    if(ui->chkMapBlank->isChecked())
     {
-        LayerImage* imageLayer = new LayerImage(QString("Media Image: ") + QFileInfo(_primaryImageFile).fileName(), _primaryImageFile);
-        mediaLayer = imageLayer;
-    }
-    else if(_imageType == DMHelper::FileType_Video)
-    {
-        LayerVideo* videoLayer = new LayerVideo(QString("Media Video: ") + QFileInfo(_primaryImageFile).fileName(), _primaryImageFile);
-        mediaLayer = videoLayer;
-    }
-    else
-    {
-        return nullptr;
+        LayerBlank* blankLayer = new LayerBlank(QString("Blank Layer"), ui->btnMapBlankColor->getColor());
+        blankLayer->setSize(QSize(ui->spinMapBlankWidth->value(), ui->spinMapBlankHeight->value()));
+        layers.append(blankLayer);
+        mainLayer = blankLayer;
     }
 
-    return createMapBattle(mediaLayer, ui->chkMapFow->isChecked());
+    if(hasMapFile)
+    {
+        if(_imageType == DMHelper::FileType_Video)
+            mainLayer = new LayerVideo(QString("Media Video: ") + QFileInfo(_primaryImageFile).fileName(), _primaryImageFile);
+        else
+            mainLayer = new LayerImage(QString("Media Image: ") + QFileInfo(_primaryImageFile).fileName(), _primaryImageFile);
+        layers.append(mainLayer);
+    }
+
+    if(ui->chkMapGrid->isChecked())
+        layers.append(new LayerGrid(QString("Grid")));
+
+    if(ui->chkMapDraw->isChecked())
+        layers.append(new LayerDraw(QString("Draw Layer")));
+
+    if(ui->chkMapFow->isChecked())
+        layers.append(new LayerFow(QString("FoW")));
+
+    // Effects go above the fog: a token layer added later goes below the fog, and so below the weather too
+    if(ui->chkMapCloud->isChecked())
+        layers.append(new LayerEffect(QString("Cloud Effect")));
+
+    if(ui->chkMapParticle->isChecked())
+        layers.append(new LayerParticle(QString("Particle Effect")));
+
+    return createMapBattle(layers, mainLayer);
 }
 
-CampaignObjectBase* NewEntryDialog::createMapBattle(Layer* mediaLayer, bool addFow)
+CampaignObjectBase* NewEntryDialog::createMapBattle(const QList<Layer*>& layers, Layer* mainLayer)
 {
-    if(!mediaLayer)
+    if(!mainLayer)
+    {
+        qDeleteAll(layers);
         return nullptr;
+    }
 
     EncounterBattle* battle = dynamic_cast<EncounterBattle*>(EncounterFactory().createObject(DMHelper::CampaignType_Battle, -1, getNewEntryName(), false));
     if(!battle)
     {
-        delete mediaLayer;
+        qDeleteAll(layers);
         return nullptr;
     }
 
@@ -446,27 +495,27 @@ CampaignObjectBase* NewEntryDialog::createMapBattle(Layer* mediaLayer, bool addF
     BattleDialogModel* model = battle->getBattleDialogModel();
     if(!model)
     {
-        delete mediaLayer;
+        qDeleteAll(layers);
         delete battle;
         return nullptr;
     }
 
+    // The scale comes first: every layer, a grid included, takes it over when it is added
+    LayerScene& layerScene = model->getLayerScene();
+    layerScene.setScale(_gridSizeGuess > 0 ? _gridSizeGuess : DMHelper::STARTING_GRID_SCALE);
+
     // No token layer: the entry is shown and used as a map. Adding a combatant offers to create one.
-    mediaLayer->initialize(QSize());
-    model->getLayerScene().appendLayer(mediaLayer);
+    mainLayer->initialize(QSize());
+    for(Layer* layer : layers)
+        layerScene.appendLayer(layer);
 
-    if(addFow)
-        model->getLayerScene().appendLayer(new LayerFow(QString("FoW")));
-
-    model->getLayerScene().setScale(_gridSizeGuess > 0 ? _gridSizeGuess : DMHelper::STARTING_GRID_SCALE);
-    model->getLayerScene().setSelectedLayer(mediaLayer);
+    layerScene.setSelectedLayer(mainLayer);
     model->setInitiativeType(DMHelper::InitiativeType_None);
     model->setInitiativePanelCollapsed(true);
-    model->setMapRect(model->getLayerScene().boundingRect().toRect());
+    model->setMapRect(layerScene.boundingRect().toRect());
 
     return battle;
 }
-
 CampaignObjectBase* NewEntryDialog::createBattleEntry()
 {
     if(ui->edtCombatFile->text().isEmpty())
@@ -647,9 +696,15 @@ void NewEntryDialog::validateNewEntry()
         }
         else if(ui->buttonGroupType->checkedButton() == ui->btnTypeMap)
         {
-            if(ui->edtMapFile->text().isEmpty())
-                missing << tr("Map file must be specified");
-            else if(_imageType == DMHelper::FileType_Unknown)
+            const QString mapFile = ui->edtMapFile->text().trimmed();
+            if(mapFile.isEmpty())
+            {
+                if(!ui->chkMapBlank->isChecked())
+                    missing << tr("A map file or a blank layer is required");
+            }
+            else if(!QFile::exists(mapFile))
+                missing << tr("Map file was not found");
+            else if(!isMapFileValid())
                 missing << tr("Map file type is not recognized");
         }
         else if(ui->buttonGroupType->checkedButton() == ui->btnTypeCombat)
@@ -708,6 +763,8 @@ void NewEntryDialog::newPageSelected()
     {
         loadPrimaryImage(ui->lblMapPreview, nullptr, ui->lblMapPreview->width() - 20, ui->lblMapPreview->height() - 20, QString());
         ui->edtMapFile->setText(_primaryImageFile);
+        updateMapBlankOptions();
+        updateMapPreview();
     }
     else if (ui->buttonGroupType->checkedButton() == ui->btnTypeCombat)
     {
@@ -945,17 +1002,82 @@ void NewEntryDialog::readMapFile(const QString& mapFile)
         ui->edtMapFile->setText(mapFile);
     readNewFile(mapFile.trimmed(), ui->lblMapPreview, ui->lblMapPreview->width() - 20, ui->lblMapPreview->height() - 20, QString(":/img/data/icon_map.png"));
 
+    updateMapBlankOptions();
+    validateNewEntry();
+
     suggestEntryName(QFileInfo(mapFile.trimmed()).completeBaseName());
 }
 
 void NewEntryDialog::readMapFileFromEdit()
 {
-    readMapFile(ui->edtMapFile->text());
+    const QString mapFile = ui->edtMapFile->text().trimmed();
+
+    if(mapFile.isEmpty())
+        clearMapFile();
+    else if(!QFile::exists(mapFile))
+        validateNewEntry();
+    else if(!isMapFileValid()) // Leaving the field without a change keeps the size the user may have set
+        readMapFile(mapFile);
 }
 
 void NewEntryDialog::browseMapFile()
 {
     readMapFile(QFileDialog::getOpenFileName(this, QString("Select Map File")));
+}
+
+void NewEntryDialog::clearMapFile()
+{
+    disconnectScreenshot();
+    _primaryImageFile = QString();
+    _imageType = DMHelper::FileType_Unknown;
+    _gridSizeGuess = DMHelper::STARTING_GRID_SCALE;
+    _mediaSize = QSize();
+
+    updateMapBlankOptions();
+    updateMapPreview();
+    validateNewEntry();
+}
+
+bool NewEntryDialog::isMapFileValid() const
+{
+    // The file named in the field must be the one that was read
+    const QString mapFile = ui->edtMapFile->text().trimmed();
+    return ((!mapFile.isEmpty()) && (mapFile == _primaryImageFile) && (_imageType != DMHelper::FileType_Unknown));
+}
+
+void NewEntryDialog::updateMapBlankOptions()
+{
+    // A map file covers the background, so the blank layer is only suggested without one
+    const bool hasMapFile = isMapFileValid();
+    if(!_mapBlankChosen)
+        ui->chkMapBlank->setChecked(!hasMapFile);
+
+    if((hasMapFile) && (!_mediaSize.isEmpty()))
+    {
+        ui->spinMapBlankWidth->setValue(_mediaSize.width());
+        ui->spinMapBlankHeight->setValue(_mediaSize.height());
+    }
+}
+
+void NewEntryDialog::updateMapPreview()
+{
+    // With a map file, the preview shows the file
+    if(!ui->edtMapFile->text().trimmed().isEmpty())
+        return;
+
+    QPixmap blankPixmap;
+    if(ui->chkMapBlank->isChecked())
+    {
+        const QSize availableSize = ui->lblMapPreview->size() - QSize(MAP_PREVIEW_MARGIN, MAP_PREVIEW_MARGIN);
+        const QSize blankSize(ui->spinMapBlankWidth->value(), ui->spinMapBlankHeight->value());
+        if(!availableSize.isEmpty())
+        {
+            blankPixmap = QPixmap(blankSize.scaled(availableSize, Qt::KeepAspectRatio).expandedTo(QSize(1, 1)));
+            blankPixmap.fill(ui->btnMapBlankColor->getColor());
+        }
+    }
+
+    ui->lblMapPreview->setPixmap(blankPixmap);
 }
 
 void NewEntryDialog::readCombatFile(const QString& combatFile)
@@ -1089,7 +1211,8 @@ bool NewEntryDialog::isSelectedEntryValid()
     }
     else if (ui->buttonGroupType->checkedButton() == ui->btnTypeMap)
     {
-        if((ui->edtMapFile->text().isEmpty()) || (_imageType == DMHelper::FileType_Unknown))
+        // The map file is optional, but something has to give the map its size
+        if((!isMapFileValid()) && ((!ui->edtMapFile->text().trimmed().isEmpty()) || (!ui->chkMapBlank->isChecked())))
             return false;
     }
     else if (ui->buttonGroupType->checkedButton() == ui->btnTypeCombat)
@@ -1116,6 +1239,7 @@ void NewEntryDialog::readNewFile(const QString& filename, QLabel* label, int wid
         return;
 
     disconnectScreenshot();
+    _mediaSize = QSize();
 
     QMimeType mimeType = QMimeDatabase().mimeTypeForFile(filename);
     if(mimeType.name().startsWith("image/"))
@@ -1160,6 +1284,7 @@ void NewEntryDialog::setNewPrimaryImage(const QString& newPrimaryImage, QLabel* 
     _primaryImageFile = QString();
     _imageType = DMHelper::FileType_Unknown;
     _gridSizeGuess = DMHelper::STARTING_GRID_SCALE;
+    _mediaSize = QSize();
 
     QPixmap newPrimaryImagePixmap;
 
@@ -1173,6 +1298,7 @@ void NewEntryDialog::setNewPrimaryImage(const QString& newPrimaryImage, QLabel* 
             {
                 _primaryImageFile = newPrimaryImage;
                 _imageType = DMHelper::FileType_Image;
+                _mediaSize = tempLoadImage.size();
                 _gridSizeGuess = qRound(static_cast<qreal>(tempLoadImage.dotsPerMeterX()) * 0.0254);
             }
         }
@@ -1215,6 +1341,10 @@ void NewEntryDialog::handleScreenshotReady(const QImage& image)
         validateNewEntry();
         return;
     }
+
+    _mediaSize = image.size();
+    if(ui->buttonGroupType->checkedButton() == ui->btnTypeMap)
+        updateMapBlankOptions();
 
     QLabel* targetLabel = nullptr;
 

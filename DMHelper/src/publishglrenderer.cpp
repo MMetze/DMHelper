@@ -6,6 +6,7 @@
 #include "pinggraphicsitem.h"
 #include <QOpenGLWidget>
 #include <QOpenGLContext>
+#include <QImage>
 #include <QTimer>
 #include <QUuid>
 #include <QDebug>
@@ -13,6 +14,7 @@
 namespace
 {
 constexpr int PING_REPAINT_MS = 33;     // about 30 frames a second while a ping shows
+constexpr int POINTER_VISIBLE_ALPHA = 128;    // a pointer pixel at least this opaque counts as part of the picture
 }
 
 PublishGLRenderer::PublishGLRenderer(QObject *parent) :
@@ -26,7 +28,8 @@ PublishGLRenderer::PublishGLRenderer(QObject *parent) :
     _pointerActive(false),
     _pointerPos(),
     _pointerFile(),
-    _pointerScaleFactor(1.0)
+    _pointerScaleFactor(1.0),
+    _pointerHotspot()
 {
     _pingClock.start();
     _pingTimer->setInterval(PING_REPAINT_MS);
@@ -194,13 +197,40 @@ qreal PublishGLRenderer::pingProgress(const PingEntry& ping) const
     return qBound(0.0, static_cast<qreal>(_pingClock.elapsed() - ping.startMs) / static_cast<qreal>(PingGraphicsItem::LIFETIME_MS), 1.0);
 }
 
-void PublishGLRenderer::paintPointer(QOpenGLFunctions* functions, const QSize& sceneSize, int shaderModelMatrix)
+QPoint PublishGLRenderer::pointerHotspot(const QImage& pointerImage)
+{
+    QPoint result;
+    int nearest = pointerImage.width() + pointerImage.height();
+
+    for(int y = 0; y < pointerImage.height(); ++y)
+    {
+        for(int x = 0; (x < pointerImage.width()) && (x + y < nearest); ++x)
+        {
+            if(pointerImage.pixelColor(x, y).alpha() >= POINTER_VISIBLE_ALPHA)
+            {
+                result = QPoint(x, y);
+                nearest = x + y;
+            }
+        }
+    }
+
+    return result;
+}
+
+QPointF PublishGLRenderer::pointerImagePosition(const QPointF& scenePos, const QSizeF& sceneSize, const QPointF& hotspot, int imageHeight, qreal scale)
+{
+    // GL's origin is the middle of the scene with y pointing up, and the image is placed by its bottom left corner.
+    // The hotspot is in image pixels, so it needs the same scale as the image to stay on the scene position at any zoom.
+    return QPointF(scenePos.x() - (sceneSize.width() / 2.0) - (hotspot.x() * scale),
+                   (sceneSize.height() / 2.0) - scenePos.y() - ((imageHeight - hotspot.y()) * scale));
+}
+
+void PublishGLRenderer::paintPointer(QOpenGLFunctions* functions, const QSizeF& sceneSize, int shaderModelMatrix)
 {
     if((!_pointerImage) || (!functions))
         return;
 
-    QPointF pointPos(_pointerPos.x() - (sceneSize.width() / 2.0) - (DMHelper::CURSOR_SIZE / 2), (sceneSize.height() / 2.0) - _pointerPos.y() + (DMHelper::CURSOR_SIZE / 2) - _pointerImage->getSize().height());
-    _pointerImage->setPosition(pointPos);
+    _pointerImage->setPosition(pointerImagePosition(_pointerPos, sceneSize, _pointerHotspot, _pointerImage->getImageSize().height(), _pointerScaleFactor));
     DMH_DEBUG_OPENGL_glUniformMatrix4fv(shaderModelMatrix, 1, GL_FALSE, _pointerImage->getMatrixData(), _pointerImage->getMatrix());
     functions->glUniformMatrix4fv(shaderModelMatrix, 1, GL_FALSE, _pointerImage->getMatrixData());
     _pointerImage->paintGL(functions, nullptr);
@@ -222,7 +252,9 @@ void PublishGLRenderer::evaluatePointer()
     {
         if(!_pointerImage)
         {
-            _pointerImage = new PublishGLImage(getPointerPixmap().scaled(DMHelper::CURSOR_SIZE, DMHelper::CURSOR_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).toImage(), false);
+            const QImage pointerImage = getPointerPixmap().scaled(DMHelper::CURSOR_SIZE, DMHelper::CURSOR_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).toImage();
+            _pointerHotspot = pointerHotspot(pointerImage);
+            _pointerImage = new PublishGLImage(pointerImage, false);
             _pointerImage->setScale(_pointerScaleFactor);
         }
     }

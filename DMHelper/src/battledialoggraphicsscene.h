@@ -54,8 +54,7 @@ public:
     QPointF getViewportCenter();
 
 public slots:
-    void setDistanceHeight(qreal heightDelta);
-    void setDistanceScale(qreal gridScale); // the grid scale; the battle's own distance scale overrides it when set
+    void setDistanceScale(qreal gridScale); // the battle's grid scale, used when it has no grid layer
     void applyDistanceScale();
     void setDistanceLineColor(const QColor& color);
     void setDistanceLineType(int lineType);

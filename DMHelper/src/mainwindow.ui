@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
@@ -28,7 +28,7 @@
   </property>
   <widget class="QWidget" name="centralWidget">
    <property name="styleSheet">
-    <string notr="true"/>
+    <string notr="true" />
    </property>
    <layout class="QGridLayout" name="gridLayout">
     <property name="leftMargin">
@@ -217,7 +217,7 @@
              <string>Backwards (Alt-Left)</string>
             </property>
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="icon">
              <iconset resource="resources.qrc">
@@ -255,7 +255,7 @@
              <string>Forwards (Alt-Right)</string>
             </property>
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="icon">
              <iconset resource="resources.qrc">
@@ -266,6 +266,100 @@
               <width>40</width>
               <height>40</height>
              </size>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="btnUndo">
+            <property name="toolTip">
+             <string>Undo: Undo</string>
+            </property>
+            <property name="text">
+             <string />
+            </property>
+            <property name="icon">
+             <iconset resource="resources.qrc">
+              <normaloff>:/img/data/icon_undo.png</normaloff>:/img/data/icon_undo.png</iconset>
+            </property>
+            <property name="checkable">
+             <bool>false</bool>
+            </property>
+            <property name="flat">
+             <bool>true</bool>
+            </property>
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="minimumSize">
+             <size>
+              <width>50</width>
+              <height>50</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>50</width>
+              <height>50</height>
+             </size>
+            </property>
+            <property name="iconSize">
+             <size>
+              <width>40</width>
+              <height>40</height>
+             </size>
+            </property>
+            <property name="visible">
+             <bool>false</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="btnRedo">
+            <property name="toolTip">
+             <string>Redo: Redo</string>
+            </property>
+            <property name="text">
+             <string />
+            </property>
+            <property name="icon">
+             <iconset resource="resources.qrc">
+              <normaloff>:/img/data/icon_redo.png</normaloff>:/img/data/icon_redo.png</iconset>
+            </property>
+            <property name="checkable">
+             <bool>false</bool>
+            </property>
+            <property name="flat">
+             <bool>true</bool>
+            </property>
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="minimumSize">
+             <size>
+              <width>50</width>
+              <height>50</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>50</width>
+              <height>50</height>
+             </size>
+            </property>
+            <property name="iconSize">
+             <size>
+              <width>40</width>
+              <height>40</height>
+             </size>
+            </property>
+            <property name="visible">
+             <bool>false</bool>
             </property>
            </widget>
           </item>
@@ -325,7 +419,7 @@
        <property name="frameShadow">
         <enum>QFrame::Shadow::Sunken</enum>
        </property>
-       <widget class="QWidget" name="page"/>
+       <widget class="QWidget" name="page" />
       </widget>
       <widget class="SidePanelFrame" name="panelRight">
        <property name="geometry">
@@ -425,17 +519,49 @@
          </layout>
         </item>
         <item>
-         <spacer name="spacerRightPanelContent">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
+         <widget class="QScrollArea" name="scrollToolbox">
+          <property name="frameShape">
+           <enum>QFrame::Shape::NoFrame</enum>
           </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>40</height>
-           </size>
+          <property name="horizontalScrollBarPolicy">
+           <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
           </property>
-         </spacer>
+          <property name="widgetResizable">
+           <bool>true</bool>
+          </property>
+          <widget class="QWidget" name="toolboxContents">
+           <layout class="QVBoxLayout" name="layoutToolboxGroups">
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="spacing">
+             <number>6</number>
+            </property>
+            <item>
+             <spacer name="spacerToolboxGroups">
+              <property name="orientation">
+               <enum>Qt::Orientation::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>40</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </widget>
+         </widget>
         </item>
        </layout>
       </widget>
@@ -642,14 +768,14 @@
       <string>&amp;Recent Campaigns</string>
      </property>
     </widget>
-    <addaction name="action_NewCampaign"/>
-    <addaction name="action_OpenCampaign"/>
-    <addaction name="menuRecent_Campaigns"/>
-    <addaction name="action_SaveCampaign"/>
-    <addaction name="actionSave_Campaign_As"/>
-    <addaction name="actionClose_Campaign"/>
-    <addaction name="separator"/>
-    <addaction name="actionE_xit"/>
+    <addaction name="action_NewCampaign" />
+    <addaction name="action_OpenCampaign" />
+    <addaction name="menuRecent_Campaigns" />
+    <addaction name="action_SaveCampaign" />
+    <addaction name="actionSave_Campaign_As" />
+    <addaction name="actionClose_Campaign" />
+    <addaction name="separator" />
+    <addaction name="actionE_xit" />
    </widget>
    <widget class="QMenu" name="menu_Edit">
     <property name="title">
@@ -664,58 +790,58 @@
      <property name="title">
       <string>New &amp;Encounter</string>
      </property>
-     <addaction name="actionNew_Text_Encounter"/>
-     <addaction name="actionNew_Battle_Encounter"/>
-     <addaction name="actionNew_Scrolling_Text_Encounter"/>
+     <addaction name="actionNew_Text_Encounter" />
+     <addaction name="actionNew_Battle_Encounter" />
+     <addaction name="actionNew_Scrolling_Text_Encounter" />
     </widget>
-    <addaction name="actionNew_Adventure"/>
-    <addaction name="actionNew_Character"/>
-    <addaction name="menuNew_Encounter"/>
-    <addaction name="actionNew_Map"/>
-    <addaction name="separator"/>
-    <addaction name="actionExport_Item"/>
-    <addaction name="actionImport_Item"/>
-    <addaction name="separator"/>
-    <addaction name="action_Import_Character"/>
-    <addaction name="actionImport_NPC"/>
-    <addaction name="actionPing_Discord"/>
-    <addaction name="separator"/>
-    <addaction name="actionOpen_Players_Window"/>
-    <addaction name="actionBattle_Dialog"/>
-    <addaction name="actionStart_Battle"/>
+    <addaction name="actionNew_Adventure" />
+    <addaction name="actionNew_Character" />
+    <addaction name="menuNew_Encounter" />
+    <addaction name="actionNew_Map" />
+    <addaction name="separator" />
+    <addaction name="actionExport_Item" />
+    <addaction name="actionImport_Item" />
+    <addaction name="separator" />
+    <addaction name="action_Import_Character" />
+    <addaction name="actionImport_NPC" />
+    <addaction name="actionPing_Discord" />
+    <addaction name="separator" />
+    <addaction name="actionOpen_Players_Window" />
+    <addaction name="actionBattle_Dialog" />
+    <addaction name="actionStart_Battle" />
    </widget>
    <widget class="QMenu" name="menu_Bestiary">
     <property name="title">
      <string>&amp;Tools</string>
     </property>
-    <addaction name="action_Open_Bestiary"/>
-    <addaction name="actionExport_Bestiary"/>
-    <addaction name="actionImport_Bestiary"/>
-    <addaction name="separator"/>
-    <addaction name="actionDice"/>
-    <addaction name="actionPublish_Text"/>
-    <addaction name="actionTranslate_Text"/>
-    <addaction name="actionRandom_Market"/>
-    <addaction name="separator"/>
-    <addaction name="actionOptions"/>
+    <addaction name="action_Open_Bestiary" />
+    <addaction name="actionExport_Bestiary" />
+    <addaction name="actionImport_Bestiary" />
+    <addaction name="separator" />
+    <addaction name="actionDice" />
+    <addaction name="actionPublish_Text" />
+    <addaction name="actionTranslate_Text" />
+    <addaction name="actionRandom_Market" />
+    <addaction name="separator" />
+    <addaction name="actionOptions" />
    </widget>
    <widget class="QMenu" name="menu_Help">
     <property name="title">
      <string>&amp;Help</string>
     </property>
-    <addaction name="actionAbout"/>
-    <addaction name="actionCheck_For_Updates"/>
-    <addaction name="separator"/>
-    <addaction name="action_Users_Guide"/>
-    <addaction name="action_Getting_Started"/>
+    <addaction name="actionAbout" />
+    <addaction name="actionCheck_For_Updates" />
+    <addaction name="separator" />
+    <addaction name="action_Users_Guide" />
+    <addaction name="action_Getting_Started" />
    </widget>
-   <addaction name="menu_File"/>
-   <addaction name="menu_Edit"/>
-   <addaction name="menu_Campaign"/>
-   <addaction name="menu_Bestiary"/>
-   <addaction name="menu_Help"/>
+   <addaction name="menu_File" />
+   <addaction name="menu_Edit" />
+   <addaction name="menu_Campaign" />
+   <addaction name="menu_Bestiary" />
+   <addaction name="menu_Help" />
   </widget>
-  <widget class="QStatusBar" name="statusBar"/>
+  <widget class="QStatusBar" name="statusBar" />
   <action name="actionE_xit">
    <property name="text">
     <string>Exit</string>
@@ -902,7 +1028,7 @@
    </property>
   </action>
  </widget>
- <layoutdefault spacing="6" margin="11"/>
+ <layoutdefault spacing="6" margin="11" />
  <customwidgets>
   <customwidget>
    <class>CampaignTree</class>
@@ -940,7 +1066,7 @@
   </customwidget>
  </customwidgets>
  <resources>
-  <include location="resources.qrc"/>
+  <include location="resources.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

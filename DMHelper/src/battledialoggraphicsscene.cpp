@@ -33,7 +33,7 @@
 
 // TODO: adjust grid offsets to really match resized battle contents.
 
-// Distance measuring: units per grid square, and the pixel count a map's own distance scale refers to
+// Distance measuring: units per grid square without a grid, and the pixel count a map's own distance scale refers to
 static constexpr qreal DISTANCE_UNITS_PER_GRID_SQUARE = 5.0;
 static constexpr qreal MAP_DISTANCE_SCALE_PIXELS = 1000.0;
 
@@ -1126,12 +1126,6 @@ QPointF BattleDialogGraphicsScene::getViewportCenter()
     return combatantPos;
 }
 
-void BattleDialogGraphicsScene::setDistanceHeight(qreal heightDelta)
-{
-    _distanceMouseHandler.setHeightDelta(heightDelta);
-    _freeDistanceMouseHandler.setHeightDelta(heightDelta);
-}
-
 void BattleDialogGraphicsScene::setDistanceScale(qreal gridScale)
 {
     if(gridScale <= 0.0)
@@ -1143,15 +1137,25 @@ void BattleDialogGraphicsScene::setDistanceScale(qreal gridScale)
 
 void BattleDialogGraphicsScene::applyDistanceScale()
 {
-    // The measuring tools count DISTANCE_UNITS_PER_GRID_SQUARE units per grid square. A battle used as a map (e.g. a
-    // world map without a grid) can instead set its own scale in units per MAP_DISTANCE_SCALE_PIXELS pixels, as maps
-    // did: convert it to the equivalent grid square size.
-    qreal effectiveScale = _gridDistanceScale;
-    if((_model) && (_model->getDistanceScale() > 0))
-        effectiveScale = DISTANCE_UNITS_PER_GRID_SQUARE * MAP_DISTANCE_SCALE_PIXELS / static_cast<qreal>(_model->getDistanceScale());
+    // The measuring tools count the nearest grid's distance per square for each grid square. A battle without a grid
+    // counts DISTANCE_UNITS_PER_GRID_SQUARE units per square of the battle's grid scale, unless it has its own scale in
+    // units per MAP_DISTANCE_SCALE_PIXELS pixels, as maps had.
+    qreal pixelsPerSquare = _gridDistanceScale;
+    qreal unitsPerSquare = DISTANCE_UNITS_PER_GRID_SQUARE;
+    LayerGrid* gridLayer = _model ? dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid)) : nullptr;
+    if(gridLayer)
+    {
+        pixelsPerSquare = gridLayer->getConfig().getGridScale();
+        unitsPerSquare = gridLayer->getConfig().getDistancePerSquare();
+    }
+    else if((_model) && (_model->getDistanceScale() > 0))
+    {
+        pixelsPerSquare = MAP_DISTANCE_SCALE_PIXELS;
+        unitsPerSquare = _model->getDistanceScale();
+    }
 
-    _distanceMouseHandler.setDistanceScale(effectiveScale);
-    _freeDistanceMouseHandler.setDistanceScale(effectiveScale);
+    _distanceMouseHandler.setDistanceScale(pixelsPerSquare, unitsPerSquare);
+    _freeDistanceMouseHandler.setDistanceScale(pixelsPerSquare, unitsPerSquare);
 }
 
 void BattleDialogGraphicsScene::setDistanceLineColor(const QColor& color)

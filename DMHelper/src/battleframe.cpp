@@ -202,6 +202,7 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _gridSizer(nullptr),
     _isRatioLocked(false),
     _isGridLocked(false),
+    _clearDoneVisible(true),
     _gridLockScale(0.0),
     _mapDrawer(nullptr),
     _polygonPreview(nullptr),
@@ -263,10 +264,8 @@ BattleFrame::BattleFrame(QWidget *parent) :
     connect(ui->graphicsView, SIGNAL(rubberBandChanged(QRect, QPointF, QPointF)), this, SLOT(handleRubberBandChanged(QRect, QPointF, QPointF)));
 
     connect(ui->btnRoll, &QAbstractButton::clicked, this, &BattleFrame::roll);
-    connect(ui->btnSort, &QAbstractButton::clicked, this, &BattleFrame::sort);
     connect(ui->btnTop, &QAbstractButton::clicked, this, &BattleFrame::top);
     connect(ui->btnNext, &QAbstractButton::clicked, this, &BattleFrame::next);
-    connect(ui->btnClear, &QAbstractButton::clicked, this, &BattleFrame::clearDoneFlags);
     connect(ui->btnCollapseInitiative, &QAbstractButton::clicked, this, [this]() { setInitiativePanelCollapsed(true); });
     applyInitiativePanelState();
 
@@ -444,6 +443,8 @@ void BattleFrame::bindControls(ControlHub* hub)
         addControlConnection(connect(battleControls, &RibbonTabBattle::initiativeTypeSelected, this, &BattleFrame::setBattleInitiativeType));
         addControlConnection(connect(this, &BattleFrame::initiativeTypeChanged, battleControls, &RibbonTabBattle::setInitiativeType));
         addControlConnection(connect(battleControls, SIGNAL(addEventClicked()), this, SLOT(addInitiativeEvent())));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::sortClicked, this, &BattleFrame::sort));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::clearDoneClicked, this, &BattleFrame::clearDoneFlags));
     }
 
     // Legacy tab: battle statistics
@@ -472,6 +473,7 @@ void BattleFrame::bindControls(ControlHub* hub)
         addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridWidthChanged, this, &BattleFrame::setGridWidth));
         addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridColorChanged, this, &BattleFrame::setGridColor));
         addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::snapToGridClicked, this, &BattleFrame::setSnapToGrid));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridDistanceChanged, this, &BattleFrame::setGridDistance));
 
         addControlConnection(connect(battleMapControls, SIGNAL(editFoWClicked(bool)), this, SLOT(setFoWEdit(bool))));
         addControlConnection(connect(this, SIGNAL(foWEditToggled(bool)), battleMapControls, SLOT(setEditFoW(bool))));
@@ -504,11 +506,12 @@ void BattleFrame::bindControls(ControlHub* hub)
         addControlConnection(connect(this, SIGNAL(cameraSelectToggled(bool)), battleViewControls, SLOT(setCameraSelect(bool))));
         addControlConnection(connect(battleViewControls, SIGNAL(cameraEditClicked(bool)), this, SLOT(setCameraEdit(bool))));
         addControlConnection(connect(this, SIGNAL(cameraEditToggled(bool)), battleViewControls, SLOT(setCameraEdit(bool))));
-        addControlConnection(connect(battleViewControls, SIGNAL(heightChanged(bool, qreal)), this, SLOT(setDistanceHeight(bool, qreal))));
         addControlConnection(connect(battleViewControls, SIGNAL(pointerClicked(bool)), this, SLOT(setPointerOn(bool))));
         addControlConnection(connect(this, SIGNAL(pointerToggled(bool)), battleViewControls, SLOT(setPointerOn(bool))));
         addControlConnection(connect(battleViewControls, &RibbonTabBattleView::drawClicked, this, &BattleFrame::setDrawOn));
         addControlConnection(connect(this, &BattleFrame::drawToggled, battleViewControls, &RibbonTabBattleView::setDrawOn));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::drawSettingsChanged, this, &BattleFrame::setDrawSettings));
+        setDrawSettings(battleViewControls->getDrawSettings());
         addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceClicked, this, &BattleFrame::setDistance));
         addControlConnection(connect(battleViewControls, &RibbonTabBattleView::freeDistanceClicked, this, &BattleFrame::setFreeDistance));
         addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineColorChanged, this, &BattleFrame::setDistanceLineColor));
@@ -516,9 +519,6 @@ void BattleFrame::bindControls(ControlHub* hub)
         addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineWidthChanged, this, &BattleFrame::setDistanceLineWidth));
         addControlConnection(connect(this, &BattleFrame::distanceToggled, battleViewControls, &RibbonTabBattleView::setDistanceOn));
         addControlConnection(connect(this, &BattleFrame::freeDistanceToggled, battleViewControls, &RibbonTabBattleView::setFreeDistanceOn));
-        addControlConnection(connect(this, &BattleFrame::distanceChanged, battleViewControls, &RibbonTabBattleView::setDistance));
-        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceScaleChanged, this, &BattleFrame::setDistanceScale));
-        addControlConnection(connect(this, &BattleFrame::distanceScaleChanged, battleViewControls, &RibbonTabBattleView::setDistanceScale));
         addControlConnection(connect(this, &BattleFrame::distanceLineColorChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineColor));
         addControlConnection(connect(this, &BattleFrame::distanceLineTypeChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineType));
         addControlConnection(connect(this, &BattleFrame::distanceLineWidthChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineWidth));
@@ -531,14 +531,11 @@ void BattleFrame::bindControls(ControlHub* hub)
         addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::partySelected, this, &BattleFrame::setParty));
         addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::partyIconSelected, this, &BattleFrame::setPartyIcon));
         addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::showPartyClicked, this, &BattleFrame::setShowParty));
-        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::scaleChanged, this, &BattleFrame::setPartyScale));
-        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::gridResizeClicked, this, &BattleFrame::resizeGrid));
         addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::showMarkersClicked, this, &BattleFrame::setShowMarkers));
         addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::addMarkerClicked, this, &BattleFrame::addNewMarker));
         addControlConnection(connect(this, &BattleFrame::partyChanged, worldMapControls, &RibbonTabWorldMap::setParty));
         addControlConnection(connect(this, &BattleFrame::partyIconChanged, worldMapControls, &RibbonTabWorldMap::setPartyIcon));
         addControlConnection(connect(this, &BattleFrame::showPartyChanged, worldMapControls, &RibbonTabWorldMap::setShowParty));
-        addControlConnection(connect(this, &BattleFrame::partyScaleChanged, worldMapControls, &RibbonTabWorldMap::setScale));
         addControlConnection(connect(this, &BattleFrame::showMarkersChanged, worldMapControls, &RibbonTabWorldMap::setShowMarkers));
     }
 
@@ -569,6 +566,7 @@ void BattleFrame::refreshControls()
     applyInitiativeType();
     applyDistanceSettings();
     applyWorldMapSettings();
+    applyCombatControlState();
     bindModelControls(_model);
 }
 
@@ -623,6 +621,22 @@ void BattleFrame::bindModelControls(BattleDialogModel* model)
     }
 }
 
+void BattleFrame::applyCombatControlState()
+{
+    // Sort and Clear Done are with the combat controls: only the frame bound to the controls drives them
+    if(!isControlsBound())
+        return;
+
+    ControlHub* hub = getControlHub();
+    RibbonTabBattle* battleControls = hub ? hub->getBattleControls() : nullptr;
+    if(!battleControls)
+        return;
+
+    battleControls->setSortEnabled(_model != nullptr);
+    battleControls->setSortVisible(isInitiativeRuleActive());
+    battleControls->setClearDoneVisible(_clearDoneVisible);
+}
+
 void BattleFrame::releaseModelControls()
 {
     for(const QMetaObject::Connection& connection : std::as_const(_modelControlConnections))
@@ -643,7 +657,8 @@ void BattleFrame::setBattle(EncounterBattle* battle)
         Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
         if(campaign)
         {
-            ui->btnClear->setVisible(campaign->getRuleset().getCombatantDoneCheckbox());
+            _clearDoneVisible = campaign->getRuleset().getCombatantDoneCheckbox();
+            applyCombatControlState();
         }
     }
 }
@@ -1426,7 +1441,7 @@ void BattleFrame::setPointerFile(const QString& filename)
 
         QPixmap pointerPixmap = getPointerPixmap();
         _scene->setPointerPixmap(pointerPixmap);
-        emit pointerChanged(QCursor(pointerPixmap.scaled(DMHelper::CURSOR_SIZE, DMHelper::CURSOR_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation), 0, 0));
+        emit pointerChanged(createPointerCursor(pointerPixmap));
     }
 }
 
@@ -2184,17 +2199,19 @@ void BattleFrame::setFreeDistance(bool enabled)
     _stateMachine.toggleState(DMHelper::BattleFrameState_FreeDistance);
 }
 
-void BattleFrame::setDistanceHeight(bool heightEnabled, qreal height)
+void BattleFrame::setGridDistance(int distancePerSquare)
 {
-    _scene->setDistanceHeight(heightEnabled ? height : 0.0);
-}
+    if(!_model)
+    {
+        qDebug() << "[Battle Frame] ERROR: Not possible to set the grid distance, no battle model is set!";
+        return;
+    }
 
-void BattleFrame::setDistanceScale(int scale)
-{
-    // The battle's own distance scale (units per 1000 pixels, as for maps); 0 measures with the grid
-    if(_model)
-        _model->setDistanceScale(scale);
+    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    if(!layer)
+        return;
 
+    layer->getConfig().setDistancePerSquare(distancePerSquare);
     _scene->applyDistanceScale();
 }
 
@@ -2235,7 +2252,6 @@ void BattleFrame::applyDistanceSettings()
     emit distanceLineColorChanged(_model->getDistanceLineColor());
     emit distanceLineTypeChanged(_model->getDistanceLineType());
     emit distanceLineWidthChanged(_model->getDistanceLineWidth());
-    emit distanceScaleChanged(_model->getDistanceScale());
 }
 
 // The party setters are driven by the World Map ribbon and must not echo partyChanged/partyIconChanged back to
@@ -4196,15 +4212,7 @@ void BattleFrame::handleDrawToggled(bool enabled)
 {
     if(enabled)
     {
-        if(!_drawEngine)
-        {
-            _drawEngine = new LayerDrawEngine(this);
-            connect(_drawEngine, &LayerDrawEngine::cursorChanged, this, [this](const QCursor& cursor) {
-                BattleFrameState* currentState = _stateMachine.getCurrentState();
-                if(currentState)
-                    currentState->setCursor(cursor);
-            });
-        }
+        createDrawEngine();
 
         disconnect(_scene, &BattleDialogGraphicsScene::itemMouseDown, this, &BattleFrame::handleItemMouseDown);
         disconnect(_scene, &BattleDialogGraphicsScene::itemMouseUp, this, &BattleFrame::handleItemMouseUp);
@@ -4217,9 +4225,9 @@ void BattleFrame::handleDrawToggled(bool enabled)
 
         if((_drawEngine) && (_model))
         {
+            // Without a drawing layer the engine must not keep the layer of the previous entry
             LayerDraw* drawLayer = dynamic_cast<LayerDraw*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Draw));
-            if(drawLayer)
-                _drawEngine->setDrawLayer(drawLayer);
+            _drawEngine->setDrawLayer(drawLayer);
 
             _drawEngine->setActive(true);
         }
@@ -4238,6 +4246,25 @@ void BattleFrame::handleDrawToggled(bool enabled)
         if(_drawEngine)
             _drawEngine->setActive(false);
     }
+}
+
+void BattleFrame::setDrawSettings(const LayerDrawToolSettings& settings)
+{
+    createDrawEngine();
+    _drawEngine->setToolSettings(settings);
+}
+
+void BattleFrame::createDrawEngine()
+{
+    if(_drawEngine)
+        return;
+
+    _drawEngine = new LayerDrawEngine(this);
+    connect(_drawEngine, &LayerDrawEngine::cursorChanged, this, [this](const QCursor& cursor) {
+        BattleFrameState* currentState = _stateMachine.getCurrentState();
+        if(currentState)
+            currentState->setCursor(cursor);
+    });
 }
 
 void BattleFrame::itemLink()
@@ -5083,7 +5110,6 @@ void BattleFrame::setModel(BattleDialogModel* model)
         _scene->setModel(model);
     }
 
-    ui->btnSort->setEnabled(_model != nullptr);
     ui->btnTop->setEnabled(_model != nullptr);
     ui->btnNext->setEnabled(_model != nullptr);
     ui->edtCountdown->setEnabled(_model != nullptr);
@@ -5093,7 +5119,7 @@ void BattleFrame::setModel(BattleDialogModel* model)
     const bool initiativeActive = isInitiativeRuleActive();
 
     ui->btnRoll->setVisible(initiativeActive);
-    ui->btnSort->setVisible(initiativeActive);
+    applyCombatControlState();
     {
         EntrySwitchProfiler::Scope profileScope("battle: signals out");
         emit initiativeActiveChanged(initiativeActive);
@@ -6835,6 +6861,13 @@ QPixmap BattleFrame::getPointerPixmap()
     return QPixmap(":/img/data/arrow.png");
 }
 
+QCursor BattleFrame::createPointerCursor(const QPixmap& pointerPixmap)
+{
+    const QPixmap scaledPixmap = pointerPixmap.scaled(DMHelper::CURSOR_SIZE, DMHelper::CURSOR_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    const QPoint hotspot = PublishGLRenderer::pointerHotspot(scaledPixmap.toImage());
+    return QCursor(scaledPixmap, hotspot.x(), hotspot.y());
+}
+
 void BattleFrame::prepareStateMachine()
 {
     /* BUG:
@@ -6889,7 +6922,8 @@ instead move the player view
     connect(drawState, SIGNAL(cursorChanged(const QCursor&)), this, SLOT(stateUpdated()));
     _stateMachine.addState(drawState);
 
-    BattleFrameState* pointerState = new BattleFrameState(DMHelper::BattleFrameState_Pointer, BattleFrameState::BattleFrameStateType_Persistent, getPointerPixmap(), 0, 0);
+    BattleFrameState* pointerState = new BattleFrameState(DMHelper::BattleFrameState_Pointer, BattleFrameState::BattleFrameStateType_Persistent);
+    pointerState->setCursor(createPointerCursor(getPointerPixmap()));
     connect(pointerState, &BattleFrameState::stateChanged, this, &BattleFrame::pointerToggled);
     connect(this, SIGNAL(pointerChanged(const QCursor&)), pointerState, SLOT(setCursor(const QCursor&)));
     connect(pointerState, SIGNAL(cursorChanged(const QCursor&)), this, SLOT(stateUpdated()));

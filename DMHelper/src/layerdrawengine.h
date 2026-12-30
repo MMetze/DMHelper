@@ -5,13 +5,27 @@
 #include <QObject>
 #include <QPointF>
 #include <QCursor>
+#include <QColor>
+#include <QString>
 
 class LayerDraw;
-class LayerDrawToolDialog;
 class LayerDrawObject;
 class QGraphicsItem;
 class QGraphicsScene;
 class QKeyEvent;
+
+// The drawing tool and its settings: set from the Draw controls (see RibbonTabBattleView)
+struct LayerDrawToolSettings
+{
+    DMHelper::DrawToolType toolType;
+    QColor lineColor;
+    int lineWidth;
+    Qt::PenStyle lineType;
+    bool filled;
+    QColor fillColor;
+    QString fontFamily;
+    int fontSize;
+};
 
 class LayerDrawEngine : public QObject
 {
@@ -22,6 +36,7 @@ public:
 public slots:
     void setDrawLayer(LayerDraw* drawLayer);
     void setActive(bool active);
+    void setToolSettings(const LayerDrawToolSettings& settings);
 
     void handleMouseDown(const QPointF& pos, const Qt::MouseButtons buttons, const Qt::KeyboardModifiers modifiers);
     void handleMouseMoved(const QPointF& pos, const Qt::MouseButtons buttons, const Qt::KeyboardModifiers modifiers);
@@ -47,7 +62,8 @@ private:
     void discardActiveObject();
 
     LayerDraw* _drawLayer;
-    LayerDrawToolDialog* _toolDialog;
+    LayerDrawToolSettings _settings;
+    bool _active;
 
     QPointF _mouseDownPos;
     DMHelper::DrawToolType _activeTool;

@@ -36,11 +36,6 @@ RibbonTabText::~RibbonTabText()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabText::getPublishRibbon()
-{
-    return ui->framePublish;
-}
-
 void RibbonTabText::setAnimation(bool checked)
 {
     ui->btnAnimation->setChecked(checked);

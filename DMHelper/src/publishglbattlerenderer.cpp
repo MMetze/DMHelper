@@ -395,7 +395,7 @@ void PublishGLBattleRenderer::paintGL()
     paintPingsGL(f);
 
     if(_pointerImage)
-        paintPointer(f, _model->getLayerScene().sceneSize().toSize(), _shaderModelMatrixRGB);
+        paintPointer(f, _model->getLayerScene().sceneSize(), _shaderModelMatrixRGB);
 
     if(!_scissorRect.isEmpty())
         f->glDisable(GL_SCISSOR_TEST);
