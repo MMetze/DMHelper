@@ -2555,6 +2555,14 @@ void BattleFrame::setPointerOn(bool enabled)
 void BattleFrame::setDrawOn(bool enabled)
 {
     Q_UNUSED(enabled);
+
+    // Drawing needs a drawing layer: offer to add one, and leave Draw off if the DM says no
+    if((_stateMachine.getCurrentStateId() != DMHelper::BattleFrameState_Draw) && (!validateDrawLayerExists()))
+    {
+        emit drawToggled(false);
+        return;
+    }
+
     _stateMachine.toggleState(DMHelper::BattleFrameState_Draw);
 }
 
@@ -4260,6 +4268,7 @@ void BattleFrame::createDrawEngine()
         return;
 
     _drawEngine = new LayerDrawEngine(this);
+    _drawEngine->setView(ui->graphicsView);
     connect(_drawEngine, &LayerDrawEngine::cursorChanged, this, [this](const QCursor& cursor) {
         BattleFrameState* currentState = _stateMachine.getCurrentState();
         if(currentState)
@@ -6221,6 +6230,25 @@ bool BattleFrame::validateTokenLayerExists()
     }
 
     layerScene.appendLayer(tokenLayer);
+    return true;
+}
+
+bool BattleFrame::validateDrawLayerExists()
+{
+    if(!_model)
+    {
+        qDebug() << "[Battle Frame] ERROR: Not possible to validate the drawing layer, no battle model is set!";
+        return false;
+    }
+
+    if(_model->getLayerScene().layerCount(DMHelper::LayerType_Draw) > 0)
+        return true;
+
+    if(DMHMessageBox::question(this, tr("No Drawing Layer"), tr("This entry has no drawing layer. Would you like to add one at the top of the layers to be able to draw?")) != QMessageBox::Yes)
+        return false;
+
+    // At the top, so that the drawing shows over the map, the tokens and the fog of war; appending also selects it
+    _model->getLayerScene().appendLayer(new LayerDraw(tr("Draw Layer")));
     return true;
 }
 

@@ -23,6 +23,8 @@ public:
 
     // Grid type, size, shift, colour, width, distance per square and snap
     QList<QWidget*> getGridControls() const;
+    // The grid size and angle fields, narrower than the other number fields
+    QList<QWidget*> getCompactGridFields() const;
     // Fog of War edit, draw/erase, smooth, brush, brush size and fill
     QList<QWidget*> getFoWControls() const;
 

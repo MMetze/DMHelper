@@ -37,7 +37,8 @@ public:
 
 signals:
     void monsterChanged();
-    void publishMonsterImage(QImage img, const QColor& color);
+    // rotation: how far img is already turned, so the Player's Window can turn its overlays to match
+    void publishMonsterImage(QImage img, const QColor& color, int rotation);
     void dialogClosed();
 
 public slots:

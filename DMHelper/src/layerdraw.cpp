@@ -14,6 +14,59 @@
 #include <QOpenGLContext>
 #include <cmath>
 
+// The distance from pos to the nearest point of the line from start to end
+static qreal distanceToLine(const QPointF& pos, const QPointF& start, const QPointF& end)
+{
+    const QPointF direction = end - start;
+    const qreal lengthSquared = QPointF::dotProduct(direction, direction);
+    const qreal along = lengthSquared > 0.0 ? qBound(0.0, QPointF::dotProduct(pos - start, direction) / lengthSquared, 1.0) : 0.0;
+    return QLineF(pos, start + (direction * along)).length();
+}
+
+// The outline a drawing's pen follows, in the item's coordinates. Text has no outline: its rectangle stands in for it.
+static QPainterPath drawnOutline(const QGraphicsItem* item)
+{
+    QPainterPath outline;
+    if(const QGraphicsPathItem* pathItem = qgraphicsitem_cast<const QGraphicsPathItem*>(item))
+    {
+        outline = pathItem->path();
+    }
+    else if(const QGraphicsLineItem* lineItem = qgraphicsitem_cast<const QGraphicsLineItem*>(item))
+    {
+        outline.moveTo(lineItem->line().p1());
+        outline.lineTo(lineItem->line().p2());
+    }
+    else if(const QGraphicsRectItem* rectItem = qgraphicsitem_cast<const QGraphicsRectItem*>(item))
+    {
+        outline.addRect(rectItem->rect());
+    }
+    else if(const QGraphicsEllipseItem* ellipseItem = qgraphicsitem_cast<const QGraphicsEllipseItem*>(item))
+    {
+        outline.addEllipse(ellipseItem->rect());
+    }
+    else if(item)
+    {
+        outline.addRect(item->boundingRect());
+    }
+    return outline;
+}
+
+static qreal drawnPenWidth(const QGraphicsItem* item)
+{
+    if(const QGraphicsLineItem* lineItem = qgraphicsitem_cast<const QGraphicsLineItem*>(item))
+        return lineItem->pen().widthF();
+
+    const QAbstractGraphicsShapeItem* shapeItem = dynamic_cast<const QAbstractGraphicsShapeItem*>(item);
+    return ((shapeItem) && (shapeItem->pen().style() != Qt::NoPen)) ? shapeItem->pen().widthF() : 0.0;
+}
+
+// Filled shapes and text cover what is below them; an unfilled shape is only its outline
+static bool isDrawnSolid(const QGraphicsItem* item)
+{
+    const QAbstractGraphicsShapeItem* shapeItem = dynamic_cast<const QAbstractGraphicsShapeItem*>(item);
+    return (shapeItem) && (shapeItem->brush().style() != Qt::NoBrush);
+}
+
 LayerDraw::LayerDraw(const QString& name, int order, QObject *parent) :
     Layer{name, order, parent},
     _glObjects{},
@@ -666,7 +719,60 @@ LayerDrawObject* LayerDraw::findObjectForItem(QGraphicsItem* item) const
     return nullptr;
 }
 
-bool LayerDraw::eraseObjectAtPosition(const QPointF& scenePos)
+LayerDrawObject* LayerDraw::findObjectToErase(QGraphicsScene* scene, const QPointF& scenePos, qreal radius) const
+{
+    if(!scene)
+        return nullptr;
+
+    LayerDrawObject* nearestObject = nullptr;
+    qreal nearestDistance = radius;
+
+    const QRectF reach(scenePos.x() - radius, scenePos.y() - radius, 2.0 * radius, 2.0 * radius);
+    const QList<QGraphicsItem*> itemsInReach = scene->items(reach, Qt::IntersectsItemBoundingRect, Qt::DescendingOrder);
+    for(QGraphicsItem* sceneItem : itemsInReach)
+    {
+        LayerDrawObject* drawObject = findObjectForItem(sceneItem);
+        if(!drawObject)
+            continue;
+
+        const QPointF itemPos = sceneItem->mapFromScene(scenePos);
+        const QPainterPath outline = drawnOutline(sceneItem);
+        const qreal penHalf = drawnPenWidth(sceneItem) / 2.0;
+        const QList<QPolygonF> polygons = outline.toSubpathPolygons();
+        for(const QPolygonF& polygon : polygons)
+        {
+            for(int i = 1; i < polygon.count(); ++i)
+            {
+                // Of drawings at the same distance, the topmost one counts
+                const qreal distance = qMax(0.0, distanceToLine(itemPos, polygon.at(i - 1), polygon.at(i)) - penHalf);
+                if((distance < nearestDistance) || ((!nearestObject) && (distance <= radius)))
+                {
+                    nearestObject = drawObject;
+                    nearestDistance = distance;
+                }
+            }
+        }
+
+        // Whatever is below a solid drawing can't be seen here
+        if((isDrawnSolid(sceneItem)) && (outline.contains(itemPos)))
+            return nearestObject ? nearestObject : drawObject;
+    }
+
+    if(nearestObject)
+        return nearestObject;
+
+    // No stroke in reach: a click inside an unfilled shape erases that shape
+    const QList<QGraphicsItem*> itemsAtPos = scene->items(scenePos, Qt::IntersectsItemShape, Qt::DescendingOrder);
+    for(QGraphicsItem* sceneItem : itemsAtPos)
+    {
+        if(LayerDrawObject* drawObject = findObjectForItem(sceneItem))
+            return drawObject;
+    }
+
+    return nullptr;
+}
+
+bool LayerDraw::eraseObjectAtPosition(const QPointF& scenePos, qreal radius)
 {
     if(!_layerScene)
         return false;
@@ -675,29 +781,23 @@ bool LayerDraw::eraseObjectAtPosition(const QPointF& scenePos)
     if(!scene)
         return false;
 
-    QList<QGraphicsItem*> itemsAtPos = scene->items(scenePos, Qt::IntersectsItemShape, Qt::DescendingOrder);
-    for(QGraphicsItem* sceneItem : std::as_const(itemsAtPos))
+    LayerDrawObject* foundObj = findObjectToErase(scene, scenePos, radius);
+    if(!foundObj)
+        return false;
+
+    // Remove the graphics item from the scene
+    QGraphicsItem* gItem = _graphicsItems.take(foundObj);
+    if(gItem)
     {
-        LayerDrawObject* foundObj = findObjectForItem(sceneItem);
-        if(!foundObj)
-            continue;
-
-        // Remove the graphics item from the scene
-        QGraphicsItem* gItem = _graphicsItems.take(foundObj);
-        if(gItem)
-        {
-            if(gItem->scene())
-                gItem->scene()->removeItem(gItem);
-            delete gItem;
-        }
-
-        // Remove from state (this also cleans up GL objects via signal)
-        _layerDrawState.takeObject(foundObj->getId());
-        delete foundObj;
-        return true;
+        if(gItem->scene())
+            gItem->scene()->removeItem(gItem);
+        delete gItem;
     }
 
-    return false;
+    // Remove from state (this also cleans up GL objects via signal)
+    _layerDrawState.takeObject(foundObj->getId());
+    delete foundObj;
+    return true;
 }
 
 void LayerDraw::deleteSelectedObjects()

@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>230</width>
+    <width>188</width>
     <height>58</height>
    </rect>
   </property>
@@ -56,7 +56,7 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>40</width>
+         <width>20</width>
          <height>0</height>
         </size>
        </property>
@@ -109,13 +109,13 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>34</width>
+         <width>25</width>
          <height>22</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>34</width>
+         <width>30</width>
          <height>22</height>
         </size>
        </property>
@@ -192,7 +192,7 @@
          </property>
          <property name="minimumSize">
           <size>
-           <width>22</width>
+           <width>18</width>
            <height>22</height>
           </size>
          </property>
@@ -248,7 +248,7 @@
          </property>
          <property name="maximumSize">
           <size>
-           <width>18</width>
+           <width>22</width>
            <height>22</height>
           </size>
          </property>
@@ -262,7 +262,7 @@
           <bool>false</bool>
          </property>
          <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignLeading</set>
+          <set>Qt::AlignmentFlag::AlignCenter</set>
          </property>
          <property name="readOnly">
           <bool>true</bool>
@@ -379,7 +379,7 @@
          </property>
          <property name="maximumSize">
           <size>
-           <width>18</width>
+           <width>22</width>
            <height>22</height>
           </size>
          </property>
@@ -393,7 +393,7 @@
           <bool>false</bool>
          </property>
          <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignLeading</set>
+          <set>Qt::AlignmentFlag::AlignCenter</set>
          </property>
          <property name="readOnly">
           <bool>true</bool>
@@ -440,7 +440,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QLineEdit" name="edtInit">
+      <widget class="QLineEdit" name="edtThresholds">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>

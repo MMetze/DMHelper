@@ -33,8 +33,9 @@ signals:
     void backgroundColorChanged(const QColor& color);
 
 public slots:
-    void setImage(QImage img);
-    void setImage(QImage img, const QColor& color);
+    // rotation: how far img is already turned, so the overlays turn to match it
+    void setImage(QImage img, int rotation);
+    void setImage(QImage img, const QColor& color, int rotation);
     void setBackgroundColor();
     void setBackgroundColor(const QColor& color);
 

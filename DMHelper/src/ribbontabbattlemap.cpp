@@ -205,6 +205,11 @@ QList<QWidget*> RibbonTabBattleMap::getGridControls() const
     return {ui->btnGrid, ui->btnGridResize, ui->clusterGridSize, ui->clusterGridShift, ui->btnGridColor, ui->spinGridWidth, ui->clusterGridDistance, ui->btnSnapToGrid};
 }
 
+QList<QWidget*> RibbonTabBattleMap::getCompactGridFields() const
+{
+    return {ui->spinGridScale, ui->spinGridAngle};
+}
+
 QList<QWidget*> RibbonTabBattleMap::getFoWControls() const
 {
     return {ui->btnMapEdit, ui->btnFoWErase, ui->btnSmooth, ui->btnBrush, ui->clusterBrushSize, ui->btnFillFoW};

@@ -2,7 +2,7 @@
 #include "overlay.h"
 #include "campaign.h"
 #include "dmh_opengl.h"
-#include "overlay.h"
+#include "publishglrenderer.h"
 #include <QMatrix4x4>
 #include <QDomDocument>
 #include <QDir>
@@ -12,6 +12,8 @@ OverlayRenderer::OverlayRenderer(Campaign* campaign, QObject* parent) :
     QObject(parent),
     _campaign(campaign),
     _targetSize(),
+    _rotation(0),
+    _layoutSize(),
     _shaderProgramRGB(0),
     _shaderModelMatrixRGB(0),
     _shaderProjectionMatrixRGB(0)
@@ -168,6 +170,8 @@ void OverlayRenderer::cleanupGL()
         _shaderModelMatrixRGB = 0;
         _shaderProjectionMatrixRGB = 0;
     }
+
+    _layoutSize = QSize();
 }
 
 void OverlayRenderer::resizeGL(int w, int h)
@@ -177,29 +181,12 @@ void OverlayRenderer::resizeGL(int w, int h)
 
     qDebug() << "[PublishGLFrame] Resize w: " << w << ", h: " << h;
     _targetSize = QSize(w, h);
+    // paintGL sets the projection and lays the overlays out again in the turned window
+}
 
-    QOpenGLFunctions *f = QOpenGLContext::currentContext()->functions();
-    if(f)
-    {
-        DMH_DEBUG_OPENGL_glUseProgram(_shaderProgramRGB);
-        f->glUseProgram(_shaderProgramRGB);
-
-        QMatrix4x4 screenCoords;
-        screenCoords.ortho(0.f, _targetSize.width(), 0.f, _targetSize.height(), 0.1f, 1000.f);
-        DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderProjectionMatrixRGB, 1, GL_FALSE, screenCoords.constData(), screenCoords);
-        f->glUniformMatrix4fv(_shaderProjectionMatrixRGB, 1, GL_FALSE, screenCoords.constData());
-    }
-
-    if(_campaign)
-    {
-        for(Overlay* overlay : _campaign->getOverlays())
-        {
-            if(overlay)
-            {
-                overlay->resizeGL(w, h);
-            }
-        }
-    }
+void OverlayRenderer::setRotation(int rotation)
+{
+    _rotation = rotation;
 }
 
 void OverlayRenderer::paintGL()
@@ -214,6 +201,15 @@ void OverlayRenderer::paintGL()
     DMH_DEBUG_OPENGL_glUseProgram(_shaderProgramRGB);
     f->glUseProgram(_shaderProgramRGB);
 
+    // The overlays are laid out in the window as the players see it and turned with the map
+    const QMatrix4x4 screenCoords = PublishGLRenderer::rotatedScreenProjection(_targetSize, _rotation);
+    DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderProjectionMatrixRGB, 1, GL_FALSE, screenCoords.constData(), screenCoords);
+    f->glUniformMatrix4fv(_shaderProjectionMatrixRGB, 1, GL_FALSE, screenCoords.constData());
+
+    const QSize layoutSize = PublishGLRenderer::rotatedSize(_targetSize, _rotation).toSize();
+    const bool relayout = (layoutSize != _layoutSize);
+    _layoutSize = layoutSize;
+
     int yOffset = 0;
 
     for(Overlay* overlay : _campaign->getOverlays())
@@ -224,11 +220,16 @@ void OverlayRenderer::paintGL()
             {
                 connect(overlay, &Overlay::triggerUpdate, this, &OverlayRenderer::updateWindow);
                 overlay->initializeGL();
-                overlay->resizeGL(_targetSize.width(), _targetSize.height());
+                overlay->resizeGL(layoutSize.width(), layoutSize.height());
             }
+            else if(relayout)
+            {
+                overlay->resizeGL(layoutSize.width(), layoutSize.height());
+            }
+
             if(overlay->isVisible())
             {
-                overlay->paintGL(f, _targetSize, _shaderModelMatrixRGB, yOffset);
+                overlay->paintGL(f, layoutSize, _shaderModelMatrixRGB, yOffset);
                 yOffset += overlay->getSize().height();
             }
         }

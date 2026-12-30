@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>170</width>
+    <width>137</width>
     <height>56</height>
    </rect>
   </property>
@@ -87,13 +87,13 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>34</width>
+         <width>25</width>
          <height>22</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>34</width>
+         <width>30</width>
          <height>22</height>
         </size>
        </property>
@@ -124,7 +124,7 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>40</width>
+         <width>20</width>
          <height>0</height>
         </size>
        </property>
@@ -184,13 +184,13 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>34</width>
+         <width>25</width>
          <height>22</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>34</width>
+         <width>30</width>
          <height>22</height>
         </size>
        </property>
@@ -252,13 +252,13 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>34</width>
+         <width>25</width>
          <height>22</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>34</width>
+         <width>30</width>
          <height>22</height>
         </size>
        </property>
@@ -323,13 +323,13 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>34</width>
+         <width>25</width>
          <height>22</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>34</width>
+         <width>30</width>
          <height>22</height>
         </size>
        </property>

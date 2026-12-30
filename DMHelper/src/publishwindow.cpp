@@ -53,17 +53,17 @@ QColor PublishWindow::getBackgroundColor() const
     return _globalColor;
 }
 
-void PublishWindow::setImage(QImage img)
+void PublishWindow::setImage(QImage img, int rotation)
 {
-    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, _globalColor);
+    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, _globalColor, rotation);
     _publishFrame->setRenderer(newRenderer);
 }
 
-void PublishWindow::setImage(QImage img, const QColor& color)
+void PublishWindow::setImage(QImage img, const QColor& color, int rotation)
 {
     setBackgroundColorStyle(color);
 
-    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, color);
+    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, color, rotation);
     _publishFrame->setRenderer(newRenderer);
 
     _globalColorSet = false;

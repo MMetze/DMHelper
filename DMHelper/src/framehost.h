@@ -88,7 +88,8 @@ public:
 
 signals:
     void linkActivated(const QUrl& link);
-    void publishImage(QImage image);
+    // rotation: how far image is already turned, so the Player's Window can turn its overlays to match
+    void publishImage(QImage image, int rotation);
     void showPublishWindow();
     void characterSelected(QUuid id);
     void encounterSelected(QUuid id);
@@ -97,7 +98,7 @@ signals:
     void navigateBackwards();
     void navigateForwards();
     void initiativePanelCollapsedChanged(bool collapsed);
-    void publishMonsterImage(QImage image, const QColor& color);
+    void publishMonsterImage(QImage image, const QColor& color, int rotation);
     // The bestiary page was left or hidden: its edits should be saved
     void bestiaryClosed();
 

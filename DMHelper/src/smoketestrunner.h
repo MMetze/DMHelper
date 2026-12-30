@@ -60,6 +60,7 @@ private:
     void checkRemoteInputMapping();
     void checkPingItem();
     void checkPointerPlacement();
+    void checkEraserReach();
     // Called by checkStreamEncoder while its MediaMTX path is live
     void checkWhepProxyReal(quint16 mediaMtxHttpPort, MediaMtxApiClient* api, const QString& pathName);
 

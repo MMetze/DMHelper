@@ -174,9 +174,9 @@ void PublishGLFrame::setRenderer(PublishGLRenderer* renderer)
     {
         if(!renderer)
         {
-            // Unpublished: the last frame stays on screen
+            // Unpublished: the last frame stays on screen, already turned, so the overlays keep the same turn
             _transition.stop();
-            renderer = new PublishGLImageRenderer(nullptr, grabContentFrame(), _renderer->getBackgroundColor());
+            renderer = new PublishGLImageRenderer(nullptr, grabContentFrame(), _renderer->getBackgroundColor(), _renderer->getRotation());
         }
         else if((_initialized) && (isVisible()) && (_transition.isEnabled()))
         {
@@ -362,7 +362,11 @@ void PublishGLFrame::paintGL()
         return;
 
     if(_overlayRenderer)
+    {
+        // The overlays turn with the entry on show
+        _overlayRenderer->setRotation(_renderer ? _renderer->getRotation() : 0);
         _overlayRenderer->paintGL();
+    }
 
     if(_debugClockTimer)
         paintDebugClockGL();

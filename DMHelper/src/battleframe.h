@@ -476,6 +476,7 @@ private:
     void editCombatantConditions(const QList<BattleDialogModelCombatant*>& combatants);
 
     bool validateTokenLayerExists();
+    bool validateDrawLayerExists();
     void moveCombatantToLayer(BattleDialogModelCombatant* combatant, LayerTokens* newLayer);
     void moveEffectToLayer(BattleDialogModelEffect* effect, LayerTokens* newLayer, QList<Layer*> tokenLayers);
 

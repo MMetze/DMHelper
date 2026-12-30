@@ -80,6 +80,7 @@ PublishGLBattleRenderer::PublishGLBattleRenderer(BattleDialogModel* model, QObje
     _lineText(nullptr),
     _lineImage(nullptr),
     _lineTextImage(nullptr),
+    _lineTextScenePos(),
     _updateSelectionTokens(false),
     _updateInitiative(false),
     _updateTokens(false),
@@ -369,12 +370,7 @@ void PublishGLBattleRenderer::paintGL()
         _lineImage->paintGL(f, nullptr);
     }
 
-    if(_lineTextImage)
-    {
-        DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, _lineTextImage->getMatrixData(), _lineTextImage->getMatrix());
-        f->glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, _lineTextImage->getMatrixData());
-        _lineTextImage->paintGL(f, nullptr);
-    }
+    paintLineTextGL(f);
 
     if(_recreateMarkers)
         createMarkerTokensGL();
@@ -449,6 +445,14 @@ void PublishGLBattleRenderer::updateProjectionMatrix()
     _scissorRect.setY((_scene.getTargetSize().height() - scissorSize.height()) / 2.0);
     _scissorRect.setWidth(scissorSize.width());
     _scissorRect.setHeight(scissorSize.height());
+}
+
+void PublishGLBattleRenderer::setRotation(int rotation)
+{
+    if(rotation != _rotation)
+        _updateInitiative = true;
+
+    PublishGLRenderer::setRotation(rotation);
 }
 
 void PublishGLBattleRenderer::setCameraRect(const QRectF& cameraRect)
@@ -781,7 +785,9 @@ void PublishGLBattleRenderer::updateInitiative()
 
     QList<PublishGLImage*> nameTokens = _combatantNames.values();
 
-    _initiativeTokenHeight = static_cast<qreal>(_scene.getTargetSize().height()) * _initiativeScale / 24.0;
+    // Laid out in the window as the players see it (paintInitiative turns it with the map)
+    const QSizeF rotatedTarget = rotatedSize(_scene.getTargetSize(), _rotation);
+    _initiativeTokenHeight = rotatedTarget.height() * _initiativeScale / 24.0;
     QSize initiativeArea;
     initiativeArea.setWidth((_initiativeTokenHeight * 1.2) + 5);
 
@@ -805,7 +811,7 @@ void PublishGLBattleRenderer::updateInitiative()
     QImage initiativeAreaImage(initiativeArea, QImage::Format_RGBA8888);
     initiativeAreaImage.fill(QColor(0, 0, 0, 128));
     _initiativeBackground = new PublishGLImage(initiativeAreaImage, false);
-    _initiativeBackground->setPosition(0, _scene.getTargetSize().height() - initiativeArea.height());
+    _initiativeBackground->setPosition(0, rotatedTarget.height() - initiativeArea.height());
 
     delete _tokenFrame; _tokenFrame = nullptr;
     QImage tokenFrameImage;
@@ -836,14 +842,14 @@ void PublishGLBattleRenderer::paintInitiative(QOpenGLFunctions* functions)
     if((!functions) || (!_model) || (_model->getCombatantCount() <= 0) || (_initiativeType == DMHelper::InitiativeType_None))
         return;
 
-    // Initiative timeline test
-    QMatrix4x4 screenCoords;
-    screenCoords.ortho(0.f, _scene.getTargetSize().width(), 0.f, _scene.getTargetSize().height(), 0.1f, 1000.f);
+    // In the top left corner of the window as the players see it: when the Player's Window is turned, the list turns with the map
+    const QMatrix4x4 screenCoords = rotatedScreenProjection(_scene.getTargetSize(), _rotation);
+    const qreal rotatedHeight = rotatedSize(_scene.getTargetSize(), _rotation).height();
     DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderProjectionMatrixRGB, 1, GL_FALSE, screenCoords.constData(), screenCoords);
     functions->glUniformMatrix4fv(_shaderProjectionMatrixRGB, 1, GL_FALSE, screenCoords.constData());
     QMatrix4x4 tokenScreenCoords;
-    qreal tokenSize = static_cast<qreal>(_scene.getTargetSize().height()) * _initiativeScale / 24.0;
-    qreal tokenY = _scene.getTargetSize().height() - tokenSize / 2.0 - 5.0;
+    qreal tokenSize = rotatedHeight * _initiativeScale / 24.0;
+    qreal tokenY = rotatedHeight - tokenSize / 2.0 - 5.0;
 
     if(_initiativeBackground)
     {
@@ -1454,29 +1460,45 @@ void PublishGLBattleRenderer::createLineToken()
         _lineImage->setPosition(linePos.x(), linePos.y() - lineRect.height());
     }
 
-    if(_lineText)
+    if((_lineText) && (!_lineText->text().isEmpty()))
     {
-        QRectF textRect = _lineText->boundingRect();
-        QImage textImage(textRect.size().toSize(), QImage::Format_RGBA8888);
+        // The DM's text item has its own, larger font for the DM view; the players see the same font as the initiative
+        // names (createContents), so the distance reads at the same size as the rest of the text on their screen
+        const QString text = _lineText->text();
+        const QFont textFont = qApp->font();
+        const QRect textBounds = QFontMetrics(textFont).boundingRect(text);
+        QImage textImage(textBounds.size(), QImage::Format_RGBA8888);
         textImage.fill(Qt::transparent);
         QPainter textPainter;
         textPainter.begin(&textImage);
-            textPainter.translate(-textRect.topLeft());
-            QStyleOptionGraphicsItem options;
-            _lineText->paint(&textPainter, &options, nullptr);
+            textPainter.setFont(textFont);
+            textPainter.setPen(QPen(_lineText->brush().color()));
+            textPainter.drawText(-textBounds.left(), -textBounds.top(), text);
         textPainter.end();
 
-        if(_lineTextImage)
-            _lineTextImage->setImage(textImage);
-        else
-            _lineTextImage = new PublishGLImage(textImage, false);
-
-        QPointF textPos = PublishGLBattleObject::sceneToWorld(_scene.getSceneRect(), _lineText->pos());
-        _lineTextImage->setPosition(textPos.x(), textPos.y() - textRect.height() * _pointerScaleFactor);
-        _lineTextImage->setScale(_pointerScaleFactor);
+        _lineTextImage = new PublishGLImage(textImage, false);
+        _lineTextScenePos = _lineText->pos();
     }
 
     emit updateWidget();
+}
+
+void PublishGLBattleRenderer::paintLineTextGL(QOpenGLFunctions* functions)
+{
+    if((!_lineTextImage) || (!functions))
+        return;
+
+    // Drawn on the map with the map's projection, so it turns with the map when the Player's Window is turned.
+    // Scaled by the map units per screen pixel, as the pointer and pings are, so one texture pixel is one screen pixel
+    // at any camera zoom: the size of the initiative names, which use the same font.
+    // The image is placed by its bottom left corner and the text hangs below its map position, as on the DM view.
+    const QPointF worldPos = PublishGLBattleObject::sceneToWorld(_scene.getSceneRect(), _lineTextScenePos);
+    const qreal textHeight = static_cast<qreal>(_lineTextImage->getImageSize().height()) * _pointerScaleFactor;
+    _lineTextImage->setPositionScale(QPointF(worldPos.x(), worldPos.y() - textHeight), static_cast<float>(_pointerScaleFactor));
+
+    DMH_DEBUG_OPENGL_glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, _lineTextImage->getMatrixData(), _lineTextImage->getMatrix());
+    functions->glUniformMatrix4fv(_shaderModelMatrixRGB, 1, GL_FALSE, _lineTextImage->getMatrixData());
+    _lineTextImage->paintGL(functions, nullptr);
 }
 
 void PublishGLBattleRenderer::layerAdded(Layer* layer)

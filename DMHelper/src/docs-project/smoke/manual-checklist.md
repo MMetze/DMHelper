@@ -151,9 +151,9 @@ Uses `Smoke Realm.xml`, Square Map and the Smoke Battle from S02/S04, and *Smoke
 (import `smoke-bestiary.xml` first if S19 hasn't run). Guide: *The workspace: PREP and PLAY*.
 - [ ] No campaign open → no PREP/PLAY switch in the bottom-right corner, and only the **DMHelper** tab. Open the campaign → switch shows **PREP**; **Campaign** tab second, selected.
 - [ ] PREP: select *Notes* → opens in the main area; no corner **Publish**, <kbd>Ctrl</kbd>+<kbd>P</kbd> does nothing. Ribbon tabs: **DMHelper**, **Campaign**, **Entry** only (no Tools or Legacy). Toolbox: only the **Player's Window** group.
-- [ ] PREP: select Square Map → **Map** tab: View, Grid, Add, Table Display. Toolbox: Player's Window, Measure Distance (Line, Path, colour, width, style), Display, Combat, then Camera (5 buttons), Draw (Draw, tool menu, colour, line type, Width, Fill, font), Fog of War, Actions, Party (small buttons, wrapping to the panel width).
+- [ ] PREP: select Square Map → **Map** tab: View, Grid, Add, Table Display. Toolbox, in order: Player's Window (Player's Window | rotate CW, colour, rotate CCW | Overlays, Transitions, Share; all enabled), Measure Distance (Line, Path, colour, width, style), Camera (5 buttons), Fog of War (Fog of War | the rest), Draw (Draw | tool menu, colour, line type, Width, Fill, font), Actions, Party, Display, Combat (small buttons, wrapping to the panel width). **Show Party** shows the default party icon on a map without a party token.
 - [ ] Tree: **Collapse** → edge tab only; click the tab → back. Unpin → tree lies over the main area; click in the main area → it closes. Pin again. Same for the toolbox (right).
-- [ ] Switch to **PLAY** with Square Map selected → **Map** tab: View, Camera (5 buttons), Draw (Draw and the tool menu), Fog of War, Actions, Party; Grid, Add, Table Display and the Draw settings are in the toolbox. The drawing tool button and **Brush** open menus. Back to **PREP** → groups return. With the **Map** tab selected, both switches keep **Map** selected. The title bar shows no `*` after either switch (nothing was edited).
+- [ ] Switch to **PLAY** with Square Map selected → **Map** tab: View, Camera (5 buttons), Fog of War (a line after Fog of War), Actions, Party. Toolbox, in order: Player's Window (still all enabled), Measure Distance, Add, Draw, Grid, Table Display, Display, Combat. The drawing tool button and **Brush** open menus. Back to **PREP** → groups return. With the **Map** tab selected, both switches keep **Map** selected. The title bar shows no `*` after either switch (nothing was edited).
 - [ ] Switch to **PLAY** with nothing published → main area blank in the Player's Window background colour; *Notes* moves to the staging panel (orange border).
 - [ ] Staging publish button → *Notes* moves to the main area, Player's Window shows `SMOKE-NOTES-001`; staging closes (nothing was published before).
 - [ ] Select Square Map → opens in staging. Zoom in on the red corner. Publish from staging → Square Map in the main area **at the same zoom**, Player's Window shows the map; *Notes* is now in staging, same panel width.
@@ -192,7 +192,7 @@ Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:
 - [ ] Reorder: Blank above the map → covers the corner; Up/Down move it. **DM Visibility** off → hidden for you only.
 - [ ] **Link Visibilty to previous layer** on the Image row → follows the layer above.
 - [ ] **Remove Layer...** → confirm → gone.
-- [ ] Smoke Battle: add a **Drawing Layer**, **Draw**: line, rectangle (filled), text `SMOKE-DRAW`. Select one, <kbd>Delete</kbd> → gone. Save/reopen → drawings kept.
+- [ ] Smoke Battle without a drawing layer: click **Draw** → **No Drawing Layer** asks; **No** → Draw stays off. Click **Draw** again, **Yes** → a Draw Layer at the top of the Layers dialog, Draw on. **Draw**: line, rectangle (filled), text `SMOKE-DRAW`. Select one, <kbd>Delete</kbd> → gone. Save/reopen → drawings kept.
 - [ ] Map **Colorize** › Sepia › OK → tinted; picture file unchanged.
 
 Result: ☐ Pass ☐ Fail ☐ Blocked ☐ Not run · Notes:

@@ -358,7 +358,7 @@ void BestiaryTemplateDialog::handlePublishButton()
         if(ui->framePublish->getRotation() != 0)
             iconImg = iconImg.transformed(QTransform().rotate(ui->framePublish->getRotation()), Qt::SmoothTransformation);
 
-        emit publishMonsterImage(iconImg, ui->framePublish->getColor());
+        emit publishMonsterImage(iconImg, ui->framePublish->getColor(), ui->framePublish->getRotation());
     }
 }
 

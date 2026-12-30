@@ -103,7 +103,8 @@ signals:
 
     void registerRenderer(PublishGLRenderer* renderer);
 
-    void publishImage(QImage image);
+    // rotation: how far image is already turned (FrameHost::publishImage)
+    void publishImage(QImage image, int rotation);
     void showPublishWindow();
 
 protected slots:

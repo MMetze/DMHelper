@@ -48,17 +48,23 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
   (`BattleFrame::limitInitiativeWidth`). None of this changes the player-window initiative display (M2).
 - **Ribbon simplification** (2026-12-29, user request: simplify). The publish strip is gone; Publish is the corner
   button, the staging header and Ctrl+P (`RibbonMain::clickPublish`, PLAY only). One `PublishButtonRibbon` (never
-  shown itself) provides the toolbox's **Player's Window** group: Share, Player's Window, rotate CW, colour, rotate
-  CCW, Overlays, Transitions. The Tools tab is gone (its tools are on the DMHelper tab, Search on the Campaign tab, the
+  shown itself) provides the toolbox's **Player's Window** group: Player's Window | rotate CW, colour, rotate CCW |
+  Overlays, Transitions, Share (2026-12-30). Only its Publish depends on the entry; the window, rotation and colour
+  controls are always enabled (they were disabled with Publish on the PREP/PLAY switch). The Tools tab is gone (its tools are on the DMHelper tab, Search on the Campaign tab, the
   table display locks with the map controls); the Legacy tab is hidden (Statistics joins the Combat group; dice and
   calendar keep Ctrl+D/Ctrl+K; Market Gen, Countdown and YouTube have no entry point); Undo/Redo sit under the tree,
   still hidden (K20). View, Map, Combat and World Map merge into one **Map** tab. `ControlGroupManager` moves the
   widgets of the old tab classes (which keep all signals and slots, so editor wiring is unchanged) into the Map tab
   (`RibbonTabMap`) or titled toolbox groups (`ToolboxGroupFrame`, `FlowLayout`, small 26 px buttons) by category:
   ALWAYS (ribbon: View), PREP (ribbon in PREP, toolbox in PLAY: Grid, Add, Table Display), PLAY (the reverse: Camera,
-  Draw, Fog of War, Actions, Party), NEVER (toolbox: Measure Distance, Display, Combat). A group can also have
-  toolbox-only items, shown under its title in the toolbox while the rest is in the ribbon: Draw's settings (colour,
-  line type, width, fill, font) are always in the toolbox. The fog brushes and the six drawing tools are one menu
+  Fog of War, Actions, Party), NEVER (toolbox: Measure Distance, Draw, Display, Combat; Draw moved here with all its
+  settings, 2026-12-30). A nullptr in a group's items is a separator line; a group's first `leadCount` items are its
+  lead (toolbox: on the left of a line, the rest wrapping to its right; ribbon: a line after them): Draw and Fog of
+  War lead with their on/off button. The toolbox order is set per mode (`setToolboxOrder`, user decision
+  2026-12-30): PREP Player's Window, Measure Distance, Camera, Fog of War, Draw, Actions, Party, Display, Combat;
+  PLAY Player's Window, Measure Distance, Add, Draw, Grid, Table Display (not in the user's list, placed after Grid),
+  Display, Combat. Clicking Draw on an entry without a drawing layer offers to add one at the top
+  (`BattleFrame::validateDrawLayerExists`); No leaves Draw off. The fog brushes and the six drawing tools are one menu
   button each; the five camera buttons stay separate (user decision, 2026-12-29). The Drawing Tools dialog
   (`LayerDrawToolDialog`) is gone: `RibbonTabBattleView` holds the drawing settings and sends them to each
   `BattleFrame`'s `LayerDrawEngine` (`LayerDrawToolSettings`); settings a tool doesn't use are ignored, not disabled.

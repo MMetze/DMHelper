@@ -30,7 +30,8 @@ public:
     void setHeroForgeToken(const QString& token);
 
 signals:
-    void publishCharacterImage(QImage img);
+    // rotation: how far img is already turned, so the Player's Window can turn its overlays to match
+    void publishCharacterImage(QImage img, int rotation);
     void characterChanged();
     void heroForgeTokenChanged(const QString& token);
 

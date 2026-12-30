@@ -15,6 +15,9 @@ namespace
 {
 constexpr int PING_REPAINT_MS = 33;     // about 30 frames a second while a ping shows
 constexpr int POINTER_VISIBLE_ALPHA = 128;    // a pointer pixel at least this opaque counts as part of the picture
+constexpr int HALF_TURN_DEGREES = 180;
+constexpr float SCREEN_NEAR_PLANE = 0.1f;
+constexpr float SCREEN_FAR_PLANE = 1000.f;
 }
 
 PublishGLRenderer::PublishGLRenderer(QObject *parent) :
@@ -223,6 +226,26 @@ QPointF PublishGLRenderer::pointerImagePosition(const QPointF& scenePos, const Q
     // The hotspot is in image pixels, so it needs the same scale as the image to stay on the scene position at any zoom.
     return QPointF(scenePos.x() - (sceneSize.width() / 2.0) - (hotspot.x() * scale),
                    (sceneSize.height() / 2.0) - scenePos.y() - ((imageHeight - hotspot.y()) * scale));
+}
+
+QSizeF PublishGLRenderer::rotatedSize(const QSizeF& targetSize, int rotation)
+{
+    return (rotation % HALF_TURN_DEGREES == 0) ? targetSize : targetSize.transposed();
+}
+
+QMatrix4x4 PublishGLRenderer::rotatedScreenProjection(const QSizeF& targetSize, int rotation)
+{
+    // The same turn as the map's projection (PublishGLBattleRenderer::updateProjectionMatrix), so both turn together
+    const QSizeF rotated = rotatedSize(targetSize, rotation);
+    QMatrix4x4 result;
+    result.rotate(static_cast<float>(rotation), 0.f, 0.f, -1.f);
+    result.ortho(0.f, static_cast<float>(rotated.width()), 0.f, static_cast<float>(rotated.height()), SCREEN_NEAR_PLANE, SCREEN_FAR_PLANE);
+    return result;
+}
+
+int PublishGLRenderer::getRotation() const
+{
+    return _rotation;
 }
 
 void PublishGLRenderer::paintPointer(QOpenGLFunctions* functions, const QSizeF& sceneSize, int shaderModelMatrix)

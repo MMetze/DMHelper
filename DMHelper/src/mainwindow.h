@@ -123,8 +123,9 @@ public slots:
 
 signals:
     void campaignLoaded(Campaign* campaign);
-    void dispatchPublishImage(QImage img);
-    void dispatchPublishImage(QImage img, const QColor& color);
+    // rotation: how far img is already turned, so the Player's Window can turn its overlays to match
+    void dispatchPublishImage(QImage img, int rotation);
+    void dispatchPublishImage(QImage img, const QColor& color, int rotation);
 
     void cancelSelect();
 

@@ -498,13 +498,13 @@ MainWindow::MainWindow(QWidget *parent) :
 
     qDebug() << "[MainWindow] Bestiary Loaded";
 
-    connect(this, SIGNAL(dispatchPublishImage(QImage)), this, SLOT(showPublishWindow()));
-    connect(this, SIGNAL(dispatchPublishImage(QImage, const QColor&)), this, SLOT(showPublishWindow()));
-    connect(this, SIGNAL(dispatchPublishImage(QImage)), _pubWindow, SLOT(setImage(QImage)));
-    connect(this, SIGNAL(dispatchPublishImage(QImage, const QColor&)), _pubWindow, SLOT(setImage(QImage, const QColor&)));
+    connect(this, SIGNAL(dispatchPublishImage(QImage, int)), this, SLOT(showPublishWindow()));
+    connect(this, SIGNAL(dispatchPublishImage(QImage, const QColor&, int)), this, SLOT(showPublishWindow()));
+    connect(this, SIGNAL(dispatchPublishImage(QImage, int)), _pubWindow, SLOT(setImage(QImage, int)));
+    connect(this, SIGNAL(dispatchPublishImage(QImage, const QColor&, int)), _pubWindow, SLOT(setImage(QImage, const QColor&, int)));
 
     connect(&_bestiaryDlg, &BestiaryTemplateDialog::publishMonsterImage, _controlHub->getPublishControls(), &PublishButtonProxy::cancelPublish);
-    connect(&_bestiaryDlg, &BestiaryTemplateDialog::publishMonsterImage, this, QOverload<QImage, const QColor&>::of(&MainWindow::dispatchPublishImage));
+    connect(&_bestiaryDlg, &BestiaryTemplateDialog::publishMonsterImage, this, QOverload<QImage, const QColor&, int>::of(&MainWindow::dispatchPublishImage));
     connect(&_bestiaryDlg, &BestiaryTemplateDialog::dialogClosed, this, &MainWindow::writeBestiary);
 
     _spellDlg.resize(width() * 9 / 10, height() * 9 / 10);
@@ -569,13 +569,13 @@ MainWindow::MainWindow(QWidget *parent) :
     for(FrameHost* host : {_centralHost, _stagingHost})
     {
         connect(host, &FrameHost::linkActivated, this, &MainWindow::linkActivated);
-        connect(host, &FrameHost::publishImage, this, QOverload<QImage>::of(&MainWindow::dispatchPublishImage));
+        connect(host, &FrameHost::publishImage, this, QOverload<QImage, int>::of(&MainWindow::dispatchPublishImage));
         connect(host, &FrameHost::showPublishWindow, this, [this]() { showPublishWindow(); });
         connect(host, &FrameHost::characterSelected, this, &MainWindow::openCharacter);
         connect(host, &FrameHost::encounterSelected, this, &MainWindow::openEncounter);
         connect(host, &FrameHost::monsterSelected, this, &MainWindow::openMonster);
         connect(host, &FrameHost::publishMonsterImage, _controlHub->getPublishControls(), &PublishButtonProxy::cancelPublish);
-        connect(host, &FrameHost::publishMonsterImage, this, QOverload<QImage, const QColor&>::of(&MainWindow::dispatchPublishImage));
+        connect(host, &FrameHost::publishMonsterImage, this, QOverload<QImage, const QColor&, int>::of(&MainWindow::dispatchPublishImage));
         connect(host, &FrameHost::bestiaryClosed, this, &MainWindow::writeBestiary);
         connect(host, &FrameHost::mapCreated, this, &MainWindow::updateCampaignTree);
         connect(host, &FrameHost::initiativePanelCollapsedChanged, this, &MainWindow::updateInitiativeButtons);

@@ -18,7 +18,11 @@
 #include "publishglrenderer.h"
 #include "dmconstants.h"
 #include "layerdrawengine.h"
+#include "layerdraw.h"
+#include "layerdrawobject.h"
+#include "layerscene.h"
 #include <QGraphicsScene>
+#include <QGraphicsView>
 #include <QPointer>
 #include <QElapsedTimer>
 #include <QTcpServer>
@@ -319,6 +323,58 @@ const QPointF POINTER_SCENE_POS(1234.5, 678.25);
 constexpr qreal POINTER_SCALES[] = {0.05, 0.25, 1.0, 1.37, 8.0};
 constexpr int POINTER_TEST_IMAGE_SIZE = 20;
 const QPoint POINTER_TEST_TIP(3, 5);
+
+// Eraser reach: view zooms, and distances from a line in screen pixels that must and must not erase it
+constexpr qreal ERASER_ZOOMS[] = {0.1, 0.25, 1.0, 4.0};
+constexpr qreal ERASER_NEAR_PIXELS = 6.0;
+constexpr qreal ERASER_FAR_PIXELS = 12.0;
+constexpr qreal ERASER_LINE_HALF = 500.0;
+constexpr qreal ERASER_SHAPE_HALF = 400.0;
+constexpr int ERASER_LINE_WIDTH = 1;
+
+LayerDrawObject* eraserTestLine(qreal y)
+{
+    return new LayerDrawObjectLine(QPointF(-ERASER_LINE_HALF, y), QPointF(ERASER_LINE_HALF, y), Qt::black, ERASER_LINE_WIDTH);
+}
+
+LayerDrawObject* eraserTestRect(bool filled)
+{
+    return new LayerDrawObjectRect(QRectF(-ERASER_SHAPE_HALF, -ERASER_SHAPE_HALF, 2.0 * ERASER_SHAPE_HALF, 2.0 * ERASER_SHAPE_HALF),
+                                   Qt::black, ERASER_LINE_WIDTH, Qt::SolidLine, Qt::white, filled);
+}
+
+// Draws the objects from the bottom up, clicks once with the eraser and returns the index of the erased one (-1: none)
+int eraseOnce(const QList<LayerDrawObject*>& objects, const QPointF& pos, qreal zoom)
+{
+    QGraphicsScene scene;
+    QGraphicsView view(&scene);
+    view.setTransform(QTransform::fromScale(zoom, zoom));
+    LayerScene layerScene;
+    layerScene.dmInitialize(&scene);
+    LayerDraw* layer = new LayerDraw(QStringLiteral("Drawing"));
+    layerScene.appendLayer(layer);
+    for(LayerDrawObject* object : objects)
+        layer->addObject(object);
+
+    LayerDrawEngine engine;
+    engine.setView(&view);
+    engine.setDrawLayer(layer);
+    LayerDrawToolSettings settings{};
+    settings.toolType = DMHelper::DrawToolType_Eraser;
+    engine.setToolSettings(settings);
+    engine.setActive(true);
+    engine.handleMouseDown(pos, Qt::LeftButton, Qt::NoModifier);
+
+    int erased = -1;
+    const QList<LayerDrawObject*> remaining = layer->getDrawState().getObjects();
+    for(int i = 0; i < objects.count(); ++i)
+    {
+        if(!remaining.contains(objects.at(i)))
+            erased = i;
+    }
+    layerScene.dmUninitialize();
+    return erased;
+}
 }
 
 void SmokeTestRunner::checkRemoteInputMapping()
@@ -518,8 +574,33 @@ void SmokeTestRunner::checkPointerPlacement()
               QStringLiteral("hotspot %1 in %2x%3").arg(pointText(eraserHotspot)).arg(eraserImage.width()).arg(eraserImage.height()));
 }
 
-void SmokeTestRunner::checkTableProtocol()
+void SmokeTestRunner::checkEraserReach()
 {
+    // A thin line is erased from a few screen pixels away, the same distance at every zoom
+    QStringList wrongReach;
+    for(const qreal zoom : ERASER_ZOOMS)
+    {
+        const int nearErased = eraseOnce({eraserTestLine(0.0)}, QPointF(0.0, ERASER_NEAR_PIXELS / zoom), zoom);
+        const int farErased = eraseOnce({eraserTestLine(0.0)}, QPointF(0.0, ERASER_FAR_PIXELS / zoom), zoom);
+        if((nearErased != 0) || (farErased != -1))
+            wrongReach.append(QStringLiteral("zoom %1: near %2, far %3").arg(zoom).arg(nearErased).arg(farErased));
+    }
+    addResult(QStringLiteral("eraser_reach_any_zoom"), wrongReach.isEmpty(), wrongReach.join(QStringLiteral("; ")));
+
+    // With more than one drawing in reach, the one the eraser is on or nearest to goes
+    const QPointF nearLine(0.0, ERASER_NEAR_PIXELS);
+    const int nearest = eraseOnce({eraserTestLine(0.0), eraserTestLine(ERASER_NEAR_PIXELS)}, QPointF(0.0, 1.0), 1.0);
+    const int insideOutline = eraseOnce({eraserTestLine(0.0), eraserTestRect(false)}, nearLine, 1.0);
+    const int onFilled = eraseOnce({eraserTestRect(true), eraserTestLine(0.0)}, nearLine, 1.0);
+    const int hidden = eraseOnce({eraserTestLine(0.0), eraserTestRect(true)}, nearLine, 1.0);
+    const int emptyInside = eraseOnce({eraserTestRect(false)}, nearLine, 1.0);
+    addResult(QStringLiteral("eraser_picks_nearest"),
+              (nearest == 0) && (insideOutline == 0) && (onFilled == 1) && (hidden == 1) && (emptyInside == 0),
+              QStringLiteral("two lines %1, line in unfilled shape %2, line on filled shape %3, line under filled shape %4, inside unfilled shape %5")
+                  .arg(nearest).arg(insideOutline).arg(onFilled).arg(hidden).arg(emptyInside));
+}
+
+void SmokeTestRunner::checkTableProtocol(){
     // Valid messages
     const TableMessage hello = TableProtocol::parse(QByteArrayLiteral("{\"v\":1,\"type\":\"hello\",\"client\":\"page-1\"}"));
     addResult(QStringLiteral("table_protocol_hello"),

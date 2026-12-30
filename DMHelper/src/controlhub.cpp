@@ -78,22 +78,27 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolb
     _audioControls->hide();
 
     // The map and battle controls: ALWAYS in the Map tab, PREP/PLAY in the Map tab in that mode and in the toolbox in
-    // the other one, NEVER in the toolbox. The Player's Window group is always in the toolbox, and so are the drawing
-    // settings (under Draw).
+    // the other one, NEVER (and the Player's Window group) in the toolbox. Draw and Fog of War lead with their on/off
+    // button, the other controls to its right.
     _groupManager = new ControlGroupManager(_mapTab, toolboxLayout, this);
-    _groupManager->addGroup(tr("Player's Window"), ControlGroupManager::Category_Global, _playersWindowControls->getPlayersWindowControls());
+    const int playersWindowGroup = _groupManager->addGroup(tr("Player's Window"), ControlGroupManager::Category_Global, _playersWindowControls->getPlayersWindowControls());
     _groupManager->addGroup(tr("View"), ControlGroupManager::Category_Always, _battleViewControls->getViewControls());
-    _groupManager->addGroup(tr("Grid"), ControlGroupManager::Category_Prep, _battleMapControls->getGridControls());
-    _groupManager->addGroup(tr("Add"), ControlGroupManager::Category_Prep, _battleControls->getAddControls() << _worldMapControls->getAddMarkerButton());
-    _groupManager->addGroup(tr("Table Display"), ControlGroupManager::Category_Prep, _toolsControls->getTableDisplayControls());
-    _groupManager->addGroup(tr("Camera"), ControlGroupManager::Category_Play, _battleViewControls->getCameraControls());
-    _groupManager->addGroup(tr("Draw"), ControlGroupManager::Category_Play, _battleViewControls->getDrawControls(), _battleViewControls->getDrawSettingsControls());
-    _groupManager->addGroup(tr("Fog of War"), ControlGroupManager::Category_Play, _battleMapControls->getFoWControls());
-    _groupManager->addGroup(tr("Actions"), ControlGroupManager::Category_Play, _battleControls->getActionControls());
-    _groupManager->addGroup(tr("Party"), ControlGroupManager::Category_Play, _worldMapControls->getPartyControls());
-    _groupManager->addGroup(tr("Measure Distance"), ControlGroupManager::Category_Never, _battleViewControls->getMeasureControls());
-    _groupManager->addGroup(tr("Display"), ControlGroupManager::Category_Never, _battleControls->getDisplayControls() << _worldMapControls->getShowMarkersButton());
-    _groupManager->addGroup(tr("Combat"), ControlGroupManager::Category_Never, _battleControls->getCombatControls() << _legacyControls->getStatisticsButton());
+    const int gridGroup = _groupManager->addGroup(tr("Grid"), ControlGroupManager::Category_Prep, _battleMapControls->getGridControls());
+    const int addGroup = _groupManager->addGroup(tr("Add"), ControlGroupManager::Category_Prep, _battleControls->getAddControls() << _worldMapControls->getAddMarkerButton());
+    const int tableDisplayGroup = _groupManager->addGroup(tr("Table Display"), ControlGroupManager::Category_Prep, _toolsControls->getTableDisplayControls());
+    const int cameraGroup = _groupManager->addGroup(tr("Camera"), ControlGroupManager::Category_Play, _battleViewControls->getCameraControls());
+    const int fogGroup = _groupManager->addGroup(tr("Fog of War"), ControlGroupManager::Category_Play, _battleMapControls->getFoWControls(), 1);
+    const int actionsGroup = _groupManager->addGroup(tr("Actions"), ControlGroupManager::Category_Play, _battleControls->getActionControls());
+    const int partyGroup = _groupManager->addGroup(tr("Party"), ControlGroupManager::Category_Play, _worldMapControls->getPartyControls());
+    const int measureGroup = _groupManager->addGroup(tr("Measure Distance"), ControlGroupManager::Category_Never, _battleViewControls->getMeasureControls());
+    const int drawGroup = _groupManager->addGroup(tr("Draw"), ControlGroupManager::Category_Never, _battleViewControls->getDrawControls() + _battleViewControls->getDrawSettingsControls(), 1);
+    const int displayGroup = _groupManager->addGroup(tr("Display"), ControlGroupManager::Category_Never, _battleControls->getDisplayControls() << _worldMapControls->getShowMarkersButton());
+    const int combatGroup = _groupManager->addGroup(tr("Combat"), ControlGroupManager::Category_Never, _battleControls->getCombatControls() << _legacyControls->getStatisticsButton());
+
+    // The toolbox order of each mode (user decision 2026-12-30; Table Display, not in the user's PLAY list, follows Grid)
+    _groupManager->setToolboxOrder(false, {playersWindowGroup, measureGroup, cameraGroup, fogGroup, drawGroup, actionsGroup, partyGroup, displayGroup, combatGroup});
+    _groupManager->setToolboxOrder(true, {playersWindowGroup, measureGroup, addGroup, drawGroup, gridGroup, tableDisplayGroup, displayGroup, combatGroup});
+    _groupManager->setCompactFields(_battleMapControls->getCompactGridFields());
     _groupManager->initialize();
 
     connect(_ribbon, &QTabWidget::currentChanged, this, &ControlHub::handleRibbonTabChanged);

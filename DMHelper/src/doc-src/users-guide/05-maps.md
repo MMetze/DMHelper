@@ -150,8 +150,10 @@ The **Measure Distance** group in the toolbox has two measuring tools:
 - **Line** shows the straight-line distance between two points. Drag from one to the other.
 - **Path** measures along a route. Drag along the road or river you want to follow.
 
-The distance is shown on the map, next to the line, while you drag. The same group sets the line's **Color**, **Width**
-and **Style**. The lines disappear when you're done; they aren't saved on the map.
+The distance is shown on the map, next to the line, while you drag. Players see the line and the distance on the
+Player's Window too, with the distance in the same size of text as the names in the initiative bar, however far the
+camera is zoomed. The same group sets the line's **Color**, **Width** and **Style**. The lines disappear when you're
+done; they aren't saved on the map.
 
 Distances are counted in grid squares: each square is worth the grid's **Dist.** (distance per square), 5 unless you
 change it. **Dist.** is in the **Grid** group, next to the grid's colour and width, and each grid keeps its own. It
@@ -172,7 +174,8 @@ Any map (or battle) can be a world map: you can show where the party is and mark
    on the map. **Show Party** starts off on a
    new map.
 2. Use the little arrow on **Show Party** to choose the token: one of your parties' icons, the **Default Icon**, or
-   **Choose icon...** for a picture of your own.
+   **Choose icon...** for a picture of your own. The button shows the token's picture, or the default party icon while
+   the map has no party token.
 3. Set the grid's **Size** (in the **Grid** group) so the token looks right on the map.
 4. Drag the token to wherever the party is.
 

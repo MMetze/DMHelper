@@ -26,7 +26,7 @@ separate. The Drawing Tools dialog (layerdrawtooldialog.ui) is gone: its tools a
 `dev/architecture/workspace-modes.md`.
 
 Ribbon buttons are icon buttons. Their visible caption is the sibling `lbl*` QLabel (e.g. `btnAddMonsters` → "Monsters").
-The toolbox's Player's Window group (Share, Player's Window, rotate CW/CCW, background colour, Overlays, Transitions) is always shown.
+The toolbox's Player's Window group (Player's Window | rotate CW, background colour, rotate CCW | Overlays, Transitions, Share) is always shown and always enabled. Draw (with its settings) is always in the toolbox.
 The Copilot inventory calls the first tab "File"; **its real caption is "DMHelper"**.
 
 ### Verified keyboard shortcuts (from code; confirm in the app before publishing)

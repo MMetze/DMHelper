@@ -28,7 +28,8 @@ public:
     void setParty(Party* party);
 
 signals:
-    void publishPartyImage(QImage img);
+    // rotation: how far img is already turned, so the Player's Window can turn its overlays to match
+    void publishPartyImage(QImage img, int rotation);
     void partyChanged();
     void characterSelected(const QUuid& characterId);
 

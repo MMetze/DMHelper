@@ -23,7 +23,8 @@ public:
     virtual int getRotation() const;
     virtual QColor getColor() const;
 
-    // The controls of the toolbox's Player's Window group (the Publish button itself is not shown anywhere)
+    // The controls of the toolbox's Player's Window group (the Publish button itself is not shown anywhere). A nullptr
+    // entry is a separator line (see ControlGroupManager::addGroup).
     QList<QWidget*> getPlayersWindowControls() const;
 
 public slots:

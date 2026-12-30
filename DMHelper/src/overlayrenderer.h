@@ -26,6 +26,10 @@ public:
     virtual void resizeGL(int w, int h);
     virtual void paintGL();
 
+    // The turn of the entry on the Player's Window: the overlays sit in the top right corner of the window as the players
+    // see it, turned with the map. Applied at the next paintGL.
+    void setRotation(int rotation);
+
 signals:
     void updateWindow();
 
@@ -33,6 +37,8 @@ private:
     Campaign* _campaign;
 
     QSize _targetSize;
+    int _rotation;
+    QSize _layoutSize; // the turned window the overlays were last laid out in
     int _shaderProgramRGB;
     int _shaderModelMatrixRGB;
     int _shaderProjectionMatrixRGB;

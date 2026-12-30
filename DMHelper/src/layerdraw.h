@@ -39,7 +39,9 @@ public:
 
     QGraphicsItem* createGraphicsItem(LayerDrawObject* drawObject);
     LayerDrawObject* findObjectForItem(QGraphicsItem* item) const;
-    bool eraseObjectAtPosition(const QPointF& scenePos);
+    // Erases the drawing whose visible stroke is nearest to scenePos, up to radius (in scene units) away. Without one,
+    // the drawing that has scenePos inside it.
+    bool eraseObjectAtPosition(const QPointF& scenePos, qreal radius);
 
 public slots:
     // DM Window Generic Interface
@@ -85,6 +87,7 @@ protected:
     QImage renderObjectToImage(LayerDrawObject* drawObject, QRectF& sceneBounds);
 
     // Generic Methods
+    LayerDrawObject* findObjectToErase(QGraphicsScene* scene, const QPointF& scenePos, qreal radius) const;
 
     // DM Window Members
     QHash<LayerDrawObject*, QGraphicsItem*> _graphicsItems;

@@ -4,6 +4,8 @@
 #include <QMenu>
 #include <QFileDialog>
 
+static const char* const DEFAULT_PARTY_ICON = ":/img/data/icon_contentparty.png";
+
 RibbonTabWorldMap::RibbonTabWorldMap(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabWorldMap),
@@ -16,7 +18,7 @@ RibbonTabWorldMap::RibbonTabWorldMap(QWidget *parent) :
     ui->btnShowParty->setMenu(_menu);
 
     RibbonTabWorldMap_PartyAction* defaultAction = new RibbonTabWorldMap_PartyAction(nullptr, RibbonTabWorldMap_PartyAction::PartyActionType_Default);
-    defaultAction->setIcon(QIcon(":/img/data/icon_contentparty.png"));
+    defaultAction->setIcon(QIcon(DEFAULT_PARTY_ICON));
     defaultAction->setText(QString("Default Icon"));
     _menu->addAction(defaultAction);
     selectAction(defaultAction);
@@ -62,7 +64,9 @@ void RibbonTabWorldMap::setParty(Party* party)
 
 void RibbonTabWorldMap::setPartyIcon(const QString& partyIcon)
 {
-    setPartyButtonIcon(QIcon(partyIcon));
+    // No icon (or a file that will not load) shows the default party icon, never a blank button
+    const QPixmap pixmap = partyIcon.isEmpty() ? QPixmap() : QPixmap(partyIcon);
+    setPartyButtonIcon(pixmap.isNull() ? QIcon(DEFAULT_PARTY_ICON) : QIcon(pixmap));
 }
 
 void RibbonTabWorldMap::registerPartyIcon(Party* party)
@@ -147,7 +151,7 @@ void RibbonTabWorldMap::selectAction(QAction* action)
             emit partySelected(partyAction->getParty());
             break;
         case RibbonTabWorldMap_PartyAction::PartyActionType_Default:
-            emit partyIconSelected(QString(":/img/data/icon_contentparty.png"));
+            emit partyIconSelected(QString(DEFAULT_PARTY_ICON));
             break;
         case RibbonTabWorldMap_PartyAction::PartyActionType_Select:
         {

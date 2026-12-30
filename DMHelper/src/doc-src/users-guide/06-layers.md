@@ -3,7 +3,7 @@
 <!--
 Writer brief (WP3, order 3). Written 2026-12-05 from the M inventory (M04, M36-M55, M66) and code:
 layermenubutton.cpp + framehost.cpp (per-pane layer buttons, 2026-12-22; was the publish ribbon), layerseditdialog.cpp (layer types, remove confirm), ribbontabmap.cpp (Clear/Fill
-label), mapframe.cpp (fill/clear confirm, undo stubs), battleframe.cpp (draw needs a Drawing Layer; Enter applies
+label), mapframe.cpp (fill/clear confirm, undo stubs), battleframe.cpp (Draw offers to add a Drawing Layer at the top, 2026-12-30; Enter applies
 polygon). Labels from ui-labels.md.
 Constraints: no fog undo (K20). Don't describe the disabled GPU video path (LAYERVIDEO_USE_OPENGL).
 Markers: VERIFY = read from code, not yet seen in the app.
@@ -145,22 +145,23 @@ the battle too, and the other way round.
 You can draw lines, shapes and notes on any map or battle, for example to mark a collapsed tunnel, an area of
 difficult terrain, or a spell's wall, or to sketch a whole map on a blank layer.
 
-1. Add a **Drawing Layer** in the Layers dialog, or tick **Add Drawing Layer** when you create the map.
-2. Click **Draw** in the **Draw** group (the **Map** tab in PLAY, the toolbox in PREP).
-3. Pick a tool from the drawing tool menu next to it: **Path** (freehand), **Straight Line**, **Ellipse**,
-   **Rectangle**, **Text** (**T**) or **Eraser**. The button shows the tool you picked.
-4. Set the drawing colour, line type and **Width** in the toolbox, under **Draw**. For rectangles and ellipses, tick
-   **Fill** and pick a fill colour. For text, pick the font and its size. Settings that don't apply to the tool are
-   ignored.
-5. Draw on the map. For text, click where it goes and type it in.
-6. Click **Draw** again to stop.
+1. Click **Draw** in the toolbox's **Draw** group. It's the pencil on the left, in both modes. If the map or battle
+   has no drawing layer yet, DMHelper asks **No Drawing Layer**: click **Yes** to add one at the top of the layers.
+   You can also add a **Drawing Layer** yourself in the Layers dialog, or tick **Add Drawing Layer** when you create
+   the map.
+2. Pick a tool from the drawing tool menu, to the right of **Draw**: **Path** (freehand), **Straight Line**,
+   **Ellipse**, **Rectangle**, **Text** (**T**) or **Eraser**. The button shows the tool you picked.
+3. Set the drawing colour, line type and **Width** beside it. For rectangles and ellipses, tick **Fill** and pick a
+   fill colour. For text, pick the font and its size. Settings that don't apply to the tool are ignored.
+4. Draw on the map. For text, click where it goes and type it in.
+5. Click **Draw** again to stop.
 
 Drawings are separate objects: you can select and move them, and press <kbd>Delete</kbd> to remove the selected one.
-The **Eraser** removes whole drawings you click on, not parts of them. Drawings are saved with the map or battle.
+The **Eraser** removes whole drawings, not parts of them. Click on or just next to a drawing with the rubber end of the
+pencil. Drawings are saved with the map or battle.
 
 ::: note
-**Draw** needs a drawing layer. On a map or battle without one, it does nothing.
-<!-- VERIFY: Draw on an entry without a Drawing Layer does nothing (BattleFrame::handleDrawToggled needs a LayerDraw). -->
+**Draw** needs a drawing layer. If you click **No** when DMHelper offers to add one, **Draw** stays off.
 :::
 
 ## Colourise a map {#layers-colorize}

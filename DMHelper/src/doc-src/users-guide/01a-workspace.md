@@ -64,15 +64,22 @@ in the toolbox. Toolbox buttons are smaller; hover over one for its name.
 | **Add** | **Add PC**, **Monsters**, **Add NPC**, **Add Object**, **Add Event**, **Add Marker** | **Map** tab in PREP, toolbox in PLAY |
 | **Table Display** | **Lock Ratio**, **Lock Grid**, **Configure** (see [Real-size grids for table screens](#player-grid-lock)) | **Map** tab in PREP, toolbox in PLAY |
 | **Camera** | **Move and edit the camera rectangle**, and the four camera presets: whole map, current zoom, visible area, select an area (see [The player camera](#player-camera)) | **Map** tab in PLAY, toolbox in PREP |
-| **Draw** | **Draw** and the drawing tool menu (see [Drawing](#layers-draw)). The drawing colour, line type and width, fill and font are always in the toolbox, under **Draw**. | **Map** tab in PLAY, toolbox in PREP |
 | **Fog of War** | **Fog of War**, **Draw/Erase**, **Smooth**, **Brush** (a menu: circle, square, rectangle or polygon), the brush **Size**, **Fill** | **Map** tab in PLAY, toolbox in PREP |
 | **Actions** | **Cast Spell**, **Effects**, **Duplicate** | **Map** tab in PLAY, toolbox in PREP |
 | **Party** | **Show Party**, with the party menu | **Map** tab in PLAY, toolbox in PREP |
 | **Measure Distance** | **Line**, **Path**, and the measuring line's **Color**, **Width** and **Style** (see [Measure distances](#maps-measure)) | Always in the toolbox |
+| **Draw** | **Draw**, the drawing tool menu, and the drawing colour, line type and width, fill and font (see [Drawing](#layers-draw)) | Always in the toolbox |
 | **Display** | **Show Living**, **Show Dead**, **Show Effects**, **Movement**, **Show Markers** | Always in the toolbox |
 | **Combat** | **Initiative** (how the initiative order is shown on the Player's Window), **Lair Actions**, **Sort**, **Clear**, **Statistics** | Always in the toolbox |
 
-The toolbox's **Player's Window** group is always at the top, whatever is selected.
+The toolbox's **Player's Window** group is always at the top, whatever is selected, with **Measure Distance** under
+it. The other groups follow in an order that suits the mode:
+
+- **PREP**: Camera, Fog of War, Draw, Actions, Party, Display, Combat.
+- **PLAY**: Add, Draw, Grid, Table Display, Display, Combat.
+
+In the **Draw** and **Fog of War** groups, the button that turns the tool on (**Draw**, **Fog of War**) is on the left,
+with a line after it, and the tool's settings are to its right.
 
 <!-- SCREENSHOT: the Map tab in PLAY with a battle selected, and the toolbox beside it. -->
 ## PREP: prepare your game {#workspace-prep}

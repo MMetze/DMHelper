@@ -73,7 +73,7 @@ int PublishButtonRibbon::getRotation() const
 
 QList<QWidget*> PublishButtonRibbon::getPlayersWindowControls() const
 {
-    return {ui->btnShareNetwork, ui->btnPlayersWindow, ui->btnCW, ui->btnColor, ui->btnCCW, ui->btnOverlays, ui->btnTransitions};
+    return {ui->btnPlayersWindow, nullptr, ui->btnCW, ui->btnColor, ui->btnCCW, nullptr, ui->btnOverlays, ui->btnTransitions, ui->btnShareNetwork};
 }
 
 void PublishButtonRibbon::setChecked(bool checked)
@@ -121,11 +121,8 @@ void PublishButtonRibbon::setPlayersWindow(bool checked)
 
 void PublishButtonRibbon::setPublishEnabled(bool enabled)
 {
+    // Only publishing depends on the entry: the Player's Window, rotation and colour controls always work
     ui->btnPublish->setEnabled(enabled);
-    ui->btnPlayersWindow->setEnabled(enabled);
-    ui->btnCW->setEnabled(enabled);
-    ui->btnColor->setEnabled(enabled);
-    ui->btnCCW->setEnabled(enabled);
 }
 
 void PublishButtonRibbon::setShareState(int state)

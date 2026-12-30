@@ -15,16 +15,16 @@ players see, and how to set the window up on a second screen or a table TV.
 ## The Player's Window {#player-window}
 
 The **Player's Window** group is always at the top of the toolbox, in both modes (see [The workspace: PREP and
-PLAY](#ch-workspace)). Whatever is published stays on the Player's Window when you switch to **PREP**.
+PLAY](#ch-workspace)). Whatever is published stays on the Player's Window when you switch to **PREP**. Its controls
+always work, whatever is selected and in either mode. From left to right:
 
 | Control | What it does |
 |---|---|
 | **Player's Window** | Shows or hides the Player's Window. It doesn't change what's published. |
-| **Rotate the published image counter-clockwise** / **clockwise** | Turns the players' picture by a quarter turn, for a TV lying flat on the table with players on several sides. |
-| **Set the background color for the Player's Window** | The colour around the edges when the picture doesn't fill the window. |
-| **Share** | Shares the Player's Window on your local network (see [Share on network](#ch-share)). |
+| **Rotate the published image clockwise** / **counter-clockwise**, with **Set the background color for the Player's Window** between them | The rotate buttons turn the players' picture by a quarter turn, for a TV lying flat on the table with players on several sides. Everything on the Player's Window turns together: the overlays stay in their corner of the turned picture, and on a map or battle so does the initiative bar, with the measured distance next to its line. All of them read the same way as the picture, including published portraits. The colour is the one around the edges when the picture doesn't fill the window. |
 | **Overlays** | Counters and timers on top of the Player's Window (see [Overlays](#time-overlays)). |
 | **Transitions** | How the Player's Window changes to a newly published entry (see [Transitions](#publish-transitions)). |
+| **Share** | Shares the Player's Window on your local network (see [Share on network](#ch-share)). |
 
 Publishing itself is in the main area and the staging panel (see below). The **Layers** button is there too: each pane has its own, in the main area's top-right corner and in the
 staging header (see [The layer stack](#layers-stack)).
@@ -116,11 +116,12 @@ Make a **Media** entry with your campaign's logo or a "Taking a break" picture, 
 | Combatants with **Known** unticked | Darkened | Hidden, and left out of the turn order |
 | Health bars on tokens | Depends on the campaign's **Health Bars** option | Only with **DM and Player Views** |
 | Monster names and stats | Yes | Only names in the initiative bar, depending on **Published Initiative Style** |
-| Measuring lines, selection boxes | Yes | No |
+| Measuring lines | Yes | Yes, with the distance in the same size of text as the initiative bar's names |
+| Selection boxes | Yes | No |
 | The pointer | No | Yes, while **Pointer** is on |
 | Campaign notes, text you haven't published | Yes | No |
 
-<!-- VERIFY: the Visible/Known rows against the running app (battle chapter); measuring lines are not published. -->
+<!-- VERIFY: the Visible/Known rows against the running app (battle chapter). Measuring lines checked 2026-12-30: published, distance in the initiative font. -->
 
 Before a session, publish each map once with no one looking and check the Player's Window. It's the easiest way to
 catch a layer that's visible to players by mistake.

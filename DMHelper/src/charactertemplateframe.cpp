@@ -273,7 +273,7 @@ void CharacterTemplateFrame::handlePublishClicked()
     if(_rotation != 0)
         iconImg = iconImg.transformed(QTransform().rotate(_rotation), Qt::SmoothTransformation);
 
-    emit publishCharacterImage(iconImg);
+    emit publishCharacterImage(iconImg, _rotation);
 }
 
 void CharacterTemplateFrame::editCharacterIcon()

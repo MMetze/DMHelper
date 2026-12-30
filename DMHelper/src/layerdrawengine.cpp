@@ -3,6 +3,7 @@
 #include "layerdrawshape.h"
 #include <QGraphicsItem>
 #include <QGraphicsScene>
+#include <QGraphicsView>
 #include <QGraphicsLineItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsEllipseItem>
@@ -19,10 +20,13 @@ static const char* const DEFAULT_DRAW_FONT_FAMILY = "Arial";
 // The eraser end of the pencil in icon_erase.png, in the picture's own pixels: the point that erases
 static constexpr int ERASER_TIP_X = 68;
 static constexpr int ERASER_TIP_Y = 330;
+// How far from that point a drawing can be and still be erased, in screen pixels
+static constexpr qreal ERASER_RADIUS = 8.0;
 
 LayerDrawEngine::LayerDrawEngine(QObject *parent) :
     QObject{parent},
     _drawLayer{nullptr},
+    _view{nullptr},
     _settings{DMHelper::DrawToolType_Path, QColor(Qt::black), DEFAULT_DRAW_LINE_WIDTH, Qt::SolidLine, false, QColor(Qt::white), QString::fromLatin1(DEFAULT_DRAW_FONT_FAMILY), DEFAULT_DRAW_FONT_SIZE},
     _active{false},
     _mouseDownPos{},
@@ -34,6 +38,11 @@ LayerDrawEngine::LayerDrawEngine(QObject *parent) :
 void LayerDrawEngine::setDrawLayer(LayerDraw* drawLayer)
 {
     _drawLayer = drawLayer;
+}
+
+void LayerDrawEngine::setView(QGraphicsView* view)
+{
+    _view = view;
 }
 
 void LayerDrawEngine::setActive(bool active)
@@ -303,7 +312,8 @@ void LayerDrawEngine::handleEraserMouseDown(const QPointF& pos)
     if(!_drawLayer)
         return;
 
-    _drawLayer->eraseObjectAtPosition(pos);
+    const qreal viewScale = _view ? _view->transform().m11() : 1.0;
+    _drawLayer->eraseObjectAtPosition(pos, viewScale > 0.0 ? ERASER_RADIUS / viewScale : ERASER_RADIUS);
 }
 
 void LayerDrawEngine::handleToolTypeChanged(DMHelper::DrawToolType toolType)

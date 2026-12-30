@@ -336,6 +336,7 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkRemoteInputMapping();
     checkPingItem();
     checkPointerPlacement();
+    checkEraserReach();
     checkStreamDiagnostics();
     checkStreamThroughput();
     checkStreamPacerLoad();

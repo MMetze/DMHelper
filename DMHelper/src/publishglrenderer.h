@@ -7,6 +7,7 @@
 #include <QColor>
 #include <QElapsedTimer>
 #include <QList>
+#include <QMatrix4x4>
 
 class CampaignObjectBase;
 class PublishGLImage;
@@ -43,6 +44,13 @@ public:
     // GL position of the pointer image (its bottom left corner) that puts its hotspot on a scene position.
     // scale: scene units per image pixel.
     static QPointF pointerImagePosition(const QPointF& scenePos, const QSizeF& sceneSize, const QPointF& hotspot, int imageHeight, qreal scale);
+
+    // The Player's Window turns as a whole: the map and everything drawn over it in screen pixels (initiative, overlays).
+    // rotatedSize: the window as the players see it, width and height swapped when it is turned a quarter.
+    // rotatedScreenProjection: screen pixels of that turned window (origin bottom left, y up) to GL coordinates.
+    static QSizeF rotatedSize(const QSizeF& targetSize, int rotation);
+    static QMatrix4x4 rotatedScreenProjection(const QSizeF& targetSize, int rotation);
+    int getRotation() const;
 
     // Standard OpenGL calls
     virtual void initializeGL() = 0;

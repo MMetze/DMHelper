@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QList>
 #include <QPointer>
+#include <QSet>
 
 class QBoxLayout;
 class QFrame;
@@ -37,10 +38,18 @@ public:
     ControlGroupManager(RibbonTabMap* mapTab, QBoxLayout* toolboxLayout, QObject* parent = nullptr);
     virtual ~ControlGroupManager() override;
 
-    // Groups keep the order they are added in, within the ribbon and within the toolbox. toolboxItems are always in
-    // the toolbox, under the group's title: after the items when the whole group is in the toolbox, on their own when
-    // the items are in the ribbon.
-    void addGroup(const QString& title, int category, const QList<QWidget*>& items, const QList<QWidget*>& toolboxItems = QList<QWidget*>());
+    // Adds a group and returns its id. Groups keep the order they are added in within the ribbon, and within the
+    // toolbox unless setToolboxOrder gives another one. A nullptr in items is a separator line. The first leadCount
+    // items are the group's lead: in the toolbox they stand on the left with a line after them and the other items
+    // wrap to their right; in the ribbon a line follows them.
+    int addGroup(const QString& title, int category, const QList<QWidget*>& items, int leadCount = 0);
+
+    // The order of the groups in the toolbox in PREP (play = false) or PLAY, by id. Groups not listed follow, the
+    // Global and Never ones first.
+    void setToolboxOrder(bool play, const QList<int>& groupIds);
+
+    // Number fields in label/field clusters that are narrower than the others (three quarters); call before initialize
+    void setCompactFields(const QList<QWidget*>& fields);
 
     // Lays the groups out; call once after adding them
     void initialize();
@@ -63,23 +72,31 @@ private:
         QString title;
         int category;
         QList<QWidget*> items;
-        QList<QWidget*> toolboxItems;
+        int leadCount;
+        QWidget* leadSeparator;
         int location;
         ToolboxGroupFrame* toolboxFrame;
         QFrame* ribbonSeparator;
     };
 
     void place();
+    QList<int> toolboxOrder() const;
     int targetLocation(const Group& group) const;
     void moveToRibbon(Group& group);
     void moveToToolbox(Group& group);
     void ensureToolboxFrame(Group& group);
-    static void sizeItem(QWidget* item, bool ribbon);
-    static void sizeClusterChild(QWidget* child, int rowHeight);
+    QWidget* createSeparator();
+    bool isItemShown(const Group& group, QWidget* item, bool ribbon) const;
+    void sizeItem(QWidget* item, bool ribbon) const;
+    void sizeClusterChild(QWidget* child, int rowHeight, int labelWidth) const;
 
     QPointer<RibbonTabMap> _mapTab;
     QPointer<QBoxLayout> _toolboxLayout;
     QList<Group> _groups;
+    QSet<QWidget*> _separators;
+    QSet<QWidget*> _compactFields;
+    QList<int> _toolboxOrderPrep;
+    QList<int> _toolboxOrderPlay;
     bool _play;
     bool _mapActive;
     bool _initialized;

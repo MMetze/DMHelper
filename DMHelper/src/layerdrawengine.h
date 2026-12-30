@@ -12,6 +12,7 @@ class LayerDraw;
 class LayerDrawObject;
 class QGraphicsItem;
 class QGraphicsScene;
+class QGraphicsView;
 class QKeyEvent;
 
 // The drawing tool and its settings: set from the Draw controls (see RibbonTabBattleView)
@@ -35,6 +36,8 @@ public:
 
 public slots:
     void setDrawLayer(LayerDraw* drawLayer);
+    // The view the drawing happens in: its zoom keeps the eraser the same size on the screen
+    void setView(QGraphicsView* view);
     void setActive(bool active);
     void setToolSettings(const LayerDrawToolSettings& settings);
 
@@ -62,6 +65,7 @@ private:
     void discardActiveObject();
 
     LayerDraw* _drawLayer;
+    QGraphicsView* _view;
     LayerDrawToolSettings _settings;
     bool _active;
 

@@ -321,5 +321,5 @@ void PartyFrame::handlePublishClicked()
     if(_rotation != 0)
         iconImg = iconImg.transformed(QTransform().rotate(_rotation), Qt::SmoothTransformation);
 
-    emit publishPartyImage(iconImg);
+    emit publishPartyImage(iconImg, _rotation);
 }
