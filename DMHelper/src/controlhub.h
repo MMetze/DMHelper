@@ -95,6 +95,7 @@ private:
     RibbonTabBattleView* _battleViewControls;
     RibbonTabBattle* _battleControls;
     RibbonTabText* _textControls;
+    RibbonTabMap* _textTab;
     RibbonTabWorldMap* _worldMapControls;
     RibbonTabAudio* _audioControls;
     RibbonTabLegacy* _legacyControls;

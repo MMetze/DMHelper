@@ -392,6 +392,7 @@ void FrameHost::createFrames()
     connect(_textFrame, &EncounterTextEdit::anchorClicked, this, &FrameHost::linkActivated);
     connect(_textFrame, &EncounterTextEdit::publishImage, this, &FrameHost::publishImage);
     connect(_textFrame, &EncounterTextEdit::showPublishWindow, this, &FrameHost::showPublishWindow);
+    connect(_textFrame, &EncounterTextEdit::publishRequested, this, &FrameHost::publishRequested);
     if(_publishWindow)
         connect(_textFrame, &EncounterTextEdit::registerRenderer, _publishWindow, &PublishWindow::setRenderer);
     connectLayerState(_textFrame);

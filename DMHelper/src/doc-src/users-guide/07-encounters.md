@@ -309,9 +309,10 @@ Click the minus button to use one, and the reset button to restore the full coun
 
 ## Statistics {#battle-statistics}
 
-**Statistics** in the toolbox's **Combat** group opens **Battle Statistics**: damage taken and dealt by each character and each
-monster, damage per round, total damage for the party and the enemies, the number of rounds, and the total
-**Experience** for the monsters in the battle.
+**Battle Statistics** isn't on the ribbon or in the toolbox in this version. DMHelper still keeps the statistics, and this
+section describes the window for when it returns: damage taken and dealt by each character and each monster, damage per
+round, total damage for the party and the enemies, the number of rounds, and the total **Experience** for the monsters
+in the battle.
 
 Damage is credited to whoever's turn it is when it's dealt. The statistics are saved with the battle. Combatants you've
 removed from the battle drop out of the statistics.

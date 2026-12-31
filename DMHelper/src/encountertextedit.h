@@ -106,6 +106,8 @@ signals:
     // rotation: how far image is already turned (FrameHost::publishImage)
     void publishImage(QImage image, int rotation);
     void showPublishWindow();
+    // Play was pressed while the entry is not on the player's window: publish it (the animation starts once it is)
+    void publishRequested();
 
 protected slots:
     void updateAnchors();
@@ -167,6 +169,7 @@ protected:
 
     bool _isDMPlayer;
     bool _isPublishing;
+    bool _playWhenPublished;
     bool _isCodeView;
     bool _storingEncounter;
     QString _loadedText; // Linked entries: toHtml() as last loaded or stored, to tell real edits from Qt's reformatting

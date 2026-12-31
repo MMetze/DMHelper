@@ -571,6 +571,14 @@ MainWindow::MainWindow(QWidget *parent) :
         connect(host, &FrameHost::linkActivated, this, &MainWindow::linkActivated);
         connect(host, &FrameHost::publishImage, this, QOverload<QImage, int>::of(&MainWindow::dispatchPublishImage));
         connect(host, &FrameHost::showPublishWindow, this, [this]() { showPublishWindow(); });
+        // The same route as the publish buttons: the publish controls for the pane they act on, the staging header's
+        // Publish (with its swap) for the staging pane
+        connect(host, &FrameHost::publishRequested, this, [this, host]() {
+            if(host->isPublishHost())
+                _controlHub->getRibbon()->clickPublish();
+            else if(_playController)
+                _playController->publishStaged();
+        });
         connect(host, &FrameHost::characterSelected, this, &MainWindow::openCharacter);
         connect(host, &FrameHost::encounterSelected, this, &MainWindow::openEncounter);
         connect(host, &FrameHost::monsterSelected, this, &MainWindow::openMonster);

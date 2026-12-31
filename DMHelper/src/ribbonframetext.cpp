@@ -34,6 +34,16 @@ RibbonFrameText::~RibbonFrameText()
     delete ui;
 }
 
+QList<QWidget*> RibbonFrameText::getFontControls() const
+{
+    return {ui->cmbFont, ui->edtSize, ui->btnColor};
+}
+
+QList<QWidget*> RibbonFrameText::getStyleControls() const
+{
+    return {ui->btnBold, ui->btnItalics, ui->btnUnderline, nullptr, ui->btnLeftText, ui->btnCenterText, ui->btnRightText};
+}
+
 void RibbonFrameText::setColor(const QColor& color)
 {
     ui->btnColor->setColor(color); // color button takes care of the signal and duplicates

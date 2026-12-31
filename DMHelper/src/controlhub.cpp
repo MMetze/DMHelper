@@ -32,6 +32,7 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolb
     _battleViewControls(nullptr),
     _battleControls(nullptr),
     _textControls(nullptr),
+    _textTab(nullptr),
     _worldMapControls(nullptr),
     _audioControls(nullptr),
     _legacyControls(nullptr),
@@ -65,15 +66,19 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolb
     _playersWindowControls->hide();
     _ribbon->setPublishButtons(_playersWindowControls);
 
-    // The Legacy tab keeps its controls but is not shown (its Statistics button is with the combat controls)
+    // The Legacy tab keeps its controls, battle Statistics included (user decision 2026-12-31), but is not shown
     _legacyControls = new RibbonTabLegacy(tabParent);
     _legacyControls->hide();
 
-    // The editor tabs are shown for the entry types that use them (see showControlsForType)
+    // The editor tabs are shown for the entry types that use them (see showControlsForType). The text controls, like
+    // the map ones, are placed by the group manager: in the toolbox, or in the text ribbon tab (labelled like the
+    // text controls' own tab)
     _mapTab = new RibbonTabMap(tabParent);
     _mapTab->hide();
     _textControls = new RibbonTabText(tabParent);
     _textControls->hide();
+    _textTab = new RibbonTabMap(tabParent);
+    _textTab->hide();
     _audioControls = new RibbonTabAudio(tabParent);
     _audioControls->hide();
 
@@ -93,7 +98,17 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolb
     const int measureGroup = _groupManager->addGroup(tr("Measure Distance"), ControlGroupManager::Category_Never, _battleViewControls->getMeasureControls());
     const int drawGroup = _groupManager->addGroup(tr("Draw"), ControlGroupManager::Category_Never, _battleViewControls->getDrawControls() + _battleViewControls->getDrawSettingsControls(), 1);
     const int displayGroup = _groupManager->addGroup(tr("Display"), ControlGroupManager::Category_Never, _battleControls->getDisplayControls() << _worldMapControls->getShowMarkersButton());
-    const int combatGroup = _groupManager->addGroup(tr("Combat"), ControlGroupManager::Category_Never, _battleControls->getCombatControls() << _legacyControls->getStatisticsButton());
+    const int combatGroup = _groupManager->addGroup(tr("Combat"), ControlGroupManager::Category_Never, _battleControls->getCombatControls());
+
+    // The text controls (user decision 2026-12-31): the animation ALWAYS in the ribbon, everything else in the toolbox.
+    // Not in the toolbox orders below, so they follow the listed groups (which are hidden for text entries).
+    _groupManager->setRibbonTab(ControlGroupManager::Context_Text, _textTab);
+    _groupManager->addGroup(tr("Animation"), ControlGroupManager::Category_Always, _textControls->getAnimationControls(), 0, ControlGroupManager::Context_Text);
+    _groupManager->addGroup(tr("Font"), ControlGroupManager::Category_Never, _textControls->getFontControls(), 0, ControlGroupManager::Context_Text);
+    _groupManager->addGroup(tr("Style"), ControlGroupManager::Category_Never, _textControls->getStyleControls(), 0, ControlGroupManager::Context_Text);
+    _groupManager->addGroup(tr("Text Width"), ControlGroupManager::Category_Never, _textControls->getWidthControls(), 0, ControlGroupManager::Context_Text);
+    _groupManager->addGroup(tr("Edit"), ControlGroupManager::Category_Never, _textControls->getEditControls(), 0, ControlGroupManager::Context_Text);
+    _groupManager->addGroup(tr("Tools"), ControlGroupManager::Category_Never, _textControls->getToolControls(), 0, ControlGroupManager::Context_Text);
 
     // The toolbox order of each mode (user decision 2026-12-30; Table Display, not in the user's PLAY list, follows Grid)
     _groupManager->setToolboxOrder(false, {playersWindowGroup, measureGroup, cameraGroup, fogGroup, drawGroup, actionsGroup, partyGroup, displayGroup, combatGroup});
@@ -198,27 +213,28 @@ void ControlHub::showControlsForType(int objectType)
     // Removing the current tab makes Qt select another one: that is not the DM's choice, so it is not remembered
     QScopedValueRollback<bool> updatingGuard(_updatingTabs, true);
 
-    bool mapControls = false;
+    int controlContext = ControlGroupManager::Context_None;
     switch(objectType)
     {
         case DMHelper::CampaignType_Battle:
         case DMHelper::CampaignType_BattleContent:
-            mapControls = true;
+            controlContext = ControlGroupManager::Context_Map;
             _ribbon->enableTab(_mapTab);
-            _ribbon->disableTab(_textControls);
+            _ribbon->disableTab(_textTab);
             _ribbon->disableTab(_audioControls);
             break;
         case DMHelper::CampaignType_Campaign:
         case DMHelper::CampaignType_Text:
         case DMHelper::CampaignType_LinkedText:
-            _ribbon->enableTab(_textControls);
+            controlContext = ControlGroupManager::Context_Text;
+            _ribbon->enableTab(_textTab, -1, _textControls->windowTitle());
             _ribbon->disableTab(_mapTab);
             _ribbon->disableTab(_audioControls);
             break;
         case DMHelper::CampaignType_AudioTrack:
             _ribbon->enableTab(_audioControls);
             _ribbon->disableTab(_mapTab);
-            _ribbon->disableTab(_textControls);
+            _ribbon->disableTab(_textTab);
             break;
         case DMHelper::CampaignType_Party:
         case DMHelper::CampaignType_Placeholder:
@@ -227,18 +243,18 @@ void ControlHub::showControlsForType(int objectType)
         case DMHelper::CampaignType_Combatant:
         default:
             _ribbon->disableTab(_mapTab);
-            _ribbon->disableTab(_textControls);
+            _ribbon->disableTab(_textTab);
             _ribbon->disableTab(_audioControls);
             break;
     }
 
     if(_groupManager)
-        _groupManager->setMapControlsActive(mapControls);
+        _groupManager->setActiveContext(controlContext);
 
     // The DM was working in an editor tab: keep them in the editor tab that is now shown
     if(_editorTabSelected)
     {
-        const QList<QWidget*> editorTabs = {_mapTab, _textControls, _audioControls};
+        const QList<QWidget*> editorTabs = {_mapTab, _textTab, _audioControls};
         for(QWidget* editorTab : editorTabs)
         {
             if((editorTab) && (_ribbon->indexOf(editorTab) != -1))
@@ -284,7 +300,7 @@ void ControlHub::handleRibbonTabChanged(int index)
 
 bool ControlHub::isEditorTab(QWidget* page) const
 {
-    return (page) && ((page == _mapTab) || (page == _textControls) || (page == _audioControls));
+    return (page) && ((page == _mapTab) || (page == _textTab) || (page == _audioControls));
 }
 
 void ControlHub::setActiveFrame(CampaignObjectFrame* frame)

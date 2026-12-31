@@ -367,10 +367,11 @@ void PublishGLTextRenderer::timerEvent(QTimerEvent *event)
 {
     Q_UNUSED(event);
 
+    // Until the text is on screen (the first paint creates it) the clock restarts, so the scroll doesn't jump then
+    qreal elapsedtime = _elapsed.restart();
     if((!_textObject) || (!_encounter))
         return;
 
-    qreal elapsedtime = _elapsed.restart();
     _textPos += static_cast<qreal>(_encounter->getScrollSpeed() * (getRotatedHeight() / 250)) * (elapsedtime / 1000.0);
     _textObject->setY((-getRotatedHeight() / 2) - _textObject->getImageSize().height() + _textPos);
 

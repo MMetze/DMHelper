@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
  <class>PublishButtonRibbon</class>
  <widget class="QFrame" name="PublishButtonRibbon">
@@ -21,9 +21,6 @@
     <width>16777215</width>
     <height>44</height>
    </size>
-  </property>
-  <property name="windowTitle">
-   <string>Frame</string>
   </property>
   <layout class="QHBoxLayout" name="horizontalLayout_2">
    <property name="spacing">
@@ -58,49 +55,42 @@
     </spacer>
    </item>
    <item>
-    <layout class="QVBoxLayout" name="verticalLayout_4">
-     <property name="spacing">
-      <number>0</number>
+    <widget class="QToolButton" name="btnShareNetwork">
+     <property name="minimumSize">
+      <size>
+       <width>51</width>
+       <height>44</height>
+      </size>
      </property>
-     <item>
-      <widget class="QToolButton" name="btnShareNetwork">
-       <property name="minimumSize">
-        <size>
-         <width>51</width>
-         <height>44</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>51</width>
-         <height>44</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Share: Share the publish window on your local network</string>
-       </property>
-       <property name="text">
-        <string />
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_die_disconnected.png</normaloff>:/img/data/icon_die_disconnected.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>35</width>
-         <height>35</height>
-        </size>
-       </property>
-       <property name="checkable">
-        <bool>true</bool>
-       </property>
-       <property name="popupMode">
-        <enum>QToolButton::ToolButtonPopupMode::MenuButtonPopup</enum>
-       </property>
-      </widget>
-     </item>
-    </layout>
+     <property name="maximumSize">
+      <size>
+       <width>51</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="toolTip">
+      <string>Share: Share the publish window on your local network</string>
+     </property>
+     <property name="text">
+      <string/>
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_die_disconnected.png</normaloff>:/img/data/icon_die_disconnected.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>true</bool>
+     </property>
+     <property name="popupMode">
+      <enum>QToolButton::ToolButtonPopupMode::MenuButtonPopup</enum>
+     </property>
+    </widget>
    </item>
    <item>
     <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -130,7 +120,7 @@
           <string>Open the Player's Window</string>
          </property>
          <property name="text">
-          <string />
+          <string/>
          </property>
          <property name="icon">
           <iconset resource="resources.qrc">
@@ -196,7 +186,7 @@
           <string>Rotate the published image clockwise</string>
          </property>
          <property name="text">
-          <string />
+          <string/>
          </property>
          <property name="icon">
           <iconset resource="resources.qrc">
@@ -237,7 +227,7 @@
           <string>Set the background color for the Player's Window</string>
          </property>
          <property name="text">
-          <string />
+          <string/>
          </property>
          <property name="flat">
           <bool>false</bool>
@@ -268,7 +258,7 @@
           <string>Rotate the published image counter-clockwise</string>
          </property>
          <property name="text">
-          <string />
+          <string/>
          </property>
          <property name="icon">
           <iconset resource="resources.qrc">
@@ -312,55 +302,48 @@
     </widget>
    </item>
    <item>
-    <layout class="QVBoxLayout" name="verticalLayout">
-     <property name="spacing">
-      <number>0</number>
+    <widget class="QPushButton" name="btnPublish">
+     <property name="minimumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
      </property>
-     <item>
-      <widget class="QPushButton" name="btnPublish">
-       <property name="minimumSize">
-        <size>
-         <width>44</width>
-         <height>44</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>44</width>
-         <height>44</height>
-        </size>
-       </property>
-       <property name="toolTip">
-        <string>Publish: Publish the current view to the Player's Window (Ctrl+P)</string>
-       </property>
-       <property name="styleSheet">
-        <string notr="true">border-color: rgb(255, 0, 0);</string>
-       </property>
-       <property name="text">
-        <string />
-       </property>
-       <property name="icon">
-        <iconset resource="resources.qrc">
-         <normaloff>:/img/data/icon_publish.png</normaloff>:/img/data/icon_publish.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>35</width>
-         <height>35</height>
-        </size>
-       </property>
-       <property name="checkable">
-        <bool>true</bool>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-       <property name="visible">
-        <bool>false</bool>
-       </property>
-      </widget>
-     </item>
-    </layout>
+     <property name="maximumSize">
+      <size>
+       <width>44</width>
+       <height>44</height>
+      </size>
+     </property>
+     <property name="visible">
+      <bool>false</bool>
+     </property>
+     <property name="toolTip">
+      <string>Publish: Publish the current view to the Player's Window (Ctrl+P)</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">border-color: rgb(255, 0, 0);</string>
+     </property>
+     <property name="text">
+      <string/>
+     </property>
+     <property name="icon">
+      <iconset resource="resources.qrc">
+       <normaloff>:/img/data/icon_publish.png</normaloff>:/img/data/icon_publish.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>35</width>
+       <height>35</height>
+      </size>
+     </property>
+     <property name="checkable">
+      <bool>true</bool>
+     </property>
+     <property name="flat">
+      <bool>true</bool>
+     </property>
+    </widget>
    </item>
    <item>
     <widget class="QPushButton" name="btnOverlays">
@@ -380,7 +363,7 @@
       <string>Overlays: View and edit the campaign overlays</string>
      </property>
      <property name="text">
-      <string />
+      <string/>
      </property>
      <property name="icon">
       <iconset resource="resources.qrc">
@@ -415,7 +398,7 @@
       <string>Transitions: Choose how the player's window changes when something new is published</string>
      </property>
      <property name="text">
-      <string />
+      <string/>
      </property>
      <property name="icon">
       <iconset resource="resources.qrc">
@@ -442,7 +425,7 @@
   </customwidget>
  </customwidgets>
  <resources>
-  <include location="resources.qrc" />
+  <include location="resources.qrc"/>
  </resources>
- <connections />
+ <connections/>
 </ui>

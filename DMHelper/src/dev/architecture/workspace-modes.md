@@ -51,8 +51,9 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
   shown itself) provides the toolbox's **Player's Window** group: Player's Window | rotate CW, colour, rotate CCW |
   Overlays, Transitions, Share (2026-12-30). Only its Publish depends on the entry; the window, rotation and colour
   controls are always enabled (they were disabled with Publish on the PREP/PLAY switch). The Tools tab is gone (its tools are on the DMHelper tab, Search on the Campaign tab, the
-  table display locks with the map controls); the Legacy tab is hidden (Statistics joins the Combat group; dice and
-  calendar keep Ctrl+D/Ctrl+K; Market Gen, Countdown and YouTube have no entry point); Undo/Redo sit under the tree,
+  table display locks with the map controls); the Legacy tab is hidden (dice and calendar keep Ctrl+D/Ctrl+K; battle
+  Statistics, Market Gen, Countdown and YouTube have no entry point; Statistics was in the Combat group until the
+  user moved it back, 2026-12-31: "it doesn't work well"); Undo/Redo sit under the tree,
   still hidden (K20). View, Map, Combat and World Map merge into one **Map** tab. `ControlGroupManager` moves the
   widgets of the old tab classes (which keep all signals and slots, so editor wiring is unchanged) into the Map tab
   (`RibbonTabMap`) or titled toolbox groups (`ToolboxGroupFrame`, `FlowLayout`, small 26 px buttons) by category:
@@ -75,6 +76,15 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
   tabs (Map, Entry, Track) are removed and re-added as the active pane changes, which made Qt select another tab
   on a PREP/PLAY switch: `ControlHub` remembers whether the DM last chose an editor tab (ignoring Qt's own changes
   during `showControlsForType`) and selects the shown editor tab again.
+- **Text controls** (user decision 2026-12-31). The same scheme for text entries: each group has a context
+  (`ControlGroupManager::Context_Map` / `Context_Text`) with its own ribbon tab (a second `RibbonTabMap`, labelled
+  with `RibbonTabText`'s window title, "Entry"), and toolbox groups show only while their context is active
+  (`setActiveContext`). ALWAYS: Animation (Animation, Speed, Play/Pause, Rewind). NEVER: Font (font, size, colour),
+  Style (B/I/U | alignment; split from Font because the flow layout has no line break), Text Width, Edit (Paste Rich,
+  Hyperlink, Checkbox), Tools (Translate or Code). `RibbonTabText` is now a hidden logic owner like the map tab
+  classes. Play on an unpublished text publishes it first, by the publish button's route (`FrameHost::publishRequested`:
+  the publish controls for the publish pane, `PlayModeController::publishStaged` for staging), then starts the
+  animation (`EncounterTextEdit::_playWhenPublished`); in PREP nothing is published, so Play does nothing.
 - **History** (D4). One back/forward history for both modes (`CampaignTreeActiveStack`): PREP cycles the central pane
   and skips monsters; PLAY cycles staging, includes monsters and skips the published entry. Deleted entries are
   dropped.

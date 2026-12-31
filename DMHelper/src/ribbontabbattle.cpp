@@ -4,6 +4,12 @@
 #include <QMenu>
 #include <QActionGroup>
 
+// Icons for the player's window initiative display types (the button shows the selected one)
+static const char* const ICON_INITIATIVE_NONE = ":/img/data/icon_initiativenone.png";
+static const char* const ICON_INITIATIVE_ICONS = ":/img/data/icon_initiativeicons.png";
+static const char* const ICON_INITIATIVE_NAMES = ":/img/data/icon_initiativenames.png";
+static const char* const ICON_INITIATIVE_PC_NAMES = ":/img/data/icon_initiativepcnames.png";
+
 RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabBattle),
@@ -63,22 +69,30 @@ RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     QMenu* initiativeMenu = new QMenu(this);
     _initiativeTypeGroup = new QActionGroup(this);
     _initiativeTypeGroup->setExclusive(true);
-    const QList<QPair<int, QString>> initiativeTypes = {
-        {DMHelper::InitiativeType_None, tr("No Initiative")},
-        {DMHelper::InitiativeType_Image, tr("Icons Only")},
-        {DMHelper::InitiativeType_ImageName, tr("Icons and All Names")},
-        {DMHelper::InitiativeType_ImagePCNames, tr("Icons and PC Names Only")}
-    };
-    for(const QPair<int, QString>& initiativeType : initiativeTypes)
+    struct InitiativeTypeEntry
     {
-        QAction* action = initiativeMenu->addAction(initiativeType.second);
+        int type;
+        QString text;
+        const char* icon;
+    };
+    const QList<InitiativeTypeEntry> initiativeTypes = {
+        {DMHelper::InitiativeType_None, tr("No Initiative"), ICON_INITIATIVE_NONE},
+        {DMHelper::InitiativeType_Image, tr("Icons Only"), ICON_INITIATIVE_ICONS},
+        {DMHelper::InitiativeType_ImageName, tr("Icons and All Names"), ICON_INITIATIVE_NAMES},
+        {DMHelper::InitiativeType_ImagePCNames, tr("Icons and PC Names Only"), ICON_INITIATIVE_PC_NAMES}
+    };
+    for(const InitiativeTypeEntry& initiativeType : initiativeTypes)
+    {
+        QAction* action = initiativeMenu->addAction(QIcon(initiativeType.icon), initiativeType.text);
         action->setCheckable(true);
-        action->setData(initiativeType.first);
+        action->setData(initiativeType.type);
         _initiativeTypeGroup->addAction(action);
     }
     connect(_initiativeTypeGroup, &QActionGroup::triggered, this, [this](QAction* action) {
-        if(action)
-            emit initiativeTypeSelected(action->data().toInt());
+        if(!action)
+            return;
+        ui->btnInitiativeDisplay->setIcon(action->icon());
+        emit initiativeTypeSelected(action->data().toInt());
     });
     ui->btnInitiativeDisplay->setMenu(initiativeMenu);
 }
@@ -126,7 +140,10 @@ void RibbonTabBattle::setInitiativeType(int initiativeType)
     for(QAction* action : _initiativeTypeGroup->actions())
     {
         if((action) && (action->data().toInt() == initiativeType))
+        {
             action->setChecked(true);
+            ui->btnInitiativeDisplay->setIcon(action->icon());
+        }
     }
 }
 

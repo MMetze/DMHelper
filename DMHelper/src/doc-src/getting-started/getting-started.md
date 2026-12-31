@@ -106,7 +106,7 @@ Most DMs keep their notes and read-aloud text next to their maps. In DMHelper th
    > The trapdoor gives way and you tumble into the dark. You land on cold, damp stone. Somewhere ahead, something
    > squeaks.
 
-The **Entry** tab in the ribbon has the usual formatting tools: bold, italics, colours, fonts and more.
+The toolbox on the right has the usual formatting tools: bold, italics, colours, fonts and more.
 
 # Add a map {#gs-map}
 

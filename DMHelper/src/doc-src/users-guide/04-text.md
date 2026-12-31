@@ -24,21 +24,21 @@ campaign; select another entry or save before you rely on the file on disk.
 
 ### Format text {#text-format}
 
-When a text entry is selected, the **Entry** tab of the ribbon has the formatting tools:
+When a text entry is selected, the formatting tools are in the toolbox, in PREP and in PLAY:
 
-| Control | What it does |
-|---|---|
-| **Font**, size | The font and size of the selected text. |
-| Bold, italic, underline (<kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd>, <kbd>Ctrl</kbd>+<kbd>U</kbd>) | The usual. |
-| Colour | The colour of the selected text. |
-| Left, centre, right | Paragraph alignment. |
-| **Paste Rich** | When on, pasted text keeps its formatting (fonts, colours, tables). When off, it's pasted as plain text. |
-| **Hyperlink** | Adds a web link to the selected text, or edits or removes one. |
-| **Checkbox** | Adds a tick box at the start of the paragraph, or removes it. Handy for to-do lists and loot lists. |
-| **Code** | Shows the entry's HTML (or Markdown) source, for fine-tuning. |
+| Group | Control | What it does |
+|---|---|---|
+| **Font** | Font, size, colour | The font, size and colour of the selected text. |
+| **Style** | Bold, italic, underline (<kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd>, <kbd>Ctrl</kbd>+<kbd>U</kbd>) | The usual. |
+| **Style** | Left, centre, right | Paragraph alignment. |
+| **Text Width** | Slider | How wide the text is on the Player's Window (see [Show text to your players](#text-publish)). |
+| **Edit** | **Paste Rich** | When on, pasted text keeps its formatting (fonts, colours, tables). When off, it's pasted as plain text. |
+| **Edit** | **Hyperlink** | Adds a web link to the selected text, or edits or removes one. |
+| **Edit** | **Checkbox** | Adds a tick box at the start of the paragraph, or removes it. Handy for to-do lists and loot lists. |
+| **Tools** | **Translate** | Makes a scrambled "foreign language" version of the text (see [Translate text](#text-translate)). |
+| **Tools** | **Code** | Linked Markdown and HTML entries only, in place of **Translate**: shows the source, for fine-tuning. |
 
-<!-- VERIFY: the font/size/style/colour/alignment controls are on the Entry tab (RibbonFrameText inside RibbonTabText)
-     and their tooltips are the only labels. -->
+The **Entry** tab of the ribbon keeps only the animation controls (see [Show text to your players](#text-publish)).
 
 ### Link entries together {#text-links}
 
@@ -82,7 +82,7 @@ it at the file again. Exports don't include linked files (see [What an export in
 
 ## Translate text: languages the players don't speak {#text-translate}
 
-**Translate** on the **Entry** tab makes a version of the text that looks like a foreign script or a half-understood
+**Translate**, in the toolbox's **Tools** group, makes a version of the text that looks like a foreign script or a half-understood
 language, for runes on a door or a letter in Elvish:
 
 1. Select the text entry and click **Translate**. The **DMHelper - Text Translator** opens, with the **Original Text**
@@ -101,11 +101,13 @@ Both versions are saved with the entry.
 
 Select the text entry and click **Publish**. The Player's Window shows the text, using the entry's font and colours.
 
-The **Entry** tab has a few presentation controls:
+The presentation controls:
 
-- **Text Width** sets how wide the text is compared with the window (or its background picture).
-- **Animation** turns the text into a scrolling crawl, like the opening of a space opera. **Speed** sets how fast it
-  scrolls, **Play** starts and pauses it, and **Rewind** goes back to the start.
+- **Text Width**, in the toolbox, sets how wide the text is compared with the window (or its background picture).
+- The **Entry** tab of the ribbon has the animation. **Animation** turns the text into a scrolling crawl, like the
+  opening of a space opera. **Speed** sets how fast it scrolls, **Play** starts and pauses it, and **Rewind** goes back
+  to the start. If the entry isn't on the Player's Window yet, **Play** publishes it and starts the crawl, in PLAY
+  (from the staging panel too, with the usual swap).
 - The background colour button in the toolbox's **Player's Window** group sets the colour behind the text.
 
 A text entry can have layers behind the text, like a map: add a picture or a video in the Layers dialog (see [The

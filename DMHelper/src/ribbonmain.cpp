@@ -41,23 +41,24 @@ PublishButtonRibbon* RibbonMain::getPublishButtons() const
     return _publishButtons;
 }
 
-void RibbonMain::enableTab(RibbonFrame* page, int position)
+void RibbonMain::enableTab(RibbonFrame* page, int position, const QString& title)
 {
     if((!page) || (indexOf(page) != -1))
         return;
 
+    const QString label = title.isEmpty() ? page->windowTitle() : title;
     if(position >= 0)
     {
-        insertTab(qMin(position, count()), page, page->windowTitle());
+        insertTab(qMin(position, count()), page, label);
         return;
     }
 
     // New tabs go before the trailing tab, if it is shown
     int trailingIndex = ((_trailingTab) && (page != _trailingTab)) ? indexOf(_trailingTab) : -1;
     if(trailingIndex == -1)
-        addTab(page, page->windowTitle());
+        addTab(page, label);
     else
-        insertTab(trailingIndex, page, page->windowTitle());
+        insertTab(trailingIndex, page, label);
 }
 
 void RibbonMain::disableTab(RibbonFrame* page)

@@ -22,8 +22,9 @@ public:
     PublishButtonRibbon* getPublishButtons() const;
 
 public slots:
-    // Adds the tab if it is not shown: at the given position, or (position < 0) at the end, before the trailing tab
-    void enableTab(RibbonFrame* page, int position = -1);
+    // Adds the tab if it is not shown: at the given position, or (position < 0) at the end, before the trailing tab.
+    // The tab is labelled with title, or with the page's window title if title is empty.
+    void enableTab(RibbonFrame* page, int position = -1, const QString& title = QString());
     void disableTab(RibbonFrame* page);
 
     // Shows the given tab and keeps it after every tab enabled later

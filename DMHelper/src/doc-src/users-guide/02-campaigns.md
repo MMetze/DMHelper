@@ -105,7 +105,7 @@ A campaign saved by a *newer* version of DMHelper than yours may not open; updat
 The campaign tree on the left shows everything in your campaign. Click an entry to open it: in the main area in
 **PREP** mode, or in the staging panel in **PLAY** mode (see [The workspace: PREP and PLAY](#ch-workspace)). The ribbon
 changes to match: a map or a battle brings up the **Map** tab (and its controls in the toolbox), a text entry the
-**Entry** tab, and so on.
+**Entry** tab (and its formatting tools in the toolbox), and so on.
 
 ### Add entries {#campaign-add}
 

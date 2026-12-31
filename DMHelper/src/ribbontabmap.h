@@ -9,8 +9,8 @@ class RibbonTabMap;
 
 class QBoxLayout;
 
-// The one ribbon tab for maps and battles. It has no controls of its own: ControlGroupManager puts the control groups
-// that belong in the ribbon for the current mode into it.
+// A ribbon tab with no controls of its own: ControlGroupManager puts the control groups that belong in the ribbon for
+// the current mode into it. One is the Map tab (maps and battles), another the Entry tab (text entries).
 class RibbonTabMap : public RibbonFrame
 {
     Q_OBJECT

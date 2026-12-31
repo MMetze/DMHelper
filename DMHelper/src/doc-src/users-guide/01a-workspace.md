@@ -70,7 +70,7 @@ in the toolbox. Toolbox buttons are smaller; hover over one for its name.
 | **Measure Distance** | **Line**, **Path**, and the measuring line's **Color**, **Width** and **Style** (see [Measure distances](#maps-measure)) | Always in the toolbox |
 | **Draw** | **Draw**, the drawing tool menu, and the drawing colour, line type and width, fill and font (see [Drawing](#layers-draw)) | Always in the toolbox |
 | **Display** | **Show Living**, **Show Dead**, **Show Effects**, **Movement**, **Show Markers** | Always in the toolbox |
-| **Combat** | **Initiative** (how the initiative order is shown on the Player's Window), **Lair Actions**, **Sort**, **Clear**, **Statistics** | Always in the toolbox |
+| **Combat** | **Initiative** (how the initiative order is shown on the Player's Window; the button's picture shows the current choice), **Lair Actions**, **Sort**, **Clear** | Always in the toolbox |
 
 The toolbox's **Player's Window** group is always at the top, whatever is selected, with **Measure Distance** under
 it. The other groups follow in an order that suits the mode:
@@ -80,6 +80,10 @@ it. The other groups follow in an order that suits the mode:
 
 In the **Draw** and **Fog of War** groups, the button that turns the tool on (**Draw**, **Fog of War**) is on the left,
 with a line after it, and the tool's settings are to its right.
+
+Text entries work the same way: the **Entry** tab of the ribbon has only the **Animation** group (**Animation**,
+**Speed**, **Play**, **Rewind**), and the editing tools are always in the toolbox, under **Player's Window**, in the
+groups **Font**, **Style**, **Text Width**, **Edit** and **Tools** (see [Format text](#text-format)).
 
 <!-- SCREENSHOT: the Map tab in PLAY with a battle selected, and the toolbox beside it. -->
 ## PREP: prepare your game {#workspace-prep}

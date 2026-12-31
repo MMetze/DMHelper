@@ -41,6 +41,7 @@ EncounterTextEdit::EncounterTextEdit(QWidget *parent) :
     _textImage(),
     _isDMPlayer(false),
     _isPublishing(false),
+    _playWhenPublished(false),
     _isCodeView(false),
     _storingEncounter(false),
     _loadedText(),
@@ -130,6 +131,7 @@ void EncounterTextEdit::deactivateObject()
 
     disconnectRenderer();
     _renderer = nullptr;
+    _playWhenPublished = false;
 
     storeEncounter();
     unsetEncounter(_encounter);
@@ -534,6 +536,17 @@ void EncounterTextEdit::rewind()
 
 void EncounterTextEdit::playPause(bool play)
 {
+    if((play) && ((!_isPublishing) || (!_renderer)))
+    {
+        // Not on the player's window yet: Play publishes the entry first. The button shows Play until the animation
+        // really runs (this resets it through playPause(false), so the request is noted afterwards).
+        emit playPauseChanged(false);
+        _playWhenPublished = true;
+        emit publishRequested();
+        return;
+    }
+
+    _playWhenPublished = false;
     if(_renderer)
         _renderer->playPause(play);
 }
@@ -609,9 +622,17 @@ void EncounterTextEdit::publishClicked(bool checked)
             connectRenderer();
             emit registerRenderer(_renderer);
         }
+
+        // Published because Play was pressed: start the animation
+        if((_playWhenPublished) && (_renderer))
+        {
+            _playWhenPublished = false;
+            _renderer->playPause(true);
+        }
     }
     else
     {
+        _playWhenPublished = false;
         disconnectRenderer();
         _renderer = nullptr;
         emit registerRenderer(nullptr);

@@ -228,7 +228,6 @@ More in [Audio and soundboard](#ch-audio).
 | set a condition | [Conditions](#battle-conditions) |
 | add lair actions | [Events and lair actions](#battle-events) |
 | group monsters | [Groups](#battle-groups) |
-| see who did the most damage | [Statistics](#battle-statistics) |
 | place a fireball | [Add an effect](#effects-add) |
 | roll everyone's saving throw | [Resolve an area effect](#effects-apply) |
 | cast a spell on the map | [Cast a spell](#effects-cast) |

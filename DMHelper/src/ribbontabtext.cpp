@@ -137,23 +137,34 @@ void RibbonTabText::showCodeView(bool visible)
     ui->btnCode->setVisible(visible);
 }
 
-void RibbonTabText::showEvent(QShowEvent *event)
+QList<QWidget*> RibbonTabText::getFontControls() const
 {
-    RibbonFrame::showEvent(event);
+    return ui->frameText->getFontControls();
+}
 
-    int frameHeight = height();
+QList<QWidget*> RibbonTabText::getStyleControls() const
+{
+    return ui->frameText->getStyleControls();
+}
 
-    setLineHeight(*ui->line_1, frameHeight);
-    setStandardButtonSize(*ui->btnPasteRich, frameHeight);
-    setStandardButtonSize(*ui->btnHyperlink, frameHeight);
-    setStandardButtonSize(*ui->btnCheckbox, frameHeight);
-    setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->btnAnimation, frameHeight);
-    setStandardButtonSize(*ui->btnPlayPause, frameHeight);
-    setStandardButtonSize(*ui->btnRewind, frameHeight);
-    setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->btnTranslateText, frameHeight);
-    setStandardButtonSize(*ui->btnCode, frameHeight);
-    setLineHeight(*ui->line_4, frameHeight);
+QList<QWidget*> RibbonTabText::getWidthControls() const
+{
+    return {ui->sliderWidth};
+}
+
+QList<QWidget*> RibbonTabText::getEditControls() const
+{
+    return {ui->btnPasteRich, ui->btnHyperlink, ui->btnCheckbox};
+}
+
+QList<QWidget*> RibbonTabText::getToolControls() const
+{
+    // Only one of the two is shown, depending on the entry (see showCodeView)
+    return {ui->btnTranslateText, ui->btnCode};
+}
+
+QList<QWidget*> RibbonTabText::getAnimationControls() const
+{
+    return {ui->btnAnimation, ui->spinSpeed, ui->btnPlayPause, ui->btnRewind};
 }
 

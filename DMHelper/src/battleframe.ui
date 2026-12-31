@@ -206,9 +206,6 @@
          </item>
          <item>
           <widget class="QPushButton" name="btnSort">
-           <property name="visible">
-            <bool>false</bool>
-           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>
@@ -226,6 +223,9 @@
              <width>32</width>
              <height>32</height>
             </size>
+           </property>
+           <property name="visible">
+            <bool>false</bool>
            </property>
            <property name="toolTip">
             <string>Sort combatants by initiative</string>
@@ -250,9 +250,6 @@
          </item>
          <item>
           <widget class="QPushButton" name="btnClear">
-           <property name="visible">
-            <bool>false</bool>
-           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>
@@ -270,6 +267,9 @@
              <width>32</width>
              <height>32</height>
             </size>
+           </property>
+           <property name="visible">
+            <bool>false</bool>
            </property>
            <property name="toolTip">
             <string>Clear the Done flag from all combatants</string>
@@ -368,8 +368,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>289</width>
-            <height>357</height>
+            <width>242</width>
+            <height>363</height>
            </rect>
           </property>
          </widget>

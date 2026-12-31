@@ -119,6 +119,10 @@
         <file>data/icon_saveas.png</file>
         <file>data/icon_newmap.png</file>
         <file>data/icon_playerswindow.png</file>
+        <file>data/icon_initiativenone.png</file>
+        <file>data/icon_initiativeicons.png</file>
+        <file>data/icon_initiativenames.png</file>
+        <file>data/icon_initiativepcnames.png</file>
         <file>data/icon_exportitem.png</file>
         <file>data/icon_importcharacter.png</file>
         <file>data/icon_importitem.png</file>
@@ -468,6 +472,10 @@
         <file>data/dark/icon_pin.png</file>
         <file>data/dark/icon_play.png</file>
         <file>data/dark/icon_playerswindow.png</file>
+        <file>data/dark/icon_initiativenone.png</file>
+        <file>data/dark/icon_initiativeicons.png</file>
+        <file>data/dark/icon_initiativenames.png</file>
+        <file>data/dark/icon_initiativepcnames.png</file>
         <file>data/dark/icon_plus.png</file>
         <file>data/dark/icon_preview.png</file>
         <file>data/dark/icon_publish.png</file>

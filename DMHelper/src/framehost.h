@@ -91,6 +91,8 @@ signals:
     // rotation: how far image is already turned, so the Player's Window can turn its overlays to match
     void publishImage(QImage image, int rotation);
     void showPublishWindow();
+    // This pane's entry asks to be published (text: Play pressed while not on the player's window)
+    void publishRequested();
     void characterSelected(QUuid id);
     void encounterSelected(QUuid id);
     void monsterSelected(const QString& monsterClass);
