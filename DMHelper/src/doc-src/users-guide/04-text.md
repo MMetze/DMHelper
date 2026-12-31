@@ -40,6 +40,25 @@ When a text entry is selected, the formatting tools are in the toolbox, in PREP 
 
 The **Entry** tab of the ribbon keeps only the animation controls (see [Show text to your players](#text-publish)).
 
+### Undo and redo {#text-undo}
+
+Made a mistake? Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo it and <kbd>Ctrl</kbd>+<kbd>Y</kbd> to redo it, or click
+the **Undo** and **Redo** arrows under the campaign tree. Undo takes back typing, deleting, pasting and formatting,
+one step at a time. The arrows' tooltips name the next step.
+
+Each text entry keeps its own undo history while DMHelper is running, so you can switch to another entry and come
+back to undo your last changes. DMHelper keeps the history of the 20 entries you used most recently, and of each
+editor pane separately (the main area and the staging panel). The history starts over when:
+
+- the entry is changed from outside, like a linked file changed in another editor;
+- you turn **Translate** or **Code** on or off;
+- you close the campaign or DMHelper.
+
+::: note
+Undo works for text entries only in this version. Fog, drawings, layers, markers and removed entries can't be undone
+yet (see [Supported, conditional and disabled features](#app-support-matrix)).
+:::
+
 ### Link entries together {#text-links}
 
 Type an entry's name between double square brackets, like `[[Lair of the Necromancer]]`, and it becomes a link to that
@@ -100,6 +119,8 @@ Both versions are saved with the entry.
 ## Show text to your players {#text-publish}
 
 Select the text entry and click **Publish**. The Player's Window shows the text, using the entry's font and colours.
+The text is laid out for the Player's Window itself, at its full resolution and turned with it, so it stays sharp on
+any screen. The crawl moves once per screen refresh.
 
 The presentation controls:
 

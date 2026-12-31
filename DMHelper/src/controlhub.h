@@ -7,6 +7,8 @@
 
 class QWidget;
 class QBoxLayout;
+class QUndoGroup;
+class QUndoStack;
 class ControlGroupManager;
 class PublishButtonRibbon;
 class RibbonTabMap;
@@ -59,6 +61,9 @@ public:
     CampaignObjectFrame* getActiveFrame() const;
     CampaignObjectFrame* getPublishFrame() const;
 
+    // Undo and Redo: the active stack is the active frame's undo history (CampaignObjectFrame::getUndoStack)
+    QUndoGroup* getUndoGroup() const;
+
 public slots:
     // Shows the control tabs that an entry of the given campaign type uses and hides the others
     void showControlsForType(int objectType);
@@ -83,6 +88,7 @@ public slots:
 
 private slots:
     void handleRibbonTabChanged(int index);
+    void setActiveUndoStack(QUndoStack* undoStack);
 
 private:
     bool isEditorTab(QWidget* page) const;
@@ -111,6 +117,9 @@ private:
     QPointer<CampaignObjectFrame> _activeFrame;
     QPointer<CampaignObjectFrame> _publishFrame;
     QList<QMetaObject::Connection> _publishConnections;
+
+    QUndoGroup* _undoGroup;
+    QMetaObject::Connection _undoStackConnection;
 };
 
 #endif // CONTROLHUB_H

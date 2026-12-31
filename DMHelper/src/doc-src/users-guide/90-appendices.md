@@ -165,7 +165,7 @@ More in [Audio and soundboard](#ch-audio).
 
 | Feature | Notes |
 |---|---|
-| Undo | There's no undo for fog, drawings, removed entries, layers or markers. |
+| Undo beyond text | Undo works in text entries (see [Undo and redo](#text-undo)). There's no undo for fog, drawings, removed entries, layers or markers. |
 | Death saving throws, automatic recharge | Track them yourself. Ability counters have a reset button. |
 | Spellbook import and export as a whole | Use a campaign export or copy the file. |
 | Saving a picture of the Player's Window | Use your computer's screenshot tool. |

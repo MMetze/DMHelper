@@ -144,8 +144,8 @@ The party has landed in Room 1 (near the bottom of the map, in the middle). Let'
 
 Revealed too much? There's no undo for fog, but you can paint it back: click **Draw/Erase** so it's off, and the
 same tools now *add* fog. Turn **Draw/Erase** back on to carry on revealing.
-<!-- VERIFY: with Draw/Erase off, the rectangle tool adds fog back. (The Undo/Redo buttons under the campaign tree are
-     hidden in mainwindow.ui, and nothing else reaches the fog undo stack: KNOWN-ISSUES K20.) -->
+<!-- VERIFY: with Draw/Erase off, the rectangle tool adds fog back. (The Undo/Redo buttons under the campaign tree
+     undo text entries only since 2026-12-31; nothing reaches the fog undo stack yet: KNOWN-ISSUES K20.) -->
 
 ::: tip
 The round and square brushes paint fog away freehand, and **Size** sets how big they are. On this small map the

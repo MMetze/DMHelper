@@ -3,6 +3,8 @@
 
 #include <QFrame>
 #include <QList>
+#include <QPointer>
+#include <QUndoStack>
 
 class CampaignObjectBase;
 class PublishGLRenderer;
@@ -42,7 +44,14 @@ public:
     // (the frame's pane became the central pane in a publish swap)
     void emitPublishState();
 
+    // The undo history of what the frame edits (nullptr: none). The main window's Undo and Redo act on the active
+    // frame's history (ControlHub). A frame announces another history with undoStackChanged, for example when it opens
+    // another entry.
+    QUndoStack* getUndoStack() const;
+
 signals:
+    void undoStackChanged(QUndoStack* undoStack);
+
     void setPublishEnabled(bool enabled, bool layered);
     void checkedChanged(bool checked);
     void checkableChanged(bool checkable);
@@ -60,9 +69,11 @@ public slots:
 protected:
     void addControlConnection(const QMetaObject::Connection& connection);
     ControlHub* getControlHub() const;
+    void setUndoStack(QUndoStack* undoStack);
 
 private:
     ControlHub* _controlHub;
+    QPointer<QUndoStack> _undoStack;
     QList<QMetaObject::Connection> _controlConnections;
     bool _publishEnabled;
     bool _publishLayered;

@@ -9,7 +9,9 @@ class PublishGLImage : public PublishGLObject
     Q_OBJECT
 public:
     PublishGLImage(const QImage& image, bool centered = true, QObject *parent = nullptr);
-    PublishGLImage(const QImage& image, int textureParam, bool centered = true, QObject *parent = nullptr);
+    // textureParam: the texture's min and mag filter. premultiplied: the texture keeps premultiplied alpha (draw it
+    // with glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)), so smooth filtering doesn't darken transparent edges.
+    PublishGLImage(const QImage& image, int textureParam, bool centered = true, bool premultiplied = false, QObject *parent = nullptr);
     virtual ~PublishGLImage() override;
 
     virtual void cleanup() override;
@@ -42,8 +44,11 @@ protected:
     void createImageObjects(const QImage& image);
     void updateMatrix();
 
+    QImage::Format getUploadFormat() const;
+
     bool _centered;
     int _textureParam;
+    bool _premultiplied;
     unsigned int _VAO;
     unsigned int _VBO;
     unsigned int _EBO;

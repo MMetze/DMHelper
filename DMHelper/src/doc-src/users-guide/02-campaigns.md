@@ -4,7 +4,7 @@
 Writer brief (WP3, order 1). Written 2026-12-05 from code (mainwindow.cpp, campaigntree.cpp, exportworker.cpp,
 objectimportworker.cpp, optionscontainer.cpp). Labels from docs-project/ui-labels.md.
 Inventory: C01-C08, C19, A03, A04, A11, A12, A14. Smoke: S02, S12, S13.
-Constraints: K8 - export copies only some assets (listed exactly below). K20 - Undo/Redo hidden.
+Constraints: K8 - export copies only some assets (listed exactly below). K20 - Undo/Redo covers text entries only (no undo for tree operations).
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 

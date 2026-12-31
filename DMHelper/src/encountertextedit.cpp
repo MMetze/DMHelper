@@ -9,7 +9,11 @@
 #include "layerseditdialog.h"
 #include "controlhub.h"
 #include "ribbontabtext.h"
+#include "undotextdocument.h"
 #include <QKeyEvent>
+#include <QUndoStack>
+#include <QTextDocument>
+#include <QPointer>
 #include <QTextCharFormat>
 #include <QUrl>
 #include <QPainter>
@@ -25,8 +29,8 @@ const int ENCOUNTERTEXTEDIT_STORE_INTERVAL = 3000;
 const int ENCOUNTERTEXTEDIT_ANCHOR_UPDATE_INTERVAL = 500;
 const int ENCOUNTERTEXTEDIT_PUBLISH_INTERVAL = 100;
 const int ENCOUNTERTEXTEDIT_SCROLL_RESTORE_INTERVAL = 0;
-static constexpr int FULL_PERCENT = 100;
-static constexpr qreal HALF_PERCENT_DIVISOR = 200.0;
+// Entries whose documents (and undo histories) are kept after they are closed
+static constexpr int ENTRY_DOCUMENT_LIMIT = 20;
 
 EncounterTextEdit::EncounterTextEdit(QWidget *parent) :
     CampaignObjectFrame(parent),
@@ -37,17 +41,16 @@ EncounterTextEdit::EncounterTextEdit(QWidget *parent) :
     _formatter(new TextEditFormatterFrame(this)),
     _backgroundImage(),
     _backgroundImageScaled(),
-    _prescaledImage(),
-    _textImage(),
     _isDMPlayer(false),
     _isPublishing(false),
     _playWhenPublished(false),
     _isCodeView(false),
     _storingEncounter(false),
     _loadedText(),
-    _targetSize(),
     _rotation(0),
-    _textPos(),
+    _blankDocument(nullptr),
+    _entryDocuments(),
+    _entryDocumentOrder(),
     _scrollPositions(),
     _pendingScrollPos(0),
     _encounterChangedTimer(0),
@@ -81,12 +84,24 @@ EncounterTextEdit::EncounterTextEdit(QWidget *parent) :
     ui->textBrowser->installEventFilter(this);
     ui->textFormatter->hide();
     _formatter->setTextEdit(ui->textBrowser);
+
+    // Each entry gets its own document (showEntryDocument). The browser's own one is kept for when no entry is open:
+    // QTextEdit deletes only documents it owns when another one is set. The entry documents also belong to the
+    // browser, so pictures in the text load through it as before.
+    _blankDocument = ui->textBrowser->document();
+    _blankDocument->setParent(ui->textBrowser);
 }
 
 EncounterTextEdit::~EncounterTextEdit()
 {
     delete _renderer;
     _renderer = nullptr;
+
+    // The browser and its documents go with the frame; the undo histories go first
+    showBlankDocument();
+    for(const EntryDocument& entry : std::as_const(_entryDocuments))
+        delete entry.undoStack;
+    _entryDocuments.clear();
 
     delete ui;
 }
@@ -277,6 +292,7 @@ void EncounterTextEdit::unsetEncounter(EncounterText* encounter)
     if(_encounter)
     {
         storeScrollPosition();
+        rememberEntryDocument();
 
         if(_encounter->getObjectType() == DMHelper::CampaignType_LinkedText)
         {
@@ -298,7 +314,7 @@ void EncounterTextEdit::unsetEncounter(EncounterText* encounter)
 
     _backgroundImage = QImage();
     _backgroundImageScaled = QImage();
-    ui->textBrowser->clear();
+    showBlankDocument();
 }
 
 QString EncounterTextEdit::toHtml() const
@@ -388,7 +404,7 @@ void EncounterTextEdit::setHtml()
 {
     if(!_encounter)
     {
-        ui->textBrowser->clear();
+        showBlankDocument();
         return;
     }
 
@@ -418,7 +434,14 @@ void EncounterTextEdit::setHtml()
         }
     }
 
+    // Loading starts a new history: the entry links found in the loaded text are not an edit to undo
+    QTextDocument* document = ui->textBrowser->document();
+    document->setUndoRedoEnabled(false);
     updateAnchors();
+    document->setUndoRedoEnabled(true);
+    document->setModified(false);
+    clearUndoHistory();
+
     if(_encounter->getObjectType() == DMHelper::CampaignType_LinkedText)
         _loadedText = toHtml();
     queueScrollRestore(previousScrollPos);
@@ -614,9 +637,8 @@ void EncounterTextEdit::publishClicked(bool checked)
         if(!_renderer)
         {
             emit showPublishWindow();
-            prepareImages();
 
-            _renderer = new PublishGLTextRenderer(_encounter, _textImage);
+            _renderer = new PublishGLTextRenderer(_encounter, createPublishDocument());
 
             _renderer->setRotation(_rotation);
             connectRenderer();
@@ -645,7 +667,6 @@ void EncounterTextEdit::connectRenderer()
         return;
 
     connect(_renderer, &PublishGLTextRenderer::playPauseChanged, this, &EncounterTextEdit::playPauseChanged, Qt::UniqueConnection);
-    connect(_renderer, &PublishGLTextRenderer::sceneSizeChanged, this, &EncounterTextEdit::sceneRectUpdated, Qt::UniqueConnection);
     connect(_renderer, &PublishGLRenderer::deactivated, this, &EncounterTextEdit::handleRendererDeactivated, Qt::UniqueConnection);
 }
 
@@ -655,7 +676,6 @@ void EncounterTextEdit::disconnectRenderer()
         return;
 
     disconnect(_renderer, &PublishGLTextRenderer::playPauseChanged, this, &EncounterTextEdit::playPauseChanged);
-    disconnect(_renderer, &PublishGLTextRenderer::sceneSizeChanged, this, &EncounterTextEdit::sceneRectUpdated);
     disconnect(_renderer, &PublishGLRenderer::deactivated, this, &EncounterTextEdit::handleRendererDeactivated);
 }
 
@@ -678,18 +698,10 @@ void EncounterTextEdit::setRotation(int rotation)
         return;
 
     _rotation = rotation;
+
+    // The renderer lays the text out again for the turned window
     if(_renderer)
         _renderer->setRotation(_rotation);
-
-    QTextDocument* doc = ui->textBrowser->document();
-    if(doc)
-        doc->setTextWidth(getRotatedTargetWidth());
-
-    if((_isPublishing) && (_renderer))
-    {
-        prepareImages();
-        _renderer->setTextImage(_textImage);
-    }
 }
 
 void EncounterTextEdit::setBackgroundColor(const QColor& color)
@@ -725,6 +737,10 @@ void EncounterTextEdit::updateAnchors()
     cursor.movePosition(QTextCursor::Start);  // Move only this temporary cursor
     ui->textBrowser->setTextCursor(cursor);
 
+    // All link changes are one undo step, and links that are already right are left alone (no empty undo steps)
+    QTextCursor editBlock(ui->textBrowser->document());
+    editBlock.beginEditBlock();
+
     while(ui->textBrowser->find(regex))
     {
         QTextCursor selectionCursor = ui->textBrowser->textCursor();
@@ -741,10 +757,14 @@ void EncounterTextEdit::updateAnchors()
                 QTextCharFormat format = selectionCursor.charFormat();
                 if (campaign->searchDirectChildrenByName(selectionCursor.selectedText()))
                 {
-                    format.setAnchor(true);
-                    format.setAnchorHref(QString("DMHelper@") + selectionCursor.selectedText());
-                    format.setFontItalic(true);
-                    selectionCursor.mergeCharFormat(format);
+                    const QString href = QString("DMHelper@") + selectionCursor.selectedText();
+                    if((!format.isAnchor()) || (format.anchorHref() != href) || (!format.fontItalic()))
+                    {
+                        format.setAnchor(true);
+                        format.setAnchorHref(href);
+                        format.setFontItalic(true);
+                        selectionCursor.mergeCharFormat(format);
+                    }
                 }
                 else if (format.isAnchor())
                 {
@@ -756,6 +776,8 @@ void EncounterTextEdit::updateAnchors()
             }
         }
     }
+
+    editBlock.endEditBlock();
 
     // Restore cursor and scroll position
     ui->textBrowser->setTextCursor(originalCursor);
@@ -772,6 +794,7 @@ void EncounterTextEdit::storeEncounter()
 
     // Blocks the textChanged handlers from reloading (and scrolling) the browser while we write back to the object
     _storingEncounter = true;
+    bool stored = true;
 
     storeScrollPosition();
 
@@ -788,12 +811,23 @@ void EncounterTextEdit::storeEncounter()
         // and textChanged() also fires for reloads and for the margin changes made while publishing.
         // Never overwrite the linked file with an empty string unless the entry really is empty
         QString newText = toHtml();
-        if((newText != _loadedText) && ((!newText.isEmpty()) || (ui->textBrowser->document()->isEmpty())))
+        if(newText != _loadedText)
         {
-            _encounter->setText(newText);
-            _loadedText = newText;
+            if((!newText.isEmpty()) || (ui->textBrowser->document()->isEmpty()))
+            {
+                _encounter->setText(newText);
+                _loadedText = newText;
+            }
+            else
+            {
+                stored = false;
+            }
         }
     }
+
+    // The document matches the entry now (rememberEntryDocument)
+    if(stored)
+        ui->textBrowser->document()->setModified(false);
 
     _storingEncounter = false;
 }
@@ -829,7 +863,9 @@ void EncounterTextEdit::readEncounter()
 
     setAnimated(_encounter->getAnimated());
     setTranslated(_encounter->getTranslated());
-    setHtml();
+    // The entry's own document, with its undo history, if it still holds the entry's text
+    if(!showEntryDocument())
+        setHtml();
     queueScrollRestore(_scrollPositions.value(_encounter->getID(), 0));
 
     connect(ui->textBrowser, SIGNAL(textChanged()), this, SLOT(triggerEncounterChanged()));
@@ -924,23 +960,6 @@ void EncounterTextEdit::storeScrollPosition()
         _scrollPositions.remove(_encounter->getID());
 }
 
-void EncounterTextEdit::sceneRectUpdated(const QSize& size)
-{
-    if(size == _targetSize)
-        return;
-
-    _targetSize = size;
-    QTextDocument* doc = ui->textBrowser->document();
-    if(doc)
-        doc->setTextWidth(getRotatedTargetWidth());
-
-    if((_isPublishing) && (_renderer))
-    {
-        prepareImages();
-        _renderer->setTextImage(_textImage);
-    }
-}
-
 void EncounterTextEdit::resizeEvent(QResizeEvent *event)
 {
     Q_UNUSED(event);
@@ -971,10 +990,7 @@ void EncounterTextEdit::timerEvent(QTimerEvent *event)
         killTimer(_publishUpdateTimer);
         _publishUpdateTimer = 0;
         if(_isPublishing && _renderer)
-        {
-            prepareImages();
-            _renderer->setTextImage(_textImage);
-        }
+            _renderer->setTextDocument(createPublishDocument());
     }
 
     if(event->timerId() == _restoreScrollTimer)
@@ -1001,88 +1017,19 @@ void EncounterTextEdit::onFormatterChanged()
     _publishUpdateTimer = startTimer(ENCOUNTERTEXTEDIT_PUBLISH_INTERVAL);
 }
 
-void EncounterTextEdit::prepareImages()
+QTextDocument* EncounterTextEdit::createPublishDocument() const
 {
-    if((!_encounter) || (_targetSize.isEmpty()))
-        return;
+    // A copy, so laying it out for the Player's Window never touches the edited document (or its undo history)
+    QTextDocument* document = ui->textBrowser->document()->clone();
+    document->setUndoRedoEnabled(false);
 
-    if(_backgroundImage.isNull())
-    {
-        _prescaledImage = QImage(getRotatedTargetSize(), QImage::Format_ARGB32_Premultiplied);
-        _prescaledImage.fill(QColor(0, 0, 0, 0));
-    }
-    else
-    {
-        _prescaledImage = _backgroundImage;
-    }
+    // Pictures in the text load through the browser, as they do for the edited document
+    QPointer<TextBrowserMargins> browser(ui->textBrowser);
+    document->setResourceProvider([browser](const QUrl& url) {
+        return browser ? browser->loadResource(QTextDocument::ImageResource, url) : QVariant();
+    });
 
-    _textImage = QImage();
-    prepareTextImage();
-}
-
-void EncounterTextEdit::prepareTextImage()
-{
-    if((!_encounter) || (_prescaledImage.isNull()))
-        return;
-
-    _textImage = getDocumentTextImage(_prescaledImage.width());
-}
-
-QImage EncounterTextEdit::getDocumentTextImage(int renderWidth)
-{
-    QImage result;
-
-    if(renderWidth <= 0)
-        return result;
-
-    QTextDocument* doc = ui->textBrowser->document();
-    if(doc)
-    {
-        int oldTextWidth = doc->textWidth();
-        int textPercentage = _encounter ? _encounter->getTextWidth() : FULL_PERCENT;
-        qreal margin = renderWidth * (FULL_PERCENT - textPercentage) / HALF_PERCENT_DIVISOR;
-
-        QTextFrame* rootFrame = doc->rootFrame();
-        QTextFrameFormat frameFormat = rootFrame->frameFormat();
-        QTextFrameFormat modifiedFormat = frameFormat;
-        modifiedFormat.setLeftMargin(margin);
-        modifiedFormat.setRightMargin(margin);
-        rootFrame->setFrameFormat(modifiedFormat);
-
-        doc->setTextWidth(renderWidth);
-
-        result = QImage(renderWidth, doc->size().height(), QImage::Format_ARGB32_Premultiplied);
-        result.fill(Qt::transparent);
-        QPainter painter;
-        painter.begin(&result);
-            doc->drawContents(&painter);
-        painter.end();
-
-        rootFrame->setFrameFormat(frameFormat);
-        doc->setTextWidth(oldTextWidth);
-    }
-
-    return result;
-}
-
-void EncounterTextEdit::drawTextImage(QPaintDevice* target)
-{
-    if(!target)
-        return;
-
-    QPainter painter(target);
-    QPointF drawPoint(0.0, 0.0);
-
-    if(_rotation == 0)
-        drawPoint = QPointF(0.0, _textPos.y());
-    else if(_rotation == 90)
-        drawPoint = QPointF(_prescaledImage.width() - _textImage.width() - _textPos.y(), 0.0);
-    else if(_rotation == 180)
-        drawPoint = QPointF(0.0, _prescaledImage.height() - _textImage.height() - _textPos.y());
-    else if(_rotation == 270)
-        drawPoint = QPointF(_textPos.y(), 0.0);
-
-    painter.drawImage(drawPoint, _textImage, _textImage.rect());
+    return document;
 }
 
 void EncounterTextEdit::setPublishCheckable()
@@ -1090,14 +1037,140 @@ void EncounterTextEdit::setPublishCheckable()
     emit checkableChanged(_encounter ? _encounter->getAnimated() : false);
 }
 
-QSize EncounterTextEdit::getRotatedTargetSize()
+bool EncounterTextEdit::showEntryDocument()
 {
-    return (_rotation % 180 == 0) ? _targetSize : _targetSize.transposed();
+    if(!_encounter)
+        return false;
+
+    const QUuid id = _encounter->getID();
+    if(!_entryDocuments.contains(id))
+    {
+        // Set up like the browser's own document
+        EntryDocument entry;
+        entry.document = new QTextDocument(ui->textBrowser);
+        entry.document->setDefaultFont(_blankDocument->defaultFont());
+        entry.document->setDefaultStyleSheet(_blankDocument->defaultStyleSheet());
+        entry.document->setDefaultTextOption(_blankDocument->defaultTextOption());
+        entry.document->setDocumentMargin(_blankDocument->documentMargin());
+        entry.document->setIndentWidth(_blankDocument->indentWidth());
+        entry.document->setUseDesignMetrics(_blankDocument->useDesignMetrics());
+        entry.undoStack = new QUndoStack(this);
+        UndoTextDocument::track(entry.document, ui->textBrowser, entry.undoStack);
+        _entryDocuments.insert(id, entry);
+
+        // A deleted entry (or a closed campaign) takes its document along
+        connect(_encounter, &QObject::destroyed, this, [this, id]() { removeEntryDocument(id); });
+    }
+
+    _entryDocumentOrder.removeAll(id);
+    _entryDocumentOrder.append(id);
+
+    // Only the most recently shown entries keep their documents
+    for(int i = 0; (_entryDocumentOrder.count() > ENTRY_DOCUMENT_LIMIT) && (i < _entryDocumentOrder.count() - 1); )
+    {
+        if(_entryDocumentOrder.at(i) == id)
+            ++i;
+        else
+            removeEntryDocument(_entryDocumentOrder.at(i));
+    }
+
+    EntryDocument& entry = _entryDocuments[id];
+    const bool current = (entry.reusable) &&
+                         (entry.translated == _encounter->getTranslated()) &&
+                         (entry.storedText == currentEntryText());
+    // While shown, the document follows the entry (setHtml); it may be reused again once the entry is closed
+    entry.reusable = false;
+
+    if(ui->textBrowser->document() != entry.document)
+        ui->textBrowser->setDocument(entry.document);
+
+    if(current)
+    {
+        _loadedText = entry.loadedText;
+
+        const int lastPosition = qMax(0, entry.document->characterCount() - 1);
+        QTextCursor cursor(entry.document);
+        cursor.setPosition(qBound(0, entry.cursorAnchor, lastPosition));
+        cursor.setPosition(qBound(0, entry.cursorPosition, lastPosition), QTextCursor::KeepAnchor);
+        ui->textBrowser->setTextCursor(cursor);
+    }
+
+    ui->textBrowser->setUndoStack(entry.undoStack);
+    setUndoStack(entry.undoStack);
+    if(_formatter)
+        _formatter->loadCurrentFormat();
+
+    return current;
 }
 
-int EncounterTextEdit::getRotatedTargetWidth()
+void EncounterTextEdit::rememberEntryDocument()
 {
-    return (_rotation % 180 == 0) ? _targetSize.width() : _targetSize.height();
+    if(!_encounter)
+        return;
+
+    auto it = _entryDocuments.find(_encounter->getID());
+    if((it == _entryDocuments.end()) || (it->document != ui->textBrowser->document()))
+        return;
+
+    // Reused next time only if every edit was stored, and not in code view (which shows the source text)
+    it->reusable = (!it->document->isModified()) && (!_isCodeView);
+    it->storedText = currentEntryText();
+    it->loadedText = _loadedText;
+    it->translated = _encounter->getTranslated();
+
+    const QTextCursor cursor = ui->textBrowser->textCursor();
+    it->cursorPosition = cursor.position();
+    it->cursorAnchor = cursor.anchor();
+}
+
+void EncounterTextEdit::showBlankDocument()
+{
+    ui->textBrowser->setUndoStack(nullptr);
+    setUndoStack(nullptr);
+
+    if((!_blankDocument) || (ui->textBrowser->document() == _blankDocument))
+        return;
+
+    // Switching documents changes the text: that is not an edit to store
+    QSignalBlocker blocker(ui->textBrowser);
+    ui->textBrowser->setDocument(_blankDocument);
+    _blankDocument->clear();
+}
+
+void EncounterTextEdit::removeEntryDocument(const QUuid& id)
+{
+    _entryDocumentOrder.removeAll(id);
+
+    auto it = _entryDocuments.find(id);
+    if(it == _entryDocuments.end())
+        return;
+
+    const EntryDocument entry = it.value();
+    _entryDocuments.erase(it);
+
+    if(ui->textBrowser->document() == entry.document)
+        showBlankDocument();
+
+    delete entry.undoStack;
+    delete entry.document;
+}
+
+void EncounterTextEdit::clearUndoHistory()
+{
+    if(!_encounter)
+        return;
+
+    auto it = _entryDocuments.constFind(_encounter->getID());
+    if((it != _entryDocuments.constEnd()) && (it->undoStack))
+        it->undoStack->clear();
+}
+
+QString EncounterTextEdit::currentEntryText() const
+{
+    if(!_encounter)
+        return QString();
+
+    return ((_encounter->getObjectType() == DMHelper::CampaignType_Text) && (_encounter->getTranslated())) ? _encounter->getTranslatedText() : _encounter->getText();
 }
 
 void EncounterTextEdit::queueScrollRestore(int scrollPos)

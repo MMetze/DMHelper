@@ -17,6 +17,8 @@
 #include "publishbuttonribbon.h"
 #include "controlgroupmanager.h"
 #include <QScopedValueRollback>
+#include <QUndoGroup>
+#include <QUndoStack>
 #include <QDebug>
 
 // The Campaign tab comes right after the DMHelper tab
@@ -43,7 +45,9 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolb
     _updatingTabs(false),
     _activeFrame(),
     _publishFrame(),
-    _publishConnections()
+    _publishConnections(),
+    _undoGroup(new QUndoGroup(this)),
+    _undoStackConnection()
 {
     // The DMHelper (File) tab is always shown, the Campaign tab while a campaign is open (see setCampaignOpen)
     _fileControls = new RibbonTabFile(tabParent);
@@ -205,6 +209,11 @@ CampaignObjectFrame* ControlHub::getPublishFrame() const
     return _publishFrame;
 }
 
+QUndoGroup* ControlHub::getUndoGroup() const
+{
+    return _undoGroup;
+}
+
 void ControlHub::showControlsForType(int objectType)
 {
     if(!_ribbon)
@@ -319,6 +328,22 @@ void ControlHub::setActiveFrame(CampaignObjectFrame* frame)
 
     if(_activeFrame)
         _activeFrame->bindControls(this);
+
+    // Undo and Redo follow the frame the DM works in, and the entry it shows
+    disconnect(_undoStackConnection);
+    if(_activeFrame)
+        _undoStackConnection = connect(_activeFrame, &CampaignObjectFrame::undoStackChanged, this, &ControlHub::setActiveUndoStack);
+    setActiveUndoStack(_activeFrame ? _activeFrame->getUndoStack() : nullptr);
+}
+
+void ControlHub::setActiveUndoStack(QUndoStack* undoStack)
+{
+    if(!_undoGroup)
+        return;
+
+    if(undoStack)
+        _undoGroup->addStack(undoStack);
+    _undoGroup->setActiveStack(undoStack);
 }
 
 void ControlHub::setPublishFrame(CampaignObjectFrame* frame)

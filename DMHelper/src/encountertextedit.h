@@ -7,6 +7,7 @@
 #include "layer.h"
 #include <QElapsedTimer>
 #include <QHash>
+#include <QList>
 #include <QUuid>
 
 namespace Ui {
@@ -16,6 +17,8 @@ class EncounterTextEdit;
 class EncounterText;
 class PublishGLTextRenderer;
 class PublishGLRenderer;
+class QTextDocument;
+class QUndoStack;
 
 class EncounterTextEdit : public CampaignObjectFrame
 {
@@ -126,8 +129,6 @@ protected slots:
 
     void storeScrollPosition();
 
-    void sceneRectUpdated(const QSize& size);
-
 private slots:
     void onFormatterChanged();
     // The player's window dropped this editor's renderer (another entry was published)
@@ -138,14 +139,33 @@ protected:
     virtual void timerEvent(QTimerEvent *event) override;
 
     void scaleBackgroundImage();
-    void prepareImages();
-    void prepareTextImage();
-    QImage getDocumentTextImage(int renderWidth);
-    void drawTextImage(QPaintDevice* target);
+    // A copy of the shown text for the Player's Window (PublishGLTextRenderer lays it out at its own size)
+    QTextDocument* createPublishDocument() const;
 
     void setPublishCheckable();
-    QSize getRotatedTargetSize();
-    int getRotatedTargetWidth();
+
+    // Each recently shown entry keeps its own document, so its undo history survives switching entries
+    struct EntryDocument
+    {
+        QTextDocument* document = nullptr;
+        QUndoStack* undoStack = nullptr;
+        bool reusable = false;      // all edits were stored when the entry was closed
+        QString storedText;         // the entry's text then: the document is shown again only if it is unchanged
+        QString loadedText;         // linked entries: _loadedText for this document
+        bool translated = false;
+        int cursorPosition = 0;
+        int cursorAnchor = 0;
+    };
+    // Shows the current entry's document (made if needed). Returns true if it still holds the entry's text, so it
+    // doesn't need to be loaded again (setHtml).
+    bool showEntryDocument();
+    // Notes the current entry's document state when the entry closes
+    void rememberEntryDocument();
+    void showBlankDocument();
+    void removeEntryDocument(const QUuid& id);
+    // The document was loaded again: its history starts over
+    void clearUndoHistory();
+    QString currentEntryText() const;
 
     void queueScrollRestore(int scrollPos);
     void applyScrollPosition();
@@ -164,8 +184,6 @@ protected:
 
     QImage _backgroundImage;
     QImage _backgroundImageScaled;
-    QImage _prescaledImage;
-    QImage _textImage;
 
     bool _isDMPlayer;
     bool _isPublishing;
@@ -174,10 +192,12 @@ protected:
     bool _storingEncounter;
     QString _loadedText; // Linked entries: toHtml() as last loaded or stored, to tell real edits from Qt's reformatting
 
-    QSize _targetSize;
     int _rotation;
 
-    QPointF _textPos;
+    // The browser's own document, shown while no entry is open
+    QTextDocument* _blankDocument;
+    QHash<QUuid, EntryDocument> _entryDocuments;
+    QList<QUuid> _entryDocumentOrder; // least recently shown first
 
     QHash<QUuid, int> _scrollPositions;
     int _pendingScrollPos;

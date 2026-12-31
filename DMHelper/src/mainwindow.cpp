@@ -107,6 +107,7 @@
 #include "overlayseditdialog.h"
 #include "publishtransitionsdialog.h"
 #include <QResizeEvent>
+#include <QUndoGroup>
 #include <QFileDialog>
 #include <QMimeData>
 #include <QMimeDatabase>
@@ -1537,6 +1538,14 @@ void MainWindow::showEvent(QShowEvent * event)
     ui->btnForwards->setMinimumHeight(ribbonHeight);
     ui->btnForwards->setMaximumHeight(ribbonHeight);
     ui->btnForwards->setIconSize(QSize(iconSize, iconSize));
+    for(QAbstractButton* button : {static_cast<QAbstractButton*>(ui->btnUndo), static_cast<QAbstractButton*>(ui->btnRedo)})
+    {
+        button->setMinimumWidth(ribbonHeight);
+        button->setMaximumWidth(ribbonHeight);
+        button->setMinimumHeight(ribbonHeight);
+        button->setMaximumHeight(ribbonHeight);
+        button->setIconSize(QSize(iconSize, iconSize));
+    }
 
     QMainWindow::showEvent(event);
 }
@@ -1697,8 +1706,46 @@ void MainWindow::setupRibbonBar()
     QShortcut* publishShortcut = new QShortcut(QKeySequence(tr("Ctrl+P", "Publish")), this);
     connect(publishShortcut, SIGNAL(activated()), ribbon, SLOT(clickPublish()));
 
+    setupUndoRedo();
+
     ribbon->setCurrentIndex(0);
     setMenuWidget(ribbon);
+}
+
+void MainWindow::setupUndoRedo()
+{
+    // Undo and Redo act on the undo history of the frame the DM works in (ControlHub). A text editor with the focus
+    // takes the keys itself, for the same history (TextBrowserMargins).
+    QUndoGroup* undoGroup = _controlHub ? _controlHub->getUndoGroup() : nullptr;
+    if(!undoGroup)
+        return;
+
+    connect(ui->btnUndo, &QAbstractButton::clicked, undoGroup, &QUndoGroup::undo);
+    connect(ui->btnRedo, &QAbstractButton::clicked, undoGroup, &QUndoGroup::redo);
+    connect(undoGroup, &QUndoGroup::canUndoChanged, ui->btnUndo, &QAbstractButton::setEnabled);
+    connect(undoGroup, &QUndoGroup::canRedoChanged, ui->btnRedo, &QAbstractButton::setEnabled);
+    connect(undoGroup, &QUndoGroup::undoTextChanged, this, &MainWindow::updateUndoRedoToolTips);
+    connect(undoGroup, &QUndoGroup::redoTextChanged, this, &MainWindow::updateUndoRedoToolTips);
+    ui->btnUndo->setEnabled(undoGroup->canUndo());
+    ui->btnRedo->setEnabled(undoGroup->canRedo());
+    updateUndoRedoToolTips();
+
+    QShortcut* undoShortcut = new QShortcut(QKeySequence::Undo, this);
+    connect(undoShortcut, &QShortcut::activated, undoGroup, &QUndoGroup::undo);
+    QShortcut* redoShortcut = new QShortcut(QKeySequence::Redo, this);
+    connect(redoShortcut, &QShortcut::activated, undoGroup, &QUndoGroup::redo);
+}
+
+void MainWindow::updateUndoRedoToolTips()
+{
+    QUndoGroup* undoGroup = _controlHub ? _controlHub->getUndoGroup() : nullptr;
+    const QString undoText = undoGroup ? undoGroup->undoText() : QString();
+    const QString redoText = undoGroup ? undoGroup->redoText() : QString();
+    const QString undoKeys = QKeySequence(QKeySequence::Undo).toString(QKeySequence::NativeText);
+    const QString redoKeys = QKeySequence(QKeySequence::Redo).toString(QKeySequence::NativeText);
+
+    ui->btnUndo->setToolTip(undoText.isEmpty() ? tr("Undo (%1)").arg(undoKeys) : tr("Undo: %1 (%2)").arg(undoText, undoKeys));
+    ui->btnRedo->setToolTip(redoText.isEmpty() ? tr("Redo (%1)").arg(redoKeys) : tr("Redo: %1 (%2)").arg(redoText, redoKeys));
 }
 
 bool MainWindow::doSaveCampaign(QString defaultFile)
@@ -1839,6 +1886,10 @@ void MainWindow::deleteCampaign()
 void MainWindow::enableCampaignMenu()
 {
     _controlHub->setCampaignOpen(_campaign != nullptr);
+
+    // Undo and Redo are for a campaign's entries
+    ui->btnUndo->setVisible(_campaign != nullptr);
+    ui->btnRedo->setVisible(_campaign != nullptr);
 }
 
 bool MainWindow::selectIndex(const QModelIndex& index)

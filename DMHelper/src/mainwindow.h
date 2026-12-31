@@ -151,6 +151,8 @@ protected:
     void dropEvent(QDropEvent *event);
 
     void setupRibbonBar();
+    void setupUndoRedo();
+    void updateUndoRedoToolTips();
 
     void showSidePanels(bool show);
     void storeSidePanelLayout();

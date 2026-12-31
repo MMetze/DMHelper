@@ -5,11 +5,24 @@
 #include <QTextCursor>
 #include <QTextBlock>
 #include <QCoreApplication>
+#include <QContextMenuEvent>
+#include <QMenu>
+#include <QScrollBar>
+
+// Object names Qt gives the Undo and Redo actions of QTextEdit's standard context menu
+static const QString CONTEXT_ACTION_UNDO = QStringLiteral("edit-undo");
+static const QString CONTEXT_ACTION_REDO = QStringLiteral("edit-redo");
 
 TextBrowserMargins::TextBrowserMargins(QWidget *parent) :
     QTextBrowser(parent),
-    _textWidth(100)
+    _textWidth(100),
+    _undoStack()
 {
+}
+
+void TextBrowserMargins::setUndoStack(QUndoStack* undoStack)
+{
+    _undoStack = undoStack;
 }
 
 void TextBrowserMargins::setTextWidth(int textWidth)
@@ -29,7 +42,17 @@ void TextBrowserMargins::resizeEvent(QResizeEvent *event)
 
 void TextBrowserMargins::keyPressEvent(QKeyEvent *event)
 {
-    if(event->modifiers() == Qt::AltModifier)
+    if((_undoStack) && (event->matches(QKeySequence::Undo)))
+    {
+        _undoStack->undo();
+        event->accept();
+    }
+    else if((_undoStack) && (event->matches(QKeySequence::Redo)))
+    {
+        _undoStack->redo();
+        event->accept();
+    }
+    else if(event->modifiers() == Qt::AltModifier)
     {
         event->ignore();
     }
@@ -79,6 +102,40 @@ void TextBrowserMargins::mouseReleaseEvent(QMouseEvent *event)
     }
 
     QTextBrowser::mouseReleaseEvent(event);
+}
+
+void TextBrowserMargins::contextMenuEvent(QContextMenuEvent *event)
+{
+    if(!_undoStack)
+    {
+        QTextBrowser::contextMenuEvent(event);
+        return;
+    }
+
+    // The standard menu, with its Undo and Redo going through the undo history
+    const QPoint documentPos = event->pos() + QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value());
+    QMenu* menu = createStandardContextMenu(documentPos);
+    if(!menu)
+        return;
+
+    const QList<QAction*> actions = menu->actions();
+    for(QAction* action : actions)
+    {
+        const bool isUndo = (action->objectName() == CONTEXT_ACTION_UNDO);
+        const bool isRedo = (action->objectName() == CONTEXT_ACTION_REDO);
+        if((!isUndo) && (!isRedo))
+            continue;
+
+        disconnect(action, &QAction::triggered, nullptr, nullptr);
+        action->setEnabled(isUndo ? _undoStack->canUndo() : _undoStack->canRedo());
+        if(isUndo)
+            connect(action, &QAction::triggered, _undoStack.data(), &QUndoStack::undo);
+        else
+            connect(action, &QAction::triggered, _undoStack.data(), &QUndoStack::redo);
+    }
+
+    menu->exec(event->globalPos());
+    delete menu;
 }
 
 void TextBrowserMargins::updateTextWidth()

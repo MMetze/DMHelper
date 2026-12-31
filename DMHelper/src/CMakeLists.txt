@@ -457,6 +457,7 @@ set(DMHELPER_SOURCES
     undofowpolygon.cpp
     undofowshape.cpp
     undomarker.cpp
+    undotextdocument.cpp
     unselectedellipse.cpp
     unselectedpixmap.cpp
     unselectedpolygon.cpp
@@ -856,6 +857,7 @@ set(DMHELPER_HEADERS
     undofowpolygon.h
     undofowshape.h
     undomarker.h
+    undotextdocument.h
     unselectedellipse.h
     unselectedpixmap.h
     unselectedpolygon.h

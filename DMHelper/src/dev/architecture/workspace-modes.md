@@ -53,8 +53,8 @@ its own record: [maps-are-battles.md](maps-are-battles.md).
   controls are always enabled (they were disabled with Publish on the PREP/PLAY switch). The Tools tab is gone (its tools are on the DMHelper tab, Search on the Campaign tab, the
   table display locks with the map controls); the Legacy tab is hidden (dice and calendar keep Ctrl+D/Ctrl+K; battle
   Statistics, Market Gen, Countdown and YouTube have no entry point; Statistics was in the Combat group until the
-  user moved it back, 2026-12-31: "it doesn't work well"); Undo/Redo sit under the tree,
-  still hidden (K20). View, Map, Combat and World Map merge into one **Map** tab. `ControlGroupManager` moves the
+  user moved it back, 2026-12-31: "it doesn't work well"); Undo/Redo sit under the tree, shown while a campaign is
+  open and acting on the active pane's entry (text entries only so far, 2026-12-31: [undo.md](undo.md)). View, Map, Combat and World Map merge into one **Map** tab. `ControlGroupManager` moves the
   widgets of the old tab classes (which keep all signals and slots, so editor wiring is unchanged) into the Map tab
   (`RibbonTabMap`) or titled toolbox groups (`ToolboxGroupFrame`, `FlowLayout`, small 26 px buttons) by category:
   ALWAYS (ribbon: View), PREP (ribbon in PREP, toolbox in PLAY: Grid, Add, Table Display), PLAY (the reverse: Camera,

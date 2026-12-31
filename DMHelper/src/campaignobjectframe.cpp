@@ -4,6 +4,7 @@
 CampaignObjectFrame::CampaignObjectFrame(QWidget *parent) :
     QFrame(parent),
     _controlHub(nullptr),
+    _undoStack(),
     _controlConnections(),
     _publishEnabled(false),
     _publishLayered(false),
@@ -103,6 +104,11 @@ void CampaignObjectFrame::emitPublishState()
         emit setLayers(layers, selected);
 }
 
+QUndoStack* CampaignObjectFrame::getUndoStack() const
+{
+    return _undoStack;
+}
+
 void CampaignObjectFrame::publishClicked(bool checked)
 {
     Q_UNUSED(checked);
@@ -139,4 +145,13 @@ void CampaignObjectFrame::addControlConnection(const QMetaObject::Connection& co
 ControlHub* CampaignObjectFrame::getControlHub() const
 {
     return _controlHub;
+}
+
+void CampaignObjectFrame::setUndoStack(QUndoStack* undoStack)
+{
+    if(_undoStack == undoStack)
+        return;
+
+    _undoStack = undoStack;
+    emit undoStackChanged(undoStack);
 }

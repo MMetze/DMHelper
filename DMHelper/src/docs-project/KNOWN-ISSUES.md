@@ -32,7 +32,7 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 | K16 | Info | Player window | confirmed | No in-app screenshot save |
 | K18 | Low | 2e / Daggerheart data | confirmed (found in WP-F2) | Some bestiary values in integer/dice fields aren't numbers, so they load as 0 |
 | K19 | Low | New battle | confirmed (found in WP2, from code) | The Combat page's **Grid Size** is ignored when the battle uses an existing map |
-| K20 | Info | Undo | confirmed (found in WP3, from code) | No user-reachable undo: Campaign tab Undo/Redo are hidden, and nothing calls the fog undo stack |
+| K20 | Info | Undo | partly fixed 2026-12-31 (text entries) | Undo/Redo (under the tree, Ctrl+Z/Ctrl+Y) cover text entries only; nothing calls the fog/draw undo stacks; tree, layer and marker removals can't be undone |
 | K21 | Low | Party page | **fixed 2026-12-05** (code; Designer removal of the box pending) | **Challenge Thresholds** always showed 0, and **Update All** did nothing |
 | K22 | **Med** | Options | **fixed 2026-12-05**, CTest-covered | **Reset File Locations** said "None of your current files will be deleted" but overwrote user data without a backup |
 | K23 | Low | Ruleset registry | **fixed 2026-12-05**, CTest-covered | `combatantDone` in `ruleset.xml` was ignored: the reader looked for `combatantdone` |
@@ -261,6 +261,10 @@ to clear it." *(Verify in the app.)*
 screenshot tools.
 
 **K20 — Info — No user-reachable undo.** *confirmed from code (found during WP3)*
+- **2026-12-31, partly fixed:** text entries have undo. The Undo/Redo buttons under the campaign tree (`mainwindow.ui`
+  `btnUndo`/`btnRedo`, shown while a campaign is open) and <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Ctrl</kbd>+<kbd>Y</kbd> act
+  on `ControlHub`'s `QUndoGroup`, whose active stack is the active frame's (`dev/architecture/undo.md`). Only
+  `EncounterTextEdit` provides a stack so far. The points below still hold for everything else.
 - `RibbonTabCampaign` hides **Undo**/**Redo** ("Todo: add a proper undo/redo behavior", `ribbontabcampaign.cpp:34–38`),
   and nothing connects `undoClicked`/`redoClicked`.
 - `LayerFow` and `LayerDraw` keep `QUndoStack`s (used to replay fog on load), but no UI calls `undo()`/`redo()`.

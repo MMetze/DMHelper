@@ -182,10 +182,17 @@ both modes:
 
 Deleted entries drop out of the history.
 
+## Undo and redo {#workspace-undo}
+
+The **Undo** and **Redo** arrows next to back and forward (<kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd>)
+act on the entry in the pane you're working in: the main area, or the staging panel in PLAY. They're there while a
+campaign is open. In this version they undo changes to text entries (see [Undo and redo](#text-undo)); for other
+entries they stay greyed out.
+
 ## What's saved {#workspace-persistence}
 
 | In DMHelper's settings (all campaigns) | Not saved |
 |---|---|
-| Side panel widths and pinning; the staging panel's side and width; **Animate side panels** | The mode (DMHelper always starts in PREP); what's in the staging panel; the history |
+| Side panel widths and pinning; the staging panel's side and width; **Animate side panels** | The mode (DMHelper always starts in PREP); what's in the staging panel; the history; undo histories |
 
 Whether a battle's initiative list is hidden in the main area is saved with the battle.
