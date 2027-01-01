@@ -60,6 +60,9 @@ public:
     QList<BattleDialogModelInitiativeEvent*> getInitiativeEvents() const;
     void appendInitiativeEvent(BattleDialogModelInitiativeEvent* event);
     void removeInitiativeEvent(BattleDialogModelInitiativeEvent* event);
+    // Removes the event from the battle without deleting it (an undo step keeps it)
+    void takeInitiativeEvent(BattleDialogModelInitiativeEvent* event);
+    bool hasInitiativeEvent(BattleDialogModelInitiativeEvent* event) const;
 
     // Group management
     QList<BattleDialogModelCombatantGroup*> getGroups() const;
@@ -115,6 +118,8 @@ public:
     int getMarkerCount() const;
     void addMarker(UndoMarker* marker);
     void removeMarker(UndoMarker* marker);
+    // Removes the marker without deleting it (it can be added again, e.g. by undo); the caller owns it
+    void takeMarker(UndoMarker* marker);
 
     LayerScene& getLayerScene();
     const LayerScene& getLayerScene() const;

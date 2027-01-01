@@ -4,7 +4,8 @@
 Writer brief (WP3, order 9). Written 2026-12-05 from C16/C17 and code: audiofactory.cpp (URL classification),
 audiotrack{file,youtube,syrinscape,syrinscapeonline}.cpp (capabilities, K9), mainwindow.cpp (instructions dialogs),
 popupspreviewframe.cpp, ribbontabaudio.ui, soundboard*.ui.
-Constraints: K9 - per-adapter capability table (also summarised in the appendix app-audio-adapters).
+Constraints: K9 - per-adapter capability table (also summarised in the appendix app-audio-adapters). Track tab
+Repeat/Mute/Volume undo since 2026-12-31 (global undo phase 6); not the soundboard.
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
@@ -39,7 +40,7 @@ already in a campaign still play the video's sound.
 YouTube playback depends on YouTube and on DMHelper's link service, and YouTube changes often. If a track won't play,
 download the music legally and add it as a sound file instead.
 :::
-<!-- VERIFY: YouTube playback currently works on Windows and macOS (audiotrackyoutube.cpp:335 notes a known issue). -->
+<!-- VERIFY (user): YouTube playback currently works on Windows and macOS (audiotrackyoutube.cpp:335 notes a known issue). -->
 
 ### Syrinscape (desktop app) {#audio-syrinscape}
 
@@ -73,9 +74,16 @@ Select a track in the campaign tree. The **Track** tab appears in the ribbon:
 
 The track's page shows its name, how far it has played and how long it is. You can't jump to a point in the track.
 
+**Undo** takes back **Repeat**, **Mute** and **Volume** changes made on the **Track** tab; one drag of the volume
+slider is one step (see [Undo and redo](#workspace-undo)). Playing, pausing and stopping aren't undo steps, and neither
+are changes made on the soundboard.
+
+<!-- VERIFY (user): track Repeat/Mute/Volume undo read from code (AudioTrackEdit::pushTrackValue, UndoObjectValue merging);
+     not yet tried in the app. -->
+
 While tracks are playing, a small panel in the main window lists them, so you can stop the music without hunting for
 the track in the tree.
-<!-- VERIFY: the playing-tracks panel (PopupsPreviewFrame in mainwindow.ui) - where it appears and its controls. -->
+<!-- VERIFY (user): the playing-tracks panel (PopupsPreviewFrame in mainwindow.ui) - where it appears and its controls. -->
 
 ### What each kind of track can do {#audio-capabilities}
 
@@ -90,7 +98,7 @@ the track in the tree.
 | Windows / macOS | Both | Both | Windows only | Both |
 | Copied by Export | Yes | Link only | Link only | Link only |
 
-<!-- VERIFY: YouTube pause (no AudioTrackYoutube::pause override found) and repeat (flag stored; replay on end?);
+<!-- VERIFY (user): YouTube pause (no AudioTrackYoutube::pause override found) and repeat (flag stored; replay on end?);
      YouTube progress display. -->
 
 ## The soundboard {#audio-soundboard}
@@ -105,7 +113,7 @@ The soundboard puts your sounds in groups on one screen: *Tavern*, *Combat*, *We
 - Each group has a volume and a mute button for all its tracks, and can be collapsed to save space.
 - Remove a group with its remove button. The tracks stay in your campaign.
 
-<!-- VERIFY: soundboard group and track controls (soundboardgroupframe.cpp, soundboardtrackframe.cpp); whether group
+<!-- VERIFY (user): soundboard group and track controls (soundboardgroupframe.cpp, soundboardtrackframe.cpp); whether group
      volume scales track volume. -->
 
 The soundboard's layout is saved with the campaign. Include it in an export by ticking **Soundboard** (see

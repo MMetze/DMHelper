@@ -67,7 +67,7 @@ In **PLAY** mode there's a **Publish** button in the top-right corner of the mai
 (highlighted) while that entry is published. While it's on, the Player's Window follows along: reveal fog, move a
 token or scroll the text, and players see it straight away. Click it to stop publishing, and again to publish the
 main area's entry once more.
-<!-- VERIFY: Ctrl+P acts on the central pane's entry in PLAY (publish controls belong to the central host). -->
+<!-- VERIFY (user): Ctrl+P acts on the central pane's entry in PLAY (publish controls belong to the central host). -->
 
 When you publish the entry in the staging panel, it swaps places with the main area: the main area shows the
 newly published entry, and the staging panel keeps its place and size, now holding the entry that was published
@@ -87,9 +87,14 @@ By default the Player's Window changes straight to the newly published entry. To
 **Duration** sets how long the transition takes. The transition is saved with the campaign. Overlays stay on top
 throughout. There is no transition when you stop publishing, or when the Player's Window showed nothing before.
 
+Changing the transition is a step in the campaign's history, like changes to the campaign tree: **Undo** right after it
+takes it back (see [Undo and redo](#workspace-undo)).
+<!-- VERIFY (user): transitions undo read from code (MainWindow::showPublishTransitions pushes on the campaign stack and gives
+     the tree the focus); not yet tried in the app. -->
+
 You can also publish a monster's or spell's picture from the bestiary or spellbook with <kbd>Ctrl</kbd>+<kbd>P</kbd>
 while that window is open.
-<!-- VERIFY: which entry types publish (text, media, party, map, battle; character?) and that the spellbook also
+<!-- VERIFY (user): which entry types publish (text, media, party, map, battle; character?) and that the spellbook also
      publishes (the bestiary's Ctrl+P is in bestiarytemplatedialog.cpp:43). -->
 
 ### Stop publishing {#publish-stop}
@@ -99,7 +104,7 @@ it doesn't go blank, and further changes (fog, tokens) are no longer sent. To bl
 the **Player's Window** button, or publish something neutral, like a title card media entry.
 
 Overlays (counters and timers) keep running on top of the still picture. (K15)
-<!-- VERIFY: unpublish keeps a still of the last frame (publishglframe.cpp:68-73); overlays stay live. -->
+<!-- VERIFY (user): overlays stay live over the still after unpublishing (the still itself checked 2027-01-01). -->
 
 ::: tip
 Make a **Media** entry with your campaign's logo or a "Taking a break" picture, and publish it between scenes.
@@ -121,7 +126,7 @@ Make a **Media** entry with your campaign's logo or a "Taking a break" picture, 
 | The pointer | No | Yes, while **Pointer** is on |
 | Campaign notes, text you haven't published | Yes | No |
 
-<!-- VERIFY: the Visible/Known rows against the running app (battle chapter). Measuring lines checked 2026-12-30: published, distance in the initiative font. -->
+<!-- VERIFY (user): the Visible/Known rows against the running app (battle chapter). Measuring lines checked 2026-12-30: published, distance in the initiative font. -->
 
 Before a session, publish each map once with no one looking and check the Player's Window. It's the easiest way to
 catch a layer that's visible to players by mistake.
@@ -141,7 +146,7 @@ the part of the map that's published. You see it as an outline on your map. The 
 | **Select an area for the camera** | Drag a box to set the camera. |
 
 The camera is saved with each map and battle, so each one reopens with the players' view you last set.
-<!-- VERIFY: Esc leaves camera select/edit mode. -->
+<!-- VERIFY (user): Esc leaves camera select/edit mode. -->
 
 Your own zoom and scrolling never change the players' view; only the camera does. That means you can zoom right in to
 read a room's notes while players keep looking at the whole floor.
@@ -172,7 +177,7 @@ move it around, not zoom it. The four camera preset buttons, which would change 
 Window, so the picture is never squashed or letterboxed.
 
 These settings are saved in DMHelper's settings, not in a campaign, because they describe your table, not your game.
-<!-- VERIFY: Lock Grid applies to battles only; Auto-Fit depends on the monitor's reported physical size. -->
+<!-- VERIFY (user): Lock Grid applies to battles only; Auto-Fit depends on the monitor's reported physical size. -->
 
 ## Battle display options {#player-battle-options}
 
@@ -181,16 +186,14 @@ Presentation**. They apply to all campaigns:
 
 | Option | Choices |
 |---|---|
-| **Published Initiative Style:** | The initiative bar on the Player's Window: **No Initiative**, **Icons Only**, **Icons and All Names**, or **Icons and PC Names Only** (monsters show only their picture). |
+| **Default Published Initiative Style:** | The initiative bar on the Player's Window: **No Initiative**, **Icons Only**, **Icons and All Names** (the default), or **Icons and PC Names Only** (monsters show only their picture). |
 | **Initiative Scale:** | How big the initiative bar is. |
-| **Combatant Token Style:** | Which combatants get tokens on the Player's Window: **No Tokens**, **Monsters Only**, **Characters Only**, or **Characters and Monsters**. |
-| **Show Countdown Timer** and **Duration** | A countdown for each turn on the Player's Window, to keep things moving. Off by default. **Countdown Frame:** sets its picture. |
+| **Combatant Token Style:** | Which combatants get tokens on the Player's Window: **No Tokens**, **Monsters Only**, **Characters Only**, or **Characters and Monsters** (the default). The others are on your view only. |
+| **Show Countdown Timer** and **Duration** | A countdown for each turn on the Player's Window, to keep things moving. Off by default. **Duration** is in seconds (15 by default). **Countdown Frame:** sets its picture. |
 | **Pointer Image:**, **Selection Icon:**, **Active Icon:**, **Combatant Frame:** | Your own pictures for the pointer, the selection marker, the marker on the active combatant, and the frame around tokens. |
 
 Health bars are set per campaign: in **Options**, on the **Campaign** tab, **Health Bars** is **Off (default)**,
 **DM View only**, or **DM and Player Views**.
-<!-- VERIFY: Combatant Token Style meaning (layertokens.cpp:421 decides which combatants get player tokens), the
-     Duration unit (seconds, default 15), and the default Published Initiative Style. -->
 
 ## Screenshots {#player-screenshots}
 

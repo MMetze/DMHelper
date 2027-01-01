@@ -6,8 +6,10 @@
 #include "ruleset.h"
 #include <QTime>
 #include <QList>
+#include <QPointer>
 
 class Characterv2;
+class LayerReference;
 class Combatant;
 class Adventure;
 class Encounter;
@@ -34,6 +36,13 @@ public:
     virtual void preloadRulesetXML(const QDomElement &element, bool isImport);
     virtual void beginBatchChanges();
     virtual void endBatchChanges();
+
+    // Layer references that couldn't find their layer while loading, because the entry they refer to comes later in
+    // the file (LayerReference::postProcessXML). resolveLayerReferences() is the second pass, once every entry has
+    // its layers: postProcessXML() calls it, and so does the import after reading the imported battles. Returns the
+    // number of references still unresolved.
+    void addUnresolvedLayerReference(LayerReference* reference);
+    int resolveLayerReferences();
 
     Characterv2* getCharacterById(QUuid id);
     const Characterv2* getCharacterById(QUuid id) const;
@@ -152,6 +161,9 @@ protected:
 
     QList<SoundboardGroup*> _soundboardGroups;
     QList<Overlay*> _overlays;
+
+    // See addUnresolvedLayerReference(). Only filled while loading.
+    QList<QPointer<LayerReference>> _unresolvedLayerReferences;
 
     // See getLoadedMajorVersion(). Set during inputXML(); not serialised.
     int _loadedMajorVersion = 0;

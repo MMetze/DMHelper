@@ -21,6 +21,8 @@ public:
     virtual QImage getLayerIcon() const override;
     virtual bool defaultShader() const override;
     virtual bool hasSettings() const override;
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
     virtual DMHelper::LayerType getType() const override;
     virtual Layer* clone() const override;
 

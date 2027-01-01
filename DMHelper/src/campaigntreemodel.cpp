@@ -114,12 +114,10 @@ QStringList CampaignTreeModel::mimeTypes() const
 
 bool CampaignTreeModel::dropMimeData(const QMimeData *data, Qt::DropAction action, int row, int column, const QModelIndex &parent)
 {
-    bool result = QStandardItemModel::dropMimeData(data, action, row, column, parent);
-
     if(!data)
     {
         qDebug() << "[CampaignTreeModel] ERROR: drop not properly completed, empty mime data: " << data; // << " or invalid parent index: " << parent;
-        return result;
+        return QStandardItemModel::dropMimeData(data, action, row, column, parent);
     }
 
     QByteArray encodedData = data->data(QString("application/vnd.dmhelper.text"));
@@ -128,6 +126,14 @@ bool CampaignTreeModel::dropMimeData(const QMimeData *data, Qt::DropAction actio
     QUuid treeItemDataID;
     quint64 treeItemObjectPtr;
     stream >> treeItemDataType >> treeItemDataID >> treeItemObjectPtr;
+
+    // Where the entry was before the drop, so the move can be undone
+    CampaignObjectBase* droppedObject = ((_campaign) && (!treeItemDataID.isNull())) ? _campaign->getObjectById(treeItemDataID) : nullptr;
+    CampaignObjectBase* oldParentObject = droppedObject ? qobject_cast<CampaignObjectBase*>(droppedObject->parent()) : nullptr;
+    const QUuid oldParentId = oldParentObject ? oldParentObject->getID() : QUuid();
+    const int oldRow = droppedObject ? droppedObject->getRow() : -1;
+
+    bool result = QStandardItemModel::dropMimeData(data, action, row, column, parent);
 
     QStandardItem* parentItem = parent.isValid() ? itemFromIndex(parent) : invisibleRootItem();
     if(!parentItem)
@@ -164,6 +170,9 @@ bool CampaignTreeModel::dropMimeData(const QMimeData *data, Qt::DropAction actio
     updateChildRows(parentItem);
 
     emit itemMoved(insertedItem);
+
+    if((result) && (!oldParentId.isNull()))
+        emit objectDropped(treeItemDataID, oldParentId, oldRow);
 
     return result;
 }

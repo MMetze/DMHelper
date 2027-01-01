@@ -10,6 +10,7 @@
 #include <QTextFrame>
 #include <QPainter>
 #include <QImage>
+#include <QThread>
 #include <QtMath>
 #include <cmath>
 
@@ -72,7 +73,12 @@ PublishGLTextRenderer::PublishGLTextRenderer(EncounterText* encounter, QTextDocu
     _elapsed(),
     _frameClock(),
     _frameTimer(),
-    _recreateContent(true)
+    _recreateContent(true),
+    _prepareThread(nullptr),
+    _preparing(),
+    _prepared(),
+    _pendingDocument(nullptr),
+    _prepareGeneration(0)
 {
     _frameTimer.setSingleShot(true);
     _frameTimer.setTimerType(Qt::PreciseTimer);
@@ -96,6 +102,12 @@ PublishGLTextRenderer::PublishGLTextRenderer(EncounterText* encounter, QTextDocu
 
 PublishGLTextRenderer::~PublishGLTextRenderer()
 {
+    // A job still running is waited for (one layout at most), so its document can be deleted here
+    finishPreparation();
+    if(_prepared)
+        delete _prepared->document;
+    delete _pendingDocument;
+
     // The strip textures are freed in cleanupGL, which the Player's Window calls before it lets the renderer go
     delete _document;
 }
@@ -224,6 +236,8 @@ void PublishGLTextRenderer::cleanupGL()
     stop();
 
     deleteStrips();
+    // A finished job's text stays the newest text; its strips are drawn again once there is a context
+    adoptPreparedDocumentOnly();
     _recreateContent = true;
 
     if(_encounter)
@@ -265,8 +279,11 @@ void PublishGLTextRenderer::paintGL()
 
     DMH_DEBUG_OPENGL_PAINTGL();
 
-    // Laid out again whenever the text, the window, the turn, the scene or the screen's pixel ratio changed
+    // Laid out again whenever the text, the window, the turn, the scene or the screen's pixel ratio changed. An edited
+    // text prepared by the worker thread is swapped in first (its strips are uploaded, not drawn).
     const TextLayout layout = computeTextLayout();
+    if(_prepared)
+        adoptPrepared(layout, f);
     if((_recreateContent) || (layout != _layout))
         recreateContent(layout);
 
@@ -304,6 +321,32 @@ void PublishGLTextRenderer::setTextDocument(QTextDocument* document)
 {
     if(!document)
         return;
+
+    // Shown already: prepared on the worker thread while the old text keeps moving. A text that comes while a job runs
+    // waits; only the newest one is kept.
+    if((_initialized) && (_layout.isValid()) && (_encounter))
+    {
+        if(_prepareThread)
+        {
+            delete _pendingDocument;
+            _pendingDocument = document;
+        }
+        else
+        {
+            startPreparation(document);
+        }
+        return;
+    }
+
+    // Not shown yet: laid out at the next frame. An older text still on its way is out of date.
+    finishPreparation();
+    if(_prepared)
+    {
+        delete _prepared->document;
+        _prepared.reset();
+    }
+    delete _pendingDocument;
+    _pendingDocument = nullptr;
 
     delete _document;
     _document = document;
@@ -479,22 +522,9 @@ void PublishGLTextRenderer::recreateContent(const TextLayout& layout)
     if((!_document) || (!_layout.isValid()))
         return;
 
-    // The text width is a margin on both sides, as in the editor
-    const qreal margin = static_cast<qreal>(_layout.layoutWidth) * (FULL_PERCENT - _layout.textWidth) / HALF_PERCENT_DIVISOR;
-    QTextFrame* rootFrame = _document->rootFrame();
-    QTextFrameFormat frameFormat = rootFrame->frameFormat();
-    frameFormat.setLeftMargin(margin);
-    frameFormat.setRightMargin(margin);
-    rootFrame->setFrameFormat(frameFormat);
-    _document->setTextWidth(_layout.layoutWidth);
-
-    _imageWidth = qCeil(static_cast<qreal>(_layout.layoutWidth) * _layout.pixelRatio);
-    _imageHeight = qCeil(_document->size().height() * _layout.pixelRatio);
+    layoutDocument(_document, _layout, _imageWidth, _imageHeight, _textHeight);
     if((_imageWidth <= 0) || (_imageHeight <= 0))
         return;
-
-    const qreal stripScale = _layout.unitsPerPixel / _layout.pixelRatio;
-    _textHeight = static_cast<qreal>(_imageHeight) * stripScale;
 
     // Edited while it scrolls: the text keeps its place relative to its length
     if((oldTextHeight > 0.0) && (!qFuzzyCompare(oldTextHeight, _textHeight)))
@@ -586,25 +616,16 @@ PublishGLImage* PublishGLTextRenderer::createStrip(int index, QOpenGLFunctions* 
     if((!_document) || (!f) || (_imageWidth <= 0))
         return nullptr;
 
-    const int topRow = index * STRIP_HEIGHT;
-    const int rows = qMin(STRIP_HEIGHT, _imageHeight - topRow);
-    if(rows <= 0)
+    return createStripTexture(drawStripImage(_document, _layout, _imageWidth, _imageHeight, index), f);
+}
+
+PublishGLImage* PublishGLTextRenderer::createStripTexture(const QImage& image, QOpenGLFunctions* f)
+{
+    // Called from paintGL: the GL context is current
+    if((image.isNull()) || (!f))
         return nullptr;
 
-    // Drawn in the text's logical pixels, onto device pixels
-    const qreal logicalTop = static_cast<qreal>(topRow) / _layout.pixelRatio;
-    const qreal logicalHeight = static_cast<qreal>(rows) / _layout.pixelRatio;
-
-    QImage stripImage(_imageWidth, rows, QImage::Format_RGBA8888_Premultiplied);
-    stripImage.fill(Qt::transparent);
-    QPainter painter(&stripImage);
-    painter.setRenderHint(QPainter::TextAntialiasing);
-    painter.scale(_layout.pixelRatio, _layout.pixelRatio);
-    painter.translate(0.0, -logicalTop);
-    _document->drawContents(&painter, QRectF(0.0, logicalTop, static_cast<qreal>(_layout.layoutWidth), logicalHeight));
-    painter.end();
-
-    PublishGLImage* strip = new PublishGLImage(stripImage, GL_LINEAR, false, true);
+    PublishGLImage* strip = new PublishGLImage(image, GL_LINEAR, false, true);
 
     // Smooth sampling must not wrap around to the strip's other edge
     f->glBindTexture(GL_TEXTURE_2D, strip->getTextureID());
@@ -612,6 +633,226 @@ PublishGLImage* PublishGLTextRenderer::createStrip(int index, QOpenGLFunctions* 
     f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     return strip;
+}
+
+void PublishGLTextRenderer::layoutDocument(QTextDocument* document, const TextLayout& layout, int& imageWidth, int& imageHeight, qreal& textHeight)
+{
+    imageWidth = 0;
+    imageHeight = 0;
+    textHeight = 0.0;
+    if((!document) || (!layout.isValid()))
+        return;
+
+    // The text width is a margin on both sides, as in the editor
+    const qreal margin = static_cast<qreal>(layout.layoutWidth) * (FULL_PERCENT - layout.textWidth) / HALF_PERCENT_DIVISOR;
+    QTextFrame* rootFrame = document->rootFrame();
+    QTextFrameFormat frameFormat = rootFrame->frameFormat();
+    frameFormat.setLeftMargin(margin);
+    frameFormat.setRightMargin(margin);
+    rootFrame->setFrameFormat(frameFormat);
+    document->setTextWidth(layout.layoutWidth);
+
+    imageWidth = qCeil(static_cast<qreal>(layout.layoutWidth) * layout.pixelRatio);
+    imageHeight = qCeil(document->size().height() * layout.pixelRatio);
+    if((imageWidth <= 0) || (imageHeight <= 0))
+    {
+        imageWidth = 0;
+        imageHeight = 0;
+        return;
+    }
+
+    const qreal stripScale = layout.unitsPerPixel / layout.pixelRatio;
+    textHeight = static_cast<qreal>(imageHeight) * stripScale;
+}
+
+QImage PublishGLTextRenderer::drawStripImage(QTextDocument* document, const TextLayout& layout, int imageWidth, int imageHeight, int index)
+{
+    const int topRow = index * STRIP_HEIGHT;
+    const int rows = qMin(STRIP_HEIGHT, imageHeight - topRow);
+    if((!document) || (imageWidth <= 0) || (rows <= 0) || (!layout.isValid()))
+        return QImage();
+
+    // Drawn in the text's logical pixels, onto device pixels
+    const qreal logicalTop = static_cast<qreal>(topRow) / layout.pixelRatio;
+    const qreal logicalHeight = static_cast<qreal>(rows) / layout.pixelRatio;
+
+    QImage stripImage(imageWidth, rows, QImage::Format_RGBA8888_Premultiplied);
+    stripImage.fill(Qt::transparent);
+    QPainter painter(&stripImage);
+    painter.setRenderHint(QPainter::TextAntialiasing);
+    painter.scale(layout.pixelRatio, layout.pixelRatio);
+    painter.translate(0.0, -logicalTop);
+    document->drawContents(&painter, QRectF(0.0, logicalTop, static_cast<qreal>(layout.layoutWidth), logicalHeight));
+    painter.end();
+
+    return stripImage;
+}
+
+bool PublishGLTextRenderer::isStripNeeded(const TextLayout& layout, int imageHeight, qreal textHeight, qreal textPos, bool animated, int index)
+{
+    // The same placement as paintText (without its snapping to device pixels, which is less than a pixel)
+    const int topRow = index * STRIP_HEIGHT;
+    const int rows = qMin(STRIP_HEIGHT, imageHeight - topRow);
+    if((rows <= 0) || (!layout.isValid()))
+        return false;
+
+    const qreal stripScale = layout.unitsPerPixel / layout.pixelRatio;
+    const qreal areaTop = layout.area.height() / TEXT_HALF_DIVISOR;
+    const qreal areaBottom = -areaTop;
+    const qreal bottom = animated ? (areaBottom - textHeight + textPos) : (areaTop - textHeight);
+    const qreal stripBottom = bottom + static_cast<qreal>(imageHeight - topRow - rows) * stripScale;
+    const qreal stripTop = stripBottom + static_cast<qreal>(rows) * stripScale;
+    const qreal lookahead = static_cast<qreal>(STRIP_LOOKAHEAD * STRIP_HEIGHT) * stripScale;
+    return (stripTop >= areaBottom - lookahead) && (stripBottom <= areaTop + lookahead);
+}
+
+void PublishGLTextRenderer::startPreparation(QTextDocument* document)
+{
+    if(!document)
+        return;
+
+    std::shared_ptr<PreparedText> job = std::make_shared<PreparedText>();
+    job->document = document;
+    job->layout = _layout;
+
+    // Where the text will be: its place relative to its length is kept (as in recreateContent)
+    const qreal oldTextHeight = _textHeight;
+    const qreal textPos = _textPos;
+    const bool animated = _encounter ? _encounter->getAnimated() : false;
+    QThread* rendererThread = thread();
+
+    // The job owns the document while it runs, on its own thread (so the document's layout timers belong there), and
+    // hands it back to this thread when done. It touches nothing else of the renderer.
+    _prepareThread = QThread::create([job, oldTextHeight, textPos, animated, rendererThread]() {
+        layoutDocument(job->document, job->layout, job->imageWidth, job->imageHeight, job->textHeight);
+
+        qreal newPos = textPos;
+        if((oldTextHeight > 0.0) && (job->textHeight > 0.0))
+            newPos *= job->textHeight / oldTextHeight;
+
+        const int stripCount = (job->imageHeight + STRIP_HEIGHT - 1) / STRIP_HEIGHT;
+        for(int i = 0; i < stripCount; ++i)
+        {
+            if(isStripNeeded(job->layout, job->imageHeight, job->textHeight, newPos, animated, i))
+                job->stripImages.insert(i, drawStripImage(job->document, job->layout, job->imageWidth, job->imageHeight, i));
+        }
+
+        job->document->moveToThread(rendererThread);
+    });
+
+    document->moveToThread(_prepareThread);
+    _preparing = job;
+
+    // The job's number tells a late signal from a job that was already waited for (finishPreparation) from this one
+    const quint64 generation = ++_prepareGeneration;
+    connect(_prepareThread, &QThread::finished, this, [this, generation]() {
+        if(generation == _prepareGeneration)
+            handlePreparationFinished();
+    }, Qt::QueuedConnection);
+    _prepareThread->start(QThread::LowPriority);
+}
+
+void PublishGLTextRenderer::handlePreparationFinished()
+{
+    if(!_prepareThread)
+        return;
+
+    _prepareThread->wait();
+    delete _prepareThread;
+    _prepareThread = nullptr;
+
+    std::shared_ptr<PreparedText> job = std::move(_preparing);
+    _preparing.reset();
+
+    // A newer text came meanwhile: this one is out of date
+    if(_pendingDocument)
+    {
+        if(job)
+            delete job->document;
+
+        QTextDocument* next = _pendingDocument;
+        _pendingDocument = nullptr;
+        setTextDocument(next);
+        return;
+    }
+
+    if(!job)
+        return;
+
+    if(_prepared)
+        delete _prepared->document;
+    _prepared = job;
+
+    // No GL context any more (the window was cleaned up meanwhile): keep the text, draw it again later
+    if(!_initialized)
+        adoptPreparedDocumentOnly();
+
+    emit updateWidget();
+}
+
+void PublishGLTextRenderer::adoptPrepared(const TextLayout& layout, QOpenGLFunctions* f)
+{
+    // Called from paintGL: the GL context is current
+    std::shared_ptr<PreparedText> job = std::move(_prepared);
+    _prepared.reset();
+    if(!job)
+        return;
+
+    delete _document;
+    _document = job->document;
+    job->document = nullptr;
+
+    // The window, turn, scene or text width changed while the job ran: laid out again here
+    if((_recreateContent) || (job->layout != layout) || (job->imageHeight <= 0))
+    {
+        _recreateContent = true;
+        return;
+    }
+
+    deleteStrips();
+    const qreal oldTextHeight = _textHeight;
+    _layout = job->layout;
+    _imageWidth = job->imageWidth;
+    _imageHeight = job->imageHeight;
+    _textHeight = job->textHeight;
+    if((oldTextHeight > 0.0) && (!qFuzzyCompare(oldTextHeight, _textHeight)))
+        _textPos *= _textHeight / oldTextHeight;
+
+    const int stripCount = (_imageHeight + STRIP_HEIGHT - 1) / STRIP_HEIGHT;
+    _strips.fill(nullptr, stripCount);
+    for(auto it = job->stripImages.cbegin(); it != job->stripImages.cend(); ++it)
+    {
+        if((it.key() >= 0) && (it.key() < stripCount))
+            _strips[it.key()] = createStripTexture(it.value(), f);
+    }
+}
+
+void PublishGLTextRenderer::adoptPreparedDocumentOnly()
+{
+    // No GL here: only the document is taken, its strips are drawn again from it
+    if(!_prepared)
+        return;
+
+    delete _document;
+    _document = _prepared->document;
+    _prepared.reset();
+    _recreateContent = true;
+}
+
+void PublishGLTextRenderer::finishPreparation()
+{
+    if(!_prepareThread)
+        return;
+
+    // The job ends by itself (one layout and a few strips); its result is dropped, and its late signal ignored
+    _prepareThread->wait();
+    delete _prepareThread;
+    _prepareThread = nullptr;
+    ++_prepareGeneration;
+
+    if(_preparing)
+        delete _preparing->document;
+    _preparing.reset();
 }
 
 void PublishGLTextRenderer::deleteStrips()

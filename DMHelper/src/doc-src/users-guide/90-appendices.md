@@ -165,7 +165,7 @@ More in [Audio and soundboard](#ch-audio).
 
 | Feature | Notes |
 |---|---|
-| Undo beyond text | Undo works in text entries (see [Undo and redo](#text-undo)). There's no undo for fog, drawings, removed entries, layers or markers. |
+| Undo for the soundboard, the calendar and the campaign's rule set | Undo works in text entries, the campaign tree, on character sheets, for tokens, effects, markers, fog, drawings, layers, grids and the party token on battles and maps, for combat changes such as turns, damage and conditions, and for the party picture and sound tracks' settings (see [Undo and redo](#workspace-undo)). There's no undo for the soundboard, the calendar and countdown, changing the campaign's rule set, or anything outside the campaign (bestiary, spellbook, options). |
 | Death saving throws, automatic recharge | Track them yourself. Ability counters have a reset button. |
 | Spellbook import and export as a whole | Use a campaign export or copy the file. |
 | Saving a picture of the Player's Window | Use your computer's screenshot tool. |

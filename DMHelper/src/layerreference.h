@@ -35,6 +35,12 @@ public:
     virtual void applyPosition(const QPoint& position) override;
     virtual void applySize(const QSize& size) override;
 
+    // Finds the referenced entry and layer from the ids read from the file. False while the layer can't be found: the
+    // referenced entry may come later in the file and not have its layers yet, so Campaign::resolveLayerReferences()
+    // tries again once everything is read. reportFailure logs a layer that can't be found.
+    bool resolveReference(Campaign* campaign, bool reportFailure);
+    bool hasUnresolvedReference() const;
+
     DMHelper::LayerType getReferencedType() const;
     Layer* getReferenceLayer() const;
     CampaignObjectBase* getReferenceObject() const;
@@ -75,11 +81,23 @@ protected:
     virtual void internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport) override;
     void setReferenceLayer(Layer* layer);
     void copyReferenceValues();
+    // Gives the DM mirror back to the referenced layer, if there is one
+    void releaseDMMirror();
 
     CampaignObjectBase* _referenceObject;
     QUuid _referenceObjectId;
     Layer* _referenceLayer;
     QUuid _referenceLayerId;
+
+    // This reference's own DM view of the referenced layer (Layer::dmCreateMirror), so the map and a battle built on it
+    // can be shown in two panes at once. nullptr while not shown, or when the layer type has no mirror: then the
+    // reference shares the referenced layer's own DM item, as before.
+    QGraphicsItem* _dmMirror;
+    // True while this reference has put the referenced layer's own DM item in its scene (no mirror). Only then does
+    // dmUninitialize pass on: the layer's item may otherwise belong to the referenced entry, shown in the other pane.
+    bool _dmSharedItem;
+    // True while resolveReference() resolves a reference this one points at, so a loop of references ends
+    bool _resolving;
 };
 
 #endif // LAYERREFERENCE_H

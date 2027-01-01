@@ -63,22 +63,21 @@ If your recent list holds exactly one campaign, DMHelper opens it automatically 
 
 ### The sample campaign {#install-sample}
 
-**Open the Sample Campaign** opens *DMHelper Realm*, the adventure from the *Getting Started* guide, with the party,
-the Lair of the Necromancer map and a battle ready to explore.
+**Open the Sample Campaign** opens *DMHelper Realm*, a longer version of the adventure from the *Getting Started* guide:
+four ready-made characters, the Lair of the Necromancer map and two battles, with moonlight, torches and grave mist for
+the Player's Window. Its **Notes** entry suggests what to try first.
 
 ::: warning
 The sample campaign opens from DMHelper's installation folder. If you want to keep changes to it, use **Save As** to
 save your own copy in your own folder first; DMHelper may not be allowed to save into the installation folder, and
 the next update replaces it anyway.
 :::
-<!-- VERIFY: what happens on Save to C:\Program Files\DMHelper\doc (likely a silent failure: doSaveCampaign returns
+<!-- VERIFY (user): what happens on Save to C:\Program Files\DMHelper\doc (likely a silent failure: doSaveCampaign returns
      false when the file can't be opened for writing, with only a log message). -->
 
 ## The main window {#install-tour}
 
-<!-- SCREENSHOT: main window with a campaign open and a map selected, numbered call-outs for the five parts below.
-     Save as doc-src/users-guide/images/main-window.png; Claude adds the image reference. -->
-
+![The main window in PREP with a map selected; the numbers match the list below](images/main-window.png)
 
 The main window has these parts:
 

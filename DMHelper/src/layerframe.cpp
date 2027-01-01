@@ -36,7 +36,7 @@ LayerFrame::LayerFrame(Layer& layer, QWidget *parent) :
 
     connect(ui->sliderOpacity, &QSlider::valueChanged, this, &LayerFrame::handleOpacityChanged);
     connect(ui->spinOpacity, &QSpinBox::editingFinished, this, &LayerFrame::handleOpacityChanged);
-    connect(ui->btnSettings, &QAbstractButton::clicked, &layer, &Layer::editSettings);
+    connect(ui->btnSettings, &QAbstractButton::clicked, this, [this](){ emit selectMe(this); emit settingsRequested(this); });
     connect(ui->spinX, &QSpinBox::editingFinished, this, &LayerFrame::handleXChanged);
     connect(ui->spinY, &QSpinBox::editingFinished, this, &LayerFrame::handleYChanged);
     connect(ui->spinWidth, &QSpinBox::editingFinished, this, &LayerFrame::handleWidthChanged);

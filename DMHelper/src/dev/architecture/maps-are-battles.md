@@ -31,6 +31,16 @@ Status: decided and implemented 2026-12-08 (v3.1 file format, Prep/Play plan Pha
   (`BattleFrame::validateTokenLayerExists`). It goes directly below the first fog of war layer, so fog still hides
   tokens from the players, or on top if there is no fog.
 - **Markers** live on the battle model and work on maps and battles alike. Icon scale 100 is one grid square.
+- **Battles built on a map, in any tree order** (2027-01-01). A battle shows the map's picture and fog through
+  `LayerReference` layers, saved as the map's id and the layer's id. Entries are post-processed in file order and a
+  battle builds its layers during its own visit, so a battle above its map used to find the map without layers: the
+  reference stayed empty and the battle showed no picture and no fog. A reference that can't find its layer now
+  registers with the campaign (`Campaign::addUnresolvedLayerReference`), and `Campaign::resolveLayerReferences` looks
+  again once every entry is read: at the end of `Campaign::postProcessXML` when opening, and at the end of
+  `ObjectImportWorker::postProcessBattles` when importing (imported battles are read after the campaign's own
+  post-processing). The late lookup also copies the layer's position and size, resolves a reference it points at
+  first, and updates the scene's layer scales. It emits no `dirty()`. Nothing depends on the tree order, and files
+  saved while broken recover, because the ids were always kept. Smoke checks: `layer_reference_before_target_*`.
 - **Conversion.** Opening a campaign older than v3.1 warns the user, then `LegacyMapConverter::convert` replaces
   every `Map` with a battle that keeps its ID, tree position, children, layers, markers (rescaled to keep their size),
   party icon, camera, background colour, audio track and distance scale; references to the map are re-pointed to the
@@ -57,5 +67,6 @@ backup is kept when they are first saved.
 `encounterbattle.h/.cpp` (`isMap`, map icon), `legacymapconverter.h/.cpp`, `newentrydialog.cpp`, `battleframe.cpp`
 (party icon, markers, world map settings), `battledialoggraphicsscene.cpp` (`applyDistanceScale`), `layerimage.cpp`
 (`editSettings`, `changeFile`, `reloadFile`, `colorize`), `campaigntreemodel.cpp` (map icon), `mainwindow.cpp`
-(`openCampaign` conversion and warning, `doSaveCampaign` backup). User guide: `doc-src/users-guide/05-maps.md`,
+(`openCampaign` conversion and warning, `doSaveCampaign` backup), `layerreference.cpp` (`resolveReference`),
+`campaign.cpp` (`resolveLayerReferences`), `objectimportworker.cpp` (`postProcessBattles`). User guide: `doc-src/users-guide/05-maps.md`,
 `06-layers.md`.

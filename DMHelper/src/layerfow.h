@@ -23,6 +23,9 @@ public:
     virtual QRectF boundingRect() const override;
     virtual QImage getLayerIcon() const override;
     virtual bool hasSettings() const override;
+    // Colour, texture and texture scale; putting them back repaints the fog with its actions
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
     virtual DMHelper::LayerType getType() const override;
     virtual Layer* clone() const override;
 
@@ -34,11 +37,26 @@ public:
     virtual void applyPosition(const QPoint& position) override;
     virtual void applySize(const QSize& size) override;
 
+    // DM mirrors for a battle built on this layer's map (see Layer::dmCreateMirror)
+    virtual QGraphicsItem* dmCreateMirror(QGraphicsScene* scene) override;
+    virtual void dmDestroyMirror(QGraphicsItem* mirror) override;
+
     QImage getImage() const;
 
+    // The fog actions: this stack is the saved fog data (only the done actions are saved), so it never has a limit.
+    // The DM's Undo steps through it from the battle's history (UndoBattleFow).
     QUndoStack* getUndoStack() const;
     void undoPaint();
     void applyPaintTo(int index, int startIndex = 0);
+
+    // While an action paints for the DM (not in a replay), the pixels it paints over are kept with it, so undoing it
+    // pastes them back instead of replaying the fog
+    void beginLiveAction(UndoFowBase* action, bool restartBackup);
+    void endLiveAction();
+    // The action with this serial (UndoFowBase::getSerial), or nullptr if it's no longer on the stack
+    UndoFowBase* findAction(quint64 serial) const;
+    // The action can't be undone any more (its step left the battle's history): its backup isn't needed
+    void releaseBackup(quint64 serial);
 
     void paintFoWPoint(QPoint point, const MapDraw& mapDraw);
     void paintFoWPoints(const QList<QPoint>& points, const MapDraw& mapDraw);
@@ -85,6 +103,12 @@ protected:
 
     // DM Window Methods
     void cleanupDM();
+    void cleanupDMMirrors();
+    // The layer's own DM item, if any, and its mirrors: everything showing the fog in a DM view
+    QList<FowGraphicsItem*> getDMItems() const;
+    // Brings _cachedImage up to date for a new DM item
+    void prepareDMImage();
+    void setDMOpacity(qreal opacity);
 
     // Player Window Methods
     void cleanupPlayer();
@@ -95,6 +119,7 @@ protected:
 
     // DM Window Members
     FowGraphicsItem* _graphicsItem;
+    QList<FowGraphicsItem*> _dmMirrors;
 
     // Player Window Members
     PublishGLBattleBackground* _fowGLObject;
@@ -159,6 +184,16 @@ private:
     QTimer* _updateCoalescer;
 
     void rebuildBrushStamp(const MapDraw& mapDraw);
+
+    // Sets the colour and texture and repaints the fog with its actions (settings dialog and undo)
+    void applySettings(const QColor& fowColor, const QString& textureFile, int textureScale);
+
+    // Undo backups (see beginLiveAction)
+    void backupRegion(const QRect& region);
+    void enforceBackupBudget();
+    bool restoreBackup(UndoFowBase* action);
+    void dropBackups();
+    UndoFowBase* _liveAction = nullptr;
 
     // Pre-rendered smooth-erase brush stamp (ARGB32_Premultiplied). Rebuilt when radius,
     // brushType, or fowColor changes. Applied via drawImage + CompositionMode_DestinationIn

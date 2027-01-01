@@ -31,6 +31,10 @@ public:
     virtual void applyPosition(const QPoint& position) override;
     virtual void applySize(const QSize& size) override;
 
+    // DM mirrors for a battle built on this layer's map (see Layer::dmCreateMirror)
+    virtual QGraphicsItem* dmCreateMirror(QGraphicsScene* scene) override;
+    virtual void dmDestroyMirror(QGraphicsItem* mirror) override;
+
     QString getImageFile() const;
     QImage getImage() const;
     QImage getImageUnfiltered() const;
@@ -41,6 +45,9 @@ public:
     // Layer settings: change, reload or colorize the image file
     virtual bool hasSettings() const override;
     virtual void editSettings() override;
+    // The image file and the colorize filter
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
 
 public slots:
     // DM Window Generic Interface
@@ -84,12 +91,17 @@ protected:
 
     // DM Window Methods
     void cleanupDM();
+    void cleanupDMMirrors();
+    // The DM pixmap of the current image, converted once and reused while the image doesn't change
+    const QPixmap& getDMPixmap();
+    QGraphicsPixmapItem* addDMPixmapItem(QGraphicsScene* scene);
 
     // Player Window Methods
     void cleanupPlayer();
 
     // DM Window Members
     QGraphicsPixmapItem* _graphicsItem;
+    QList<QGraphicsPixmapItem*> _dmMirrors;
 
     // Player Window Members
     PublishGLBattleBackground* _imageGLObject;

@@ -10,6 +10,7 @@
 #include "controlhub.h"
 #include "ribbontabtext.h"
 #include "undotextdocument.h"
+#include "undosupport.h"
 #include <QKeyEvent>
 #include <QUndoStack>
 #include <QTextDocument>
@@ -22,7 +23,12 @@
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QTextFrame>
+#include <QTextFormat>
+#include <QImage>
+#include <QPixmap>
+#include <QSet>
 #include <QDebug>
+#include <memory>
 #include "dmhmessagebox.h"
 
 const int ENCOUNTERTEXTEDIT_STORE_INTERVAL = 3000;
@@ -716,6 +722,8 @@ void EncounterTextEdit::editLayers()
         return;
 
     LayersEditDialog dlg(_encounter->getLayerScene());
+    // Layer changes are steps in the entry's own history, next to the text edits
+    dlg.setUndoStack(getUndoStack());
     dlg.resize(width() * 9 / 10, height() * 9 / 10);
     dlg.exec();
 
@@ -1020,14 +1028,43 @@ void EncounterTextEdit::onFormatterChanged()
 QTextDocument* EncounterTextEdit::createPublishDocument() const
 {
     // A copy, so laying it out for the Player's Window never touches the edited document (or its undo history)
-    QTextDocument* document = ui->textBrowser->document()->clone();
+    QTextDocument* sourceDocument = ui->textBrowser->document();
+    QTextDocument* document = sourceDocument->clone();
     document->setUndoRedoEnabled(false);
 
-    // Pictures in the text load through the browser, as they do for the edited document
-    QPointer<TextBrowserMargins> browser(ui->textBrowser);
-    document->setResourceProvider([browser](const QUrl& url) {
-        return browser ? browser->loadResource(QTextDocument::ImageResource, url) : QVariant();
-    });
+    // The Player's Window lays the copy out and draws it on a worker thread (PublishGLTextRenderer), where neither the
+    // browser nor pixmaps may be used. So every picture the text uses is loaded here, through the edited document and
+    // its browser as the DM view shows it, and put into the copy as an image.
+    QSet<QString> imageNames;
+    const QList<QTextFormat> formats = document->allFormats();
+    for(const QTextFormat& format : formats)
+    {
+        if(format.isImageFormat())
+            imageNames.insert(format.toImageFormat().name());
+        if(format.hasProperty(QTextFormat::BackgroundImageUrl))
+            imageNames.insert(format.stringProperty(QTextFormat::BackgroundImageUrl));
+    }
+
+    for(const QString& imageName : std::as_const(imageNames))
+    {
+        if(imageName.isEmpty())
+            continue;
+
+        // Named as Qt's text image handler looks them up
+        const QUrl url(imageName.startsWith(QStringLiteral(":/")) ? QStringLiteral("qrc") + imageName : imageName);
+        const QVariant resource = sourceDocument->resource(QTextDocument::ImageResource, url);
+
+        QImage image;
+        if(resource.userType() == QMetaType::QImage)
+            image = resource.value<QImage>();
+        else if(resource.userType() == QMetaType::QPixmap)
+            image = resource.value<QPixmap>().toImage();
+        else if(resource.userType() == QMetaType::QByteArray)
+            image.loadFromData(resource.toByteArray());
+
+        if(!image.isNull())
+            document->addResource(QTextDocument::ImageResource, url, image);
+    }
 
     return document;
 }
@@ -1054,8 +1091,24 @@ bool EncounterTextEdit::showEntryDocument()
         entry.document->setDocumentMargin(_blankDocument->documentMargin());
         entry.document->setIndentWidth(_blankDocument->indentWidth());
         entry.document->setUseDesignMetrics(_blankDocument->useDesignMetrics());
-        entry.undoStack = new QUndoStack(this);
+        entry.undoStack = UndoSupport::createStack(this);
         UndoTextDocument::track(entry.document, ui->textBrowser, entry.undoStack);
+
+        // The pane's layer button shows the layers a layer step changed (text steps, one per edit, leave it alone)
+        QUndoStack* undoStack = entry.undoStack;
+        std::shared_ptr<int> lastIndex = std::make_shared<int>(undoStack->index());
+        connect(undoStack, &QUndoStack::indexChanged, this, [this, undoStack, lastIndex](int index) {
+            const int from = qMin(*lastIndex, index);
+            const int to = qMax(*lastIndex, index);
+            *lastIndex = index;
+
+            bool layerStep = false;
+            for(int i = from; (i < to) && (!layerStep); ++i)
+                layerStep = (dynamic_cast<const UndoTextDocument*>(undoStack->command(i)) == nullptr);
+
+            if((layerStep) && (_encounter) && (getUndoStack() == undoStack))
+                emit setLayers(_encounter->getLayerScene().getLayers(), _encounter->getLayerScene().getSelectedLayerIndex());
+        });
         _entryDocuments.insert(id, entry);
 
         // A deleted entry (or a closed campaign) takes its document along
@@ -1161,8 +1214,23 @@ void EncounterTextEdit::clearUndoHistory()
         return;
 
     auto it = _entryDocuments.constFind(_encounter->getID());
-    if((it != _entryDocuments.constEnd()) && (it->undoStack))
-        it->undoStack->clear();
+    if((it == _entryDocuments.constEnd()) || (!it->undoStack))
+        return;
+
+    // The text steps refer to the text before the reload. A history of text steps only starts afresh. Other steps
+    // (Edit Layers: a removed layer lives only in its step) stay; the old text steps then become stale and are passed
+    // over by Undo and Redo.
+    QUndoStack* undoStack = it->undoStack;
+    for(int i = 0; i < undoStack->count(); ++i)
+    {
+        if(!dynamic_cast<const UndoTextDocument*>(undoStack->command(i)))
+        {
+            UndoTextDocument::invalidateSteps(it->document);
+            return;
+        }
+    }
+
+    undoStack->clear();
 }
 
 QString EncounterTextEdit::currentEntryText() const

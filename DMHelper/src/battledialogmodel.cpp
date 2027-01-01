@@ -14,6 +14,7 @@
 #include "mapcontent.h"
 #include "mapmarkergraphicsitem.h"
 #include <QTimer>
+#include <QPointer>
 #include <QDebug>
 
 // Distance measuring line defaults (also the measuring tools' own defaults)
@@ -647,12 +648,25 @@ void BattleDialogModel::removeInitiativeEvent(BattleDialogModelInitiativeEvent* 
     if(!event)
         return;
 
+    takeInitiativeEvent(event);
+    delete event;
+}
+
+void BattleDialogModel::takeInitiativeEvent(BattleDialogModelInitiativeEvent* event)
+{
+    if((!event) || (!_initiativeEvents.contains(event)))
+        return;
+
     if(_activeCombatant == event)
         setActiveCombatant(nullptr);
 
     _initiativeEvents.removeOne(event);
     removeCombatantFromList(event);
-    delete event;
+}
+
+bool BattleDialogModel::hasInitiativeEvent(BattleDialogModelInitiativeEvent* event) const
+{
+    return (event) && (_initiativeEvents.contains(event));
 }
 
 QList<BattleDialogModelCombatantGroup*> BattleDialogModel::getGroups() const
@@ -1025,6 +1039,25 @@ void BattleDialogModel::removeMarker(UndoMarker* marker)
     QTimer::singleShot(0, marker, [marker]() {
         marker->cleanupMarkerItem();
         marker->deleteLater();
+    });
+
+    emit markersChanged();
+}
+
+void BattleDialogModel::takeMarker(UndoMarker* marker)
+{
+    if((!marker) || (!_markerList.removeOne(marker)))
+        return;
+
+    disconnect(marker, nullptr, this, nullptr);
+
+    // Like removeMarker, the graphics item goes once control is back in the event loop, unless the marker came back
+    if(marker->getMarkerItem())
+        marker->getMarkerItem()->setVisible(false);
+    QPointer<BattleDialogModel> model(this);
+    QTimer::singleShot(0, marker, [model, marker]() {
+        if((!model) || (!model->_markerList.contains(marker)))
+            marker->cleanupMarkerItem();
     });
 
     emit markersChanged();

@@ -161,4 +161,4 @@ smoke fixture pack (`testdata/smoke/`).
 | macOS (Apple Silicon) | `DMHelper-v3.11.1-macos-arm64.dmg` |
 | macOS (Intel) | `DMHelper-v3.11.1-macos-x86_64.dmg` |
 
-**Full Changelog:** [v3.10.0...v3.11.1](https://github.com/dmhelper/dmhelper/compare/v3.10.0...v3.11.1)
+**Full Changelog:** [v3.10...v3.11](https://github.com/MMetze/DMHelper/compare/v3.10...v3.11)

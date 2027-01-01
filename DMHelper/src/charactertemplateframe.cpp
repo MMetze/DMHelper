@@ -8,6 +8,7 @@
 #include "conditions.h"
 #include "conditionseditdialog.h"
 #include "quickref.h"
+#include "undosupport.h"
 #include <QFile>
 #include <QFileDialog>
 #include <QInputDialog>
@@ -31,7 +32,8 @@ CharacterTemplateFrame::CharacterTemplateFrame(OptionsContainer* options, QWidge
     _rotation(0),
     _currentToken(0),
     _heroForgeToken(),
-    _conditionGrid(nullptr)
+    _conditionGrid(nullptr),
+    _undoIndexConnection()
 {
     ui->setupUi(this);
 
@@ -96,8 +98,31 @@ void CharacterTemplateFrame::setCharacter(Characterv2* character)
         CombatantFactory::Instance()->disconnectWidget(_uiWidget);
 
     _character = character;
+
+    // The character's own undo history (see dev/architecture/undo.md)
+    disconnect(_undoIndexConnection);
+    QUndoStack* undoStack = UndoSupport::getEntryStack(_character);
+    if(undoStack)
+        _undoIndexConnection = connect(undoStack, &QUndoStack::indexChanged, this, &CharacterTemplateFrame::handleUndoIndexChanged);
+    setUndoStack(undoStack);
+
     readCharacterData();
     emit characterChanged();
+}
+
+QUndoStack* CharacterTemplateFrame::getTemplateUndoStack(TemplateObject* templateObject)
+{
+    // Values the frame shows while it fills its fields are not edits
+    if((_reading) || (!_character) || (templateObject != _character))
+        return nullptr;
+
+    return UndoSupport::getEntryStack(_character);
+}
+
+void CharacterTemplateFrame::handleUndoIndexChanged()
+{
+    if(!UndoSupport::isPushing())
+        readCharacterData();
 }
 
 void CharacterTemplateFrame::setHeroForgeToken(const QString& token)

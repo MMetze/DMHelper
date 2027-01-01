@@ -48,8 +48,14 @@ public slots:
 
 signals:
     void cursorChanged(const QCursor& cursor);
+    // A finished drawing was added to the layer
+    void objectAdded(LayerDraw* layer, LayerDrawObject* object);
+    // The eraser or the Delete key wants these drawings removed. The listener removes them (as an undo step); with no
+    // listener the engine removes and deletes them itself.
+    void objectsRemoveRequested(LayerDraw* layer, const QList<LayerDrawObject*>& objects);
 
 private:
+    void removeObjects(const QList<LayerDrawObject*>& objects);
     void handlePathMouseDown(const QPointF& pos);
     void handlePathMouseMoved(const QPointF& pos);
     void handleLineMouseDown(const QPointF& pos);

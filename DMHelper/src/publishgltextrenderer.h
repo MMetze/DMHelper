@@ -4,19 +4,25 @@
 #include "publishglrenderer.h"
 #include "publishglscene.h"
 #include <QElapsedTimer>
+#include <QHash>
+#include <QImage>
 #include <QList>
 #include <QMatrix4x4>
 #include <QTimer>
+#include <memory>
 
 class PublishGLImage;
 class EncounterText;
 class Layer;
 class QTextDocument;
+class QThread;
 
 // Draws a text entry on the Player's Window. The text is laid out at the width it is shown at on the Player's Window,
 // in its device pixels, and drawn in horizontal strips: only the strips on screen (and the next one) are kept as
 // textures, so long texts never need one huge texture. An animated text scrolls once per shown frame (driven by the
 // window's frameSwapped), its position computed from the time since the last frame.
+// An edited text (setTextDocument while shown) is laid out and its visible strips drawn on a worker thread, while the
+// old text keeps moving; paintGL then swaps it in and only uploads the strips. Without a layout yet it's done in paintGL.
 class PublishGLTextRenderer : public PublishGLRenderer
 {
     Q_OBJECT
@@ -62,6 +68,7 @@ protected slots:
     void contentChanged();
     void layerAdded(Layer* layer);
     void handleFrameSwapped();
+    void handlePreparationFinished();
 
 protected:
     // Where and how big the text is drawn. Content units are the units of the GL scene: the scene (background
@@ -80,6 +87,17 @@ protected:
         bool operator!=(const TextLayout& other) const { return !operator==(other); }
     };
 
+    // A text laid out (and its visible strips drawn) by the worker thread, waiting for paintGL
+    struct PreparedText
+    {
+        QTextDocument* document = nullptr;  // owned; back on the renderer's thread once the job is done
+        TextLayout layout = TextLayout();
+        int imageWidth = 0;
+        int imageHeight = 0;
+        qreal textHeight = 0.0;
+        QHash<int, QImage> stripImages;     // strip index → its picture
+    };
+
     QSizeF getRotatedSizeF();
     QSizeF getRotatedTargetSizeF();
     TextLayout computeTextLayout();
@@ -87,8 +105,21 @@ protected:
     void advanceScroll();
     void paintText(QOpenGLFunctions* f);
     PublishGLImage* createStrip(int index, QOpenGLFunctions* f);
+    PublishGLImage* createStripTexture(const QImage& image, QOpenGLFunctions* f);
     void deleteStrips();
     void updateSceneRect();
+
+    // Background preparation of an edited text
+    void startPreparation(QTextDocument* document);
+    void adoptPrepared(const TextLayout& layout, QOpenGLFunctions* f);
+    void adoptPreparedDocumentOnly();
+    void finishPreparation();
+
+    // No GL, no members: safe on the worker thread. Lay document out for layout and return its size in device pixels
+    // and its height in content units; draw one strip; tell whether a strip is on screen (or next) at textPos.
+    static void layoutDocument(QTextDocument* document, const TextLayout& layout, int& imageWidth, int& imageHeight, qreal& textHeight);
+    static QImage drawStripImage(QTextDocument* document, const TextLayout& layout, int imageWidth, int imageHeight, int index);
+    static bool isStripNeeded(const TextLayout& layout, int imageHeight, qreal textHeight, qreal textPos, bool animated, int index);
 
     virtual void createShaders();
     void destroyShaders();
@@ -126,6 +157,12 @@ protected:
     QTimer _frameTimer;     // holds back the next frame when frames come faster than vsync (vsync off)
 
     bool _recreateContent;
+
+    QThread* _prepareThread;                    // the running job, if any
+    std::shared_ptr<PreparedText> _preparing;   // its data: only the job touches it until the thread has finished
+    std::shared_ptr<PreparedText> _prepared;    // a finished job, swapped in at the next paintGL
+    QTextDocument* _pendingDocument;            // the newest text, waiting for the running job (owned)
+    quint64 _prepareGeneration;                 // the running job's number
 };
 
 #endif // PUBLISHGLTEXTRENDERER_H

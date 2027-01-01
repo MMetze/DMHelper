@@ -50,8 +50,11 @@ protected:
 
     // From TemplateFrame
     virtual QObject* getFrameObject() override;
+    virtual QUndoStack* getTemplateUndoStack(TemplateObject* templateObject) override;
 
 private slots:
+    // After an undo or redo in the character's history: show its values again
+    void handleUndoIndexChanged();
     void readCharacterData();
     void handlePublishClicked();
     void editCharacterIcon();
@@ -85,6 +88,7 @@ private:
     int _currentToken;
     QString _heroForgeToken;
     QGridLayout* _conditionGrid;
+    QMetaObject::Connection _undoIndexConnection;
 };
 
 #endif // CHARACTERTEMPLATEFRAME_H

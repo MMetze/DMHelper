@@ -54,6 +54,51 @@ bool samePath(const QString& a, const QString& b)
     return canonicalA == canonicalB;
 #endif
 }
+
+// QProcess on Windows starts the child with handle inheritance on, so the child would also get copies of this
+// program's own standard handles. A MediaMTX that outlives DMHelper (a kill that doesn't take) then keeps those open:
+// when DMHelper runs under ctest they are ctest's pipes, and ctest waits for them to close. MediaMTX's own output
+// goes through the separate pipes QProcess makes for it, so it never needs ours. While this object lives, this
+// program's standard handles are not inheritable; they are set back as they were afterwards, so a child started later
+// for another purpose still gets them.
+class StandardHandleInheritanceBlock
+{
+public:
+    StandardHandleInheritanceBlock()
+    {
+#if defined(Q_OS_WIN)
+        const DWORD standardHandles[STANDARD_HANDLE_COUNT] = { STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE };
+        for(int i = 0; i < STANDARD_HANDLE_COUNT; ++i)
+        {
+            HANDLE handle = GetStdHandle(standardHandles[i]);
+            DWORD flags = 0;
+            if((handle != nullptr) && (handle != INVALID_HANDLE_VALUE) && (GetHandleInformation(handle, &flags)) &&
+               ((flags & HANDLE_FLAG_INHERIT) != 0) && (SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0)))
+                _inheritedHandles[i] = handle;
+        }
+#endif
+    }
+
+    ~StandardHandleInheritanceBlock()
+    {
+#if defined(Q_OS_WIN)
+        for(HANDLE handle : _inheritedHandles)
+        {
+            if(handle != nullptr)
+                SetHandleInformation(handle, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        }
+#endif
+    }
+
+    StandardHandleInheritanceBlock(const StandardHandleInheritanceBlock&) = delete;
+    StandardHandleInheritanceBlock& operator=(const StandardHandleInheritanceBlock&) = delete;
+
+private:
+#if defined(Q_OS_WIN)
+    static constexpr int STANDARD_HANDLE_COUNT = 3;     // input, output, error
+    HANDLE _inheritedHandles[STANDARD_HANDLE_COUNT] = { nullptr, nullptr, nullptr };    // the ones that were inheritable
+#endif
+};
 }
 
 // ---------------------------------------------------------------------------
@@ -88,7 +133,13 @@ MediaMtxQProcessRunner::~MediaMtxQProcessRunner()
     if(_process->state() != QProcess::NotRunning)
     {
         _process->kill();
-        _process->waitForFinished(DEFAULT_STOP_GRACE_MS);
+        if(!_process->waitForFinished(DEFAULT_STOP_GRACE_MS))
+        {
+            // Stuck in the system (see MediaMtxProcess::reportSurvivedStop): QProcess's own destructor would wait for
+            // it again, a long time. It is left to the system instead, with the process.
+            qWarning() << "[MediaMtxQProcessRunner] MediaMTX did not end; leaving it to the system";
+            _process->setParent(nullptr);
+        }
     }
 }
 
@@ -96,6 +147,9 @@ void MediaMtxQProcessRunner::start(const QString& program, const QStringList& ar
 {
     _pending.clear();
     _process->setWorkingDirectory(QFileInfo(arguments.isEmpty() ? program : arguments.constFirst()).absolutePath());
+
+    // QProcess creates the child process within start()
+    StandardHandleInheritanceBlock inheritanceBlock;
     _process->start(program, arguments);
 }
 
@@ -165,6 +219,8 @@ MediaMtxProcess::MediaMtxProcess(IMediaMtxProcessRunner* runner, QObject* parent
     _readinessIntervalMs(DEFAULT_READINESS_INTERVAL_MS),
     _readinessTimeoutMs(DEFAULT_READINESS_TIMEOUT_MS),
     _stopGraceMs(DEFAULT_STOP_GRACE_MS),
+    _stopKilled(false),
+    _survivedStop(false),
     _portAvailable(&MediaMtxProcess::isPortAvailable),
     _processPath(&MediaMtxProcess::processExecutablePath),
     _processKill(&MediaMtxProcess::killProcess),
@@ -180,12 +236,23 @@ MediaMtxProcess::MediaMtxProcess(IMediaMtxProcessRunner* runner, QObject* parent
     connect(_readinessTimer, &QTimer::timeout, this, &MediaMtxProcess::pollReadiness);
 
     _stopTimer->setSingleShot(true);
+    // Stopping: after the grace time a kill, after another one the report. Without waiting on the GUI thread: the
+    // process's finished signal stops the timer (handleFinished).
     connect(_stopTimer, &QTimer::timeout, this, [this]() {
-        if(_runner->isRunning())
+        if(!_runner->isRunning())
+            return;
+
+        if(!_stopKilled)
         {
             qWarning() << "[MediaMtxProcess] MediaMTX did not stop in time; killing it";
+            _stopKilled = true;
             _runner->kill();
+            if(_runner->isRunning())
+                _stopTimer->start(_stopGraceMs);
+            return;
         }
+
+        reportSurvivedStop();
     });
 
     _readinessProbe = [this](std::function<void(bool)> callback) {
@@ -341,6 +408,8 @@ bool MediaMtxProcess::start(const MediaMtxConfigSettings& settings)
     }
 
     _apiClient->setPort(_settings.apiPort);
+    _stopKilled = false;
+    _survivedStop = false;
     setState(MediaMtxState_Starting);
     qInfo() << "[MediaMtxProcess] Starting" << _binaryPath << "HTTP port" << _settings.httpPort << "ICE port" << _settings.icePort
             << "API port" << _settings.apiPort << "source port" << _settings.sourcePort;
@@ -363,6 +432,7 @@ void MediaMtxProcess::stop()
     }
 
     setState(MediaMtxState_Stopping);
+    _stopKilled = false;
     _runner->requestStop();
     _stopTimer->start(_stopGraceMs);
 }
@@ -371,6 +441,16 @@ void MediaMtxProcess::stopBlocking()
 {
     _readinessTimer->stop();
     _stopTimer->stop();
+
+    // Reported stuck already (it did not end when waited for): one more kill, no more waiting on the GUI thread
+    // (DMHelper closing)
+    if((_survivedStop) && (_runner->isRunning()))
+    {
+        _runner->kill();
+        if(_runner->isRunning())
+            return;
+    }
+
     if(_runner->isRunning())
     {
         setState(MediaMtxState_Stopping);
@@ -378,7 +458,11 @@ void MediaMtxProcess::stopBlocking()
         if(!_runner->waitForFinished(_stopGraceMs))
         {
             _runner->kill();
-            _runner->waitForFinished(_stopGraceMs);
+            if(!_runner->waitForFinished(_stopGraceMs))
+            {
+                reportSurvivedStop();
+                return;
+            }
         }
     }
 
@@ -529,6 +613,8 @@ void MediaMtxProcess::handleFinished(int exitCode, bool crashed)
 {
     _readinessTimer->stop();
     _stopTimer->stop();
+    _stopKilled = false;
+    _survivedStop = false;      // it ended after all
     removePidFile();
 
     if(_state == MediaMtxState_Stopping)
@@ -608,6 +694,21 @@ void MediaMtxProcess::fail(const QString& message)
     removePidFile();
 
     emit error(message);
+}
+
+void MediaMtxProcess::reportSurvivedStop()
+{
+    // Seen on Windows on ARM: the x64 MediaMTX ignores the kill with one thread stuck in the system, and only a
+    // restart ends it. Say so rather than report a clean stop; its ports stay in use while it lives. The PID file
+    // stays, so the next start tries to end it again (cleanupStaleInstance).
+    _readinessTimer->stop();
+    _stopTimer->stop();
+    _survivedStop = true;
+    _errorMessage = QStringLiteral("MediaMTX (process %1) did not stop when told to. Its ports stay in use until it ends; "
+                                   "restarting the computer ends it.").arg(_runner->processId());
+    qCritical() << "[MediaMtxProcess]" << _errorMessage;
+    setState(MediaMtxState_Error);
+    emit error(_errorMessage);
 }
 
 void MediaMtxProcess::writePidFile()

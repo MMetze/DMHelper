@@ -45,7 +45,7 @@ The new map has no initiative and the initiative panel starts collapsed, since t
 
 Pictures (PNG, JPEG and the other usual formats) and videos (MP4 and others that VLC can play) both work. A video
 map plays on the Player's Window; in your own view you see a still frame from it.
-<!-- VERIFY: the DM view of a video map shows a still, the Player's Window plays it (M42/M65). -->
+<!-- VERIFY (user): the DM view of a video map shows a still, the Player's Window plays it (M42/M65). -->
 
 You can also drag a picture or video file from your file manager straight onto the campaign tree. The **New Entry**
 dialog opens with the file already filled in.
@@ -96,7 +96,7 @@ in the backup folder with `pre-v3-1` in its name. Older versions of DMHelper can
 If you keep a big library of maps, the Maps manager helps you find the right one.
 
 1. On the **DMHelper** tab, click **Maps**. The **DMHelper Map Manager** opens.
-2. Next to **Location:**, click the folder button to add a folder to scan. Add as many folders as you like; DMHelper
+2. Next to **Location:**, click the plus button (*Browse to find another folder*) to add a folder to scan. Add as many folders as you like; DMHelper
    searches them and everything inside them.
 3. Browse the folders on the left, and click a file to see a preview. Double-click a picture (or click the
    magnifier) to see it full size; press <kbd>Esc</kbd> or <kbd>Enter</kbd> to close it.
@@ -108,8 +108,9 @@ so a folder of variants stays readable.
 `#forest cave` finds files tagged *forest* with "cave" in the name. The **...** button lets you pick tags from a list,
 and the clear button empties the filter.
 
-**Tag your maps.** Select one or more files and type tags in the tag box below the preview. With several files
-selected, the tags you type are *added* to each file's own tags. **Auto Tag...** suggests tags from folder and file
+**Tag your maps.** Select one or more files and type tags in the **Tags:** box below the preview. They're stored when
+you press <kbd>Enter</kbd> or click somewhere else. With several files selected, the tags you type are *added* to each
+file's own tags. **Auto Tag...** suggests tags from folder and file
 names for the selected files.
 
 **Use a map.**
@@ -119,10 +120,8 @@ names for the selected files.
   The new layer goes just above the map's existing pictures, so the grid, tokens and fog stay on top.
 
 The list of folders and your tags are saved with DMHelper's settings, not in any campaign, and your map files are
-never moved or changed. **Remove** (the folder button with the minus) takes a folder off the list without deleting
-anything.
-<!-- VERIFY: the tag edit box location and how tags are committed (Enter or leaving the box, mapmanagerdialog.cpp:670);
-     the folder add/remove/refresh buttons' icons. -->
+never moved or changed. The buttons next to **Location:** also *Refresh the scan of this location* (the round arrow)
+and *Remove this location from the list to scan*, which takes a folder off the list without deleting anything.
 
 ## Move around a map {#maps-navigate}
 
@@ -131,15 +130,11 @@ player camera](#player-camera)).
 
 | To | Do this |
 |---|---|
-| Zoom in or out | Hold <kbd>Ctrl</kbd> and turn the mouse wheel, or use the zoom buttons at the left of the **Map** tab |
+| Zoom in or out | Hold <kbd>Ctrl</kbd> and turn the mouse wheel, or use **Zoom in** and **Zoom out** at the left of the **Map** tab (the magnifying glasses with + and −) |
 | See the whole map | **Zoom to fit the entire battle** on the **Map** tab (the button with four arrows) |
-| Zoom into an area | **Select an area to zoom into** on the **Map** tab, then drag a box |
-| Move the map | Hold <kbd>Space</kbd> (or <kbd>Ctrl</kbd>) and drag, or use the scroll bars |
+| Zoom into an area | **Select an area to zoom into** on the **Map** tab (the dashed box with a magnifying glass), then drag a box |
+| Move the map | Hold <kbd>Space</kbd> (or <kbd>Ctrl</kbd>) and drag, drag with the middle mouse button, or use the scroll bars |
 | Stop the current tool | Press <kbd>Esc</kbd> |
-
-<!-- VERIFY: the Map tab zoom buttons have no text labels (tooltips "Zoom in", "Zoom out", "Zoom to fit the entire
-     battle", "Select an area to zoom into"); describe them by icon once screenshots exist. Middle-button drag pans
-     too (M28). The old map view's "Center View" right-click item is gone with MapFrame. -->
 
 DMHelper remembers where you were looking on each map.
 
@@ -162,7 +157,7 @@ has no units: use 5 for 5-foot squares, or 10 for a world map where a square is 
 A battle without a grid layer counts 5 per square of its grid size. Battles from older versions that had their own
 distance **Scale** keep it: with a grid it becomes the grid's **Dist.**, without one it still counts that distance per
 1,000 pixels of the picture.
-<!-- VERIFY: an old battle with Scale > 0 and a grid shows the converted Dist. (scale x grid size / 1000, rounded). -->
+<!-- VERIFY (user): an old battle with Scale > 0 and a grid shows the converted Dist. (scale x grid size / 1000, rounded). -->
 
 ## World maps and party travel {#maps-world}
 
@@ -185,6 +180,13 @@ on a token layer; if the map has none, DMHelper adds one called **Party**. A tok
 token doesn't turn the map into a battle.
 
 When the map is published, the party token shows on the Player's Window too. Its position is saved with the map.
+
+**Undo** takes back showing or hiding the party, choosing another token picture, and dragging the token (see [Undo and
+redo](#workspace-undo)).
+
+<!-- VERIFY (user): party undo read from code (BattleFrame party setters → UndoLayerSettings; the token drag is part of the
+     move gesture, UndoBattleMove) and checked by the smoke test (settings_undo, picture and Show Party); not yet tried
+     in the app. -->
 
 Moving the token is just a picture of where the party is. It doesn't move time on or track the route; use the
 **Path** tool to measure a journey, and the calendar to move the date on (see [Time, counters and
@@ -212,7 +214,9 @@ Markers pin notes to places on the map: towns, dungeons, rumours, the place the 
 - **Read:** click a marker to show or hide its description.
 - **Jump to the linked entry:** <kbd>Ctrl</kbd>+click the marker.
 - **Delete:** right-click it and choose **Delete Marker...**, or click **Delete Marker** in its dialog. You're asked
-  to confirm, and there's no undo.
+  to confirm.
+
+Adding, moving, editing and deleting markers can be undone (see [Undo and redo](#workspace-undo)).
 
 The **Edit Marker** dialog has:
 
@@ -226,7 +230,7 @@ The **Edit Marker** dialog has:
 
 **Show Markers** in the toolbox's **Display** group shows or hides all markers. On the Player's Window, players only see markers
 that are visible to players, and only while **Show Markers** is on. Descriptions are never shown to players.
-<!-- VERIFY: marker descriptions don't appear on the Player's Window (M19: description toggle is DM-only). -->
+<!-- VERIFY (user): marker descriptions don't appear on the Player's Window (M19: description toggle is DM-only). -->
 
 ::: tip
 Use private markers as your own notes ("secret door here", "the bandits camp here on day 3"), and visible markers

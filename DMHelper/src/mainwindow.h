@@ -7,6 +7,7 @@
 #include "dmconstants.h"
 #include "optionscontainer.h"
 #include "campaigntreeactivestack.h"
+#include "undocampaignobject.h"
 #include <QMainWindow>
 #include <QLabel>
 #include <QList>
@@ -51,7 +52,7 @@ namespace Ui {
 class MainWindow;
 }
 
-class MainWindow : public QMainWindow
+class MainWindow : public QMainWindow, public UndoTreeTarget
 {
     Q_OBJECT
 
@@ -60,6 +61,10 @@ public:
     ~MainWindow();
 
     static const int DEFAULT_MRU_FILE_COUNT = 10;
+
+    // UndoTreeTarget: the campaign tree's undo steps (add, delete, move)
+    virtual void releaseTreeObject(CampaignObjectBase* object) override;
+    virtual void showTreeChange(const QUuid& selectId) override;
 
 public slots:
     void newCampaign();
@@ -136,6 +141,8 @@ signals:
     void openUsersGuide();
 
 protected:
+    // Undo/Redo keys in a field with nothing of its own to undo go to the window's Undo/Redo (the entry's history)
+    virtual bool eventFilter(QObject* watched, QEvent* event) override;
     virtual void showEvent(QShowEvent * event);
     virtual void closeEvent(QCloseEvent * event);
     virtual void resizeEvent(QResizeEvent *event);
@@ -181,6 +188,8 @@ protected slots:
     void updateClock();
     void handleCustomContextMenu(const QPoint& point);
     void handleTreeItemChanged(QStandardItem * item);
+    void handleTreeObjectDropped(const QUuid& objectId, const QUuid& oldParentId, int oldRow);
+    void handleFocusChanged(QWidget* oldWidget, QWidget* newWidget);
     void handleTreeItemSelected(const QModelIndex & current, const QModelIndex & previous);
     void handleTreeItemDoubleClicked(const QModelIndex & index);
     void handleTreeItemExpanded(const QModelIndex & index);

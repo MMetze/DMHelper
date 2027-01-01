@@ -203,4 +203,4 @@ v3.9 is the largest feature release to date. The headline change is a complete o
 
 ---
 
-**Full Changelog:** [v3.8.0...v3.9.0](https://github.com/dmhelper/dmhelper/compare/v3.8.0...v3.9.0)
+**Full Changelog:** [v3.8...v3.9](https://github.com/MMetze/DMHelper/compare/v3.8...v3.9)

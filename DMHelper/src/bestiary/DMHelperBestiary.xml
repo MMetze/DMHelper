@@ -1,6 +1,6 @@
 <!DOCTYPE DMHelperBestiaryXML>
 <root>
- <bestiary majorversion="2" minorversion="3">
+ <bestiary majorversion="2" minorversion="4">
   <monster alignment="lawful evil" armor_class="17" challenge_rating="10" charisma="18" charismaMod="4" charismaSave="4" condition_immunities="" constitution="15" constitutionMod="2" constitutionSave="6" damage_immunities="" damage_resistances="" damage_vulnerabilities="" dexterity="9" dexterityMod="-1" dexteritySave="-1" experience="5900" hit_dice="18d10+36" hit_points="135" intelligence="18" intelligenceMod="4" intelligenceSave="8" languages="Deep Speech, telepathy 120 ft." legendary="3" name="Aboleth" private="0" senses="darkvision 120 ft., passive Perception 20" size="Large" skills="Con +6, Int +8, History +12, Wis +6, Perception +10" speed="10 ft., swim 40 ft." strength="21" strengthMod="5" strengthSave="5" subtype="" type="aberration" wisdom="15" wisdomMod="2" wisdomSave="6">
    <legendary_actions>
     <entry attack_bonus="0" damage="---" desc="The aboleth makes a Wisdom (Perception) check." name="Detect"/>

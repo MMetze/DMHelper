@@ -35,6 +35,6 @@ Warnings are about things you can't easily undo.
 
 Where DMHelper has a known limitation, the guide says so plainly, with a reference such as (K12) that the DMHelper
 team uses to track it.
-<!-- VERIFY: Cmd vs Ctrl on macOS for the QShortcuts (Qt maps Ctrl to Cmd on macOS by default). -->
+<!-- VERIFY (user): Cmd vs Ctrl on macOS for the QShortcuts (Qt maps Ctrl to Cmd on macOS by default). -->
 
 **Credits and licences** are at the end of the *Getting Started* guide and under **About** on the **DMHelper** tab.

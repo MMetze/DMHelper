@@ -51,7 +51,14 @@ for things that sit on the map: a wagon, a statue, a portal, a swirling vortex.
 - **Attach to a token**: right-click it and choose **Link Effect...**, then pick a combatant. The effect then moves
   with that combatant, which is perfect for an aura or a light carried by a character. **Unlink Effect** detaches it.
 
-<!-- VERIFY: linked effects follow the combatant when it moves (B14). -->
+**Undo** takes back adding, duplicating, moving, rotating and deleting effects, including **Apply & Delete Effect**
+(see [Undo and redo](#workspace-undo)). Changes made in an effect's settings are one step too, for all the effects
+you edited at once.
+
+<!-- VERIFY (user): effect settings undo read from code and checked by the smoke test (layer_undo); not yet tried in the app. -->
+
+
+<!-- VERIFY (user): linked effects follow the combatant when it moves (B14). -->
 
 ### Effect settings {#effects-settings}
 
@@ -101,7 +108,7 @@ When a fireball goes off, DMHelper can roll everyone's saving throw and apply th
    - **Apply & Delete Effect** applies the damage and removes the effect from the map.
 
 If nobody is inside the effect, DMHelper tells you so.
-<!-- VERIFY: the Apply Effects dialog flow (dicerolldialogcombatants.cpp:189), the per-row advantage/disadvantage
+<!-- VERIFY (user): the Apply Effects dialog flow (dicerolldialogcombatants.cpp:189), the per-row advantage/disadvantage
      controls and their labels, and whether the dialog stays open after Apply Effect. -->
 
 There's no automatic attack roll against Armor Class: for attacks, roll with **Roll Dice** (see [Dice](#ref-dice)) and
@@ -127,10 +134,10 @@ Open the spellbook with **Spellbook** on the **DMHelper** tab, or <kbd>Ctrl</kbd
 - Find a spell by typing its name, or step through the spells with the arrow buttons (or the <kbd>Left</kbd> and
   <kbd>Right</kbd> keys).
 - **New Spell** adds a spell. **Delete Spell** removes the current one, after you confirm.
-- Edit the spell's details: level, school, casting time, range, components, duration, classes, ritual and
-  description.
-- **Rolls** holds the dice the spell uses (for example `8d6`), and **conditions** the conditions it applies, both as
-  comma-separated lists.
+- Edit the spell's details: **Level:**, **School:**, **Casting Time:**, **Range:**, **Components:**, **Duration:**,
+  **Classes:**, **Ritual:** and **Description**.
+- **Rolls:** holds the dice the spell uses (for example `8d6`), and **Effect Conditions (CSV):** the conditions it
+  applies, both as comma-separated lists.
 
 Under **Effect**, choose the shape the spell places when it's cast:
 
@@ -139,13 +146,11 @@ Under **Effect**, choose the shape the spell places when it's cast:
 - whether the shape is active, its colour and **Opacity**;
 - a picture (token) to show with it: type a file name or click **...**, and rotate it with the arrow buttons.
 
-<!-- VERIFY: the spell sheet's field labels (they come from resources/ui/spellbook5e.ui) and the "Rolls" /
-     "conditions" field names. -->
-
 Changes are saved to the spellbook file when you close the spellbook window. The spellbook is shared by all your
 campaigns that use it; it isn't part of any one campaign.
 
-The D&D 5e (2014 and 2024) rule sets come with a spellbook. The 2e, 3.5e and Daggerheart rule sets don't.
+The D&D 5e (2014 and 2024) rule sets come with a spellbook. The 2e, 3.5e, Daggerheart, Shadowdark and Deathbringer
+rule sets don't.
 
 ::: note
 There's no button to import or export a whole spellbook. To share spells, include them in a campaign export (see

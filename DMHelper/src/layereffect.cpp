@@ -13,6 +13,15 @@ const qreal LAYEREFFECT_MORPH_FACTOR = 1.0 / 1000000.0;
 const int LAYEREFFECT_PREVIEWSIZE = 512;
 const int LAYEREFFECT_TIMERPERIOD = 30;
 
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_WIDTH = "width";
+static const char* const SETTINGS_KEY_HEIGHT = "height";
+static const char* const SETTINGS_KEY_THICKNESS = "thickness";
+static const char* const SETTINGS_KEY_DIRECTION = "direction";
+static const char* const SETTINGS_KEY_SPEED = "speed";
+static const char* const SETTINGS_KEY_MORPH = "morph";
+static const char* const SETTINGS_KEY_COLOR = "color";
+
 const char *vertexShaderSourceRGBColor = "#version 410 core\n"
                                          "layout (location = 0) in vec3 aPos;   // the position variable has attribute position 0\n"
                                          "layout (location = 1) in vec3 aColor; // the color variable has attribute position 1\n"
@@ -204,6 +213,36 @@ bool LayerEffect::defaultShader() const
 bool LayerEffect::hasSettings() const
 {
     return true;
+}
+
+QVariantMap LayerEffect::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_WIDTH), _effectWidth);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_HEIGHT), _effectHeight);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_THICKNESS), _effectThickness);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_DIRECTION), _effectDirection);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_SPEED), _effectSpeed);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_MORPH), _effectMorph);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLOR), _effectColor);
+    return state;
+}
+
+void LayerEffect::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.isEmpty())
+        return;
+
+    setEffectWidth(state.value(QString::fromLatin1(SETTINGS_KEY_WIDTH), _effectWidth).toInt());
+    setEffectHeight(state.value(QString::fromLatin1(SETTINGS_KEY_HEIGHT), _effectHeight).toInt());
+    setEffectThickness(state.value(QString::fromLatin1(SETTINGS_KEY_THICKNESS), _effectThickness).toInt());
+    setEffectDirection(state.value(QString::fromLatin1(SETTINGS_KEY_DIRECTION), _effectDirection).toInt());
+    setEffectSpeed(state.value(QString::fromLatin1(SETTINGS_KEY_SPEED), _effectSpeed).toInt());
+    setEffectMorph(state.value(QString::fromLatin1(SETTINGS_KEY_MORPH), _effectMorph).toInt());
+    setEffectColor(state.value(QString::fromLatin1(SETTINGS_KEY_COLOR), _effectColor).value<QColor>());
+
+    // The DM's preview, as the settings dialog leaves it
+    applySize(_size);
 }
 
 DMHelper::LayerType LayerEffect::getType() const

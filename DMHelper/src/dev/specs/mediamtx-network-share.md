@@ -314,7 +314,19 @@ To confirm in the spike: `udp+mpegts` bound to `127.0.0.1`; H.264 from a UDP TS 
   as `[MediaMTX]`.
 - **Ready:** `GET /v3/info` every 200 ms, 10 s timeout → start the encoder → poll `GET /v3/paths/get/table` until the
   path is ready → **Live**.
-- **Stop:** encoder first, then `terminate()`, 2 s, `kill()`; remove the PID file. The same on app exit.
+- **Stop:** encoder first, then `terminate()`, 2 s, `kill()`; remove the PID file. The same on app exit. If the
+  process is still running 2 s after the kill, the state is Error ("did not stop when told to"), not Stopped, and the
+  PID file stays so the next start tries to end it. Seen on Windows on ARM (2026-12-31): the emulated x64 MediaMTX
+  ignored the kill with one thread stuck in the system, kept its ports, and only a restart ended it.
+  - The asynchronous stop never waits on the GUI thread: a timer kills after the grace time and reports after a second
+    one; the process's `finished` signal stops it.
+  - Once reported stuck, the exit stop (`stopBlocking`) only kills again, without waiting. The runner's destructor
+    waits the grace time once, then leaves a still-running `QProcess` to the system (its own destructor would wait
+    again).
+- **Handles (Windows):** `QProcess` starts the child with handle inheritance on, so DMHelper's own standard handles are
+  made non-inheritable for the duration of each start (`StandardHandleInheritanceBlock` around `QProcess::start`, which
+  creates the process) and set back afterwards. Otherwise a MediaMTX that outlives DMHelper keeps the parent's pipes
+  open (under ctest, ctest waits for them until its timeout).
 - **Crash while live:** Error, "MediaMTX stopped unexpectedly", **Restart**.
 - Binary location: Windows `<app>/mediamtx/mediamtx.exe`; macOS `DMHelper.app/Contents/Helpers/mediamtx`; Linux
   AppImage `usr/bin/mediamtx` (deferred).

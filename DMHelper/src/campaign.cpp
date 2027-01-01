@@ -14,9 +14,12 @@
 #include "overlaycounter.h"
 #include "overlayfear.h"
 #include "overlaytimer.h"
+#include "layerreference.h"
+#include "layerscene.h"
 #include <QDomDocument>
 #include <QDomElement>
 #include <QHash>
+#include <QSet>
 #include <QDebug>
 
 static int sanitizeTokenHealthBarMode(int mode)
@@ -194,6 +197,9 @@ void Campaign::postProcessXML(const QDomElement &element, bool isImport)
     internalPostProcessXML(element, isImport);
     CampaignObjectBase::postProcessXML(element, isImport);
 
+    // Every entry has its layers now: resolve the references to entries that come later in the file
+    resolveLayerReferences();
+
     // DEPRECATED v2.0
     // This is compatibility mode only to avoid an "unknown" node when importing an old-style campaign
     EncounterText* notesObject = dynamic_cast<EncounterText*>(searchDirectChildrenByName("Notes"));
@@ -242,6 +248,48 @@ void Campaign::beginBatchChanges()
     _batchChanges = true;
     _changesMade = false;
     _dirtyMade = false;
+}
+
+void Campaign::addUnresolvedLayerReference(LayerReference* reference)
+{
+    if((reference) && (!_unresolvedLayerReferences.contains(reference)))
+        _unresolvedLayerReferences.append(reference);
+}
+
+int Campaign::resolveLayerReferences()
+{
+    if(_unresolvedLayerReferences.isEmpty())
+        return 0;
+
+    // Taken first: nothing here may add to the list it walks
+    const QList<QPointer<LayerReference>> references = _unresolvedLayerReferences;
+    _unresolvedLayerReferences.clear();
+
+    int unresolved = 0;
+    QSet<LayerScene*> changedScenes;
+    for(const QPointer<LayerReference>& reference : references)
+    {
+        if(!reference)
+            continue;
+
+        // A reference can already be resolved here, by another one that points at it
+        if((reference->getReferenceLayer()) || (reference->resolveReference(this, true)))
+        {
+            if(reference->getLayerScene())
+                changedScenes.insert(reference->getLayerScene());
+        }
+        else
+        {
+            ++unresolved;
+        }
+    }
+
+    // The scene gave its layers their scale while the reference was still empty (LayerScene::postProcessXML)
+    for(LayerScene* scene : std::as_const(changedScenes))
+        scene->updateLayerScales();
+
+    qDebug() << "[Campaign] Resolved " << (references.count() - unresolved) << " of " << references.count() << " layer references to entries later in the file";
+    return unresolved;
 }
 
 void Campaign::endBatchChanges()

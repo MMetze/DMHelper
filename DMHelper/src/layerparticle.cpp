@@ -14,6 +14,17 @@
 const int LAYERPARTICLE_PREVIEWSIZE = 512;
 const int LAYERPARTICLE_TIMERPERIOD = 30;
 
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_COUNT = "count";
+static const char* const SETTINGS_KEY_SPEED = "speed";
+static const char* const SETTINGS_KEY_DIRECTION = "direction";
+static const char* const SETTINGS_KEY_ANGLE = "angle";
+static const char* const SETTINGS_KEY_COLOR = "color";
+static const char* const SETTINGS_KEY_LENGTH = "length";
+static const char* const SETTINGS_KEY_OPACITY = "opacity";
+static const char* const SETTINGS_KEY_WIDTH = "width";
+static const char* const SETTINGS_KEY_MOVEMENT = "movement";
+
 // Vertex shader: 3D particle lines with animated falling
 const char *particleVertexShaderSource = "#version 410 core\n"
     "layout (location = 0) in vec3 aBasePos;\n"
@@ -119,6 +130,38 @@ bool LayerParticle::defaultShader() const
 bool LayerParticle::hasSettings() const
 {
     return true;
+}
+
+QVariantMap LayerParticle::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COUNT), _particleCount);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_SPEED), _rainSpeed);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_DIRECTION), _rainDirection);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_ANGLE), _rainAngle);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLOR), _rainColor);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_LENGTH), _rainLength);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_OPACITY), _rainOpacity);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_WIDTH), _rainWidth);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_MOVEMENT), _rainMovement);
+    return state;
+}
+
+void LayerParticle::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.isEmpty())
+        return;
+
+    setParticleCount(state.value(QString::fromLatin1(SETTINGS_KEY_COUNT), _particleCount).toInt());
+    setRainSpeed(state.value(QString::fromLatin1(SETTINGS_KEY_SPEED), _rainSpeed).toInt());
+    setRainDirection(state.value(QString::fromLatin1(SETTINGS_KEY_DIRECTION), _rainDirection).toInt());
+    setRainAngle(state.value(QString::fromLatin1(SETTINGS_KEY_ANGLE), _rainAngle).toInt());
+    setRainColor(state.value(QString::fromLatin1(SETTINGS_KEY_COLOR), _rainColor).value<QColor>());
+    setRainLength(state.value(QString::fromLatin1(SETTINGS_KEY_LENGTH), _rainLength).toInt());
+    setRainOpacity(state.value(QString::fromLatin1(SETTINGS_KEY_OPACITY), _rainOpacity).toInt());
+    setRainWidth(state.value(QString::fromLatin1(SETTINGS_KEY_WIDTH), _rainWidth).toInt());
+    setRainMovement(state.value(QString::fromLatin1(SETTINGS_KEY_MOVEMENT), _rainMovement).toInt());
+    refreshDMPreview();
 }
 
 DMHelper::LayerType LayerParticle::getType() const

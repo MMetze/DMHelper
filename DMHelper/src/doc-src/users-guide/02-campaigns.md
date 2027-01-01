@@ -4,7 +4,7 @@
 Writer brief (WP3, order 1). Written 2026-12-05 from code (mainwindow.cpp, campaigntree.cpp, exportworker.cpp,
 objectimportworker.cpp, optionscontainer.cpp). Labels from docs-project/ui-labels.md.
 Inventory: C01-C08, C19, A03, A04, A11, A12, A14. Smoke: S02, S12, S13.
-Constraints: K8 - export copies only some assets (listed exactly below). K20 - Undo/Redo covers text entries only (no undo for tree operations).
+Constraints: K8 - export copies only some assets (listed exactly below). K20 - Undo/Redo covers text entries, the campaign tree (add, remove, move, rename, icon, publish transitions) and battle/map tokens, effects, markers, fog and drawings, combat state, character sheets, layers, grid and party settings, the party picture and sound track settings (all since 2026-12-31); not the ruleset, calendar or soundboard.
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
@@ -16,7 +16,9 @@ tidy, and moving content between campaigns.
 
 1. On the **DMHelper** tab, click **New**.
 2. Type a **Campaign Name**.
-3. Pick a **Rule Template**: **DnD 5e 2014**, **DnD 5e 2024**, **DnD 3.5e**, **DnD 2e** or **Daggerheart**.4. Click **OK**.
+3. Pick a **Rule Template**: **DnD 5e 2014** (where the dialog always starts), **DnD 5e 2024**, **DnD 3.5e**,
+   **DnD 2e**, **Daggerheart**, **Shadowdark** or **Deathbringer**.
+4. Click **OK**.
 
 Choosing a rule template fills in the rest of the dialog for you: the **Initiative** rule, the **Movement Style**, the
 character and monster templates and the bestiary file. You can leave those alone; the [Preferences
@@ -51,7 +53,7 @@ All of these are on the **DMHelper** tab:
 | **Save As** | Saves to a new file, and carries on working in the new one. If you cancel, nothing changes. |
 | **Close** | Closes the campaign and goes back to the welcome page. |
 
-<!-- VERIFY: Ctrl+S saves while the DMHelper tab is showing (btnPreferences also has Ctrl+S in ribbontabfile.ui). -->
+<!-- VERIFY (user): Ctrl+S saves while the DMHelper tab is showing (btnPreferences also has Ctrl+S in ribbontabfile.ui). -->
 
 When you close a campaign (or DMHelper itself, or open a different campaign) with unsaved changes, DMHelper asks
 **Would you like to save the current campaign before proceeding?** Choose **Yes** to save, **No** to throw the
@@ -65,7 +67,7 @@ The welcome page lists your **Recent Campaigns**; click one to open it. The same
 **Open**. You can set how many campaigns the list keeps in **Options**.
 
 If your recent list holds exactly one campaign, DMHelper opens it automatically when it starts.
-<!-- VERIFY: auto-open happens only when the MRU list has exactly one entry (mainwindow.cpp:1438). Intended? -->
+<!-- VERIFY (user): auto-open happens only when the MRU list has exactly one entry (mainwindow.cpp:1438). Intended? -->
 
 ### Autosave {#campaign-autosave}
 
@@ -73,8 +75,8 @@ Autosave is on by default. Once a minute, if anything has changed, DMHelper save
 exactly as if you'd clicked **Save**. Turn it off in **Options** if you'd rather save by hand.
 
 Autosave isn't a separate recovery copy: it overwrites your campaign file. If the campaign has never been saved,
-autosave will ask you where to save it. <!-- VERIFY: an unsaved new campaign pops up the Save dialog after a
-minute (MainWindow::handleAutoSaveExpired calls saveCampaign). -->
+autosave opens the **Save Campaign** dialog within a minute or two to ask you where to save it. If you cancel, it asks
+again at the next autosave.
 
 ### Backups {#campaign-backups}
 
@@ -164,12 +166,18 @@ battles automatically, so untick anyone who's missing a session.
 
 ### Remove entries {#campaign-remove}
 
-Select the entry and click **Remove** on the **Campaign** tab (or right-click it and choose **Remove Item**), then
-confirm. **Everything inside the entry is removed with it.**
+Select the entry and click **Remove** on the **Campaign** tab (or right-click it and choose **Remove Item**).
+**Everything inside the entry is removed with it**, so an entry with others inside it asks you to confirm first.
 
-::: warning
-There's no undo for removing an entry (or for anything else in the campaign tree). If you remove something by
-mistake, close the campaign without saving and reopen it, or open the latest copy from the backup folder.
+Removed something by mistake? Click **Undo** under the tree (or press <kbd>Ctrl</kbd>+<kbd>Z</kbd> while the tree has
+the focus): the entry comes back where it was, with everything inside it. Undo also takes back adding, moving
+(dragging), renaming and changing the icon of entries, for your last 50 steps in the tree, until you close the
+campaign.
+
+::: note
+Undoing the removal of a character puts it back in the tree, but not back into the battles it was in: add it to
+those again. Changes made inside an entry, like moving a battle's tokens, have their own undo (see
+[Undo and redo](#workspace-undo)).
 :::
 
 ### Go back and forward {#campaign-history}
@@ -209,7 +217,7 @@ one campaign into another, or share them with another DM.
 
 ::: note
 **Referenced Files** only works together with **Campaign File**. Tick both to get a complete export.
-<!-- VERIFY: with Campaign File unticked, nothing is exported (exportworker.cpp:80-84). The two tooltips still
+<!-- VERIFY (user): with Campaign File unticked, nothing is exported (exportworker.cpp:80-84). The two tooltips still
      mention DMClient; see the review notes. -->
 :::
 
@@ -248,7 +256,7 @@ Imported entries become part of your campaign the next time you save.
 If you import entries that are already in the campaign (for example, you exported an adventure, changed the export
 in another campaign, and are bringing it back), the existing entries are **updated in place** rather than added a
 second time. If DMHelper has to create duplicates to avoid losing anything, it tells you afterwards.
-<!-- VERIFY: re-importing into the same campaign updates the existing entries (ObjectImportWorker::importObject merges
+<!-- VERIFY (user): re-importing into the same campaign updates the existing entries (ObjectImportWorker::importObject merges
      by ID via copyValues). The 2020 guide said this failed and needed a _baseID edit; that's no longer the case in
      code. -->
 
@@ -264,7 +272,7 @@ sub-folders of it.
 If a file can't be found when you open a campaign, DMHelper tells you which one and lets you pick a replacement. If
 lots of files are missing, choose the option to stop asking; DMHelper then skips the rest, and the entries that
 need them show up empty until you fix the paths.
-<!-- VERIFY: the missing-file prompt's buttons and wording (DMHFileReader::queryMissingFile), and that a replacement
+<!-- VERIFY (user): the missing-file prompt's buttons and wording (DMHFileReader::queryMissingFile), and that a replacement
      is remembered on the next save. -->
 
 ## What's saved where {#campaign-persistence}

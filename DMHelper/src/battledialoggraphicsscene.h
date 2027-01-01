@@ -110,6 +110,18 @@ signals:
     void itemMouseUp(QGraphicsPixmapItem* item);
     void itemMouseDoubleClick(QGraphicsPixmapItem* item);
 
+    // Any mouse press and release in the scene, before the scene handles it: whatever moved in between is one undo step
+    void mouseGestureStarted();
+    void mouseGestureFinished();
+
+    // The DM confirmed deleting these effects (context menu or Delete key); the frame removes them
+    void effectsRemoveRequested(const QList<BattleDialogModelEffect*>& effects);
+
+    // The effect settings dialog was confirmed: emitted just before and just after its values are applied to the
+    // effects (the frame records them for undo)
+    void effectsAboutToBeEdited(const QList<BattleDialogModelEffect*>& effects);
+    void effectsEdited(const QList<BattleDialogModelEffect*>& effects);
+
     void itemChangeLayer(BattleDialogModelObject* effect);
     void itemLink(BattleDialogModelObject* item);
     void itemUnlink(BattleDialogModelObject* item);

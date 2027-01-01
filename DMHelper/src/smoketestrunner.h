@@ -36,8 +36,17 @@ private:
     void checkDice();
     void checkCalendar();
     void checkSmokeFixtures();
+    // A battle that comes before the battle it takes layers from still finds them, also after a save and reload
+    void checkLayerReferenceOrder();
+    // A grabbed Player's Window frame (transition start, still after unpublishing) keeps its colours
+    void checkOpaqueFrame();
     void checkLinkedTextSave();
     void checkLinkedTextEditor();
+    // Fog undo: backups put back exactly what was painted over, and stay small
+    void checkFowUndo();
+    void checkCombatUndo();
+    void checkLayerUndo();
+    void checkSettingsUndo();
     // Share on network (smoketestrunnerstream.cpp)
     void checkStreamConfig();
     void checkStreamSidecar();

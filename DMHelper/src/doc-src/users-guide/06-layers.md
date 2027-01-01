@@ -5,7 +5,10 @@ Writer brief (WP3, order 3). Written 2026-12-05 from the M inventory (M04, M36-M
 layermenubutton.cpp + framehost.cpp (per-pane layer buttons, 2026-12-22; was the publish ribbon), layerseditdialog.cpp (layer types, remove confirm), ribbontabmap.cpp (Clear/Fill
 label), mapframe.cpp (fill/clear confirm, undo stubs), battleframe.cpp (Draw offers to add a Drawing Layer at the top, 2026-12-30; Enter applies
 polygon). Labels from ui-labels.md.
-Constraints: no fog undo (K20). Don't describe the disabled GPU video path (LAYERVIDEO_USE_OPENGL).
+Constraints: fog and drawing undo since 2026-12-31 (K20); layer add/remove/move, row properties and layer settings
+(fog settings included) since 2026-12-31 (phase 5, undolayer.cpp); video sound/loop buttons and text entries' layers
+since phase 6 (same day); the selected layer is not undoable (a choice, like view state). Don't describe the disabled
+GPU video path (LAYERVIDEO_USE_OPENGL).
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
@@ -31,8 +34,6 @@ stays where it is and shows the layers of the entry that is now in its pane. The
 - **Click the button** (or choose **Edit Layers...** at the bottom of the list) to open the **Layers** dialog for that
   pane's entry.
 
-<!-- VERIFY: per-pane layer buttons (LayerMenuButton, bound by FrameHost); clicking the button opens the Layers dialog. -->
-
 ### The Layers dialog {#layers-dialog}
 
 Each row is one layer, with the top layer first. In a row you can:
@@ -45,19 +46,44 @@ Each row is one layer, with the top layer first. In a row you can:
 - move and resize it with **X:**, **Y:**, width and height, with the lock button keeping its proportions;
 - open its settings, for the layer types that have them.
 
-The buttons along the side:
+The buttons along the top:
 
 | Button | What it does |
 |---|---|
 | **Add Layer...** | Adds a new layer. You pick the type (see below). |
-| **Remove Layer...** | Removes the selected layer, after you confirm. There's no undo. |
-| **Move Layer upwards/backwards**, **Move Layer downwards/forewards** | Moves the selected layer up or down the stack. |
+| **Remove Layer...** | Removes the selected layer. You're only asked to confirm for a token layer that still holds tokens or effects. **Undo** brings it back (see below). |
+| **Move the layer up (in front)**, **Move the layer down (behind)** | The up arrow moves the selected layer one place up the list, in front of the layer that was above it; the down arrow moves it one place down, behind. |
 | **Scale the layer to fit the scene** and the three buttons next to it | Resize the selected layer: stretch it to the scene, fit it inside the scene, cover the scene, or go back to its original size. |
 
-The scene's overall width and height are shown at the bottom.
-<!-- VERIFY: direction of the Up/Down buttons (whether "up" means towards the top of the list / in front). -->
+The scene's overall width and height are shown next to the buttons.
 
-Changes in the Layers dialog take effect straight away; there's no **Cancel**. Close the dialog with **Close**.
+Changes in the Layers dialog take effect straight away; there's no **Cancel**. Close the dialog with the **Close**
+button at the top right.
+
+#### Undoing layer changes {#layers-undo}
+
+Removed the wrong layer, or moved one too far? Close the Layers dialog and click **Undo** (or press
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> after clicking the map). Undo takes back, one step each:
+
+- adding and removing a layer. A removed layer comes back where it was, with its picture, fog or drawings. A removed
+  token layer comes back with its tokens and effects, in their places in the initiative list;
+- moving a layer up or down;
+- renaming it, showing or hiding it, linking it, and changing its opacity, position or size. Clicking an arrow of the
+  same box several times in a row is one step;
+- a video layer's sound and looping buttons;
+- a change made in a layer's settings, such as a new picture, a blank layer's colour, a cloud or particle effect's
+  settings, or the fog's colour or texture.
+
+Layers added from the **Layers** button's menu or the **Add Layer** command, and the layers DMHelper offers to add (such
+as a **Drawing Layer** when you click **Draw**), can be undone too. Which layer is selected isn't part of the history:
+it's a choice of where to work, like zooming.
+
+The layers of a text entry's animation work the same way. Their steps are in the text entry's history, between your
+text edits.
+
+<!-- VERIFY (user): layer add/remove/move, opacity, settings and fog settings undo read from code and checked by the smoke test
+     (layer_undo); video sound/loop and text entry layers read from code (settings_undo checks the sound/loop values);
+     not yet tried in the app. -->
 
 ::: tip
 Hiding a layer for players only is a quick way to keep a secret. A layer with a hidden trapdoor, a "night" version
@@ -116,13 +142,23 @@ the map and choose **Clear Fog of War**.
 The brush size scales with the map: the brush is roughly **Size** tenths of a map square across, where the square
 size comes from the map's grid or scale. On a small map the default brush can be very large, so start with a small
 **Size**.
-<!-- VERIFY: brush width = map scale x Size / 10 px (mapframe.cpp:1545). Polygon finish by Enter works on maps as well
-     as battles (battleframe.cpp:1933 is battle-only; mapframe handles double-click/right-click). -->
 
-::: warning
-There's no undo for fog. If you reveal too much, turn **Draw/Erase** off and paint the fog back. Players only see
-the result if the map is published, so experiment with **Publish** off.
+### Undoing fog {#fog-undo}
+
+Revealed too much? Click **Undo** (or press <kbd>Ctrl</kbd>+<kbd>Z</kbd> after clicking the map). Each brush
+stroke, from pressing the mouse button to letting go, is one step, and so is each rectangle, polygon, **Clear** and
+**Fill**. Undoing a **Clear** or **Fill** can take a moment on a big map.
+
+Undo only reaches the fog changes you made since you opened the campaign: fog from an earlier session stays as it
+was saved. To cover that again, turn **Draw/Erase** off and paint the fog back.
+
+::: tip
+Players see every fog change straight away while the map is published, undone ones included. To try things out,
+turn **Publish** off first.
 :::
+
+Changing the fog's settings (colour or texture) is a step of its own, which **Undo** takes back. Fog changes made
+before it can still be undone too, but they take a little longer.
 
 ### Fog settings {#fog-settings}
 
@@ -138,7 +174,6 @@ Open the FoW layer's settings from its row in the Layers dialog. **Fog of War La
 The players see the fog exactly as it is when the map is published, and every change you make while it's published
 shows up straight away. A battle built on a map shares that map's fog, so revealing a room on the map reveals it in
 the battle too, and the other way round.
-<!-- VERIFY: shared fog between a map and a battle that references it (LayerReference). -->
 
 ## Drawing {#layers-draw}
 
@@ -160,6 +195,10 @@ Drawings are separate objects: you can select and move them, and press <kbd>Dele
 The **Eraser** removes whole drawings, not parts of them. Click on or just next to a drawing with the rubber end of the
 pencil. Drawings are saved with the map or battle.
 
+Drew, erased, deleted or moved the wrong thing? **Undo** takes it back (see [Undo and redo](#workspace-undo)). An
+erased or deleted drawing comes back where it was, in front of or behind the same drawings.
+<!-- VERIFY (user): draw / erase undo and redo checked 2026-12-31; Delete key and drag-move undo read from code. -->
+
 ::: note
 **Draw** needs a drawing layer. If you click **No** when DMHelper offers to add one, **Draw** stays off.
 :::
@@ -178,7 +217,6 @@ a map to sepia, or darken a dungeon.
 
 The colour settings are saved with the layer; the picture file itself never changes. Each picture layer has its own. Videos are colourised with an
 **Effect Video** layer's settings instead.
-<!-- VERIFY: Colorize dialog accept button label (OK?) and preset names (mapcolorizedialog.cpp:21). -->
 
 ## What's saved {#layers-persistence}
 

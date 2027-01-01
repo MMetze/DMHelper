@@ -337,6 +337,10 @@ void ObjectImportWorker::postProcessBattles(const QDomElement& campaignElement)
             QCoreApplication::processEvents();
         }
     }
+
+    // A battle read before the imported battle it refers to couldn't find that battle's layers yet
+    if(_campaign)
+        _campaign->resolveLayerReferences();
 }
 
 QDomElement ObjectImportWorker::findBattleElement(const QDomElement& element, const QString& idString)

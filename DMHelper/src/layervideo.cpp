@@ -27,6 +27,9 @@ static const char* const LAYER_VIDEO_RELOAD_ICON = ":/img/data/icon_redo.png";
 // Largest side of the layer icon (ribbon layer menu, Layers dialog), enough for the 61 px icons on high-DPI screens
 static constexpr int LAYER_VIDEO_ICON_MAX_SIZE = 128;
 
+// Key of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_FILE = "file";
+
 #ifdef LAYERVIDEO_PERF_STATS
 static const int LAYERVIDEO_STATS_REPORT_INTERVAL_MS = 5000;
 static const qint64 LAYERVIDEO_NSECS_PER_MSEC = 1000000;
@@ -475,6 +478,24 @@ void LayerVideo::editSettings()
     {
         reloadFile();
     }
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
+QVariantMap LayerVideo::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILE), _filename);
+    return state;
+}
+
+void LayerVideo::restoreSettingsState(const QVariantMap& state)
+{
+    if(!state.contains(QString::fromLatin1(SETTINGS_KEY_FILE)))
+        return;
+
+    changeFile(state.value(QString::fromLatin1(SETTINGS_KEY_FILE)).toString());
 
     if((_layerScene) && (_layerScene->getRenderer()))
         _layerScene->getRenderer()->updateRender();

@@ -3,6 +3,7 @@
 
 #include <QFrame>
 #include <QList>
+#include <QPointer>
 
 class SidePanelFrame;
 class StagingPanelFrame;
@@ -36,6 +37,9 @@ public:
     // leaves no gap. Used for Publish and for "show the initiative list" when the central battle's list is collapsed.
     void addCornerButton(QAbstractButton* button);
     void setCornerButtonAvailable(QAbstractButton* button, bool available);
+    // A part of the central pane the corner buttons must stay clear of while it's shown (the central battle's open
+    // initiative list along the right edge): the buttons move to its left. nullptr for none.
+    void setCornerClearWidget(QWidget* widget);
 
     virtual QSize minimumSizeHint() const override;
 
@@ -92,6 +96,7 @@ private:
         bool _available = false;
     };
     QList<CornerButton> _cornerButtons; // right to left
+    QPointer<QWidget> _cornerClearWidget;
     QRect _centralRect;
 };
 

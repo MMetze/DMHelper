@@ -32,6 +32,12 @@ public:
     // rect (the touch-table coordinates BattleFrame converts to the scene). False outside it.
     static bool convertWindowPosition(const QPointF& position, const QRect& scissorRect, QPointF& result);
 
+    // A grabbed frame as the opaque picture the window shows. The Player's Window is opaque, but soft effects (lights,
+    // fog edges, anti-aliased text) leave alpha below 1 in its framebuffer, and grabFramebuffer() calls the bytes
+    // premultiplied: converting them later divides the colours by that alpha and shifts them (flames turn green). The
+    // same bytes are read as straight alpha instead and the alpha dropped, so the colours stay exactly as drawn.
+    static QImage opaqueFrame(QImage frame);
+
 signals:
     void publishMouseDown(const QPointF& position);
     void publishMouseMove(const QPointF& position);

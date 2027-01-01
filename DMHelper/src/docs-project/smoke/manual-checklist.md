@@ -37,7 +37,7 @@ click the staging panel's publish button. S29 tests the modes themselves.
 ### S01 Startup, help, packaging
 - [ ] Start DMHelper (first start in a clean profile): **Welcome to DMHelper!**, then **License and Data Usage** appear. Untick updates. → main window with the welcome page.
 - [ ] Welcome page: **Getting Started Guide**, **User's Guide** open the new guides (v3.11.1 on the title page). **What's New** opens.
-- [ ] **Open the Sample Campaign** → *DMHelper Realm* loads: Party with 4 characters, Lair map, a battle.
+- [ ] **Open the Sample Campaign** → *DMHelper Realm* loads without an upgrade prompt: Party with 4 characters (level 1), Lair Map, *Room 19 Battle* and *Sanctum Battle*. Publish *Room 19 Battle*: Room 1 is visible with moonlight and a torch, Room 19 is black, no rats show.
 - [ ] **DMHelper › Help**: Discord link, both guide buttons, **Open Logs Directory...**, **Open Backup Directory...** all work.
 - [ ] **About** shows 3.11.1.
 - [ ] Close the sample **without saving**.

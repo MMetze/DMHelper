@@ -6,6 +6,7 @@ Writer brief (WP3, order 7). Written 2026-12-05 from C14/C15, R01-R12, R27-R47 a
 charactertemplateframe.ui.
 Constraints: 3.5e ships without conditions or a spellbook, like 2e. K18 - some 2e and Daggerheart bestiary numbers load
 as 0. K21 fixed 2026-12-05: challenge thresholds removed, Update All updates each D&D Beyond character in turn.
+Party picture undo since 2026-12-31 (global undo phase 6).
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
@@ -25,6 +26,8 @@ which conditions exist and how initiative works.
 | **DnD 3.5e** | D&D 3.5 | Yes | No | No |
 | **DnD 2e** | AD&D 2nd edition | Yes | No | No |
 | **Daggerheart** | Daggerheart | Yes (adversaries) | No | Yes |
+| **Shadowdark** | Shadowdark RPG | Yes (converted from D&D 5e) | No | No |
+| **Deathbringer** | Deathbringer RPG, with times downed and Prestige Talents | Yes (converted from D&D 5e, with skull ratings) | No | No |
 
 Sheets are built from templates, so the same character can't simply be moved from one rule set to another. You can
 change a campaign's templates later in **Options** (on the **Campaign** tab of that dialog), but fields that the new
@@ -36,6 +39,16 @@ Some monsters in the 2e bestiary describe several variants in one entry (for exa
 Their armour class, THAC0 or hit dice don't fit in a single number, so they show up as 0. Type the right numbers in
 when you use them. A few Daggerheart attack values have the same problem. (K18)
 :::
+
+The Shadowdark and Deathbringer bestiaries contain the monsters of the D&D 5e System Reference Document, converted
+to the Shadowdark stat line (level, AC, HP, attacks, movement, ability modifiers, alignment) by a fixed set of rules,
+not by hand. Treat the numbers as a starting point, and adjust a monster before you use it if it feels too strong or
+too weak. Each monster's **Description** says which 5e monster it came from. In a Deathbringer battle, initiative is
+by side: type a higher number for the side that starts the fight.
+<!-- VERIFY (user): a Shadowdark player checks a few converted monsters for balance. -->
+
+Both rule sets use the D&D-style battle row (initiative, HP, AC). A Shadowdark monster has fixed HP, so **Use Average
+HP** in **Add Monsters** gives 0; leave it unticked.
 
 ## Parties {#characters-parties}
 
@@ -62,7 +75,10 @@ camp.
 
 Select a party to see its page: the party's picture and a card for each character with their name, race and class,
 hit points, armour class, initiative, speed, passive Perception and ability scores. Double-click a card to open that
-character's sheet. Click the party picture to change it.
+character's sheet. Click the party picture to change it; **Undo** takes the change back (see [Undo and
+redo](#workspace-undo)).
+<!-- VERIFY (user): party picture undo read from code (PartyFrame::mouseReleaseEvent → UndoObjectValue on the party's own
+     history); not yet tried in the app. -->
 
 Publish the party (select it and click **Publish**) to show the party picture on the Player's Window.
 
@@ -71,10 +87,9 @@ same way as **D&D Beyond Sync** on a single sheet (see [Import from D&D Beyond](
 when at least one party member came from D&D Beyond. For each character with a portrait on D&D Beyond, DMHelper asks
 whether to update the picture. Click **Cancel** in the progress message to skip the character being updated; selecting
 another entry stops the rest of the update.
-<!-- VERIFY: Update All with two D&D Beyond characters (needs public characters; smoke S25). Cancel skips only the
+<!-- VERIFY (user): Update All with two D&D Beyond characters (needs public characters; smoke S25). Cancel skips only the
      current character (the queue continues), selecting another entry stops the queue (PartyFrame::partyChanged ->
      CharacterImporter::cancelUpdate). -->
-<!-- VERIFY (user): the Challenge Thresholds box is removed from partyframe.ui (code no longer fills it, K21). -->
 
 ## Create a character {#characters-new}
 
@@ -107,11 +122,24 @@ A few helpers work on most sheets:
   Right-click a row of tick boxes to change how many there are.
 - Lists (spell slot levels, experiences, features) have a right-click menu to add or remove entries.
 
-<!-- VERIFY: +/- and Up/Down nudge (intfieldkeyhandler.cpp:46), resource track right-click Edit (R24), list Add/Remove
+<!-- VERIFY (user): +/- and Up/Down nudge (intfieldkeyhandler.cpp:46), resource track right-click Edit (R24), list Add/Remove
      menus (R22), on a 5e and a Daggerheart sheet. -->
 
 Text panels such as spells or equipment are free text: DMHelper doesn't track prepared spells or carried weight for
 you.
+
+### Undoing character changes {#character-undo}
+
+Typed the wrong number? Click **Undo** (or press <kbd>Ctrl</kbd>+<kbd>Z</kbd> after clicking the sheet outside a
+text field) to take back your last change on the sheet: a field you edited, or a list entry you added or removed.
+Typing in one field in quick succession is one step. Each character keeps its own history while the campaign is
+open (see [Undo and redo](#workspace-undo)).
+
+Undo doesn't cover the tick-box counters, the conditions, the pictures or a D&D Beyond sync. Inside a text field,
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the field's own typing first.
+
+<!-- VERIFY (user): Speed field edit undo/redo checked 2026-12-31. List add/remove undo and the Ctrl+Z in a text field read
+     from code (TemplateFrame, TemplateResourceLayout writes counters directly). -->
 
 ### Conditions {#characters-conditions}
 
@@ -152,7 +180,7 @@ The **Token Editor** turns any picture into a round (or framed) token:
 
 The editor remembers your choices for next time. Default frame and mask pictures can be set in **Options** (on the
 **Campaign** tab, under **Bestiary Token Search**).
-<!-- VERIFY: the Token Editor's zoom controls and OK flow (tokeneditdialog.cpp; R59-R61). -->
+<!-- VERIFY (user): the Token Editor's zoom controls and OK flow (tokeneditdialog.cpp; R59-R61). -->
 
 ## Import from D&D Beyond {#characters-ddb}
 
@@ -173,7 +201,7 @@ up. Anything you changed by hand in DMHelper may be overwritten.
 Importing needs an internet connection and depends on D&D Beyond, which can change without notice. Not every detail
 comes across, and it works for D&D 5e characters only. Check the sheet after importing.
 :::
-<!-- VERIFY: D&D Beyond import still works against the live service (Conditional; smoke S25), and the exact dialog
+<!-- VERIFY (user): D&D Beyond import still works against the live service (Conditional; smoke S25), and the exact dialog
      buttons. -->
 
 ## Hero Forge pictures {#characters-heroforge}
@@ -186,7 +214,7 @@ If you design miniatures on Hero Forge, DMHelper can use their pictures as chara
 3. Pick one of your Hero Forge characters and the view you want: **Thumbnail**, **Perspective**, **Front** or **Top**.
 4. Choose where to save the picture. It's added to the character.
 
-<!-- VERIFY: Hero Forge flow and labels (characterimportheroforgedialog.cpp:118) - needs a Hero Forge account. -->
+<!-- VERIFY (user): Hero Forge flow and labels (characterimportheroforgedialog.cpp:118) - needs a Hero Forge account. -->
 
 ## What's saved {#characters-persistence}
 

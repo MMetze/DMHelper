@@ -31,7 +31,8 @@ LayerScene::LayerScene(QObject *parent) :
     _selected(-1),
     _dmScene(nullptr),
     _playerGLScene(nullptr),
-    _renderer(nullptr)
+    _renderer(nullptr),
+    _detachedPlayerLayers()
 {
 }
 
@@ -254,6 +255,9 @@ void LayerScene::insertLayer(int position, Layer* layer)
     if(_initialized)
         layer->initialize(sceneSize().toSize());
 
+    // A detached layer put back while the renderer that made its player's window objects is still there keeps them
+    _detachedPlayerLayers.removeAll(layer);
+
     layer->setScale(_scale);
     layer->setLayerScene(this);
     connectLayer(layer);
@@ -280,6 +284,9 @@ void LayerScene::prependLayer(Layer* layer)
     if(_initialized)
         layer->initialize(sceneSize().toSize());
 
+    // A detached layer put back while the renderer that made its player's window objects is still there keeps them
+    _detachedPlayerLayers.removeAll(layer);
+
     layer->setScale(_scale);
     layer->setLayerScene(this);
     connectLayer(layer);
@@ -305,6 +312,9 @@ void LayerScene::appendLayer(Layer* layer)
 
     if(_initialized)
         layer->initialize(sceneSize().toSize());
+
+    // A detached layer put back while the renderer that made its player's window objects is still there keeps them
+    _detachedPlayerLayers.removeAll(layer);
 
     layer->setScale(_scale);
     layer->setLayerScene(this);
@@ -370,6 +380,40 @@ Layer* LayerScene::takeLayer(int position)
     handleLayerDirty();
 
     return takenLayer;
+}
+
+Layer* LayerScene::detachLayer(int position)
+{
+    if((position < 0) || (position >= _layers.count()))
+    {
+        qDebug() << "[LayerScene] ERROR: invalid layer detach, position: " << position;
+        return nullptr;
+    }
+
+    Layer* detachedLayer = _layers.takeAt(position);
+    if(!detachedLayer)
+        return nullptr;
+
+    // As removeLayer, but the layer stays alive (no aboutToDelete): it leaves the DM view now and is drawn again when
+    // it is put back. The player's window no longer paints it. Its player side objects belong to the current
+    // renderer, which may be deleted before the layer comes back, so they are released at the next GL call.
+    if((detachedLayer->playerIsInitialized()) && (!_detachedPlayerLayers.contains(detachedLayer)))
+        _detachedPlayerLayers.append(detachedLayer);
+
+    disconnectLayer(detachedLayer);
+    if(_dmScene)
+        detachedLayer->dmUninitialize();
+    emit layerRemoved(detachedLayer);
+    detachedLayer->setLayerScene(nullptr);
+
+    resetLayerOrders();
+    if(_selected >= position)
+        --_selected;
+
+    updateLayerScales();
+    handleLayerDirty();
+
+    return detachedLayer;
 }
 
 void LayerScene::clearLayers()
@@ -708,6 +752,8 @@ void LayerScene::playerGLInitialize(PublishGLRenderer* renderer, PublishGLScene*
 
 void LayerScene::playerGLUninitialize()
 {
+    releaseDetachedLayersGL();
+
     for(int i = 0; i < _layers.count(); ++i)
         _layers[i]->playerGLUninitialize();
 
@@ -741,6 +787,8 @@ void LayerScene::playerGLPaint(QOpenGLFunctions* functions, unsigned int shaderP
     }
 
     DMH_DEBUG_OPENGL_PAINTGL();
+
+    releaseDetachedLayersGL();
 
     for(int i = 0; i < _layers.count(); ++i)
     {
@@ -789,6 +837,23 @@ void LayerScene::playerSetShaders(unsigned int programRGB, int modelMatrixRGB, i
 
     for(int i = 0; i < _layers.count(); ++i)
         _layers[i]->playerSetShaders(programRGB, modelMatrixRGB, projectionMatrixRGB, programRGBA, modelMatrixRGBA, projectionMatrixRGBA, alphaRGBA);
+}
+
+void LayerScene::releaseDetachedLayersGL()
+{
+    if(_detachedPlayerLayers.isEmpty())
+        return;
+
+    const QList<QPointer<Layer>> detachedLayers = _detachedPlayerLayers;
+    _detachedPlayerLayers.clear();
+
+    for(const QPointer<Layer>& layer : detachedLayers)
+    {
+        // Still out of the scene: its objects and its pointers into the renderer go now, a new renderer makes them
+        // again when the layer is back
+        if((layer) && (!_layers.contains(layer.data())) && (layer->playerIsInitialized()))
+            layer->playerGLUninitialize();
+    }
 }
 
 void LayerScene::handleLayerDirty()

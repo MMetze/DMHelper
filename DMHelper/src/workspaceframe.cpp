@@ -26,6 +26,7 @@ WorkspaceFrame::WorkspaceFrame(QWidget *parent) :
     _overlayOpen(false),
     _applicationFilterInstalled(false),
     _cornerButtons(),
+    _cornerClearWidget(),
     _centralRect()
 {
 }
@@ -69,12 +70,31 @@ void WorkspaceFrame::setCornerButtonAvailable(QAbstractButton* button, bool avai
     }
 }
 
+void WorkspaceFrame::setCornerClearWidget(QWidget* widget)
+{
+    if(_cornerClearWidget == widget)
+        return;
+
+    if(_cornerClearWidget)
+        _cornerClearWidget->removeEventFilter(this);
+
+    _cornerClearWidget = widget;
+    if(_cornerClearWidget)
+        _cornerClearWidget->installEventFilter(this);
+
+    updateCornerButtons();
+}
+
 void WorkspaceFrame::updateCornerButtons()
 {
     // The visible part of the central pane: a staging panel on the right covers its right edge
     int right = _centralRect.left() + _centralRect.width();
     if((_staging) && (_staging->isVisible()) && (_staging->getSide() == Qt::RightEdge))
         right = qMin(right, _staging->geometry().left());
+
+    // A part of the central pane with its own buttons along the top (the battle's initiative list) keeps them usable
+    if((_cornerClearWidget) && (_cornerClearWidget->isVisible()) && (isAncestorOf(_cornerClearWidget)))
+        right = qMin(right, _cornerClearWidget->mapTo(this, QPoint(0, 0)).x());
 
     right -= CORNER_BUTTON_MARGIN;
     for(const CornerButton& cornerButton : std::as_const(_cornerButtons))
@@ -95,6 +115,10 @@ void WorkspaceFrame::updateCornerButtons()
         cornerButton._button->show();
         right -= buttonSize.width() + CORNER_BUTTON_SPACING;
     }
+
+    // The buttons belong to the central pane: above it, but under the staging panel (a wide one on the left covers
+    // them), the overlay panels (an open toolbox) and the edge tabs
+    updateStacking();
 }
 
 void WorkspaceFrame::setCentralPane(QWidget* centralPane)
@@ -176,11 +200,12 @@ bool WorkspaceFrame::eventFilter(QObject* watched, QEvent* event)
         updateLayout();
         updateGeometry();
     }
-    else if((watched == _staging) &&
+    else if(((watched == _staging) || ((_cornerClearWidget) && (watched == _cornerClearWidget))) &&
             ((event->type() == QEvent::Move) || (event->type() == QEvent::Resize) ||
              (event->type() == QEvent::ShowToParent) || (event->type() == QEvent::HideToParent)))
     {
-        // The corner buttons sit next to a staging panel on the right, so it follow the staging edge
+        // The corner buttons sit next to a staging panel on the right, or left of the part they must keep clear of,
+        // so they follow its edge
         updateCornerButtons();
     }
     else if((_overlayOpen) && (event->type() == QEvent::MouseButtonPress))

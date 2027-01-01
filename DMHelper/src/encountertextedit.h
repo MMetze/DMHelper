@@ -163,7 +163,7 @@ protected:
     void rememberEntryDocument();
     void showBlankDocument();
     void removeEntryDocument(const QUuid& id);
-    // The document was loaded again: its history starts over
+    // The document was loaded again: its text history starts over (layer steps in the same history stay)
     void clearUndoHistory();
     QString currentEntryText() const;
 

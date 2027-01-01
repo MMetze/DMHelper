@@ -4,6 +4,7 @@
 Writer brief (WP3, order 8). Written 2026-12-05 from C09-C13 and code: encountertextedit.cpp ([[Name]] links,
 hyperlink dialog, translate, publish), mainwindow.cpp (linkActivated, previewCurrentTextEntry), newentrydialog.cpp
 (linked file picker). Labels from ui-labels.md (Entry tab, text formatter, translate dialog).
+Text entry layer undo since 2026-12-31 (global undo phase 6; the Layers dialog gets the entry's text history).
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
 
@@ -44,19 +45,25 @@ The **Entry** tab of the ribbon keeps only the animation controls (see [Show tex
 
 Made a mistake? Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo it and <kbd>Ctrl</kbd>+<kbd>Y</kbd> to redo it, or click
 the **Undo** and **Redo** arrows under the campaign tree. Undo takes back typing, deleting, pasting and formatting,
-one step at a time. The arrows' tooltips name the next step.
+one step at a time, for your last 50 steps. The arrows' tooltips name the next step. Click into the text first: while
+the campaign tree has the focus, Undo acts on the tree instead (see [Undo and redo](#workspace-undo)).
 
 Each text entry keeps its own undo history while DMHelper is running, so you can switch to another entry and come
 back to undo your last changes. DMHelper keeps the history of the 20 entries you used most recently, and of each
-editor pane separately (the main area and the staging panel). The history starts over when:
+editor pane separately (the main area and the staging panel). Your text edits can no longer be undone when:
 
 - the entry is changed from outside, like a linked file changed in another editor;
 - you turn **Translate** or **Code** on or off;
 - you close the campaign or DMHelper.
 
+Changes in the Layers dialog of a text entry's animation are steps in the same history, between your text edits (see
+[Undoing layer changes](#layers-undo)). They stay when the text is reloaded, so a layer you removed can still be
+brought back; Undo then skips the old text edits. Closing the campaign or DMHelper ends them too.
+
 ::: note
-Undo works for text entries only in this version. Fog, drawings, layers, markers and removed entries can't be undone
-yet (see [Supported, conditional and disabled features](#app-support-matrix)).
+Inside other entries, undo works for tokens, effects, markers, fog, drawings, layers, grids and combat changes on
+battles and maps, on character sheets, for the party picture and for sound tracks' settings (see [Undo and
+redo](#workspace-undo)).
 :::
 
 ### Link entries together {#text-links}
@@ -69,7 +76,7 @@ Links are refreshed when you type a square bracket, so add or rename the target 
 <kbd>Alt</kbd>+<kbd>Left</kbd> to jump back afterwards.
 
 Web links added with **Hyperlink** open in your web browser.
-<!-- VERIFY: [[Name]] links (encountertextedit.cpp:588) jump on click in the editor; link targets are found anywhere in
+<!-- VERIFY (user): [[Name]] links (encountertextedit.cpp:588) jump on click in the editor; link targets are found anywhere in
      the tree, by exact name. -->
 
 ### Keep a second entry open {#text-preview}
@@ -97,7 +104,7 @@ How linked entries behave:
 
 The campaign only stores where the file is. If you move or rename the file, the entry comes up empty until you point
 it at the file again. Exports don't include linked files (see [What an export includes](#campaign-export-contents)).
-<!-- VERIFY: linked entry auto-reload and write-back (encountertextlinked.cpp:92-263), and the Code toggle for HTML/MD. -->
+<!-- VERIFY (user): linked entry auto-reload and write-back (encountertextlinked.cpp:92-263), and the Code toggle for HTML/MD. -->
 
 ## Translate text: languages the players don't speak {#text-translate}
 
@@ -108,13 +115,14 @@ language, for runes on a door or a letter in Elvish:
    and the **Translation** side by side.
 2. Set the **Target DC** and a **Die Roll** (or click **Roll d20**). The better the roll against the DC, the more
    words stay readable; the rest are scrambled.
-3. Under **Original Text Font** and **Translated Text Font**, choose how each kind of word looks: for example, keep
-   readable words in the normal font and show scrambled words in a runic font, in another colour.
-4. Click **Translate** to make the translation, as often as you like, then accept it.
+3. Under **Original Text Font** and **Translated Text Font**, choose how each kind of word looks (colour, font, size,
+   bold, italics and underline): for example, keep readable words in the normal font and show scrambled words in a
+   runic font, in another colour.
+4. Click **Translate** to make the translation, as often as you like, then click **OK** to keep it (**Cancel** keeps
+   the entry as it was).
 
 While **Translate** is on, the entry shows (and publishes) the translation; turn it off to go back to the original.
 Both versions are saved with the entry.
-<!-- VERIFY: the translator's accept/cancel buttons and font options (texttranslatedialog.cpp:96-112). -->
 
 ## Show text to your players {#text-publish}
 
@@ -139,7 +147,7 @@ For a handout, put the handout's picture in a **Media** entry instead, and publi
 you want the players to read.
 :::
 
-<!-- VERIFY: publishing text, Text Width and the crawl controls on the Player's Window; Layers on a text entry. -->
+<!-- VERIFY (user): publishing text, Text Width and the crawl controls on the Player's Window; Layers on a text entry. -->
 
 ## Private notes {#text-private}
 

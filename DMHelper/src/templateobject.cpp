@@ -414,6 +414,38 @@ void TemplateObject::copyValues(const TemplateObject& other)
     }
 }
 
+QVariant TemplateObject::getStoredValue(const QString& key) const
+{
+    // Special attributes live outside the value hash (the name, for example) and are edited as text
+    if(isAttributeSpecial(key))
+        return QVariant(getAttributeSpecialAsString(key));
+
+    return valueHash()->value(key);
+}
+
+void TemplateObject::restoreStoredValue(const QString& key, const QVariant& value)
+{
+    if(isAttributeSpecial(key))
+    {
+        setValue(key, value.toString());
+        return;
+    }
+
+    if(value.isValid())
+    {
+        setValue(key, value);
+        return;
+    }
+
+    // There was no value: the default shows again
+    if(valueHash()->remove(key))
+    {
+        declareDirty();
+        if(_notifier)
+            emit _notifier->valueChanged(key);
+    }
+}
+
 void TemplateObject::readXMLValues(const QDomElement& element, bool isImport)
 {
     Q_UNUSED(isImport);

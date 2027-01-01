@@ -7,6 +7,7 @@ Ruleset & Templates guide. Moved from doc/DM Helper Ruleset and Templates.md in 
 - Customising safely: the user ruleset file, and the data-file update rules (from dev/architecture/data-files.md).
 - Monster limited-use resources (perRoundResources) and their manual reset (K7).
 - K23 (fixed 2026-12-05): combatantDone in ruleset.xml is read (the old lower-case name still works).
+- 2027-01-01: Shadowdark and Deathbringer added (templates, sheets, bestiaries converted from the SRD 5.1).
 - Source-file links were turned into plain names: the shipped guide can't link into the source tree.
 Audience: DMs who customise rule sets, and developers. Keep the anchors stable.
 -->
@@ -26,7 +27,7 @@ A *ruleset* combines:
 - optional extras: a default bestiary, a spellbook, the spell template and spell sheet, and the in-battle combatant
   sheet.
 
-DMHelper 3.11 ships these rulesets:
+DMHelper ships these rulesets:
 
 | Ruleset | Initiative | Health | Character sheet | Monster sheet | Bestiary | Spellbook | Conditions |
 |---|---|---|---|---|---|---|---|
@@ -35,9 +36,16 @@ DMHelper 3.11 ships these rulesets:
 | **DnD 3.5e** | `5e` | `5e` | `character3-5e` | `monster3-5e` | `DMHelperBestiary3-5e.xml` | No | None |
 | **DnD 2e** | `2e` | `5e` | `character2e` | `monster2e` | `DMHelperBestiary2e.xml` | No | None |
 | **Daggerheart** | `none` | `daggerheart` | `character-daggerheart` | `monster-daggerheart` | `DMHelperBestiary-daggerheart.xml` | No | `conditions-daggerheart.xml` |
+| **Shadowdark** | `5e` | `5e` | `character-shadowdark` | `monster-shadowdark` | `DMHelperBestiary-shadowdark.xml` | No | None |
+| **Deathbringer** | `group` | `5e` | `character-deathbringer` | `monster-deathbringer` | `DMHelperBestiary-deathbringer.xml` | No | None |
 
 New rulesets can be added without changing DMHelper's code, as long as the existing initiative and health strategies
 fit the system.
+
+The Shadowdark and Deathbringer bestiaries are the monsters of the D&D 5e System Reference Document 5.1, converted
+by formula to the Shadowdark stat line: level, AC, HP, attacks (ATK), movement (MV), the six ability modifiers and
+alignment. Deathbringer monsters also have a skull rating. The conversion rules are listed in each bestiary file's
+licence text.
 
 **Who this guide is for.** Sections [1](#rs-overview) to [4](#rs-customise) are for DMs who want to adjust a
 ruleset: a house-ruled character sheet, extra conditions, a homebrew monster field. The later sections are a
@@ -155,7 +163,7 @@ find them in `backup`). Make your own copies and a ruleset file that points at t
 5. Restart DMHelper. Your ruleset now appears in the **New Campaign** dialog's **Rule Template** list.
 
 Give your ruleset a name of its own, so it's clear which one a campaign uses.
-<!-- VERIFY: a user ruleset whose files are all in the user's folder loads (RuleFactory::readRuleset stores
+<!-- VERIFY (user): a user ruleset whose files are all in the user's folder loads (RuleFactory::readRuleset stores
      _rulesetDir per template; R07 says unresolved names fall back to DnD 5e 2014). Behaviour with a duplicate
      ruleset name is untested. -->
 
@@ -420,11 +428,15 @@ All in `resources/` (copied to the data folder). "App-owned" files are refreshed
 | `character3-5e.xml` | App | D&D 3.5e character template. |
 | `character2e.xml` | App | AD&D 2nd edition character template. |
 | `character-daggerheart.xml` | App | Daggerheart character template (hope, stress, evasion, domains...). |
+| `character-shadowdark.xml` | App | Shadowdark character template (ancestry, title, luck token, gear slots, talents...). |
+| `character-deathbringer.xml` | App | Deathbringer character template: the Shadowdark one plus times downed and Prestige Talents. |
 | `character.xsd` | App | Schema for the `dmh:template` vocabulary. |
 | `monster5e.xml` | App | D&D 5e monster template, used by both 5e rulesets. Includes `perRoundResources`. |
 | `monster3-5e.xml` | App | D&D 3.5e monster template. `armor_class_detail` and `hit_dice_detail` hold the full AC and HD text; the shipped sheet doesn't show them yet. |
 | `monster2e.xml` | App | AD&D 2e monster template. |
 | `monster-daggerheart.xml` | App | Daggerheart adversary template. |
+| `monster-shadowdark.xml` | App | Shadowdark monster template. `movement` holds the Shadowdark text ("double near (fly)"); `speed` holds the distance in feet, which the movement overlay uses. |
+| `monster-deathbringer.xml` | App | Deathbringer monster template: the Shadowdark one plus `skull_rating`. |
 | `conditions-5e.xml` | App | D&D 5e conditions, including the exhaustion group. |
 | `conditions-daggerheart.xml` | App | Daggerheart conditions. |
 | `spell5e.xml` | App | The spell **template**: the fields a spell has. |
@@ -445,13 +457,13 @@ UI files](#rs-ui-properties). All are app-owned.
 
 | File | Used for |
 |---|---|
-| `character5e.ui`, `character5e-2024.ui`, `character3-5e.ui`, `character2e.ui`, `character-daggerheart.ui` | Character sheets. |
-| `monster5e.ui`, `monster3-5e.ui`, `monster2e.ui`, `monster-daggerheart.ui` | Monster sheets in the bestiary. (`monster5e-2024.ui` ships too, but no shipped ruleset uses it.) |
-| `combatant5e.ui` | The combatant row in battles, for the 5e, 3.5e and 2e rulesets. |
+| `character5e.ui`, `character5e-2024.ui`, `character3-5e.ui`, `character2e.ui`, `character-daggerheart.ui`, `character-shadowdark.ui`, `character-deathbringer.ui` | Character sheets. |
+| `monster5e.ui`, `monster3-5e.ui`, `monster2e.ui`, `monster-daggerheart.ui`, `monster-shadowdark.ui`, `monster-deathbringer.ui` | Monster sheets in the bestiary. (`monster5e-2024.ui` ships too, but no shipped ruleset uses it.) |
+| `combatant5e.ui` | The combatant row in battles, for the 5e, 3.5e, 2e, Shadowdark and Deathbringer rulesets. |
 | `combatant-daggerheart.ui` | The combatant row in Daggerheart battles. |
 | `condition.ui` | One condition in the condition picker. |
 | `action.ui` | One monster action, reaction or legendary action. |
-| `feature.ui` | One character feature or trait. |
+| `feature.ui` | One feature, trait or talent (any list entry with a name and a description). |
 | `experience.ui` | One Daggerheart experience. |
 | `resource.ui` | One "current / maximum" counter. |
 | `spellSlot.ui` | One spell slot level. |
@@ -498,7 +510,7 @@ modifier. Computed widgets are read-only and update when the fields they use cha
 
 Shows the widget only when a condition is true, so one sheet can hold fields that apply only sometimes. Conditions
 compare fields with `==`, `!=`, `>=`, `<=`, `>` or `<`, joined with "and".
-<!-- VERIFY: dmhCondition syntax (R20: AND-joined comparisons); no shipped sheet uses it yet. -->
+<!-- VERIFY (user): dmhCondition syntax (R20: AND-joined comparisons); no shipped sheet uses it yet. -->
 
 # Appendix: files not to edit by hand {#rs-dont-edit .unnumbered}
 

@@ -40,6 +40,9 @@ public:
     // Layer settings: change or reload the video file
     virtual bool hasSettings() const override;
     virtual void editSettings() override;
+    // The video file
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
 
     virtual QRectF boundingRect() const override;
     virtual QImage getLayerIcon() const override;

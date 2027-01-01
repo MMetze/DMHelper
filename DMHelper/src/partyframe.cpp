@@ -4,6 +4,9 @@
 #include "characterv2.h"
 #include "partycharactergridframe.h"
 #include "characterimporter.h"
+#include "undosupport.h"
+#include "undocampaignobject.h"
+#include <QUndoStack>
 #include <QFileDialog>
 #include <QMouseEvent>
 #include <QDebug>
@@ -18,7 +21,8 @@ PartyFrame::PartyFrame(QWidget *parent) :
     _party(nullptr),
     _mouseDown(false),
     _rotation(0),
-    _layoutColumns(-1)
+    _layoutColumns(-1),
+    _undoIndexConnection()
 {
     ui->setupUi(this);
     connect(ui->btnUpdateAll, &QAbstractButton::clicked, this, &PartyFrame::updateAll);
@@ -70,6 +74,14 @@ void PartyFrame::setParty(Party* party)
         return;
 
     _party = party;
+
+    // The party's own undo history (its picture; members are tree entries, see dev/architecture/undo.md)
+    disconnect(_undoIndexConnection);
+    QUndoStack* undoStack = UndoSupport::getEntryStack(_party);
+    if(undoStack)
+        _undoIndexConnection = connect(undoStack, &QUndoStack::indexChanged, this, &PartyFrame::loadPartyImage);
+    setUndoStack(undoStack);
+
     readPartyData();
     emit partyChanged();
 }
@@ -128,10 +140,18 @@ void PartyFrame::mouseReleaseEvent(QMouseEvent * event)
         return;
 
     QString filename = QFileDialog::getOpenFileName(this, QString("Select New Image..."));
-    if(filename.isEmpty())
+    const QString oldIcon = _party->getPartyIcon(true);
+    if((filename.isEmpty()) || (filename == oldIcon))
         return;
 
-    _party->setIcon(filename);
+    // The step changes the picture when it is pushed (without a history it is only changed)
+    UndoSupport::push(getUndoStack(),
+                      new UndoObjectValue(_party, _party->getID(), tr("Change Picture of %1").arg(_party->getName()),
+                                          [](CampaignObjectBase* object, const QVariant& value) {
+                                              if(Party* party = dynamic_cast<Party*>(object))
+                                                  party->setIcon(value.toString());
+                                          },
+                                          oldIcon, filename));
     loadPartyImage();
 }
 

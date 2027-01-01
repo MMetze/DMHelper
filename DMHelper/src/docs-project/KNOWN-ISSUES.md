@@ -32,12 +32,18 @@ Status: `open` · `confirmed` · `dismissed` · `fixed (<task>)`.
 | K16 | Info | Player window | confirmed | No in-app screenshot save |
 | K18 | Low | 2e / Daggerheart data | confirmed (found in WP-F2) | Some bestiary values in integer/dice fields aren't numbers, so they load as 0 |
 | K19 | Low | New battle | confirmed (found in WP2, from code) | The Combat page's **Grid Size** is ignored when the battle uses an existing map |
-| K20 | Info | Undo | partly fixed 2026-12-31 (text entries) | Undo/Redo (under the tree, Ctrl+Z/Ctrl+Y) cover text entries only; nothing calls the fog/draw undo stacks; tree, layer and marker removals can't be undone |
-| K21 | Low | Party page | **fixed 2026-12-05** (code; Designer removal of the box pending) | **Challenge Thresholds** always showed 0, and **Update All** did nothing |
+| K20 | Info | Undo | fixed 2026-12-31 (all plan phases: text entries, campaign tree, battle/map objects, fog, drawings, combat state, character sheets, layers, effect, grid and party settings, party picture, sound tracks, transitions) | Undo/Redo (under the tree, Ctrl+Z/Ctrl+Y) cover all of these; not undoable by design: ruleset change, calendar/countdown, soundboard, things outside the campaign |
+| K21 | Low | Party page | **fixed 2026-12-05** (code; box removed from `partyframe.ui` 2027-01-01) | **Challenge Thresholds** always showed 0, and **Update All** did nothing |
 | K22 | **Med** | Options | **fixed 2026-12-05**, CTest-covered | **Reset File Locations** said "None of your current files will be deleted" but overwrote user data without a backup |
 | K23 | Low | Ruleset registry | **fixed 2026-12-05**, CTest-covered | `combatantDone` in `ruleset.xml` was ignored: the reader looked for `combatantdone` |
 | K25 | **Med** | Battle view | **fixed 2026-12-05** (build-checked; user re-test pending) | Opening a battle before its map image loaded set an infinite zoom: Qt assertion in Debug builds, a garbage map rect in Release |
 | K24 | **Med** | Linux packaging | **fixed 2026-12-05** (build scripts; Linux CI build passed; runtime test on Linux pending) | Linux shipped libvlc core build 38629 with plugins from snap build 36688; libvlc rejects plugins built for another core |
+| K26 | Med | PLAY panes | **fixed 2027-01-01** (option a, DM-side mirrors for image and fog layers; build-checked, seen in the app) | A map and a battle built on it, shown in the two PLAY panes at once: one pane loses the map image and fog (your view only) |
+| K27 | Low | New Campaign | **fixed 2027-01-01** (build-checked, seen in the app) | **Rule Template** list order changed from run to run |
+| K28 | Low | Battle view | **fixed 2027-01-01** (build-checked, seen in the app) | The corner **Layers**/**Publish** buttons covered the open initiative list's **Next** and **Top** |
+| K29 | Low | Ribbon | **fixed 2027-01-01** (build-checked, seen in the app) | The **Map** ribbon tab stays visible after **Close** |
+| K30 | Low | Add Monsters | **fixed 2027-01-01** (build-checked, seen in the app) | Each batch numbers from #1, so two batches of one monster give repeated names (*Giant Rat#1* twice) |
+| K31 | **High** | Battle view | **fixed 2027-01-01** (build-checked; refits seen in the app; the hang itself not reproduced on demand) | DMHelper froze (GUI thread at 100%) when a fit put a map right at the edge of needing a scroll bar |
 
 ## Combat
 
@@ -265,15 +271,43 @@ screenshot tools.
   `btnUndo`/`btnRedo`, shown while a campaign is open) and <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Ctrl</kbd>+<kbd>Y</kbd> act
   on `ControlHub`'s `QUndoGroup`, whose active stack is the active frame's (`dev/architecture/undo.md`). Only
   `EncounterTextEdit` provides a stack so far. The points below still hold for everything else.
+- **2026-12-31 (later):** the campaign tree has undo too: add, delete (no confirmation unless the entry has entries
+  below it), drag-move, rename and icon, on `ControlHub`'s campaign stack, active while the tree has the focus
+  (`undocampaignobject.cpp`). Every history is limited to 50 steps. Plan for the rest: `dev/plans/global-undo.md`.
+- **2026-12-31 (phase 2):** battles and maps have undo for what's on the map: move/turn (one step per mouse gesture),
+  add, duplicate, remove and Apply & Delete for tokens and effects, add/move/edit/delete for markers
+  (`undobattle.cpp`, the battle's own stack from `UndoSupport::getEntryStack`). Not covered: initiative-event removal,
+  links between objects (dropped on removal, not restored), effect settings, combat state, layers, fog and drawing.
+- **2026-12-31 (phase 3):** fog and drawings have undo on the same battle stack. Fog: `UndoBattleFow` steps the
+  layer's own action stack (still the saved fog), one step per stroke/rectangle/polygon/Clear/Fill, floor at load;
+  `LayerFow` keeps compact tile backups (only while undoable) so undo needn't replay. Drawings: draw, erase, Delete key, drag-move
+  (`UndoBattleDraw`, `UndoBattleMove`); `LayerDraw`'s own unused stack is gone. Fog settings changes and layers are still
+  not undoable.
+- **2026-12-31 (phase 4):** combat state has undo on the battle stack: a watcher in `BattleFrame` compares a snapshot
+  after each change and pushes `UndoBattleCombat` (turns and rounds, Roll/Sort, damage/healing, conditions,
+  visible/known/done, initiative values, monster resources, group names/initiatives), one named step per action.
+  Initiative events can be removed and added with undo; removed objects come back at their initiative place and with
+  their links. Character sheets have undo (`UndoTemplateValue` via `TemplateFrame`, the character's own stack). Not
+  covered: moved distance, grouping, sheet-side values in tracker rows, sheet tick-box counters and conditions.
+- **2026-12-31 (phase 5):** layers have undo on the battle stack (`undolayer.cpp`): add, remove (the same layer comes
+  back; a token layer with its tokens and effects), reorder, the Layers dialog's row values, and each layer type's
+  settings, fog colour/texture included. **Change Layer...** and effect settings have undo too (`undobattle.cpp`).
+  Not covered: video sound/loop buttons, the selected layer, text entries' layers, grid and party settings (phase 6).
+- **2026-12-31 (phase 6):** grid and party token settings (battle stack, `UndoLayerSettings` from the `BattleFrame`
+  setters, merging), the party token drag, video sound/loop, a text entry's layers (on its text history), the party
+  picture, a sound track's Repeat/Mute/Volume, and the campaign's publish transitions (campaign stack). All plan phases
+  are built. Not covered by design: the selected layer, ruleset change, calendar/countdown, the soundboard, things
+  outside the campaign.
 - `RibbonTabCampaign` hides **Undo**/**Redo** ("Todo: add a proper undo/redo behavior", `ribbontabcampaign.cpp:34–38`),
   and nothing connects `undoClicked`/`redoClicked`.
-- `LayerFow` and `LayerDraw` keep `QUndoStack`s (used to replay fog on load), but no UI calls `undo()`/`redo()`.
-  `MapFrame::undoPaint` is a stub, and `getUndoAction`/`getRedoAction` are commented out (`mapframe.cpp:220–288`).
-- Removing a tree entry, a layer or a marker can't be undone either (each asks for confirmation).
-- **Doc:** "There's no undo." For fog, turn **Draw/Erase** off and paint the fog back. For deletions, close without
-  saving, or use the backup folder. The 2026-12-01 Getting Started draft said "Campaign › Undo"; corrected in WP3.
-- **Fix options:** wire the Campaign tab buttons to the selected FoW/draw layer's stack (most of the machinery
-  exists), or remove the hidden buttons from the `.ui`.
+- ~~`LayerFow` and `LayerDraw` keep `QUndoStack`s, but no UI calls `undo()`/`redo()`.~~ Fixed in phase 3 (above).
+- ~~Removing a layer can't be undone either (it asks for confirmation).~~ Fixed in phase 5 (above); the confirmation
+  stays only for a token layer holding objects (a text entry's Layers dialog has undo since phase 6).
+- **Doc:** undo is described per chapter (workspace, text, campaigns, characters, maps, layers/fog/drawing,
+  encounters, effects); the appendix lists what's still missing. The 2026-12-01 Getting Started draft said
+  "Campaign › Undo"; corrected in WP3.
+- **Fix options:** all phases of `dev/plans/global-undo.md` are built. The hidden Campaign tab buttons can be
+  removed from the `.ui` (the buttons under the tree replace them).
 
 **K21 — Low — Party page stubs.** *confirmed from code*
 - `PartyFrame::calculateThresholds` has the summing loop commented out ("HACK", `partyframe.cpp:304–318`), so
@@ -365,6 +399,77 @@ planning Share on network)*
 - Related hygiene: `.github/workflows/populate-vlc-macos.yml` still points at tarball `4f465d43` and writes to
   `bin-macos/` and `bin-macos-arm/`. The shipped folders are `bin-macos64/` and `bin-macosarm/` (build `b5757a20`), so
   the workflow can't reproduce the current macOS files.
+
+## Found in the 2027-01-01 tutorial walkthrough
+
+### K26: a map and its battle in the two PLAY panes at once
+- **Seen:** PLAY, *Room 19 Battle* (built on *Lair Map*) published in the main area. Selecting *Lair Map* in the tree
+  stages it, and the main area's battle then shows only its grid and tokens: the map image and fog are gone. The
+  staged map looks right. The Player's Window is not affected (it draws through its own GL objects).
+- **Cause:** a battle built on a map holds `LayerReference`s, which pass `dmInitialize`/`dmUninitialize` to the map's
+  own layers. A layer has one DM graphics item, so it can only be in one scene. Staging the map runs
+  `BattleFrame::replaceBattleMap()` → `cleanupBattleMap()` → `dmUninitialize()` on the map's layers, which deletes
+  the item the main area was showing, then creates a new one in the staging scene. It also happens the other way
+  round (battle staged while the map is in the main area) and when either pane later lets go of its entry. Seen in
+  the tutorial's order: publish *Lair Map*, then stage and publish *Room 19 Battle*: the battle in the main area shows
+  only grid and tokens, while the Player's Window is right.
+- **Impact:** your view only; no data loss and no crash found (each layer deletes only its own item and clears the
+  pointer). Opening the entry again brings the image back (seen: back in PREP, *Lair Map* showed normally).
+- **Fix options:** (a) a `LayerReference` gets its own DM-side items for the image and fog layers, fed from the
+  referenced layer; (b) layers remember the scene they were put in, and a pane only uninitializes layers in its own
+  scene, so the first pane keeps the image and the second shows the entry without it; (c) when one pane is given an
+  entry that shares layers with the other pane's, it re-initializes the other pane when it lets go. Before 2026-12
+  only one entry was shown at a time, so this came with the staging panel.
+- **Fixed with (a), user decision 2027-01-01:**
+  - `Layer` has two new virtuals, `dmCreateMirror(scene)` and `dmDestroyMirror(item)`. By default they return nullptr
+    and do nothing.
+  - `LayerImage` and `LayerFow` implement them. They keep a list of extra DM items in other scenes: a
+    `QGraphicsPixmapItem` on the same pixmap, or a `FowGraphicsItem` on the same `_cachedImage`. Opacity, position,
+    size, image changes and fog updates (`dispatchFowUpdate`) go to every item. The layer deletes any mirrors still
+    left in its destructor.
+  - `LayerReference::dmInitialize` asks for a mirror first. It falls back to sharing the real layer's item only when
+    the layer type has none. `dmUninitialize` releases its mirror, and passes on to the real layer only if this
+    reference put that layer's item in its scene. That second rule matters because `BattleFrame` cleans up before it
+    sets up: without it, the battle's first clean-up removed the map's item from the other pane. `applyOrder` and
+    `applyLayerVisibleDM` act on the mirror. The reference drops its mirror when it's deleted, cleared or pointed at
+    another layer.
+  - **Checked in the app:** the tutorial's *Lair Map* and *Room 19 Battle* in both PLAY panes, both ways round. Both
+    show the map image and fog. Clearing the map's fog, and undoing that, updated both panes at once. Switching
+    PREP/PLAY, reselecting entries and closing the campaign caused no crash.
+  - **Still shared:** the other layer types (draw, video, tokens, effect, grid, blank) have no mirror, so a reference
+    to one of them still moves its one item between panes. Tokens and effects are normally the battle's own layers,
+    not references. A map with a draw or video layer shown next to its battle would still lose that layer in one
+    pane.
+
+### K27 to K31
+- **K27 fixed:** `RuleFactory::getRulesetNames()` returned the keys of a `QHash`, so the **Rule Template** list came
+  in a different order each run. The factory now keeps a `_rulesetOrder` list in file order (shipped rulesets,
+  then the user's); `getRulesetTemplates()` uses the same order. Since 2027-01-01 the **New Campaign** dialog
+  always opens on `DEFAULT_RULESET_NAME` (`MainWindow::newCampaign()`). The last ruleset used is still saved: it
+  sets up the bestiary frame at startup.
+- **K28 fixed:** `WorkspaceFrame::setCornerClearWidget()` names a widget the corner buttons must stay clear of.
+  `MainWindow::updateInitiativeButtons()` passes the central battle's open initiative panel
+  (`BattleFrame::getInitiativePanel()`), so the buttons sit to its left, and it passes nullptr when the list is
+  collapsed or another entry is shown.
+- **K29 fixed:** after **Close**, the **Map** tab stayed in the ribbon until something else changed the tabs.
+  `ControlHub::setCampaignOpen(false)` now also calls `showControlsForType(DMHelper::CampaignType_Base)`, which
+  takes the entry-specific tabs away. Checked in the app: after **Close** only the **DMHelper** tab is left.
+- **K31 fixed:** my instance froze during the walkthrough (battle in PREP, zoomed in, then clicks in the toolbox's
+  **Camera** group). A minidump's stack (read with dbghelp and the PDB):
+  viewport `Resize` → `BattleFrame::eventFilter` → `fitViewToMapRect()` → `setMapCursor()` →
+  `BattleFrameMapDrawer::setScale()` → `createCursor()`, called once from the event loop, not recursive. The values on
+  the stack: map rect 607 × 798, viewport 767 × 780, fitted scale 0.9724. At that scale the map just needs a
+  horizontal scroll bar; the bar takes about 25 px of height, the next fit gives about 0.94, the map then fits and the
+  bar goes, and so on forever. Every viewport resize refitted, including the ones the fit's own scroll bars caused.
+  Fix: `_fittedViewportSize` became `_fittedViewSize`, the `QGraphicsView`'s outer size (scroll bars don't change
+  it). The viewport `Resize` filter and `storeViewRect()` refit only when that changes. Checked afterwards: a map still
+  refits when it moves to the staging panel and back to the main area. Dump and scripts were in the session
+  scratchpad (`dmhelper-hang-1.dmp`, `dumpstack.py`, `symbolize.ps1`).
+- **K30 fixed:** `BattleFrame` named a batch `baseName#1..n` without looking at names already in the battle.
+  `highestMonsterNumber()` (`battleframe.cpp`) now finds the highest number in use for that name (a plain
+  `baseName` counts as 1). `addMonsterFinished` starts at the next number, and also numbers a single monster when the
+  name is already taken. Checked in the app: *Aboleth*, then a batch of two, gave *Aboleth#2* and *Aboleth#3*. The
+  guides' advice to give a second batch its own name is gone.
 
 ## Source-tree notes (not doc-blocking)
 - `characterframe.cpp` and `mapvideothumbnailgrabber.cpp` are on disk but not registered in CMake. Treat them as inactive.

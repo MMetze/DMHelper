@@ -26,9 +26,11 @@ RuleFactory* RuleFactory::_instance = nullptr;
 RuleFactory::RuleFactory(const QString& defaultRulesetFile, const QString& userRulesetFile, QObject *parent) :
     QObject{parent},
     _defaultBestiary(),
-    _rulesetTemplates()
-{    
+    _rulesetTemplates(),
+    _rulesetOrder()
+{
     _rulesetTemplates.clear();
+    _rulesetOrder.clear();
     readRuleset(defaultRulesetFile);
     readRuleset(userRulesetFile);
 }
@@ -119,12 +121,16 @@ QStringList RuleFactory::getRuleHealthNames()
 
 QList<QString> RuleFactory::getRulesetNames() const
 {
-    return _rulesetTemplates.keys();
+    return _rulesetOrder;
 }
 
 QList<RuleFactory::RulesetTemplate> RuleFactory::getRulesetTemplates() const
 {
-    return _rulesetTemplates.values();
+    QList<RulesetTemplate> result;
+    for(const QString& rulesetName : _rulesetOrder)
+        result.append(_rulesetTemplates.value(rulesetName));
+
+    return result;
 }
 
 bool RuleFactory::rulesetExists(const QString& rulesetName) const
@@ -248,7 +254,10 @@ void RuleFactory::readRuleset(const QString& rulesetFile)
             if(_rulesetTemplates.contains(newRuleset._name))
                 qDebug() << "[RuleFactory] WARNING: Duplicate ruleset name found: " << newRuleset._name << " in ruleset file: " << rulesetFile;
             else
+            {
                 _rulesetTemplates.insert(newRuleset._name, newRuleset);
+                _rulesetOrder.append(newRuleset._name);
+            }
         }
 
         rulesetElement = rulesetElement.nextSiblingElement(QString("ruleset"));

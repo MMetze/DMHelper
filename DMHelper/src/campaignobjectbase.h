@@ -61,6 +61,7 @@ signals:
     void expandedChanged(bool expanded);
     void nameChanged(CampaignObjectBase* object, const QString& name);
     void iconFileChanged(CampaignObjectBase* object);
+    // The object is destroyed, or deleted from the campaign but kept so the delete can be undone (UndoTreeAttach)
     void campaignObjectDestroyed(const QUuid& id);
 
 public slots:

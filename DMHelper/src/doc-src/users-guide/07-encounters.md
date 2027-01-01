@@ -4,7 +4,9 @@
 Writer brief (WP3, order 5). Written 2026-12-05 from the B inventory (B01-B52, corrected for the WP-F1 fixes K1, K3,
 K4, K5, K6, K17) and code: battleframe.cpp (context menus, Top/Next), battledialoggraphicsscene.cpp (background
 menu, Ctrl+wheel), combatantdialog.ui, ruleinitiative*.cpp (strategy names), newentrydialog.cpp (K19).
-Constraints: K7 - no automatic recharge or death saves. No shortcut for Next. 2e: lower first.
+Constraints: K7 - no automatic recharge or death saves. No shortcut for Next. 2e: lower first. K20 - combat-state
+undo since 2026-12-31 (BattleFrame combat watcher, UndoBattleCombat); not moved distance, grouping, sheet-side values.
+Grid settings undo since phase 6 (2026-12-31); Display filter buttons undo (BattleFrame::setDisplayFilter) same day.
 Effects and spells are in ch-effects.
 Markers: VERIFY = read from code, not yet seen in the app.
 -->
@@ -21,14 +23,12 @@ statistics. Area effects and spells have their own chapter, [Effects, spells and
 4. Choose the **Combat Source**, the map the battle takes place on:
    - **Select Source...** picks a map or battle that's already in your campaign. The new battle *shares* its pictures
      and fog, so anything revealed there is revealed in the new battle too. Tokens are never shared: the new battle
-     gets its own. You can also choose to make a blank map here.
+     gets its own. The top of its list also has **Load New Map Image...** and **Create Blank Map...**.
    - **Browse...** picks a picture or video file.
 5. Tick **Add Fow Layer** for fog of war on the battle. (Leave it unticked when you've picked a map that already has
    fog.)
 6. Tick **Add Grid Layer** for a grid, and set the **Grid Size** in pixels.
 7. Click **Create Entry**.
-
-<!-- VERIFY: Select Source... offers a blank map option (mapselectdialog.cpp:118 "Create Blank Map..."). -->
 
 The battle opens with every **active** character from your parties already on the map, near the middle. (To leave
 someone out, untick them in the campaign tree before creating the battle; see [Parties and
@@ -58,6 +58,13 @@ PLAY). The same group has the rest of the grid settings:
 | **Snap** | Snaps tokens to the grid when you move them. |
 | **Refresh** | Reloads the battle's map. |
 
+**Undo** takes back grid changes, including the sizer's (see [Undo and redo](#workspace-undo)). Clicking the arrows of
+the same box several times in a row, or typing a number, is one step.
+
+<!-- VERIFY (user): grid Size arrows (two clicks = one step) and Undo checked 2026-12-31 in the app; the other grid controls
+     read from code (BattleFrame grid setters → UndoLayerSettings, merge by step name) and checked by the smoke test
+     (settings_undo). -->
+
 ::: note
 When the battle uses a map from your campaign, the **Grid Size** you type in the **New Entry** dialog is ignored,
 and the grid starts at the map's own scale (often 96). Set **Size** in the **Grid** group afterwards, or use the grid
@@ -85,7 +92,9 @@ battle map add combatants:
 1. Choose the **Class:** (start typing the monster's name). The **...** button opens it in the bestiary.
 2. Set the **Number of Monsters:**.
 3. Under **Override Values**, optionally:
-   - give them a **Name:** (they're numbered automatically: *Goblin 1*, *Goblin 2*...);
+   - give them a **Name:** (when you add more than one, they're numbered automatically: *Goblin#1*, *Goblin#2*...).
+     A later batch with the same name carries on from the highest number already in the battle, and a single monster
+     added to a battle that already has one with its name gets the next number too;
    - set their **Hit Points:**, or leave it blank for rolled hit points, or tick **Use Average HP**;
    - keep **Use Random Initiative** ticked to roll their initiative now, or untick it and type an **Initiative:**;
    - tick **Sort Initiative** to re-sort the tracker straight away;
@@ -95,11 +104,12 @@ battle map add combatants:
    - choose the **Layer:** if the battle has more than one token layer.
 4. Click **OK**.
 
-<!-- VERIFY: the dialog's accept button label (OK?), and where new monster tokens appear (viewport centre?). -->
+The new tokens appear in the middle of your view, each one a little down and to the right of the one before, so drag
+them where they belong.
 
 You can also drag a picture file onto the battle map. DMHelper asks whether to use it as a **Layer**, a **Token** (an
 image object) or a **Monster**. **Monster** asks for a name and creates a new bestiary entry with that picture.
-<!-- VERIFY: drop dialog choices Layer / Token / Monster / Cancel (battledialoggraphicsscene.cpp:1646). -->
+<!-- VERIFY (user): drop dialog choices Layer / Token / Monster / Cancel (battledialoggraphicsscene.cpp:1646). -->
 
 ### Copy and duplicate {#battle-duplicate}
 
@@ -112,7 +122,7 @@ Characters can't be duplicated: each character appears in a battle at most once.
 
 ## The battle screen {#battle-screen}
 
-The battle map is on the right. On the left is the **initiative tracker**: one row per combatant, in initiative order,
+The battle map is on the left. On the right is the **initiative tracker**: one row per combatant, in initiative order,
 with their hit points, conditions and the details your rule set shows. Each value has a small icon in front of it;
 hover over a value to see what it is. Above the list is a row of turn controls (icon buttons; hover over one to see its
 name):
@@ -122,16 +132,16 @@ name):
 | **Roll** | Opens the **Roll Initiative!** dialog to enter everyone's initiative, then sorts the list. |
 | **Next** | Ends the current turn and moves to the next combatant. |
 | **Top** | Starts a new round at the top of the order. |
-| **Sort** | Sorts the list by initiative. |
-| **Clear** | Clears everyone's **Done** mark (only shown if the campaign uses it). |
 | **Countdown** | Time left for the current turn. Only shown if **Show Countdown Timer** is on; it's off unless you turn it on (see [Battle display options](#player-battle-options)). |
+
+**Sort** (sort the list by initiative) and **Clear** (clear everyone's **Done** mark, only shown if the campaign uses
+it) are in the toolbox's **Combat** group.
 
 In each row, the small buttons next to the picture mark the combatant **Visible** (eye) and **Known** (question mark), and the
 button at the end marks them **Done** for this round. A highlighted button means the mark is on.
 
-<!-- VERIFY: placement of the turn controls (above the tracker?) once screenshots exist. -->
-
-You can hide the tracker to give the map more room. To bring it back, use the dice button (the same picture as
+You can hide the tracker to give the map more room: click the arrow at the left end of the turn controls. To bring it
+back, use the dice button (the same picture as
 **Roll**): for the battle in the main area, it's in the top-right corner of the map (next to the corner **Publish**
 button in **PLAY** mode); for a battle in the staging panel,
 it's in the panel's title bar, next to the publish button.
@@ -171,16 +181,53 @@ action applies to all of them.
 | **Mark Known** / **Mark Unknown** | Lets them take turns and be seen, or not (see below). |
 | **Size** | Changes the token size, from Tiny to Colossal. |
 | **Movement Mode** | Chooses the movement mode or a custom speed. |
-| **Rename...** | Renames a monster in this battle only. |
+| **Rename...** | Renames a monster in this battle only (monsters only; characters keep their names). |
 | **Select Token...** | Picks a different picture for this battle only, or **Custom...** for your own. |
 | **Group Selected...**, **Remove from Group**, **Ungroup All** | Groups (see [Groups](#battle-groups)). |
 | **Link Item...**, **Unlink Item** | Links this token to another token or effect so they move together. |
 | **Change Layer...** | Moves the token to another token layer (only with more than one). |
 | **Remove** | Takes the combatant out of this battle. The character or bestiary entry isn't deleted. |
 
-<!-- VERIFY: linked items move together (B14), and which items show for characters vs monsters. -->
+Each menu shows only the choices that apply: **Mark Visible** or **Mark Invisible**, **Mark Known** or **Mark
+Unknown**, **Unlink Item** only for a linked token, and so on. On a token on the map, the menu calls the link items
+**Link Combatant...** and **Unlink Combatant**, and adds **Duplicate...** (which copies monsters only; see [Copy and
+duplicate](#battle-duplicate)).
+
+<!-- VERIFY (user): linked items move together (B14). -->
+
 
 <kbd>Delete</kbd> removes selected *effects*, never combatants; use **Remove** for those.
+
+### Undoing combat changes {#battle-undo}
+
+Clicked **Next** once too often, or damaged the wrong goblin? **Undo** takes it back (see
+[Undo and redo](#workspace-undo)). In a battle you can undo:
+
+- moving, turning, adding and removing tokens. A token that comes back keeps its hit points, conditions and
+  initiative, gets its place in the initiative order back, and is linked again to the tokens and effects it was
+  linked with;
+- **Change Layer...**: the tokens go back to their layer, their place in the initiative order and their links;
+- turns and rounds: **Next** and **Top**, and making a combatant's turn the current one;
+- **Roll** and **Sort**: everyone's initiative and the order go back as they were;
+- damage and healing, conditions, the **Visible**, **Known** and **Done** marks, initiative values and monster
+  resources;
+- adding and removing initiative events such as Lair Actions;
+- the **Display** buttons **Show Living**, **Show Dead**, **Show Effects** and **Movement**.
+
+Each action is one step, named after it in the arrows' tooltips: **Next Turn**, **Roll Initiative**, **Damage**
+and so on. Clicking a spin box's arrows several times in a row, or changing the same value again within a moment,
+is one step.
+
+Undo doesn't take back the distance a token has moved this turn, grouping and ungrouping, or other values you edit
+in a tracker row that come from the monster's or character's sheet. A character's hit points are part of the
+character, so undoing damage to a character changes the character sheet too.
+
+<!-- VERIFY (user): checked 2026-12-31 in the app: Visible mark undo/redo, Next Turn undo, removing Lair Actions and undo,
+Show Living undo/redo (Show Dead/Effects/Movement use the same code).
+Roll, Top, Damage/Heal and conditions read from code; the state snapshot, merging, event removal and links are
+checked by the smoke test (combat_undo_state). -->
+
+While the battle is published, the Player's Window follows every undo and redo straight away.
 
 ## Initiative and turns {#battle-initiative}
 
@@ -188,11 +235,10 @@ action applies to all of them.
 
 1. Click **Roll**. The **Roll Initiative!** dialog lists everyone who's alive: characters first, then monsters.
 2. Type in your players' rolls. Monsters already have values from when they were added; change them if you like.
-3. Click **OK**. The tracker is sorted, and the first combatant's turn begins.
+3. Click **OK**. The tracker is sorted into the new order. Rolling doesn't move the turn: the combatant whose turn it
+   was keeps it.
 
-Cancel leaves everyone's initiative as it was.
-<!-- VERIFY: Roll's dialog title, and that the tracker sorts and activates the first combatant after OK. B18 notes
-     that even Cancel may sort and clear Done flags. -->
+**Cancel** leaves everyone's initiative and the order as they were, but still clears the **Done** marks.
 
 ### Take turns {#battle-turns}
 
@@ -219,7 +265,7 @@ initiative works:
 | **Group Initiative for Monsters** | Each character rolls; the monsters share one roll. |
 | **No Initiative** | No rolling or sorting; use the list in whatever order you like. **Roll**, **Sort** and **Lair Actions** are hidden. |
 
-<!-- VERIFY: group strategies' Roll dialog (B18: group shows PC/monster totals) and the 2e "roll each round" wording -
+<!-- VERIFY (user): group strategies' Roll dialog (B18: group shows PC/monster totals) and the 2e "roll each round" wording -
      does DMHelper prompt for it, or is it manual? -->
 
 ### The Done tick box {#battle-done}
@@ -266,7 +312,7 @@ but don't take turns or appear until you tick **Known** (or right-click them and
 **Visible** for monsters the party knows about but can't see right now.
 
 On the players' initiative bar, a known but invisible combatant shows as an anonymous placeholder.
-<!-- VERIFY: the matrix against the app, especially "Visible unticked + Known ticked" in the player initiative bar
+<!-- VERIFY (user): the matrix against the app, especially "Visible unticked + Known ticked" in the player initiative bar
      (B47: unknown placeholder, name suppressed). -->
 
 ## Hit points, conditions and resources {#battle-health}
@@ -296,11 +342,12 @@ Tokens can show a health bar. Set this per campaign in **Options**, on the **Cam
 
 - Right-click one or more combatants and choose **Edit Conditions...**. Tick the conditions they have and click
   **OK**. The new set replaces the old one on every selected combatant.
-- Or right-click the condition icons in a combatant's row to **Add condition**, remove one, or **Clear all**.
+- Or right-click a condition icon in a combatant's row for **Remove** *(condition)*, **Clear all conditions** and
+  **Add condition...**. Right-clicking the empty space next to the icons goes straight to the list of conditions to
+  add.
 
-The list of conditions comes from the campaign's rule set. The 2e and 3.5e rule sets don't have conditions. To
-change the list, see the *Ruleset & Templates* guide.
-<!-- VERIFY: inline condition strip menu labels (combatanttemplateframe.cpp:245). -->
+The list of conditions comes from the campaign's rule set. The 2e, 3.5e, Shadowdark and Deathbringer rule sets don't
+have conditions. To change the list, see the *Ruleset & Templates* guide.
 
 ### Limited-use abilities {#battle-resources}
 
@@ -326,9 +373,12 @@ and the camera, and the statistics.
 Not saved: what's selected, the current tool, the turn countdown and anything you've copied with
 <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 
-Changes to a combatant's hit points and conditions in a battle stay in that battle; they don't change the bestiary.
-<!-- VERIFY: character HP edited in a battle - does it write through to the character sheet (B04: "underlying
-     character may hold HP/conditions")? -->
+A monster's hit points and conditions belong to that battle; they don't change the bestiary. A *character's* hit
+points and conditions are the character's own: damage, healing and conditions in a battle change the character
+sheet too, and carry over to the next battle.
+<!-- VERIFY (user): read from code (BattleDialogModelCharacter::setHitPoints and addConditionId write to the
+     character). Check: give a character with more than 1 max HP some damage in a battle, then open the sheet. -->
+
 
 ## Related {#battle-related}
 

@@ -1257,8 +1257,8 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | btnMinimumExpand | QPushButton |  | Scale the layer to fully fit in the scene, preserving the aspect ratio |  |
 | btnMaximumExpand | QPushButton |  | Scale the layer to fully cover the scene, preserving the aspect ratio |  |
 | btnScaleOriginal | QPushButton |  | Scale the layer to fit its contents original size |  |
-| btnUp | QPushButton |  | Move Layer upwards/backwards |  |
-| btnDown | QPushButton |  | Move Layer downwards/forewards |  |
+| btnUp | QPushButton |  | Move the layer up (in front) |  |
+| btnDown | QPushButton |  | Move the layer down (behind) |  |
 | btnNewLayer | QPushButton |  | Add Layer... |  |
 | btnRemoveLayer | QPushButton |  | Remove Layer... |  |
 | lblSceneWidth | QLabel |  | The scene's width |  |
@@ -1625,8 +1625,8 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 | OverlaysEditDialog | QDialog | Overlays |  |  |
 | btnNew | QPushButton |  | Add Layer... |  |
 | btnDelete | QPushButton |  | Remove Layer... |  |
-| btnUp | QPushButton |  | Move Layer upwards/backwards |  |
-| btnDown | QPushButton |  | Move Layer downwards/forewards |  |
+| btnUp | QPushButton |  | Move the overlay up the list |  |
+| btnDown | QPushButton |  | Move the overlay down the list |  |
 | btnClose | QPushButton |  | Close |  |
 
 ## partycharactergridframe.ui  (QFrame)
@@ -1651,15 +1651,6 @@ No `.ui` button or connect reaches `MainWindow::exportSpellbook/importSpellbook`
 |---|---|---|---|---|
 | PartyFrame | QFrame | Frame |  |  |
 | label | QLabel | Update All |  |  |
-| label_3 | QLabel | Challenge Thresholds |  |  |
-| label_7 | QLabel | Easy |  |  |
-| lblEasy | QLabel | --- |  |  |
-| label_9 | QLabel | Medium |  |  |
-| lblMedium | QLabel | --- |  |  |
-| label_4 | QLabel | Hard |  |  |
-| lblHard | QLabel | --- |  |  |
-| label_5 | QLabel | Deadly |  |  |
-| lblDeadly | QLabel | --- |  |  |
 
 ## partyframecharacter.ui  (QFrame)
 

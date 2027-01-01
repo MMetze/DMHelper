@@ -29,6 +29,23 @@
 #include "encountertextedit.h"
 #include "audiotrack.h"
 #include "party.h"
+#include "layerfow.h"
+#include "undofowpath.h"
+#include "undofowshape.h"
+#include "undofowfill.h"
+#include "mapcontent.h"
+#include "undobattle.h"
+#include "undolayer.h"
+#include "undocampaignobject.h"
+#include "layergrid.h"
+#include "layervideo.h"
+#include "undosupport.h"
+#include "layerblank.h"
+#include "layerreference.h"
+#include "publishglframe.h"
+#include "battledialogmodeleffectradius.h"
+#include <QUndoStack>
+#include <QPointer>
 #include <QDomDocument>
 #include <QImageReader>
 #include <QCoreApplication>
@@ -149,6 +166,23 @@ namespace
                                                      "Smoke Adventure", "Secret Notes", "World", "Linked Lore", "Smoke Tone A" };
     static const char* const TEST_FIXTURE_CHILD_PARENT[][2] = { { "Smoke Fighter", "Party" }, { "Secret Notes", "Smoke Adventure" },
                                                                 { "Smoke Adventure", "Adventures" }, { "Linked Lore", "World" } };
+
+    // Layer references: a battle saved before the battle whose layer it shows
+    static const char* const TEST_REFERENCE_CAMPAIGN = "Reference Order";
+    static const char* const TEST_REFERENCE_BATTLE = "Battle First";
+    static const char* const TEST_REFERENCE_MAP = "Map Second";
+    static const char* const TEST_REFERENCE_LAYER = "Room";
+    static const QColor TEST_REFERENCE_LAYER_COLOR(Qt::blue);
+    static const QPoint TEST_REFERENCE_LAYER_POSITION(40, 60);
+    static const QSize TEST_REFERENCE_LAYER_SIZE(320, 240);
+
+    // Grabbed Player's Window frames: a soft-effect pixel, its colour above its alpha (warm candle light), as the
+    // framebuffer holds it
+    static constexpr int TEST_FRAME_RED = 230;
+    static constexpr int TEST_FRAME_GREEN = 160;
+    static constexpr int TEST_FRAME_BLUE = 40;
+    static constexpr int TEST_FRAME_ALPHA = 120;
+    static constexpr int TEST_FRAME_SIZE = 4;
 
     // Linked text entries: saving the campaign must leave the linked file alone
     static const char* const TEST_LINKED_FILE = "linked.md";
@@ -320,8 +354,14 @@ int SmokeTestRunner::run(bool healthResourcesOnly, const QString& reportPath)
     checkDice();
     checkCalendar();
     checkSmokeFixtures();
+    checkLayerReferenceOrder();
+    checkOpaqueFrame();
     checkLinkedTextSave();
     checkLinkedTextEditor();
+    checkFowUndo();
+    checkCombatUndo();
+    checkLayerUndo();
+    checkSettingsUndo();
     checkStreamConfig();
     checkStreamSidecar();
     checkStreamEncoder();
@@ -1249,6 +1289,113 @@ void SmokeTestRunner::checkSmokeFixtures()
     QDir::setCurrent(previousDir);
 }
 
+// Entries are post-processed in file order, so a battle that comes before the battle it takes a layer from used to
+// find that battle without its layers: the reference stayed empty (no map picture, no fog). Built in memory with the
+// referring battle first, then loaded from its XML, saved and loaded again.
+void SmokeTestRunner::checkLayerReferenceOrder()
+{
+    RuleFactory::Initialize(TemplateFactory::getAbsoluteTemplateFile(QString::fromLatin1(TEST_RULESET_FILE)), QString());
+    BasicDateServer::Initialize(TemplateFactory::getAbsoluteTemplateFile(QString::fromLatin1(TEST_CALENDAR_FILE)));
+
+    Campaign source(QString::fromLatin1(TEST_REFERENCE_CAMPAIGN));
+    EncounterBattle* referringBattle = new EncounterBattle(QString::fromLatin1(TEST_REFERENCE_BATTLE));
+    EncounterBattle* mapBattle = new EncounterBattle(QString::fromLatin1(TEST_REFERENCE_MAP));
+    source.addObject(referringBattle);
+    source.addObject(mapBattle);
+
+    BattleDialogModel* mapModel = new BattleDialogModel(mapBattle);
+    mapBattle->setBattleDialogModel(mapModel);
+    LayerBlank* mapLayer = new LayerBlank(QString::fromLatin1(TEST_REFERENCE_LAYER), TEST_REFERENCE_LAYER_COLOR);
+    mapLayer->setPosition(TEST_REFERENCE_LAYER_POSITION);
+    mapLayer->setSize(TEST_REFERENCE_LAYER_SIZE);
+    mapModel->getLayerScene().appendLayer(mapLayer);
+
+    BattleDialogModel* referringModel = new BattleDialogModel(referringBattle);
+    referringBattle->setBattleDialogModel(referringModel);
+    referringModel->getLayerScene().appendLayer(new LayerReference(mapBattle, mapLayer, mapLayer->getOrder()));
+
+    const QUuid referringId = referringBattle->getID();
+    const QUuid mapLayerId = mapLayer->getID();
+
+    // Empty when the referring battle's reference shows the map battle's layer where that layer is
+    auto referenceProblem = [&](Campaign& campaign) -> QString
+    {
+        EncounterBattle* battle = dynamic_cast<EncounterBattle*>(campaign.getObjectById(referringId));
+        if((!battle) || (!battle->getBattleDialogModel()))
+            return QStringLiteral("no referring battle model");
+
+        LayerScene& scene = battle->getBattleDialogModel()->getLayerScene();
+        for(int i = 0; i < scene.layerCount(); ++i)
+        {
+            LayerReference* reference = dynamic_cast<LayerReference*>(scene.layerAt(i));
+            if(!reference)
+                continue;
+            if(!reference->getReferenceLayer())
+                return QStringLiteral("reference not resolved");
+            if(reference->getReferenceLayer()->getID() != mapLayerId)
+                return QStringLiteral("reference shows another layer");
+            if((reference->getPosition() != TEST_REFERENCE_LAYER_POSITION) || (reference->getSize() != TEST_REFERENCE_LAYER_SIZE))
+                return QStringLiteral("reference position/size not copied");
+            return QString();
+        }
+        return QStringLiteral("no reference layer");
+    };
+
+    auto saveCampaign = [](Campaign& campaign, QDomDocument& doc) -> QDomElement
+    {
+        QDomElement root = doc.createElement(QStringLiteral("root"));
+        doc.appendChild(root);
+        QDir targetDir(QDir::currentPath());
+        return campaign.outputXML(doc, root, targetDir, false);
+    };
+
+    QDomDocument firstDoc(QStringLiteral("DMHelperXML"));
+    const QDomElement firstElement = saveCampaign(source, firstDoc);
+    const QDomElement firstBattle = firstElement.firstChildElement(QStringLiteral("battle-object"));
+    const bool battleFirst = (firstBattle.attribute(QStringLiteral("_baseID")) == referringId.toString());
+
+    Campaign loaded;
+    loaded.inputXML(firstElement, false);
+    loaded.postProcessXML(firstElement, false);
+    const QString loadedProblem = referenceProblem(loaded);
+    addResult(QStringLiteral("layer_reference_before_target_load"), battleFirst && loadedProblem.isEmpty(),
+              battleFirst ? loadedProblem : QStringLiteral("referring battle not first in the file"));
+
+    QDomDocument secondDoc(QStringLiteral("DMHelperXML"));
+    const QDomElement secondElement = saveCampaign(loaded, secondDoc);
+    Campaign reloaded;
+    reloaded.inputXML(secondElement, false);
+    reloaded.postProcessXML(secondElement, false);
+    const QString reloadedProblem = referenceProblem(reloaded);
+    addResult(QStringLiteral("layer_reference_before_target_roundtrip"), reloadedProblem.isEmpty(), reloadedProblem);
+}
+
+// A grabbed Player's Window frame keeps the colours it was drawn with, also after the conversion the transition and
+// the still picture make for their textures (Format_RGBA8888). Both grab layouts are checked.
+void SmokeTestRunner::checkOpaqueFrame()
+{
+    struct GrabLayout { QImage::Format grabFormat; QImage::Format straightFormat; const char* name; };
+    const GrabLayout layouts[] = { { QImage::Format_RGBA8888_Premultiplied, QImage::Format_RGBA8888, "rgba8888" },
+                                   { QImage::Format_ARGB32_Premultiplied, QImage::Format_ARGB32, "argb32" } };
+    for(const GrabLayout& layout : layouts)
+    {
+        // Filled through the straight-alpha twin of the format, so the bytes are the pixel as the framebuffer holds it
+        QImage grabbed(TEST_FRAME_SIZE, TEST_FRAME_SIZE, layout.straightFormat);
+        grabbed.fill(QColor(TEST_FRAME_RED, TEST_FRAME_GREEN, TEST_FRAME_BLUE, TEST_FRAME_ALPHA));
+        grabbed.reinterpretAsFormat(layout.grabFormat);
+
+        const QImage opaque = PublishGLFrame::opaqueFrame(grabbed);
+        const QColor uploaded = opaque.convertToFormat(QImage::Format_RGBA8888).pixelColor(0, 0);
+        const QColor unfixed = grabbed.convertToFormat(QImage::Format_RGBA8888).pixelColor(0, 0);
+        const bool kept = (!opaque.hasAlphaChannel()) &&
+                          (uploaded == QColor(TEST_FRAME_RED, TEST_FRAME_GREEN, TEST_FRAME_BLUE));
+        addResult(QStringLiteral("player_grab_colours_kept_%1").arg(QString::fromLatin1(layout.name)), kept,
+                  QStringLiteral("fixed %1,%2,%3,%4 unfixed %5,%6,%7,%8")
+                      .arg(uploaded.red()).arg(uploaded.green()).arg(uploaded.blue()).arg(uploaded.alpha())
+                      .arg(unfixed.red()).arg(unfixed.green()).arg(unfixed.blue()).arg(unfixed.alpha()));
+    }
+}
+
 // Saving the campaign doesn't touch linked files: a missing file isn't recreated as an empty one, and a change made
 // in another program while the entry isn't open survives. Edits made in DMHelper are written by setText().
 void SmokeTestRunner::checkLinkedTextSave()
@@ -1368,4 +1515,500 @@ void SmokeTestRunner::checkLinkedTextEditor()
     browser->append(editedText);
     editor.deactivateObject();
     addResult(QStringLiteral("linked_editor_edit_creates_missing_file"), readTextFile(missingFile).contains(editedText));
+}
+
+namespace
+{
+    // Fog undo check: a fog image big enough for many backup tiles, strokes across it
+    static const QSize FOW_TEST_SIZE(900, 600);
+    static constexpr int FOW_TEST_REVEAL_RADIUS = 40;
+    static constexpr int FOW_TEST_COVER_RADIUS = 25;
+    static constexpr int FOW_TEST_STROKE_STEP = 15;
+    static constexpr int FOW_TEST_STROKE_MARGIN = 60;
+    static const QRect FOW_TEST_RECT(200, 150, 400, 250);
+    // Fog undo tiles are 128 px square, 4 bytes a pixel: what an uncompressed backup of a tile would take
+    static constexpr qint64 FOW_TEST_RAW_TILE_BYTES = 128LL * 128 * 4;
+    static constexpr int FOW_TEST_TILE_SIZE = 128;
+    // Backups must be at least this many times smaller than uncompressed tiles
+    static constexpr qint64 FOW_TEST_MIN_SAVING = 8;
+
+    // A stroke for the DM: pushed on the press, points added while dragging (like BattleFrameMapDrawer)
+    UndoFowPath* fowTestStroke(LayerFow& layer, int radius, int brushType, bool erase, bool smooth, int y1, int y2)
+    {
+        const QPoint start(FOW_TEST_STROKE_MARGIN, y1);
+        UndoFowPath* path = new UndoFowPath(&layer, MapDrawPath(radius, brushType, erase, smooth, start));
+        layer.getUndoStack()->push(path);
+        const int width = FOW_TEST_SIZE.width() - (2 * FOW_TEST_STROKE_MARGIN);
+        for(int x = 0; x <= width; x += FOW_TEST_STROKE_STEP)
+            path->addPoint(QPoint(FOW_TEST_STROKE_MARGIN + x, y1 + ((y2 - y1) * x / width)));
+        return path;
+    }
+
+    // How many backup tiles a stroke can touch at most: every tile of the image
+    qint64 fowTestTileCount()
+    {
+        const qint64 columns = (FOW_TEST_SIZE.width() + FOW_TEST_TILE_SIZE - 1) / FOW_TEST_TILE_SIZE;
+        const qint64 rows = (FOW_TEST_SIZE.height() + FOW_TEST_TILE_SIZE - 1) / FOW_TEST_TILE_SIZE;
+        return columns * rows;
+    }
+}
+
+void SmokeTestRunner::checkFowUndo()
+{
+    LayerFow layer(QStringLiteral("Fog"), FOW_TEST_SIZE);
+    layer.initialize(FOW_TEST_SIZE);
+    QUndoStack* stack = layer.getUndoStack();
+
+    const QImage start = layer.getImage();
+    UndoFowPath* reveal = fowTestStroke(layer, FOW_TEST_REVEAL_RADIUS, DMHelper::BrushType_Circle, true, true,
+                                        FOW_TEST_SIZE.height() / 4, (FOW_TEST_SIZE.height() * 3) / 4);
+    const QImage afterReveal = layer.getImage();
+    UndoFowPath* cover = fowTestStroke(layer, FOW_TEST_COVER_RADIUS, DMHelper::BrushType_Square, false, false,
+                                       (FOW_TEST_SIZE.height() * 3) / 4, FOW_TEST_SIZE.height() / 4);
+    const QImage afterCover = layer.getImage();
+    stack->push(new UndoFowShape(&layer, MapEditShape(FOW_TEST_RECT, true, true)));
+    const QImage afterRect = layer.getImage();
+
+    // Small backups: the reveal stroke over plain fog keeps one colour per tile; the cover stroke crosses soft edges
+    const qint64 revealBytes = reveal->getBackupBytes();
+    const qint64 coverBytes = cover->getBackupBytes();
+    const qint64 rawLimit = (fowTestTileCount() * FOW_TEST_RAW_TILE_BYTES) / FOW_TEST_MIN_SAVING;
+    const bool smallOk = reveal->hasBackup() && cover->hasBackup() && (revealBytes < rawLimit) && (coverBytes < rawLimit);
+
+    // Undo pastes the backups back: exactly the image from before each action
+    stack->undo();
+    const bool undoRect = (layer.getImage() == afterCover);
+    stack->undo();
+    const bool undoCover = (layer.getImage() == afterReveal);
+    stack->undo();
+    const bool undoReveal = (layer.getImage() == start);
+
+    // Redo paints again, the same pixels
+    stack->redo();
+    stack->redo();
+    stack->redo();
+    const bool redoAll = (layer.getImage() == afterRect);
+
+    // A fill keeps no backup: its undo replays the actions before it
+    stack->push(new UndoFowFill(&layer, MapEditFill(QColor(0, 0, 0, 0))));
+    const bool filled = (layer.getImage() != afterRect);
+    stack->undo();
+    const bool undoFill = (layer.getImage() == afterRect);
+
+    // Out of the battle's history: the backup is let go
+    const quint64 revealSerial = reveal->getSerial();
+    const bool found = (layer.findAction(revealSerial) == reveal);
+    layer.releaseBackup(revealSerial);
+    const bool released = (!reveal->hasBackup()) && (reveal->getBackupBytes() == 0);
+
+    addResult(QStringLiteral("fow_undo_backups"),
+              smallOk && undoRect && undoCover && undoReveal && redoAll && filled && undoFill && found && released,
+              QStringLiteral("backup bytes reveal %1, cover %2 (limit %3); undo rect %4, cover %5, reveal %6; redo %7; "
+                             "fill changed %8, undo fill %9; found %10, released %11")
+                  .arg(revealBytes).arg(coverBytes).arg(rawLimit).arg(undoRect).arg(undoCover).arg(undoReveal)
+                  .arg(redoAll).arg(filled).arg(undoFill).arg(found).arg(released));
+}
+
+namespace
+{
+    // Combat undo check: the hit points set by the changes, and the condition given
+    static constexpr int TEST_UNDO_HIT_POINTS = 6;
+    static constexpr int TEST_UNDO_HIT_POINTS_NEXT = 4;
+    static const char* const TEST_UNDO_CONDITION = "poisoned";
+}
+
+// Combat state undo (dev/architecture/undo.md): a change of hit points, conditions, done flags, the active combatant
+// and the order comes back exactly; quick changes of the same field become one step; a removed initiative event comes
+// back at its place; a removed token comes back at its place with its links.
+void SmokeTestRunner::checkCombatUndo()
+{
+    HealthTestFactory scalarFactory(false);
+    MonsterClassv2 source(QStringLiteral("Combat undo test"));
+    source.setFactory(&scalarFactory);
+    source.setIntValue(QStringLiteral("hit_points"), TEST_HEALTH_MAX);
+
+    Campaign campaign;
+    campaign.getRuleset().setRuleInitiative(RuleInitiative5e::InitiativeType);
+    EncounterBattle encounter(QString(), &campaign);
+    BattleDialogModel model(&encounter);
+    LayerTokens* layer = new LayerTokens(&model);
+    model.getLayerScene().appendLayer(layer);
+
+    BattleDialogModelMonsterClass* high = new BattleDialogModelMonsterClass(&source);
+    BattleDialogModelMonsterClass* mid = new BattleDialogModelMonsterClass(&source);
+    BattleDialogModelMonsterClass* low = new BattleDialogModelMonsterClass(&source);
+    high->setInitiative(TEST_INITIATIVE_HIGH);
+    mid->setInitiative(TEST_INITIATIVE_MID);
+    low->setInitiative(TEST_INITIATIVE_LOW);
+    model.appendCombatant(high, layer);
+    model.appendCombatant(mid, layer);
+    model.appendCombatant(low, layer);
+    model.sortCombatants();
+    model.setActiveCombatant(high);
+
+    QUndoStack stack;
+    stack.setUndoLimit(UndoSupport::HISTORY_LIMIT);
+
+    // One change of several things
+    const int highHitPoints = high->getHitPoints();
+    BattleCombatState before = BattleCombatState::capture(&model);
+    high->setHitPoints(TEST_UNDO_HIT_POINTS);
+    mid->setConditionList(QStringList() << QString::fromLatin1(TEST_UNDO_CONDITION));
+    low->setDone(true);
+    model.setActiveCombatant(mid);
+    model.moveCombatant(0, model.getCombatantCount() - 1);
+    BattleCombatState after = BattleCombatState::capture(&model);
+    BattleCombatState::reduce(before, after);
+    stack.push(new UndoBattleCombat(&model, before, after, QStringLiteral("Combined"), true));
+
+    stack.undo();
+    const bool undone = (high->getHitPoints() == highHitPoints) && (mid->getConditionList().isEmpty()) && (!low->getDone()) &&
+                        (model.getActiveCombatant() == high) && (model.getCombatant(0) == high) && (model.getCombatant(2) == low);
+    stack.redo();
+    const bool redone = (high->getHitPoints() == TEST_UNDO_HIT_POINTS) && (mid->getConditionList() == QStringList(QString::fromLatin1(TEST_UNDO_CONDITION))) &&
+                        (low->getDone()) && (model.getActiveCombatant() == mid) && (model.getCombatant(2) == high);
+    stack.undo();
+
+    // Two quick changes of the same field of the same combatant
+    const int lowHitPoints = low->getHitPoints();
+    BattleCombatState first = BattleCombatState::capture(&model);
+    low->setHitPoints(TEST_UNDO_HIT_POINTS);
+    BattleCombatState second = BattleCombatState::capture(&model);
+    BattleCombatState firstBefore = first;
+    BattleCombatState firstAfter = second;
+    BattleCombatState::reduce(firstBefore, firstAfter);
+    stack.push(new UndoBattleCombat(&model, firstBefore, firstAfter, QStringLiteral("Hit points"), false));
+    low->setHitPoints(TEST_UNDO_HIT_POINTS_NEXT);
+    BattleCombatState secondBefore = second;
+    BattleCombatState secondAfter = BattleCombatState::capture(&model);
+    BattleCombatState::reduce(secondBefore, secondAfter);
+    stack.push(new UndoBattleCombat(&model, secondBefore, secondAfter, QStringLiteral("Hit points"), false));
+    const bool merged = (stack.count() == 1);
+    stack.undo();
+    const bool mergedUndone = (low->getHitPoints() == lowHitPoints);
+
+    // A removed initiative event comes back at the top
+    BattleDialogModelInitiativeEvent* event = new BattleDialogModelInitiativeEvent(QStringLiteral("Lair"), TEST_EVENT_INITIATIVE);
+    model.appendInitiativeEvent(event);
+    model.moveCombatant(model.getCombatantIndex(event), 0);
+    stack.push(new UndoBattleObjects(&model, {event}, UndoBattleObjects::Mode_Remove));
+    const bool eventRemoved = (!model.hasInitiativeEvent(event)) && (model.getCombatantIndex(event) < 0);
+    stack.undo();
+    const bool eventBack = (model.hasInitiativeEvent(event)) && (model.getCombatantIndex(event) == 0);
+
+    // mid follows high, high follows low: removing high hands mid to low, undoing it puts both links back
+    mid->setLinkedObject(high);
+    high->setLinkedObject(low);
+    const int highIndex = model.getCombatantIndex(high);
+    stack.push(new UndoBattleObjects(&model, {high}, UndoBattleObjects::Mode_Remove));
+    const bool relinked = (mid->getLinkedObject() == low) && (model.getCombatantIndex(high) < 0);
+    stack.undo();
+    const bool linksBack = (mid->getLinkedObject() == high) && (high->getLinkedObject() == low) && (model.getCombatantIndex(high) == highIndex);
+
+    addResult(QStringLiteral("combat_undo_state"),
+              undone && redone && merged && mergedUndone && eventRemoved && eventBack && relinked && linksBack,
+              QStringLiteral("undo %1, redo %2; merged %3, merged undo %4; event removed %5, back %6; relinked %7, links back %8")
+                  .arg(undone).arg(redone).arg(merged).arg(mergedUndone).arg(eventRemoved).arg(eventBack).arg(relinked).arg(linksBack));
+
+    // Nothing in the history may still refer to the combatants
+    stack.clear();
+    mid->setLinkedObject(nullptr);
+    high->setLinkedObject(nullptr);
+    const QList<BattleDialogModelCombatant*> tokens = { high, mid, low };
+    for(BattleDialogModelCombatant* token : tokens)
+    {
+        layer->removeCombatant(token);
+        delete token;
+    }
+}
+
+namespace
+{
+    // Layer undo check: the opacities set one after the other, the fog colour and blank colour of the settings
+    // changes, and the effect size of the effect settings change
+    static constexpr qreal TEST_LAYER_OPACITY = 0.5;
+    static constexpr qreal TEST_LAYER_OPACITY_NEXT = 0.25;
+    static const QColor TEST_LAYER_FOG_COLOR(Qt::darkBlue);
+    static const QColor TEST_LAYER_BLANK_COLOR(Qt::red);
+    static const QColor TEST_LAYER_BLANK_COLOR_NEXT(Qt::green);
+    static constexpr int TEST_EFFECT_SIZE = 20;
+    static constexpr int TEST_EFFECT_SIZE_NEXT = 35;
+    static const char* const TEST_LAYER_SETTINGS_COLOR_KEY = "color";
+}
+
+// Layer undo (dev/architecture/undo.md): a removed layer comes back, the same layer with its fog, at its place; adding,
+// reordering, properties (quick changes merge) and settings (a fog colour change repaints the fog with its actions) are
+// undone; a token layer removed with its tokens comes back with them; tokens moved to another layer come back to their
+// layer, initiative place and links; an effect's settings come back.
+void SmokeTestRunner::checkLayerUndo()
+{
+    HealthTestFactory scalarFactory(false);
+    MonsterClassv2 source(QStringLiteral("Layer undo test"));
+    source.setFactory(&scalarFactory);
+    source.setIntValue(QStringLiteral("hit_points"), TEST_HEALTH_MAX);
+
+    Campaign campaign;
+    campaign.getRuleset().setRuleInitiative(RuleInitiative5e::InitiativeType);
+    EncounterBattle encounter(QString(), &campaign);
+    BattleDialogModel model(&encounter);
+    LayerScene& scene = model.getLayerScene();
+    LayerTokens* tokensA = new LayerTokens(&model, QStringLiteral("Tokens A"));
+    LayerFow* fog = new LayerFow(QStringLiteral("Fog"), FOW_TEST_SIZE);
+    LayerTokens* tokensB = new LayerTokens(&model, QStringLiteral("Tokens B"));
+    scene.appendLayer(tokensA);
+    scene.appendLayer(fog);
+    scene.appendLayer(tokensB);
+    fog->initialize(FOW_TEST_SIZE);
+    fowTestStroke(*fog, FOW_TEST_REVEAL_RADIUS, DMHelper::BrushType_Circle, true, true,
+                  FOW_TEST_SIZE.height() / 4, (FOW_TEST_SIZE.height() * 3) / 4);
+    const QImage fogImage = fog->getImage();
+
+    QUndoStack stack;
+    stack.setUndoLimit(UndoSupport::HISTORY_LIMIT);
+
+    // Removing the fog layer keeps it; undo puts the same layer back at its place, its fog unchanged
+    stack.push(new UndoLayerAttach(&scene, fog, UndoLayerAttach::Mode_Remove));
+    const bool removed = (scene.layerCount() == 2) && (scene.getLayerIndex(fog) < 0) && (scene.layerAt(1) == tokensB);
+    stack.undo();
+    const bool removeUndone = (scene.layerAt(1) == fog) && (fog->getImage() == fogImage);
+
+    // Adding a layer: undo takes it out, redo puts it back on top
+    LayerBlank* blank = new LayerBlank(QStringLiteral("Blank"), TEST_LAYER_BLANK_COLOR);
+    scene.appendLayer(blank);
+    stack.push(new UndoLayerAttach(&scene, blank, UndoLayerAttach::Mode_Add));
+    stack.undo();
+    const bool addUndone = (scene.layerCount() == 3) && (scene.getLayerIndex(blank) < 0);
+    stack.redo();
+    const bool addRedone = (scene.layerAt(3) == blank);
+
+    // Moving it to the bottom
+    scene.moveLayer(3, 0);
+    stack.push(new UndoLayerOrder(&scene, blank, 3, 0));
+    stack.undo();
+    const bool orderUndone = (scene.layerAt(3) == blank);
+    stack.redo();
+    const bool orderRedone = (scene.layerAt(0) == blank);
+    stack.undo();
+
+    // Two quick opacity changes of the same layer are one step
+    const int indexBeforeOpacity = stack.index();
+    LayerProperties opacityStart = LayerProperties::capture(*fog);
+    fog->setOpacity(TEST_LAYER_OPACITY);
+    LayerProperties opacityMid = LayerProperties::capture(*fog);
+    stack.push(new UndoLayerProperties(&scene, {{fog, opacityStart, opacityMid}}));
+    fog->setOpacity(TEST_LAYER_OPACITY_NEXT);
+    stack.push(new UndoLayerProperties(&scene, {{fog, opacityMid, LayerProperties::capture(*fog)}}));
+    const bool opacityMerged = (stack.index() == indexBeforeOpacity + 1);
+    stack.undo();
+    const bool opacityUndone = (fog->getOpacity() == opacityStart.opacity);
+
+    // A fog colour change repaints the fog with its actions; undo gives the exact fog back
+    const QVariantMap fogBefore = fog->getSettingsState();
+    QVariantMap fogChanged = fogBefore;
+    fogChanged.insert(QString::fromLatin1(TEST_LAYER_SETTINGS_COLOR_KEY), TEST_LAYER_FOG_COLOR);
+    fog->restoreSettingsState(fogChanged);
+    const bool fogRepainted = (fog->getImage() != fogImage);
+    stack.push(new UndoLayerSettings(fog, fogBefore, fog->getSettingsState()));
+    stack.undo();
+    const bool fogSettingsUndone = (fog->getImage() == fogImage) && (fog->getSettingsState() == fogBefore);
+    stack.redo();
+    const bool fogSettingsRedone = (fog->getImage() != fogImage);
+    stack.undo();
+
+    const QVariantMap blankBefore = blank->getSettingsState();
+    QVariantMap blankChanged = blankBefore;
+    blankChanged.insert(QString::fromLatin1(TEST_LAYER_SETTINGS_COLOR_KEY), TEST_LAYER_BLANK_COLOR_NEXT);
+    blank->restoreSettingsState(blankChanged);
+    stack.push(new UndoLayerSettings(blank, blankBefore, blank->getSettingsState()));
+    stack.undo();
+    const bool blankSettingsUndone = (blank->getSettingsState() == blankBefore) && (blankBefore.value(QString::fromLatin1(TEST_LAYER_SETTINGS_COLOR_KEY)).value<QColor>() == TEST_LAYER_BLANK_COLOR);
+
+    // Tokens: first and second on layer A, second follows first
+    BattleDialogModelMonsterClass* first = new BattleDialogModelMonsterClass(&source);
+    BattleDialogModelMonsterClass* second = new BattleDialogModelMonsterClass(&source);
+    model.appendCombatant(first, tokensA);
+    model.appendCombatant(second, tokensA);
+    second->setLinkedObject(first);
+
+    // Moving the first to layer B puts it last and drops the link; undo brings back all three
+    stack.push(new UndoBattleChangeLayer(&model, {first}, tokensB));
+    const bool moved = (tokensB->containsObject(first)) && (model.getCombatantIndex(first) == 1) && (second->getLinkedObject() != first);
+    stack.undo();
+    const bool moveUndone = (tokensA->containsObject(first)) && (model.getCombatantIndex(first) == 0) && (second->getLinkedObject() == first);
+
+    // Removing layer A with its tokens is one step; undo brings the layer and the tokens back
+    const int tokensAIndex = scene.getLayerIndex(tokensA);
+    QUndoCommand* removal = new QUndoCommand(QStringLiteral("Remove Layer"));
+    new UndoBattleObjects(&model, {first, second}, UndoBattleObjects::Mode_Remove, removal);
+    new UndoLayerAttach(&scene, tokensA, UndoLayerAttach::Mode_Remove, removal);
+    stack.push(removal);
+    const bool layerWithTokensRemoved = (scene.getLayerIndex(tokensA) < 0) && (model.getCombatantIndex(first) < 0) && (model.getCombatantIndex(second) < 0);
+    stack.undo();
+    const bool layerWithTokensBack = (scene.getLayerIndex(tokensA) == tokensAIndex) && (tokensA->containsObject(first)) &&
+                                     (tokensA->containsObject(second)) && (model.getCombatantIndex(first) == 0) &&
+                                     (second->getLinkedObject() == first);
+
+    // Undoing the addition of a token layer that has a token since (no step of its own) keeps the token, off the map,
+    // and redo puts it back on that layer (the battle deletes tokens left on a removed layer)
+    LayerTokens* tokensC = new LayerTokens(&model, QStringLiteral("Tokens C"));
+    scene.appendLayer(tokensC);
+    stack.push(new UndoLayerAttach(&scene, tokensC, UndoLayerAttach::Mode_Add));
+    BattleDialogModelMonsterClass* third = new BattleDialogModelMonsterClass(&source);
+    model.appendCombatant(third, tokensC);
+    QPointer<BattleDialogModelMonsterClass> thirdGuard(third);
+    stack.undo();
+    const bool addedLayerTokenKept = (thirdGuard) && (scene.getLayerIndex(tokensC) < 0) && (model.getCombatantIndex(third) < 0);
+    stack.redo();
+    const bool addedLayerTokenBack = (thirdGuard) && (scene.getLayerIndex(tokensC) >= 0) && (tokensC->containsObject(third)) &&
+                                     (model.getCombatantIndex(third) >= 0);
+
+    // An effect's settings, as its dialog applies them
+    BattleDialogModelEffectRadius* effect = new BattleDialogModelEffectRadius(TEST_EFFECT_SIZE, QPointF(), 0.0, TEST_TOKEN_COLOR, QStringLiteral("Aura"));
+    tokensB->addEffect(effect);
+    UndoBattleEffectEdit* effectEdit = new UndoBattleEffectEdit();
+    effectEdit->captureBefore({effect});
+    effect->setSize(TEST_EFFECT_SIZE_NEXT);
+    effect->setTip(QString());
+    const bool effectChanged = effectEdit->captureAfter();
+    stack.push(effectEdit);
+    stack.undo();
+    const bool effectUndone = (effect->getSize() == TEST_EFFECT_SIZE) && (effect->getTip() == QStringLiteral("Aura"));
+    stack.redo();
+    const bool effectRedone = (effect->getSize() == TEST_EFFECT_SIZE_NEXT) && (effect->getTip().isEmpty());
+
+    addResult(QStringLiteral("layer_undo"),
+              removed && removeUndone && addUndone && addRedone && orderUndone && orderRedone && opacityMerged && opacityUndone &&
+              fogRepainted && fogSettingsUndone && fogSettingsRedone && blankSettingsUndone && moved && moveUndone &&
+              layerWithTokensRemoved && layerWithTokensBack && addedLayerTokenKept && addedLayerTokenBack &&
+              effectChanged && effectUndone && effectRedone,
+              QStringLiteral("remove %1, back %2; add undo %3, redo %4; order undo %5, redo %6; opacity merged %7, undo %8; "
+                             "fog repainted %9, undo %10, redo %11; blank undo %12; token moved %13, back %14; "
+                             "layer with tokens removed %15, back %16; added layer's token kept %17, back %18; "
+                             "effect changed %19, undo %20, redo %21")
+                  .arg(removed).arg(removeUndone).arg(addUndone).arg(addRedone).arg(orderUndone).arg(orderRedone)
+                  .arg(opacityMerged).arg(opacityUndone).arg(fogRepainted).arg(fogSettingsUndone).arg(fogSettingsRedone)
+                  .arg(blankSettingsUndone).arg(moved).arg(moveUndone).arg(layerWithTokensRemoved).arg(layerWithTokensBack)
+                  .arg(addedLayerTokenKept).arg(addedLayerTokenBack)
+                  .arg(effectChanged).arg(effectUndone).arg(effectRedone));
+
+    // Nothing in the history may still refer to the tokens; the layers belong to the scene again
+    stack.clear();
+    second->setLinkedObject(nullptr);
+    QList<BattleDialogModelCombatant*> tokens = { first, second };
+    if(thirdGuard)
+        tokens.append(third);
+    for(BattleDialogModelCombatant* token : tokens)
+    {
+        if(LayerTokens* tokenLayer = token->getLayer())
+            tokenLayer->removeCombatant(token);
+        delete token;
+    }
+    tokensB->removeEffect(effect);
+    delete effect;
+}
+
+namespace
+{
+    // Settings undo check: grid sizes set one after the other, a grid angle, a party picture and entry names
+    static constexpr int TEST_GRID_SCALE = 60;
+    static constexpr int TEST_GRID_SCALE_NEXT = 70;
+    static constexpr int TEST_GRID_ANGLE = 15;
+    static const char* const TEST_PARTY_ICON = ":/img/data/icon_contentparty.png";
+    static const char* const TEST_ENTRY_NAME = "Settings undo";
+    static const char* const TEST_ENTRY_NAME_NEXT = "Settings undo 2";
+    static const char* const TEST_ENTRY_NAME_LAST = "Settings undo 3";
+}
+
+// Settings undo (dev/architecture/undo.md, plan phase 6): ribbon grid changes in quick succession are one step, a
+// change of another kind is its own step, and changing back makes the step disappear; the party icon of a token layer
+// comes back; a video layer's sound and loop buttons are row properties; entry values (audio volume, party picture,
+// campaign transitions) merge when asked to.
+void SmokeTestRunner::checkSettingsUndo()
+{
+    QUndoStack stack;
+    stack.setUndoLimit(UndoSupport::HISTORY_LIMIT);
+
+    // Grid: two size changes merge, an angle change doesn't merge with them
+    LayerGrid grid(QStringLiteral("Grid"));
+    const QVariantMap gridStart = grid.getSettingsState();
+    const int startScale = grid.getConfig().getGridScale();
+    grid.getConfig().setGridScale(TEST_GRID_SCALE);
+    const QVariantMap gridMid = grid.getSettingsState();
+    stack.push(new UndoLayerSettings(&grid, gridStart, gridMid, QStringLiteral("Change Grid Size"), true));
+    grid.getConfig().setGridScale(TEST_GRID_SCALE_NEXT);
+    const QVariantMap gridSized = grid.getSettingsState();
+    stack.push(new UndoLayerSettings(&grid, gridMid, gridSized, QStringLiteral("Change Grid Size"), true));
+    const bool gridMerged = (stack.count() == 1);
+    grid.getConfig().setGridAngle(TEST_GRID_ANGLE);
+    stack.push(new UndoLayerSettings(&grid, gridSized, grid.getSettingsState(), QStringLiteral("Change Grid Angle"), true));
+    const bool angleOwnStep = (stack.count() == 2);
+    stack.undo();
+    stack.undo();
+    const bool gridUndone = (grid.getConfig().getGridScale() == startScale) && (grid.getConfig().getGridAngle() != TEST_GRID_ANGLE) &&
+                            (grid.getSettingsState() == gridStart);
+    stack.redo();
+    const bool gridRedone = (grid.getConfig().getGridScale() == TEST_GRID_SCALE_NEXT);
+    stack.undo();
+    stack.clear();
+
+    // Changing back within the merge window: no step is left
+    grid.getConfig().setGridScale(TEST_GRID_SCALE);
+    stack.push(new UndoLayerSettings(&grid, gridStart, grid.getSettingsState(), QStringLiteral("Change Grid Size"), true));
+    const QVariantMap gridChanged = grid.getSettingsState();
+    grid.getConfig().setGridScale(startScale);
+    stack.push(new UndoLayerSettings(&grid, gridChanged, grid.getSettingsState(), QStringLiteral("Change Grid Size"), true));
+    const bool gridBackNoStep = (stack.count() == 0);
+    stack.clear();
+
+    // Party icon on a token layer: picture and Show Party come back together
+    LayerTokens tokens(nullptr, QStringLiteral("Party"));
+    const QVariantMap partyStart = tokens.getSettingsState();
+    const bool startShown = tokens.getShowParty();
+    tokens.setPartyIcon(QString::fromLatin1(TEST_PARTY_ICON));
+    tokens.setShowParty(!startShown);
+    stack.push(new UndoLayerSettings(&tokens, partyStart, tokens.getSettingsState(), QStringLiteral("Change Party Icon"), true));
+    stack.undo();
+    const bool partyUndone = (!tokens.hasPartyIcon()) && (tokens.getShowParty() == startShown);
+    stack.redo();
+    const bool partyRedone = (tokens.getPartyAltIcon() == QString::fromLatin1(TEST_PARTY_ICON)) && (tokens.getShowParty() != startShown);
+    stack.clear();
+
+    // Video sound and loop: a row property of their own
+    LayerVideo video(QStringLiteral("Video"), QString());
+    const LayerProperties videoStart = LayerProperties::capture(video);
+    video.setPlayAudio(!video.getPlayAudio());
+    video.setLooping(!video.isLooping());
+    const LayerProperties videoChanged = LayerProperties::capture(video);
+    const bool audioField = (LayerProperties::changedFields(videoStart, videoChanged) == LayerProperties::Field_Audio);
+    videoStart.apply(video);
+    const bool audioRestored = (video.getPlayAudio() == videoStart.playAudio) && (video.isLooping() == videoStart.looping);
+
+    // Entry values: mergeable steps of the same entry and text merge (a volume slider), others don't (a picture)
+    Campaign campaign(QString::fromLatin1(TEST_ENTRY_NAME));
+    const UndoObjectValue::Setter setName = [](CampaignObjectBase* object, const QVariant& value) { object->setName(value.toString()); };
+    UndoObjectValue* firstName = new UndoObjectValue(&campaign, campaign.getID(), QStringLiteral("Rename"), setName,
+                                                     QString::fromLatin1(TEST_ENTRY_NAME), QString::fromLatin1(TEST_ENTRY_NAME_NEXT));
+    firstName->setMergeable(true);
+    stack.push(firstName);
+    UndoObjectValue* secondName = new UndoObjectValue(&campaign, campaign.getID(), QStringLiteral("Rename"), setName,
+                                                      QString::fromLatin1(TEST_ENTRY_NAME_NEXT), QString::fromLatin1(TEST_ENTRY_NAME_LAST));
+    secondName->setMergeable(true);
+    stack.push(secondName);
+    const bool valueMerged = (stack.count() == 1) && (campaign.getName() == QString::fromLatin1(TEST_ENTRY_NAME_LAST));
+    stack.push(new UndoObjectValue(&campaign, campaign.getID(), QStringLiteral("Rename"), setName,
+                                   QString::fromLatin1(TEST_ENTRY_NAME_LAST), QString::fromLatin1(TEST_ENTRY_NAME)));
+    const bool plainOwnStep = (stack.count() == 2);
+    stack.undo();
+    stack.undo();
+    const bool valueUndone = (campaign.getName() == QString::fromLatin1(TEST_ENTRY_NAME));
+    stack.clear();
+
+    addResult(QStringLiteral("settings_undo"),
+              gridMerged && angleOwnStep && gridUndone && gridRedone && gridBackNoStep && partyUndone && partyRedone &&
+              audioField && audioRestored && valueMerged && plainOwnStep && valueUndone,
+              QStringLiteral("grid merged %1, angle own step %2, undo %3, redo %4, back no step %5; party undo %6, redo %7; "
+                             "audio field %8, restored %9; value merged %10, plain own step %11, undo %12")
+                  .arg(gridMerged).arg(angleOwnStep).arg(gridUndone).arg(gridRedone).arg(gridBackNoStep)
+                  .arg(partyUndone).arg(partyRedone).arg(audioField).arg(audioRestored)
+                  .arg(valueMerged).arg(plainOwnStep).arg(valueUndone));
 }

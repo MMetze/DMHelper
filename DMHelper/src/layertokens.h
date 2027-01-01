@@ -3,6 +3,7 @@
 
 #include "layer.h"
 #include <QHash>
+#include <QPointer>
 
 class BattleDialogModel;
 #include "battledialogmodelcombatant.h"
@@ -33,6 +34,10 @@ public:
     virtual bool defaultShader() const override;
     virtual DMHelper::LayerType getType() const override;
     virtual Layer* clone() const override;
+
+    // The party icon (party or picture, shown or not), for undo
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
 
     // Local Layer Interface (generally should call set*() versions below)
     virtual void applyOrder(int order) override;
@@ -186,8 +191,8 @@ protected:
     int _scale;
     int _appliedOrder;
 
-    // Health bar overlay (DM view)
-    Campaign* _campaign;
+    // Health bar overlay (DM view). Guarded: a layer kept by an undo step can outlive its campaign.
+    QPointer<Campaign> _campaign;
     QHash<BattleDialogModelCombatant*, BattleTokenHealthBar*> _healthBarHash;
 
     // Party icon

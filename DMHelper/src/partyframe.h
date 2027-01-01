@@ -68,6 +68,7 @@ private:
     bool _mouseDown;
     int _rotation;
     int _layoutColumns;
+    QMetaObject::Connection _undoIndexConnection;
 };
 
 #endif // PARTYFRAME_H

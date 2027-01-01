@@ -1235,6 +1235,15 @@ void BattleDialogGraphicsScene::editItem()
     {
         QList<Layer*> tokenLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Tokens);
 
+        QList<BattleDialogModelEffect*> editedEffects;
+        foreach(QGraphicsItem* effectItem, selected)
+        {
+            BattleDialogModelEffect* selectedEffect = BattleDialogModelEffect::getEffectFromItem(effectItem);
+            if((selectedEffect) && (selectedEffect->getEffectType() == effect->getEffectType()) && (!editedEffects.contains(selectedEffect)))
+                editedEffects.append(selectedEffect);
+        }
+        emit effectsAboutToBeEdited(editedEffects);
+
         foreach(QGraphicsItem* effectItem, selected)
         {
             BattleDialogModelEffect* selectedEffect = BattleDialogModelEffect::getEffectFromItem(effectItem);
@@ -1255,6 +1264,8 @@ void BattleDialogGraphicsScene::editItem()
                 }
             }
         }
+
+        emit effectsEdited(editedEffects);
     }
     settings->deleteLater();
 }
@@ -1358,10 +1369,8 @@ void BattleDialogGraphicsScene::deleteItem()
         _mouseDownItem = nullptr;
     }
 
-    foreach(BattleDialogModelEffect* effect, effectsToDelete)
-    {
-        _model->removeEffect(effect);
-    }
+    // The frame removes them as one undo step
+    emit effectsRemoveRequested(effectsToDelete);
 
     _contextMenuItem = nullptr;
 }
@@ -1609,6 +1618,8 @@ void BattleDialogGraphicsScene::mousePressEvent(QGraphicsSceneMouseEvent *mouseE
     if(!mouseEvent)
         return;
 
+    emit mouseGestureStarted();
+
     BattleDialogGraphicsSceneMouseHandlerBase* mouseHandler = getMouseHandler(mouseEvent);
     if(mouseHandler)
     {
@@ -1630,6 +1641,9 @@ void BattleDialogGraphicsScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *mous
 {
     if(!mouseEvent)
         return;
+
+    // Before the release is handled: a right-click menu opened by the release may change things on its own
+    emit mouseGestureFinished();
 
     BattleDialogGraphicsSceneMouseHandlerBase* mouseHandler = getMouseHandler(mouseEvent);
     if(mouseHandler)

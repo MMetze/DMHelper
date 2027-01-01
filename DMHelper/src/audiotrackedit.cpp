@@ -3,13 +3,30 @@
 #include "audiotrack.h"
 #include "controlhub.h"
 #include "ribbontabaudio.h"
+#include "undosupport.h"
+#include "undocampaignobject.h"
+#include <QUndoStack>
 #include <QTimer>
+#include <QtMath>
 #include <QDebug>
+
+// Steps of the ribbon's volume slider (RibbonTabAudio: 0..100). Volumes on the same step are the same volume, so the
+// slider showing a track's volume never changes it (or adds an undo step).
+static constexpr float VOLUME_SLIDER_STEPS = 100.f;
+
+namespace
+{
+    AudioTrack* trackOf(CampaignObjectBase* object)
+    {
+        return dynamic_cast<AudioTrack*>(object);
+    }
+}
 
 AudioTrackEdit::AudioTrackEdit(QWidget *parent) :
     CampaignObjectFrame(parent),
     ui(new Ui::AudioTrackEdit),
-    _track(nullptr)
+    _track(nullptr),
+    _undoIndexConnection()
 {
     ui->setupUi(this);
 }
@@ -76,6 +93,18 @@ void AudioTrackEdit::setTrack(AudioTrack* track)
     }
 
     _track = track;
+
+    // The track's own undo history (repeat, mute, volume; see dev/architecture/undo.md)
+    disconnect(_undoIndexConnection);
+    QUndoStack* undoStack = UndoSupport::getEntryStack(_track);
+    if(undoStack)
+    {
+        _undoIndexConnection = connect(undoStack, &QUndoStack::indexChanged, this, [this]() {
+            if(!UndoSupport::isPushing())
+                refreshControls();
+        });
+    }
+    setUndoStack(undoStack);
 
     if(_track)
     {
@@ -147,20 +176,44 @@ void AudioTrackEdit::stop()
 
 void AudioTrackEdit::setRepeat(bool checked)
 {
-    if(_track)
-        _track->setRepeat(checked);
+    if((!_track) || (_track->isRepeat() == checked))
+        return;
+
+    pushTrackValue(checked ? tr("Repeat %1") : tr("Don't Repeat %1"),
+                   [](CampaignObjectBase* object, const QVariant& value) { if(AudioTrack* track = trackOf(object)) track->setRepeat(value.toBool()); },
+                   _track->isRepeat(), checked, false);
 }
 
 void AudioTrackEdit::setMute(bool checked)
 {
-    if(_track)
-        _track->setMute(checked);
+    if((!_track) || (_track->isMuted() == checked))
+        return;
+
+    pushTrackValue(checked ? tr("Mute %1") : tr("Unmute %1"),
+                   [](CampaignObjectBase* object, const QVariant& value) { if(AudioTrack* track = trackOf(object)) track->setMute(value.toBool()); },
+                   _track->isMuted(), checked, false);
 }
 
 void AudioTrackEdit::setVolume(float volume)
 {
-    if(_track)
-        _track->setVolume(volume);
+    if((!_track) || (qRound(_track->getVolume() * VOLUME_SLIDER_STEPS) == qRound(volume * VOLUME_SLIDER_STEPS)))
+        return;
+
+    // Dragging the slider is one step
+    pushTrackValue(tr("Change Volume of %1"),
+                   [](CampaignObjectBase* object, const QVariant& value) { if(AudioTrack* track = trackOf(object)) track->setVolume(value.toFloat()); },
+                   _track->getVolume(), volume, true);
+}
+
+void AudioTrackEdit::pushTrackValue(const QString& text, std::function<void(CampaignObjectBase*, const QVariant&)> setter, const QVariant& oldValue, const QVariant& newValue, bool mergeable)
+{
+    if(!_track)
+        return;
+
+    // The step makes the change when it is pushed (without a history it is only made)
+    UndoObjectValue* step = new UndoObjectValue(_track, _track->getID(), text.arg(_track->getName()), setter, oldValue, newValue);
+    step->setMergeable(mergeable);
+    UndoSupport::push(getUndoStack(), step);
 }
 
 /*

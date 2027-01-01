@@ -102,7 +102,9 @@ public:
     bool start(const MediaMtxConfigSettings& settings);
     // Asynchronous stop; emits stopped().
     void stop();
-    // Bounded synchronous stop for application exit.
+    // Bounded synchronous stop for application exit. Ends Stopped only if the process really ended; a process that
+    // survives the kill leaves the Error state (and its PID file, so the next start tries again). Once reported stuck,
+    // it is only killed again, without waiting.
     void stopBlocking();
 
     MediaMtxState state() const;
@@ -135,6 +137,7 @@ private slots:
 private:
     void setState(MediaMtxState state);
     void fail(const QString& message);
+    void reportSurvivedStop();
     void writePidFile();
     void removePidFile();
 
@@ -152,6 +155,8 @@ private:
     int _readinessIntervalMs;
     int _readinessTimeoutMs;
     int _stopGraceMs;
+    bool _stopKilled;       // stop(): the grace time ran out and the process was killed
+    bool _survivedStop;     // reported as stuck (reportSurvivedStop) and not ended since
     PortAvailableFunction _portAvailable;
     ProcessPathFunction _processPath;
     ProcessKillFunction _processKill;

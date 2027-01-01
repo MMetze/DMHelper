@@ -35,9 +35,24 @@ static QElapsedTimer s_coalesceStart;
 // last dispatch" case and dispatch directly instead of starting a fresh WM_TIMER.
 static QElapsedTimer s_lastDispatch;
 
+// Undo backups: the pixels an action paints over are kept in square tiles of this size (fog image pixels)
+static constexpr int FOW_UNDO_TILE_SIZE = 128;
+// The most memory one fog layer's undo backups may use (they are kept compressed, and only while the action can still
+// be undone, so this is a safety net). Beyond it the oldest backups are dropped, and undoing those actions replays the
+// fog from the last fill before them.
+static constexpr qint64 FOW_UNDO_BACKUP_BUDGET_BYTES = 32LL * 1024 * 1024;
+// Painting can reach one pixel past a shape's nominal rectangle
+static constexpr int FOW_UNDO_PAINT_MARGIN = 1;
+
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_COLOR = "color";
+static const char* const SETTINGS_KEY_TEXTURE_FILE = "textureFile";
+static const char* const SETTINGS_KEY_TEXTURE_SCALE = "textureScale";
+
 LayerFow::LayerFow(const QString& name, const QSize& imageSize, int order, QObject *parent) :
     Layer{name, order, parent},
     _graphicsItem(nullptr),
+    _dmMirrors(),
     _fowGLObject(nullptr),
     _scene(nullptr),
     _fowColor(Qt::black),
@@ -79,6 +94,7 @@ LayerFow::LayerFow(const QString& name, const QSize& imageSize, int order, QObje
 LayerFow::~LayerFow()
 {
     cleanupDM();
+    cleanupDMMirrors();
     cleanupPlayer();
 }
 
@@ -175,6 +191,8 @@ Layer* LayerFow::clone() const
 
     if(_undoStack->count() > 0)
     {
+        // Like loading: the copy's actions can't be undone, so they keep no undo backups
+        newLayer->_batchProcessing = true;
         for(int i = 0; i < _undoStack->index(); ++i)
         {
             const UndoFowBase* action = dynamic_cast<const UndoFowBase*>(_undoStack->command(i));
@@ -185,6 +203,7 @@ Layer* LayerFow::clone() const
                 newLayer->_undoStack->push(newAction);
             }
         }
+        newLayer->_batchProcessing = false;
 
         newLayer->challengeUndoStack();
     }
@@ -225,15 +244,14 @@ void LayerFow::applyLayerVisiblePlayer(bool layerVisible)
 void LayerFow::applyOpacity(qreal opacity)
 {
     _opacityReference = opacity;
-
-    if(_graphicsItem)
-        _graphicsItem->setOpacity(opacity * LAYER_FOW_DM_OPACITY);
+    setDMOpacity(opacity * LAYER_FOW_DM_OPACITY);
 }
 
 void LayerFow::applyPosition(const QPoint& position)
 {
-    if(_graphicsItem)
-        _graphicsItem->setPos(position);
+    const QList<FowGraphicsItem*> dmItems = getDMItems();
+    for(FowGraphicsItem* item : dmItems)
+        item->setPos(position);
 
     if(_fowGLObject)
     {
@@ -250,8 +268,9 @@ void LayerFow::applySize(const QSize& size)
     // Must precede initialize(): it replays the undo stack, which already rebuilds _cachedImage (the item's
     // bounding rect) at the new size. The scene removes the item from its BSP index using the rect current at
     // this call, so a late notification leaves stale index entries that dangle once the item is deleted.
-    if(_graphicsItem)
-        _graphicsItem->notifyGeometryChange();
+    const QList<FowGraphicsItem*> dmItems = getDMItems();
+    for(FowGraphicsItem* item : dmItems)
+        item->notifyGeometryChange();
 
     if(!_imageFow.isNull())
         uninitialize();
@@ -260,7 +279,7 @@ void LayerFow::applySize(const QSize& size)
     initialize(size);
 
     // Refresh the cached image and request a full repaint of the new bounds
-    if(_graphicsItem)
+    if(!dmItems.isEmpty())
         dispatchFowUpdate(QRect(QPoint(), _imageFow.size()));
 
     // Defer GL object destruction to playerGLPaint() / playerGLUninitialize(), which run
@@ -292,7 +311,166 @@ QUndoStack* LayerFow::getUndoStack() const
 
 void LayerFow::undoPaint()
 {
-    applyPaintTo(getUndoStack()->index() - 1);
+    // Called while the stack still points past the action being undone: actions [0, target) stay done
+    const int target = _undoStack->index() - 1;
+    if(target < 0)
+        return;
+
+    UndoFowBase* action = dynamic_cast<UndoFowBase*>(const_cast<QUndoCommand*>(_undoStack->command(target)));
+    if(restoreBackup(action))
+        return;
+
+    // No backup (a fill, a loaded action, or dropped for memory): replay from the last fill before it, which covers
+    // the whole image, or from the start
+    int startIndex = 0;
+    for(int i = target - 1; i >= 0; --i)
+    {
+        const UndoFowBase* previous = dynamic_cast<const UndoFowBase*>(_undoStack->command(i));
+        if((previous) && (previous->getType() == DMHelper::ActionType_Fill))
+        {
+            startIndex = i;
+            break;
+        }
+    }
+
+    applyPaintTo(target, startIndex);
+}
+
+void LayerFow::beginLiveAction(UndoFowBase* action, bool restartBackup)
+{
+    _liveAction = action;
+    if((_liveAction) && (restartBackup))
+        _liveAction->startBackup();
+}
+
+void LayerFow::endLiveAction()
+{
+    _liveAction = nullptr;
+}
+
+void LayerFow::backupRegion(const QRect& region)
+{
+    if((!_liveAction) || (_batchProcessing) || (!_liveAction->isBackupValid()) || (_imageFow.isNull()))
+        return;
+
+    const QRect imageRect(QPoint(), _imageFow.size());
+    const QRect paintRect = region.adjusted(-FOW_UNDO_PAINT_MARGIN, -FOW_UNDO_PAINT_MARGIN, FOW_UNDO_PAINT_MARGIN, FOW_UNDO_PAINT_MARGIN).intersected(imageRect);
+    if(paintRect.isEmpty())
+        return;
+
+    // Each tile is kept the first time the action paints into it, before the paint
+    bool added = false;
+    for(int ty = paintRect.top() / FOW_UNDO_TILE_SIZE; ty <= paintRect.bottom() / FOW_UNDO_TILE_SIZE; ++ty)
+    {
+        for(int tx = paintRect.left() / FOW_UNDO_TILE_SIZE; tx <= paintRect.right() / FOW_UNDO_TILE_SIZE; ++tx)
+        {
+            const quint64 key = (static_cast<quint64>(ty) << 32) | static_cast<quint32>(tx);
+            if(_liveAction->hasBackupTile(key))
+                continue;
+
+            const QRect tileRect = QRect(tx * FOW_UNDO_TILE_SIZE, ty * FOW_UNDO_TILE_SIZE, FOW_UNDO_TILE_SIZE, FOW_UNDO_TILE_SIZE).intersected(imageRect);
+            _liveAction->addBackupTile(key, _imageFow.copy(tileRect));
+            added = true;
+        }
+    }
+
+    if(added)
+        enforceBackupBudget();
+}
+
+void LayerFow::enforceBackupBudget()
+{
+    qint64 total = _liveAction ? _liveAction->getBackupBytes() : 0;
+    for(int i = 0; i < _undoStack->count(); ++i)
+    {
+        const UndoFowBase* action = dynamic_cast<const UndoFowBase*>(_undoStack->command(i));
+        if((action) && (action != _liveAction))
+            total += action->getBackupBytes();
+    }
+
+    // The oldest backups go first; the actions they belonged to are undone by replay instead
+    for(int i = 0; (i < _undoStack->count()) && (total > FOW_UNDO_BACKUP_BUDGET_BYTES); ++i)
+    {
+        UndoFowBase* action = dynamic_cast<UndoFowBase*>(const_cast<QUndoCommand*>(_undoStack->command(i)));
+        if((!action) || (action == _liveAction) || (action->getBackupBytes() == 0))
+            continue;
+
+        total -= action->getBackupBytes();
+        action->clearBackup();
+    }
+
+    if((total > FOW_UNDO_BACKUP_BUDGET_BYTES) && (_liveAction))
+        _liveAction->clearBackup();
+}
+
+bool LayerFow::restoreBackup(UndoFowBase* action)
+{
+    if((!action) || (!action->hasBackup()) || (_imageFow.isNull()))
+        return false;
+
+    // Unpacked first: if any tile can't be read, nothing is pasted and the caller replays instead
+    QList<QPair<QPoint, QImage>> tiles;
+    const QList<quint64> keys = action->getBackupTileKeys();
+    for(quint64 key : keys)
+    {
+        const QImage tile = action->getBackupTile(key);
+        if(tile.isNull())
+        {
+            qDebug() << "[LayerFow] Unreadable undo backup tile, replaying the fog instead";
+            action->clearBackup();
+            return false;
+        }
+
+        tiles.append(qMakePair(QPoint(static_cast<int>(key & 0xFFFFFFFFULL) * FOW_UNDO_TILE_SIZE,
+                                      static_cast<int>(key >> 32) * FOW_UNDO_TILE_SIZE), tile));
+    }
+
+    QRect changedRect;
+    QPainter p(&_imageFow);
+    p.setCompositionMode(QPainter::CompositionMode_Source);
+    for(const QPair<QPoint, QImage>& tile : std::as_const(tiles))
+    {
+        p.drawImage(tile.first, tile.second);
+        changedRect = changedRect.united(QRect(tile.first, tile.second.size()));
+    }
+    p.end();
+
+    // Painted again on redo, which keeps a fresh backup
+    action->clearBackup();
+
+    dispatchFowUpdate(changedRect);
+    emit dirty();
+    return true;
+}
+
+UndoFowBase* LayerFow::findAction(quint64 serial) const
+{
+    // Newest first: the battle's undo steps nearly always ask about recent actions
+    for(int i = _undoStack->count() - 1; i >= 0; --i)
+    {
+        UndoFowBase* action = dynamic_cast<UndoFowBase*>(const_cast<QUndoCommand*>(_undoStack->command(i)));
+        if((action) && (action->getSerial() == serial))
+            return action;
+    }
+
+    return nullptr;
+}
+
+void LayerFow::releaseBackup(quint64 serial)
+{
+    UndoFowBase* action = findAction(serial);
+    if(action)
+        action->clearBackup();
+}
+
+void LayerFow::dropBackups()
+{
+    for(int i = 0; i < _undoStack->count(); ++i)
+    {
+        UndoFowBase* action = dynamic_cast<UndoFowBase*>(const_cast<QUndoCommand*>(_undoStack->command(i)));
+        if(action)
+            action->clearBackup();
+    }
 }
 
 void LayerFow::applyPaintTo(int index, int startIndex)
@@ -330,6 +508,9 @@ void LayerFow::paintFoWPoint(QPoint point, const MapDraw& mapDraw)
 {
     if(mapDraw.erase() && mapDraw.smooth())
         rebuildBrushStamp(mapDraw);
+
+    const int backupRadius = mapDraw.radius();
+    backupRegion(QRect(point.x() - backupRadius, point.y() - backupRadius, backupRadius * 2 + 1, backupRadius * 2 + 1));
 
     QPainter p(&_imageFow);
     p.setPen(Qt::NoPen);
@@ -401,6 +582,10 @@ void LayerFow::paintFoWPoints(const QList<QPoint>& points, const MapDraw& mapDra
     if(mapDraw.erase() && mapDraw.smooth())
         rebuildBrushStamp(mapDraw);
 
+    const int backupRadius = mapDraw.radius();
+    for(const QPoint& point : points)
+        backupRegion(QRect(point.x() - backupRadius, point.y() - backupRadius, backupRadius * 2 + 1, backupRadius * 2 + 1));
+
     QPainter p(&_imageFow);
     p.setPen(Qt::NoPen);
 
@@ -470,6 +655,8 @@ void LayerFow::paintFoWPoints(const QList<QPoint>& points, const MapDraw& mapDra
 
 void LayerFow::paintFoWRect(QRect rect, const MapEditShape& mapEditShape)
 {
+    backupRegion(rect.normalized());
+
     QPainter p(&_imageFow);
     p.setPen(Qt::NoPen);
 
@@ -530,6 +717,8 @@ void LayerFow::paintFoWRect(QRect rect, const MapEditShape& mapEditShape)
 
 void LayerFow::paintFoWPolygon(const MapEditPolygon& mapEditPolygon)
 {
+    backupRegion(mapEditPolygon.polygon().boundingRect());
+
     QPainter p(&_imageFow);
     p.setPen(Qt::NoPen);
 
@@ -624,20 +813,69 @@ QRect LayerFow::getFoWVisibleRect() const
 
 void LayerFow::dipOpacity()
 {
-    if(_graphicsItem)
-        _graphicsItem->setOpacity(_opacityReference * LAYER_FOW_DM_OPACITY * LAYER_FOW_DM_DIP);
+    setDMOpacity(_opacityReference * LAYER_FOW_DM_OPACITY * LAYER_FOW_DM_DIP);
 }
 
 void LayerFow::raiseOpacity()
 {
-    if(_graphicsItem)
-        _graphicsItem->setOpacity(_opacityReference * LAYER_FOW_DM_OPACITY * LAYER_FOW_DM_RAISE);
+    setDMOpacity(_opacityReference * LAYER_FOW_DM_OPACITY * LAYER_FOW_DM_RAISE);
 }
 
 void LayerFow::resetOpacity()
 {
+    setDMOpacity(_opacityReference * LAYER_FOW_DM_OPACITY);
+}
+
+QGraphicsItem* LayerFow::dmCreateMirror(QGraphicsScene* scene)
+{
+    if(!scene)
+        return nullptr;
+
+    prepareDMImage();
+    FowGraphicsItem* mirror = new FowGraphicsItem(&_cachedImage);
+    mirror->setPos(_position);
+    mirror->setFlag(QGraphicsItem::ItemIsMovable, false);
+    mirror->setFlag(QGraphicsItem::ItemIsSelectable, false);
+    mirror->setOpacity(_opacityReference * LAYER_FOW_DM_OPACITY);
+    scene->addItem(mirror);
+    _dmMirrors.append(mirror);
+    return mirror;
+}
+
+void LayerFow::dmDestroyMirror(QGraphicsItem* mirror)
+{
+    FowGraphicsItem* fowMirror = static_cast<FowGraphicsItem*>(mirror);
+    if((!mirror) || (!_dmMirrors.removeOne(fowMirror)))
+        return;
+
+    // Deleting the item takes it out of its scene
+    delete fowMirror;
+}
+
+QList<FowGraphicsItem*> LayerFow::getDMItems() const
+{
+    QList<FowGraphicsItem*> result = _dmMirrors;
     if(_graphicsItem)
-        _graphicsItem->setOpacity(_opacityReference * LAYER_FOW_DM_OPACITY);
+        result.prepend(_graphicsItem);
+
+    return result;
+}
+
+void LayerFow::prepareDMImage()
+{
+    // Every change to _imageFow goes through dispatchFowUpdate(), which keeps _cachedImage
+    // in sync even while no DM item exists, so it can be reused when the entry is shown
+    // again. Rebuilding the full composite is expensive for large maps.
+    flushPendingUpdate();
+    if(_cachedImage.isNull() || _cachedImage.size() != _imageFow.size() || _cachedImage.format() != QImage::Format_RGBA8888)
+        _cachedImage = getImage().convertToFormat(QImage::Format_RGBA8888);
+}
+
+void LayerFow::setDMOpacity(qreal opacity)
+{
+    const QList<FowGraphicsItem*> dmItems = getDMItems();
+    for(FowGraphicsItem* item : dmItems)
+        item->setOpacity(opacity);
 }
 
 void LayerFow::dmInitialize(QGraphicsScene* scene)
@@ -651,12 +889,7 @@ void LayerFow::dmInitialize(QGraphicsScene* scene)
         return;
     }
 
-    // Every change to _imageFow goes through dispatchFowUpdate(), which keeps _cachedImage
-    // in sync even while no DM item exists, so it can be reused when the entry is shown
-    // again. Rebuilding the full composite is expensive for large maps.
-    flushPendingUpdate();
-    if(_cachedImage.isNull() || _cachedImage.size() != _imageFow.size() || _cachedImage.format() != QImage::Format_RGBA8888)
-        _cachedImage = getImage().convertToFormat(QImage::Format_RGBA8888);
+    prepareDMImage();
     _graphicsItem = new FowGraphicsItem(&_cachedImage);
     _graphicsItem->setPos(_position);
     _graphicsItem->setFlag(QGraphicsItem::ItemIsMovable, false);
@@ -766,6 +999,8 @@ void LayerFow::initialize(const QSize& sceneSize)
     _imageFowTexture = QImage(getSize(), QImage::Format_ARGB32_Premultiplied);
     fillFoWImage();
 
+    // Backups belong to the old image (its size and tiles)
+    dropBackups();
     initializeUndoStack();
 }
 
@@ -784,15 +1019,46 @@ void LayerFow::editSettings()
 
     dlg->exec();
 
-    _fowColor = dlg->fowColor();
-    _fowTextureFile = dlg->fowTextureFile();
-    _fowTextureScale = dlg->fowScale();
-
-    fillFoWImage();
-    dispatchFowUpdate(QRect(QPoint(), _imageFow.size()));
-    emit dirty();
+    applySettings(dlg->fowColor(), dlg->fowTextureFile(), dlg->fowScale());
 
     dlg->deleteLater();
+}
+
+QVariantMap LayerFow::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLOR), _fowColor);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_TEXTURE_FILE), _fowTextureFile);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_TEXTURE_SCALE), _fowTextureScale);
+    return state;
+}
+
+void LayerFow::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.isEmpty())
+        return;
+
+    applySettings(state.value(QString::fromLatin1(SETTINGS_KEY_COLOR), _fowColor).value<QColor>(),
+                  state.value(QString::fromLatin1(SETTINGS_KEY_TEXTURE_FILE), _fowTextureFile).toString(),
+                  state.value(QString::fromLatin1(SETTINGS_KEY_TEXTURE_SCALE), _fowTextureScale).toInt());
+}
+
+void LayerFow::applySettings(const QColor& fowColor, const QString& textureFile, int textureScale)
+{
+    if((fowColor == _fowColor) && (textureFile == _fowTextureFile) && (textureScale == _fowTextureScale))
+        return;
+
+    _fowColor = fowColor;
+    _fowTextureFile = textureFile;
+    _fowTextureScale = textureScale;
+
+    // Repaint in the new colour and texture with the actions on top (filling alone lost the revealed areas until the
+    // battle was opened again). The undo backups hold pixels in the old colour.
+    dropBackups();
+    if(_undoStack)
+        applyPaintTo(_undoStack->index());
+
+    emit dirty();
 }
 
 void LayerFow::applyGLPendingUpdates()
@@ -935,9 +1201,10 @@ void LayerFow::dispatchFowUpdate(const QRect& region)
         fowPainter.drawImage(region, _imageFowTexture, region);
     }
 
-    // Wake the DM-side item to repaint the changed region only.
-    if(_graphicsItem)
-        _graphicsItem->updateRegion(region);
+    // Wake the DM-side items (the layer's own and its mirrors) to repaint the changed region only.
+    const QList<FowGraphicsItem*> dmItems = getDMItems();
+    for(FowGraphicsItem* item : dmItems)
+        item->updateRegion(region);
 
     // Queue a full-image GL upload for the player window. The _fowGLPendingRegion
     // accumulator is populated for chunk-4 use; chunk-3 applyGLPendingUpdates()
@@ -1064,28 +1331,32 @@ void LayerFow::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& 
 
 void LayerFow::challengeUndoStack()
 {
+    // Only the done actions count: index() is the first undone one. Worked out again every time, because an undone fill
+    // uncovers the actions before it again (they must be saved).
     bool filled = false;
-    for(int i = _undoStack->index(); i >= 0; --i)
+    for(int i = _undoStack->index() - 1; i >= 0; --i)
     {
         const UndoFowBase* constAction = dynamic_cast<const UndoFowBase*>(_undoStack->command(i));
-        if(constAction)
+        if(!constAction)
+            continue;
+
+        UndoFowBase* action = const_cast<UndoFowBase*>(constAction);
+        if(filled)
         {
-            if(filled)
+            if((constAction->getType() == DMHelper::ActionType_Fill) ||
+               (constAction->getType() == DMHelper::ActionType_Path) ||
+               (constAction->getType() == DMHelper::ActionType_Point) ||
+               (constAction->getType() == DMHelper::ActionType_Rect) ||
+               (constAction->getType() == DMHelper::ActionType_Polygon))
             {
-                if((constAction->getType() == DMHelper::ActionType_Fill) ||
-                   (constAction->getType() == DMHelper::ActionType_Path) ||
-                   (constAction->getType() == DMHelper::ActionType_Point) ||
-                   (constAction->getType() == DMHelper::ActionType_Rect) ||
-                   (constAction->getType() == DMHelper::ActionType_Polygon))
-                {
-                    UndoFowBase* action = const_cast<UndoFowBase*>(constAction);
-                    action->setRemoved(true);
-                }
+                action->setRemoved(true);
             }
-            else if(constAction->getType() == DMHelper::ActionType_Fill)
-            {
+        }
+        else
+        {
+            action->setRemoved(false);
+            if(constAction->getType() == DMHelper::ActionType_Fill)
                 filled = true;
-            }
         }
     }
 }
@@ -1101,6 +1372,14 @@ void LayerFow::cleanupDM()
 
     delete _graphicsItem;
     _graphicsItem = nullptr;
+}
+
+void LayerFow::cleanupDMMirrors()
+{
+    // Normally each reference gives its mirror back (dmDestroyMirror) before the layer goes. The mirrors draw
+    // _cachedImage, so none may outlive the layer.
+    qDeleteAll(_dmMirrors);
+    _dmMirrors.clear();
 }
 
 void LayerFow::cleanupPlayer()

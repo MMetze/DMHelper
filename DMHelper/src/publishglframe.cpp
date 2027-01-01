@@ -240,7 +240,39 @@ QImage PublishGLFrame::grabContentFrame()
     _showOverlays = false;
     QImage result = grabFramebuffer();
     _showOverlays = true;
-    return result;
+
+    static bool formatLogged = false;
+    if(!formatLogged)
+    {
+        qDebug() << "[PublishGLFrame] Grabbed frame format: " << result.format();
+        formatLogged = true;
+    }
+
+    return opaqueFrame(result);
+}
+
+QImage PublishGLFrame::opaqueFrame(QImage frame)
+{
+    // reinterpretAsFormat keeps the bytes; converting straight alpha to the opaque format of the same layout only sets
+    // the alpha byte, it doesn't touch the colours
+    switch(frame.format())
+    {
+        case QImage::Format_RGBA8888_Premultiplied:
+        case QImage::Format_RGBA8888:
+            frame.reinterpretAsFormat(QImage::Format_RGBA8888);
+            frame.convertTo(QImage::Format_RGBX8888);
+            break;
+        case QImage::Format_ARGB32_Premultiplied:
+        case QImage::Format_ARGB32:
+            frame.reinterpretAsFormat(QImage::Format_ARGB32);
+            frame.convertTo(QImage::Format_RGB32);
+            break;
+        default:
+            // Already opaque (RGBX8888, RGB32), or a format grabFramebuffer() doesn't return: left as it is
+            break;
+    }
+
+    return frame;
 }
 
 void PublishGLFrame::handleFrameSwapped()

@@ -23,9 +23,15 @@ static const char* const LAYER_IMAGE_COLORIZE_ICON = ":/img/data/icon_colorize.p
 // Largest side of the layer icon (ribbon layer menu, Layers dialog), enough for the 61 px icons on high-DPI screens
 static constexpr int LAYER_ICON_MAX_SIZE = 128;
 
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_FILE = "file";
+static const char* const SETTINGS_KEY_FILTER_APPLIED = "filterApplied";
+static const char* const SETTINGS_KEY_FILTER = "filter";
+
 LayerImage::LayerImage(const QString& name, const QString& filename, int order, QObject *parent) :
     Layer{name, order, parent},
     _graphicsItem(nullptr),
+    _dmMirrors(),
     _imageGLObject(nullptr),
     _scene(nullptr),
     _filename(filename),
@@ -46,6 +52,7 @@ LayerImage::LayerImage(const QString& name, const QString& filename, int order, 
 LayerImage::~LayerImage()
 {
     cleanupDM();
+    cleanupDMMirrors();
     cleanupPlayer();
 }
 
@@ -142,12 +149,18 @@ void LayerImage::applyOpacity(qreal opacity)
 
     if(_graphicsItem)
         _graphicsItem->setOpacity(opacity);
+
+    for(QGraphicsPixmapItem* mirror : std::as_const(_dmMirrors))
+        mirror->setOpacity(opacity);
 }
 
 void LayerImage::applyPosition(const QPoint& position)
 {
     if(_graphicsItem)
         _graphicsItem->setPos(position);
+
+    for(QGraphicsPixmapItem* mirror : std::as_const(_dmMirrors))
+        mirror->setPos(position);
 
     if(_imageGLObject)
     {
@@ -225,6 +238,36 @@ void LayerImage::dmInitialize(QGraphicsScene* scene)
         return;
     }
 
+    _graphicsItem = addDMPixmapItem(scene);
+    if(_graphicsItem)
+        _graphicsItem->setZValue(getOrder());
+
+    Layer::dmInitialize(scene);
+}
+
+QGraphicsItem* LayerImage::dmCreateMirror(QGraphicsScene* scene)
+{
+    QGraphicsPixmapItem* mirror = addDMPixmapItem(scene);
+    if(!mirror)
+        return nullptr;
+
+    mirror->setOpacity(_opacityReference);
+    _dmMirrors.append(mirror);
+    return mirror;
+}
+
+void LayerImage::dmDestroyMirror(QGraphicsItem* mirror)
+{
+    QGraphicsPixmapItem* pixmapMirror = static_cast<QGraphicsPixmapItem*>(mirror);
+    if((!mirror) || (!_dmMirrors.removeOne(pixmapMirror)))
+        return;
+
+    // Deleting the item takes it out of its scene
+    delete pixmapMirror;
+}
+
+const QPixmap& LayerImage::getDMPixmap()
+{
     // getImage() returns a cached image with a stable cacheKey, so the converted pixmap
     // can be reused when the entry is shown again instead of converting it each time.
     QImage dmImage = getImage();
@@ -234,17 +277,24 @@ void LayerImage::dmInitialize(QGraphicsScene* scene)
         _dmPixmapCacheSourceKey = dmImage.cacheKey();
     }
 
-    _graphicsItem = scene->addPixmap(_dmPixmapCache);
-    if(_graphicsItem)
+    return _dmPixmapCache;
+}
+
+QGraphicsPixmapItem* LayerImage::addDMPixmapItem(QGraphicsScene* scene)
+{
+    if(!scene)
+        return nullptr;
+
+    QGraphicsPixmapItem* item = scene->addPixmap(getDMPixmap());
+    if(item)
     {
-        _graphicsItem->setShapeMode(QGraphicsPixmapItem::BoundingRectShape);
-        _graphicsItem->setPos(_position);
-        _graphicsItem->setFlag(QGraphicsItem::ItemIsMovable, false);
-        _graphicsItem->setFlag(QGraphicsItem::ItemIsSelectable, false);
-        _graphicsItem->setZValue(getOrder());
+        item->setShapeMode(QGraphicsPixmapItem::BoundingRectShape);
+        item->setPos(_position);
+        item->setFlag(QGraphicsItem::ItemIsMovable, false);
+        item->setFlag(QGraphicsItem::ItemIsSelectable, false);
     }
 
-    Layer::dmInitialize(scene);
+    return item;
 }
 
 void LayerImage::dmUninitialize()
@@ -443,6 +493,28 @@ void LayerImage::editSettings()
         _layerScene->getRenderer()->updateRender();
 }
 
+QVariantMap LayerImage::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILE), _filename);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILTER_APPLIED), _filterApplied);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILTER), QVariant::fromValue(_filter));
+    return state;
+}
+
+void LayerImage::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.isEmpty())
+        return;
+
+    changeFile(state.value(QString::fromLatin1(SETTINGS_KEY_FILE), _filename).toString());
+    setFilter(state.value(QString::fromLatin1(SETTINGS_KEY_FILTER), QVariant::fromValue(_filter)).value<MapColorizeFilter>());
+    setApplyFilter(state.value(QString::fromLatin1(SETTINGS_KEY_FILTER_APPLIED), _filterApplied).toBool());
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
 void LayerImage::changeFile(const QString& filename)
 {
     if((filename.isEmpty()) || (_filename == filename))
@@ -477,8 +549,15 @@ void LayerImage::colorize()
 
 void LayerImage::updateImageInternal(const QImage& newImage)
 {
+    if((!_graphicsItem) && (_dmMirrors.isEmpty()))
+        return;
+
+    const QPixmap newPixmap = QPixmap::fromImage(newImage);
     if(_graphicsItem)
-        _graphicsItem->setPixmap(QPixmap::fromImage(newImage));
+        _graphicsItem->setPixmap(newPixmap);
+
+    for(QGraphicsPixmapItem* mirror : std::as_const(_dmMirrors))
+        mirror->setPixmap(newPixmap);
 }
 
 void LayerImage::changeImageInternal(const QImage& newImage)
@@ -527,6 +606,13 @@ void LayerImage::cleanupDM()
 
     delete _graphicsItem;
     _graphicsItem = nullptr;
+}
+
+void LayerImage::cleanupDMMirrors()
+{
+    // Normally each reference gives its mirror back (dmDestroyMirror) before the layer goes
+    qDeleteAll(_dmMirrors);
+    _dmMirrors.clear();
 }
 
 void LayerImage::cleanupPlayer()

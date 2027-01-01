@@ -449,14 +449,17 @@ set(DMHELPER_SOURCES
     timeanddateframe.cpp
     tokeneditdialog.cpp
     tokeneditor.cpp
-    undodrawaddobject.cpp
     undofowbase.cpp
     undofowfill.cpp
     undofowpath.cpp
     undofowpoint.cpp
     undofowpolygon.cpp
     undofowshape.cpp
+    undobattle.cpp
+    undolayer.cpp
+    undocampaignobject.cpp
     undomarker.cpp
+    undosupport.cpp
     undotextdocument.cpp
     unselectedellipse.cpp
     unselectedpixmap.cpp
@@ -849,14 +852,17 @@ set(DMHELPER_HEADERS
     timeanddateframe.h
     tokeneditdialog.h
     tokeneditor.h
-    undodrawaddobject.h
     undofowbase.h
     undofowfill.h
     undofowpath.h
     undofowpoint.h
     undofowpolygon.h
     undofowshape.h
+    undobattle.h
+    undolayer.h
+    undocampaignobject.h
     undomarker.h
+    undosupport.h
     undotextdocument.h
     unselectedellipse.h
     unselectedpixmap.h

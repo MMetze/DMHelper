@@ -165,6 +165,7 @@ class FakeMediaMtxRunner : public IMediaMtxProcessRunner
 public:
     bool running = false;
     bool slowStop = false;      // requestStop finishes later, like a real process
+    bool stuck = false;         // ignores stop and kill, like a process stuck in the system
     int startCount = 0;
 
     virtual void start(const QString&, const QStringList&) override
@@ -175,15 +176,23 @@ public:
     }
     virtual void requestStop() override
     {
+        if(stuck)
+            return;
         if(slowStop)
             QTimer::singleShot(FAKE_STOP_GRACE_MS, this, [this]() { finish(0, false); });
         else
             finish(0, false);
     }
-    virtual void kill() override { finish(0, true); }
+    virtual void kill() override { if(!stuck) finish(0, true); }
     virtual bool isRunning() const override { return running; }
     virtual qint64 processId() const override { return running ? FAKE_PID : 0; }
-    virtual bool waitForFinished(int) override { finish(0, false); return true; }
+    virtual bool waitForFinished(int) override
+    {
+        if(stuck)
+            return false;
+        finish(0, false);
+        return true;
+    }
 
     void finish(int exitCode, bool crashed)
     {
@@ -422,6 +431,23 @@ void SmokeTestRunner::checkStreamSidecar()
                   wasStopping && restarted && (process->state() == MediaMtxState_Ready) && (runner->startCount == 2),
                   QStringLiteral("wasStopping=%1 restarted=%2 state=%3 starts=%4").arg(wasStopping).arg(restarted).arg(process->state()).arg(runner->startCount));
         delete process;
+    }
+
+    // A process that survives the kill is reported, not called stopped, and keeps its PID file for the next start
+    {
+        FakeMediaMtxRunner* runner = nullptr;
+        MediaMtxProcess* process = makeFakeProcess(runner, dir, true);
+        process->start(MediaMtxConfig::defaultSettings());
+        waitForProcess(*process, FAKE_WAIT_MS);
+        runner->stuck = true;
+        process->stopBlocking();
+        const bool reported = (process->state() == MediaMtxState_Error) &&
+                              process->errorMessage().contains(QStringLiteral("did not stop"));
+        const bool pidKept = QFile::exists(process->pidFilePath());
+        runner->stuck = false;
+        delete process;
+        addResult(QStringLiteral("stream_sidecar_stuck_stop"), reported && pidKept,
+                  QStringLiteral("reported=%1 pidKept=%2").arg(reported).arg(pidKept));
     }
 
     // Stale PID file: only our own binary is killed

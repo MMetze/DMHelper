@@ -1,6 +1,9 @@
 #include "layerdrawengine.h"
 #include "layerdraw.h"
 #include "layerdrawshape.h"
+#include "layerdrawstate.h"
+#include "layerdrawobject.h"
+#include <QMetaMethod>
 #include <QGraphicsItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
@@ -151,7 +154,7 @@ bool LayerDrawEngine::handleKeyPress(QKeyEvent* event)
 
     if(event->key() == Qt::Key_Delete)
     {
-        _drawLayer->deleteSelectedObjects();
+        removeObjects(_drawLayer->getSelectedObjects());
         return true;
     }
 
@@ -313,7 +316,9 @@ void LayerDrawEngine::handleEraserMouseDown(const QPointF& pos)
         return;
 
     const qreal viewScale = _view ? _view->transform().m11() : 1.0;
-    _drawLayer->eraseObjectAtPosition(pos, viewScale > 0.0 ? ERASER_RADIUS / viewScale : ERASER_RADIUS);
+    LayerDrawObject* erased = _drawLayer->findObjectToErase(pos, viewScale > 0.0 ? ERASER_RADIUS / viewScale : ERASER_RADIUS);
+    if(erased)
+        removeObjects({erased});
 }
 
 void LayerDrawEngine::handleToolTypeChanged(DMHelper::DrawToolType toolType)
@@ -345,9 +350,30 @@ void LayerDrawEngine::commitActiveObject()
     if((!_activeDrawObject) || (!_drawLayer))
         return;
 
-    _drawLayer->addObject(_activeDrawObject);
+    LayerDrawObject* addedObject = _activeDrawObject;
+    _drawLayer->addObject(addedObject);
     _activeDrawObject = nullptr;
     _activeItem = nullptr;
+    emit objectAdded(_drawLayer, addedObject);
+}
+
+void LayerDrawEngine::removeObjects(const QList<LayerDrawObject*>& objects)
+{
+    if((!_drawLayer) || (objects.isEmpty()))
+        return;
+
+    if(isSignalConnected(QMetaMethod::fromSignal(&LayerDrawEngine::objectsRemoveRequested)))
+    {
+        emit objectsRemoveRequested(_drawLayer, objects);
+        return;
+    }
+
+    // Nobody keeps an undo step (e.g. the smoke tests): removing the drawing from the layer also drops its pictures
+    for(LayerDrawObject* object : objects)
+    {
+        if((object) && (_drawLayer->getDrawState().takeObject(object->getId())))
+            delete object;
+    }
 }
 
 void LayerDrawEngine::discardActiveObject()

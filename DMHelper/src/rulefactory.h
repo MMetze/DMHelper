@@ -47,6 +47,9 @@ private:
 
     QString _defaultBestiary;
     QHash<QString, RulesetTemplate> _rulesetTemplates;
+    // The ruleset names in the order they were read (the shipped file first, then the user's), so lists like the
+    // New Campaign dialog's are the same every run: a QHash's order changes from one run to the next
+    QStringList _rulesetOrder;
 
 
 public:

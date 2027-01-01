@@ -2,6 +2,7 @@
 #define LAYERSCENE_H
 
 #include <QList>
+#include <QPointer>
 #include "dmh_opengl.h"
 #include "dmconstants.h"
 #include "campaignobjectbase.h"
@@ -43,6 +44,11 @@ public:
     // Removes the layer from this scene without deleting it, so it can be added to another scene. The layer must not
     // be initialized (DM or player side).
     Layer* takeLayer(int position);
+    // Removes the layer from this scene without deleting it, so an undo step can put it back (insertLayer or
+    // appendLayer). Like removeLayer it leaves the DM view and emits layerRemoved; the caller owns the layer now. Its
+    // player's window objects are released at the next GL call of this scene (they belong to the current renderer,
+    // which may be gone before the layer comes back).
+    Layer* detachLayer(int position);
     void clearLayers();
     void moveLayer(int from, int to);
     Layer* findLayer(QUuid id);
@@ -70,6 +76,8 @@ public slots:
     // Local
     void initializeLayers();
     void uninitializeLayers();
+    // Gives every layer the scale of its nearest grid (also after a reference is resolved late while loading)
+    void updateLayerScales();
 
     // DM Window Generic Interface
     virtual void dmInitialize(QGraphicsScene* scene);
@@ -96,7 +104,6 @@ signals:
 protected slots:
     void handleLayerDirty();
     void handleLayerScaleChanged(Layer* layer);
-    void updateLayerScales();
     void removeLayer(Layer* reference);
     void layerMoved(const QPoint& position);
     void layerResized(const QSize& size);
@@ -113,6 +120,8 @@ protected:
     void disconnectLayer(Layer* layer);
     void resetLayerOrders();
     QImage getLayerImage(Layer* layer);
+    // Releases the player's window objects of the layers detached since the last GL call (needs the GL context)
+    void releaseDetachedLayersGL();
 
     bool _initialized;
     QList<Layer*> _layers;
@@ -121,6 +130,8 @@ protected:
     QGraphicsScene* _dmScene;
     PublishGLScene* _playerGLScene;
     PublishGLRenderer* _renderer;
+    // Layers detached while their player's window objects existed (detachLayer); guarded, an undo step may delete them
+    QList<QPointer<Layer>> _detachedPlayerLayers;
 };
 
 #endif // LAYERSCENE_H

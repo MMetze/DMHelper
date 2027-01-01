@@ -4,6 +4,7 @@ Markers are HTML comments in doc-src/**/*.md:
   <!-- VERIFY: ... -->       behaviour read from code but not yet confirmed in the running app
   <!-- VERIFY (user): ... -->  a decision or check only the maintainer can make
   <!-- SCREENSHOT: ... -->   a picture to capture
+A tag in brackets, such as (user) or (macOS), is printed at the start of the item as [user].
 
 Usage (from DMHelper/src):
   python docs-project/tools/list_markers.py              # Markdown checklist on stdout
@@ -18,6 +19,7 @@ from pathlib import Path
 SRC_ROOT = Path(__file__).resolve().parents[2]
 DOC_SRC = SRC_ROOT / "doc-src"
 MARKER = re.compile(r"<!--\s*(VERIFY(?:\s*\([^)]*\))?|SCREENSHOT)\s*:?\s*(.*?)-->", re.S)
+TAG = re.compile(r"\(([^)]*)\)")
 HEADING = re.compile(r"^#{1,3}\s+(.*?)\s*(\{#([A-Za-z0-9_-]+)[^}]*\})?\s*$")
 
 
@@ -35,7 +37,10 @@ def markers():
             line = text.count("\n", 0, match.start()) + 1
             section = next(((title, anchor) for n, title, anchor in reversed(headings) if n <= line), ("", None))
             kind = "SCREENSHOT" if match.group(1).startswith("SCREENSHOT") else "VERIFY"
+            tag = TAG.search(match.group(1))
             body = " ".join(match.group(2).split())
+            if tag:
+                body = f"[{tag.group(1).strip()}] {body}"
             yield path.relative_to(SRC_ROOT).as_posix(), line, kind, section, body
 
 

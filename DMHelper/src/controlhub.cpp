@@ -16,6 +16,7 @@
 #include "ribbontabmap.h"
 #include "publishbuttonribbon.h"
 #include "controlgroupmanager.h"
+#include "undosupport.h"
 #include <QScopedValueRollback>
 #include <QUndoGroup>
 #include <QUndoStack>
@@ -47,8 +48,17 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolb
     _publishFrame(),
     _publishConnections(),
     _undoGroup(new QUndoGroup(this)),
-    _undoStackConnection()
+    _undoStackConnection(),
+    _campaignUndoStack(UndoSupport::createStack(this)),
+    _frameUndoStack(),
+    _campaignUndoActive(false)
 {
+    _undoGroup->addStack(_campaignUndoStack);
+
+    // Undo acts on the history the DM's last step went to: the campaign tree's (a tree step from the ribbon, the tree,
+    // a dialog), or the entry's (a change from the ribbon or the toolbox, where the focus never enters the entry)
+    UndoSupport::setPushObserver([this](QUndoStack* stack) { handleStepPushed(stack); });
+
     // The DMHelper (File) tab is always shown, the Campaign tab while a campaign is open (see setCampaignOpen)
     _fileControls = new RibbonTabFile(tabParent);
     _ribbon->enableTab(_fileControls);
@@ -125,6 +135,8 @@ ControlHub::ControlHub(RibbonMain* ribbon, QWidget* tabParent, QBoxLayout* toolb
 
 ControlHub::~ControlHub()
 {
+    UndoSupport::setPushObserver(UndoSupport::PushObserver());
+
     for(const QMetaObject::Connection& connection : std::as_const(_publishConnections))
         disconnect(connection);
 }
@@ -214,6 +226,11 @@ QUndoGroup* ControlHub::getUndoGroup() const
     return _undoGroup;
 }
 
+QUndoStack* ControlHub::getCampaignUndoStack() const
+{
+    return _campaignUndoStack;
+}
+
 void ControlHub::showControlsForType(int objectType)
 {
     if(!_ribbon)
@@ -297,6 +314,11 @@ void ControlHub::setCampaignOpen(bool open)
 
     if(_legacyControls)
         _legacyControls->setCampaignEnabled(open);
+
+    // Closing the campaign closes its entry without another page being chosen, so the entry's editor tab (Map, Text,
+    // Sound) would otherwise stay in the ribbon with nothing to edit
+    if(!open)
+        showControlsForType(DMHelper::CampaignType_Base);
 }
 
 void ControlHub::handleRibbonTabChanged(int index)
@@ -338,12 +360,37 @@ void ControlHub::setActiveFrame(CampaignObjectFrame* frame)
 
 void ControlHub::setActiveUndoStack(QUndoStack* undoStack)
 {
-    if(!_undoGroup)
+    _frameUndoStack = undoStack;
+    if((_undoGroup) && (undoStack))
+        _undoGroup->addStack(undoStack);
+
+    updateActiveUndoStack();
+}
+
+void ControlHub::setCampaignUndoActive(bool active)
+{
+    if(_campaignUndoActive == active)
         return;
 
-    if(undoStack)
-        _undoGroup->addStack(undoStack);
-    _undoGroup->setActiveStack(undoStack);
+    _campaignUndoActive = active;
+    updateActiveUndoStack();
+}
+
+void ControlHub::handleStepPushed(QUndoStack* stack)
+{
+    if(!stack)
+        return;
+
+    if(stack == _campaignUndoStack)
+        setCampaignUndoActive(true);
+    else if(stack == _frameUndoStack)
+        setCampaignUndoActive(false);
+}
+
+void ControlHub::updateActiveUndoStack()
+{
+    if(_undoGroup)
+        _undoGroup->setActiveStack(_campaignUndoActive ? _campaignUndoStack : _frameUndoStack.data());
 }
 
 void ControlHub::setPublishFrame(CampaignObjectFrame* frame)

@@ -26,7 +26,7 @@ The date and time are saved with the campaign, so every session starts when the 
 
 Time doesn't move on by itself. Moving the party token on a world map, finishing a battle or a long rest don't change
 the clock; you move time on when the story says so.
-<!-- VERIFY: month selector control and the clock-hand drag (timeanddateframe.cpp:92-114). -->
+<!-- VERIFY (user): month selector control and the clock-hand drag (timeanddateframe.cpp:92-114). -->
 
 ::: note
 The calendars are defined in the calendar file set in **Options** (**Calendar File**). To add your own calendar, copy
@@ -45,13 +45,11 @@ The countdown timer is for a real-time puzzle, a bomb, or "you have five minutes
 decide".
 
 1. Set the **Hours**, **Minutes** and **Seconds**.
-2. Click **Start**. Click it again to pause.
+2. Click **Start**. The button changes to **Stop**; click it to pause.
 3. **Reset** puts it back to the time you set.
 4. **Publish** shows the countdown to your players in a small separate window you can move onto their screen.
 
 The countdown isn't saved: it starts afresh each time you start DMHelper.
-<!-- VERIFY: Start/Stop toggle label, and that Publish opens a separate movable window rather than drawing on the
-     Player's Window (R128). -->
 
 ## Overlays {#time-overlays}
 
@@ -67,7 +65,7 @@ Click **Overlays** in the toolbox's **Player's Window** group to open the **Over
 - The up and down buttons change the order. Overlays are stacked on the Player's Window in this order.
 - Each overlay's row has a tick box to show or hide it, and its own controls (below).
 
-<!-- VERIFY: where overlays sit on the Player's Window (corner/edge), and whether Remove asks to confirm (M60 says no). -->
+<!-- VERIFY (user): where overlays sit on the Player's Window (corner/edge), and whether Remove asks to confirm (M60 says no). -->
 
 ### Counter {#time-counter}
 
@@ -87,7 +85,7 @@ the campaign.
 
 The overlay controls also appear in a panel at the side of the main window, so you can change a counter or Fear
 without opening the **Overlays** dialog.
-<!-- VERIFY: the side panel (PopupsPreviewFrame) shows overlay controls as well as playing audio, and how Fear is
+<!-- VERIFY (user): the side panel (PopupsPreviewFrame) shows overlay controls as well as playing audio, and how Fear is
      changed there (FearFrame, R129). -->
 
 ## What's saved {#time-persistence}

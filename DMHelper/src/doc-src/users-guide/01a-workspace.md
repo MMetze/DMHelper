@@ -42,8 +42,8 @@ side panel has two buttons in its header:
   window edge. Click the tab to bring the panel back.
 - **Pin** (*Pinned: the campaign tree has its own column. Unpinned: it is shown on top of the central pane*). Pinned,
   the panel has its own column next to the main area. Unpinned, it's drawn on top of the main area and doesn't take
-  any room from it; clicking outside it closes it again.
-  <!-- VERIFY (user): an unpinned panel closes on an outside click (built 2026-12-06, never confirmed). -->
+  any room from it; clicking anywhere else in the main area closes it to its edge tab again (clicks on the ribbon
+  don't).
 
 
 Drag a panel's inner edge to change its width. DMHelper remembers each panel's width and whether it's pinned.
@@ -85,7 +85,8 @@ Text entries work the same way: the **Entry** tab of the ribbon has only the **A
 **Speed**, **Play**, **Rewind**), and the editing tools are always in the toolbox, under **Player's Window**, in the
 groups **Font**, **Style**, **Text Width**, **Edit** and **Tools** (see [Format text](#text-format)).
 
-<!-- SCREENSHOT: the Map tab in PLAY with a battle selected, and the toolbox beside it. -->
+![PLAY with a battle published: the Map tab, the battle's initiative list and the toolbox](images/workspace-play-map-tab.png)
+
 ## PREP: prepare your game {#workspace-prep}
 
 In PREP, DMHelper works like an ordinary editor. Select an entry in the campaign tree and it opens in the main area,
@@ -116,7 +117,7 @@ works on the layers of the published entry, as in PREP.
 Anything you open in PLAY opens in the staging panel, beside the main area: an entry selected in the campaign tree, a
 monster from the bestiary, a link followed from a text. Use it to look things up or to set up the next scene while
 the players look at the current one. You can edit everything in the staging panel just as in PREP.
-<!-- VERIFY: a link followed from a text entry in PLAY opens in staging (FrameHost::linkActivated → tree selection). -->
+<!-- VERIFY (user): a link followed from a text entry in PLAY opens in staging (FrameHost::linkActivated → tree selection). -->
 
 
 The ribbon works on the pane you last clicked in. The staging panel has an orange border while the ribbon is working
@@ -185,9 +186,37 @@ Deleted entries drop out of the history.
 ## Undo and redo {#workspace-undo}
 
 The **Undo** and **Redo** arrows next to back and forward (<kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd>)
-act on the entry in the pane you're working in: the main area, or the staging panel in PLAY. They're there while a
-campaign is open. In this version they undo changes to text entries (see [Undo and redo](#text-undo)); for other
-entries they stay greyed out.
+are there while a campaign is open. What they act on depends on where you last clicked, or what you last changed: a
+change made with the toolbox or the ribbon counts for the entry you're working on. They do nothing while you hold a
+mouse button down (in the middle of a drag). In a text field with nothing of its own to undo, <kbd>Ctrl</kbd>+<kbd>Z</kbd>
+acts on the entry too.
+
+- **The campaign tree:** adding, deleting, moving, renaming and changing the icon of entries (see
+  [Remove entries](#campaign-remove)), and the campaign's publish **Transitions** (see [Transitions](#publish-transitions)).
+- **An entry in the main area or the staging panel:** changes to that entry. In this version that's:
+  - text entries, including the layers of their animation (see [Undo and redo](#text-undo));
+  - on battles and maps, what you place on the map: moving or turning tokens, effects, markers and the party token,
+    adding and removing tokens and effects, editing effects, moving tokens to another layer, and adding, editing and
+    deleting markers. One drag is one step, however many things it moved;
+  - on battles and maps, the layers: adding, removing and moving them, the changes you make in their rows in the
+    Layers dialog, and their settings (see [Undoing layer changes](#layers-undo));
+  - on battles and maps, the grid settings (see [Line up the grid](#battle-grid)) and the party token: **Show Party**
+    and its picture (see [Show the party](#maps-party));
+  - on battles and maps, fog of war: each brush stroke, rectangle, polygon, **Clear** and **Fill** is one step (see
+    [Undoing fog](#fog-undo));
+  - on battles and maps, drawings: drawing, erasing, deleting and moving them;
+  - on battles, the combat: turns and rounds (**Next**, **Top**), rolling and sorting initiative, damage and
+    healing, conditions, the Visible, Known and Done marks, initiative values, monster resources, and adding or
+    removing initiative events, and the **Display** buttons (see [Undoing combat changes](#battle-undo));
+  - characters: changes you make on the character sheet (see [Undoing character changes](#character-undo));
+  - parties: the party picture (see [The party page](#characters-party-page));
+  - sound tracks: **Repeat**, **Mute** and **Volume** on the **Track** tab (see [Play a track](#audio-play)).
+
+  For other entries and other changes the arrows stay greyed out.
+
+Each history keeps your last 50 steps. The arrows' tooltips name the next step. A battle or map keeps its history
+when you switch to another entry, or move it between the main area and the staging panel, until you close the
+campaign.
 
 ## What's saved {#workspace-persistence}
 

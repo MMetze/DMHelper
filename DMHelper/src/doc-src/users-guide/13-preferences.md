@@ -67,7 +67,7 @@ below).
 | **Health Bars** | Health bars on battle tokens: **Off (default)**, **DM View only**, or **DM and Player Views**. |
 | **Bestiary Token Search** | The search words, **Frame Image:** and **Mask Image:** used to find and make monster tokens, and **Populate Bestiary Tokens...** to fill in missing ones. |
 
-<!-- VERIFY: which Campaign-tab settings apply immediately vs when the dialog closes (A08: applied in a batch). -->
+<!-- VERIFY (user): which Campaign-tab settings apply immediately vs when the dialog closes (A08: applied in a batch). -->
 
 ## Your data folder and updates {#data-folder}
 
@@ -128,7 +128,7 @@ You can change both in **Options**, under **Automatic Updates / Data Collection*
 When a new version is available, DMHelper tells you and links to the download page. It doesn't install anything by
 itself: download and install the new version as usual. An update check sends DMHelper's version number; if you've
 agreed to usage statistics, it also sends an anonymous identifier.
-<!-- VERIFY: update check frequency (A15: weekly for releases) and the wording of the "new version" dialog. -->
+<!-- VERIFY (user): update check frequency (A15: weekly for releases) and the wording of the "new version" dialog. -->
 
 After an update, the first start shows **What's New**. You can open it again from the welcome page.
 
@@ -174,7 +174,7 @@ shipped one. Your version is in the backup folder, with `reset` in its name: clo
 **DMHelper crashed while starting.** The next time it starts, it skips its usual start-up extras (the welcome
 messages, the update check and reopening your last campaign) to give it the best chance of starting cleanly. Open
 your campaign by hand.
-<!-- VERIFY: the startup recovery guard (A13: loading flag; _recoveryMode skips first-run/update/MRU). -->
+<!-- VERIFY (user): the startup recovery guard (A13: loading flag; _recoveryMode skips first-run/update/MRU). -->
 
 **Video or YouTube doesn't play.** Video and YouTube playback use the VLC components that come with DMHelper. Try a
 different video format (MP4 with H.264 is the safest). For YouTube, see [YouTube](#audio-youtube).
@@ -182,7 +182,7 @@ different video format (MP4 with H.264 is the safest). For YouTube, see [YouTube
 **Start completely fresh.** As a last resort, starting DMHelper with the `-clear-settings` option erases all its
 settings (recent campaigns, options, file locations). Your campaigns and data files aren't deleted. Only do this if
 support asks you to.
-<!-- VERIFY: how to pass -clear-settings on Windows/macOS (shortcut target / Terminal), and that it shows first-start
+<!-- VERIFY (user): how to pass -clear-settings on Windows/macOS (shortcut target / Terminal), and that it shows first-start
      again. -->
 
 ## What's saved where {#prefs-persistence}

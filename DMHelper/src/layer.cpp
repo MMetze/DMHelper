@@ -147,6 +147,16 @@ bool Layer::hasAudio() const
     return false;
 }
 
+QVariantMap Layer::getSettingsState() const
+{
+    return QVariantMap();
+}
+
+void Layer::restoreSettingsState(const QVariantMap& state)
+{
+    Q_UNUSED(state);
+}
+
 DMHelper::LayerType Layer::getFinalType() const
 {
     return getType();
@@ -168,6 +178,17 @@ void Layer::copyBaseValues(Layer *other) const
     other->_opacityReference = _opacityReference;
     other->_position = _position;
     other->_size = _size;
+}
+
+QGraphicsItem* Layer::dmCreateMirror(QGraphicsScene* scene)
+{
+    Q_UNUSED(scene);
+    return nullptr;
+}
+
+void Layer::dmDestroyMirror(QGraphicsItem* mirror)
+{
+    Q_UNUSED(mirror);
 }
 
 void Layer::dmInitialize(QGraphicsScene* scene)

@@ -50,7 +50,7 @@ rating, traits, actions and legendary actions.
 - Actions and traits are lists: right-click to add or remove one, and double-click one to edit its name, **Attack
   Bonus:**, **Damage:** dice and **Description:**.
 
-<!-- VERIFY: how actions are edited on the current monster templates (MonsterActionEditDialog vs list widgets in the
+<!-- VERIFY (user): how actions are edited on the current monster templates (MonsterActionEditDialog vs list widgets in the
      template; R22). -->
 
 Changes are saved to the bestiary file when you close the bestiary window, close the campaign or quit DMHelper. The
@@ -70,7 +70,7 @@ Two buttons help you find pictures:
 - **Populate Missing Tokens...** does the same for every monster that doesn't have a picture yet.
 
 The default search words, frame and mask are in **Options**, on the **Campaign** tab, under **Bestiary Token Search**.
-<!-- VERIFY: online token search flow and its dependence on a web search service (BestiaryFindTokenDialog). -->
+<!-- VERIFY (user): online token search flow and its dependence on a web search service (BestiaryFindTokenDialog). -->
 
 To show a monster's picture to your players, press <kbd>Ctrl</kbd>+<kbd>P</kbd> while the bestiary is open.
 
@@ -85,7 +85,7 @@ tab, after the campaign item's **Export** and **Import**. Their tooltips mention
   already exists, DMHelper asks whether to overwrite it, with **Yes to All** and **No to All** for big imports.
 
 The export file contains the monster data only. Pictures aren't included; copy them separately.
-<!-- VERIFY: exported bestiary file includes token paths but not images. -->
+<!-- VERIFY (user): exported bestiary file includes token paths but not images. -->
 
 ::: tip
 The DMHelper community shares a large free fan-made bestiary on the forums (see **Help** on the **DMHelper** tab).
@@ -104,18 +104,18 @@ set, and DMHelper loads them when you open the campaign or change its rule set:
 | D&D 5e 2024 | **Weapons** (with weapon mastery), **Armor**, **Adventuring Gear**, **Tools & Coins**, **Travel, Lodging & Services**, **Magic Items** |
 | Daggerheart | **Primary Weapons**, **Secondary Weapons & Wheelchairs**, **Armor**, **Loot**, **Consumables & Gold** |
 
-For a rule set without a DM screen (currently D&D 3.5e and 2e), or when no campaign is open, **DM Screen** isn't
+For a rule set without a DM screen (currently D&D 3.5e, 2e, Shadowdark and Deathbringer), or when no campaign is open, **DM Screen** isn't
 shown. It's a reference only: it doesn't track what anyone owns.
 
 ## Random tables {#ref-tables}
 
 **Tables** on the **DMHelper** tab (<kbd>Ctrl</kbd>+<kbd>T</kbd>) rolls on random tables: names, weather, rumours, loot,
-encounters. Pick a table from the list and DMHelper rolls on it straight away. Roll again for another result.
+encounters. Pick a table from the list and DMHelper rolls on it straight away. Click the round-arrow button next to the
+result to roll again.
 
 Results aren't saved anywhere; note down the ones you use. The tables are XML files in the **Tables Directory** set in
 **Options**. To make your own, copy one of the shipped tables and change it (the *Ruleset & Templates* guide describes
 the format). DMHelper never overwrites your tables when it updates.
-<!-- VERIFY: the reroll control's label in CustomTableFrame. -->
 
 ## Quick reference {#ref-quickref}
 
@@ -143,13 +143,13 @@ Press <kbd>Ctrl</kbd>+<kbd>D</kbd> to open the **Dice Rolling** dialog:
 
 Results are added to the list, newest at the bottom, until you click **Clear History**.
 
-You can also type a dice expression such as `2d6+3` or `1d8+1d6+2` instead of using the separate boxes.
+You can also type a dice expression such as `2d6+3` or `1d8+1d6+2` in the long box under the dice boxes. While that
+box has anything in it, **Roll** uses it and ignores the separate boxes.
 
 ::: note
 The dice roller can't take away a modifier: `1d20-2` rolls as `1d20`, and the bonus box doesn't accept negative
 numbers. Subtract penalties yourself for now. (K12)
 :::
-<!-- VERIFY: the expression field's location in DiceRollDialog. -->
 
 ## Random markets {#ref-market}
 
@@ -159,14 +159,15 @@ The market generator isn't on the ribbon in this version. This section describes
 
 **Create Random Market** shows what's for sale in this town today.
 
-1. Choose the **Location:** (from a hamlet to a metropolis) and the **Shop:** (a general store, a blacksmith, a magic
-   shop...).
+1. Choose the **Location:** (**Village**, **City** or **Metropolis** in the shipped file) and the **Shop:**
+   (**General Store**, **Smith**, **Magical Items** or **Transportation**; a village has no magic shop).
 2. Click **Randomize**. DMHelper picks a random selection of goods for that shop, with the bigger places and the
    specialist shops more likely to stock rare and magic items.
 
 Click **Randomize** again for a fresh stock. The locations, shops and odds come from the shops file set in
 **Options**, and the goods from the equipment file.
-<!-- VERIFY: location names in the shipped shops.xml, and how results are shown. -->
+<!-- VERIFY (user): how results are shown (the market dialog can't be opened in this version; location and shop names
+     checked against the shipped shops.xml). -->
 
 ## Conditions {#ref-conditions}
 

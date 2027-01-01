@@ -146,4 +146,5 @@ you can copy back anything you want to keep.
 | 2026-12-05 | Share on network's `mediamtx/mediamtx.yml` and `mediamtx/mediamtx.pid` are runtime-generated, not shipped data. |
 | 2026-12-05 | **Reset File Locations** backs up differing user copies (tag `reset`) instead of deleting them, and its confirmation says so (K22). |
 | 2026-12-23 | The per-ruleset DM Screen files (`dmscreen*.xml`) are app-owned; `equipment.xml` stays user data and now only feeds Market Gen. |
+| 2027-01-01 | Shadowdark and Deathbringer added. Their templates and sheets match the existing app-owned patterns (`character*`, `monster*`, `ui/*`), so `APP_OWNED_CORE_DATA_PATTERNS` is unchanged; their bestiaries are user data like all `DMHelperBestiary*.xml`. Shipped bestiaries must carry the current `BESTIARY_MINOR_VERSION`, or DMHelper converts, backs up and rewrites them on load. |
 | 2026-12-01 | No install-hash tracking. Recording each installed file's hash would let an unedited old shipped copy be replaced without a backup, but the extra backups are rare and harmless, so it isn't worth the added state. The byte comparison already skips unchanged files. |

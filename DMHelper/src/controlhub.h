@@ -61,8 +61,11 @@ public:
     CampaignObjectFrame* getActiveFrame() const;
     CampaignObjectFrame* getPublishFrame() const;
 
-    // Undo and Redo: the active stack is the active frame's undo history (CampaignObjectFrame::getUndoStack)
+    // Undo and Redo: the active stack is the active frame's undo history (CampaignObjectFrame::getUndoStack), or the
+    // campaign's history while the campaign tree has the focus
     QUndoGroup* getUndoGroup() const;
+    // The campaign's history: the campaign tree's steps (add, delete, move, rename). Cleared when the campaign closes.
+    QUndoStack* getCampaignUndoStack() const;
 
 public slots:
     // Shows the control tabs that an entry of the given campaign type uses and hides the others
@@ -86,12 +89,19 @@ public slots:
     // state it emits while closing does not reach the publish controls.
     void releasePublishControls();
 
+    // Undo and Redo act on the campaign's history (true, while the campaign tree has the focus) or on the active
+    // frame's history (false)
+    void setCampaignUndoActive(bool active);
+
 private slots:
     void handleRibbonTabChanged(int index);
     void setActiveUndoStack(QUndoStack* undoStack);
 
 private:
     bool isEditorTab(QWidget* page) const;
+    void updateActiveUndoStack();
+    // A step was kept in this history (UndoSupport::setPushObserver): Undo acts on it now
+    void handleStepPushed(QUndoStack* stack);
 
     RibbonMain* _ribbon;
     RibbonTabFile* _fileControls;
@@ -120,6 +130,9 @@ private:
 
     QUndoGroup* _undoGroup;
     QMetaObject::Connection _undoStackConnection;
+    QUndoStack* _campaignUndoStack;
+    QPointer<QUndoStack> _frameUndoStack;
+    bool _campaignUndoActive;
 };
 
 #endif // CONTROLHUB_H

@@ -3,6 +3,10 @@
 #include "dmhstyle.h"
 #include "audiotrack.h"
 #include "ui_ribbontabaudio.h"
+#include <QtMath>
+
+// The volume slider's steps for a volume of 0..1
+static constexpr float VOLUME_SLIDER_STEPS = 100.f;
 
 RibbonTabAudio::RibbonTabAudio(QWidget *parent) :
     RibbonFrame(parent),
@@ -93,12 +97,13 @@ void RibbonTabAudio::setMute(bool checked)
 
 void RibbonTabAudio::setVolume(float volume)
 {
-    ui->sliderVolume->setValue(static_cast<int>(volume * 100.f));
+    // Rounded, not cut off: showing a volume of 0.57 must not move the slider to 56 (and change the track)
+    ui->sliderVolume->setValue(qRound(volume * VOLUME_SLIDER_STEPS));
 }
 
 void RibbonTabAudio::handleVolumeChanged(int volume)
 {
-    emit volumeChanged(static_cast<float>(volume) / 100.f);
+    emit volumeChanged(static_cast<float>(volume) / VOLUME_SLIDER_STEPS);
 }
 
 void RibbonTabAudio::showEvent(QShowEvent *event)

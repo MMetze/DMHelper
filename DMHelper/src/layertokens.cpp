@@ -46,6 +46,11 @@
 static constexpr bool DEFAULT_SHOW_PARTY = true;
 static constexpr int TOKEN_SCALE_BORDER = 2; // tokens are drawn this many pixels smaller than a grid square
 
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_PARTY_ID = "partyId";
+static const char* const SETTINGS_KEY_PARTY_ICON = "partyIcon";
+static const char* const SETTINGS_KEY_SHOW_PARTY = "showParty";
+
 static bool showHealthBarInDM(int mode)
 {
     return mode == DMHelper::TokenHealthBarMode_DMViewOnly || mode == DMHelper::TokenHealthBarMode_BothViews;
@@ -1044,6 +1049,38 @@ void LayerTokens::setPartyIcon(const QString& partyIcon)
     _partyId = QUuid();
     _partyAltIcon = partyIcon;
     _recreatePartyToken = true;
+    updatePartyItem();
+    requestRendererUpdate();
+    emit partyChanged();
+    emit dirty();
+}
+
+QVariantMap LayerTokens::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_PARTY_ID), _partyId);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_PARTY_ICON), _partyAltIcon);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_SHOW_PARTY), _showParty);
+    return state;
+}
+
+void LayerTokens::restoreSettingsState(const QVariantMap& state)
+{
+    if(!state.contains(QString::fromLatin1(SETTINGS_KEY_PARTY_ID)))
+        return;
+
+    const QUuid partyId = state.value(QString::fromLatin1(SETTINGS_KEY_PARTY_ID)).toUuid();
+    const QString partyIcon = state.value(QString::fromLatin1(SETTINGS_KEY_PARTY_ICON)).toString();
+    const bool showParty = state.value(QString::fromLatin1(SETTINGS_KEY_SHOW_PARTY)).toBool();
+    if((_partyId == partyId) && (_partyAltIcon == partyIcon) && (_showParty == showParty))
+        return;
+
+    // As setParty / setPartyIcon / setShowParty do, all at once
+    if((_partyId != partyId) || (_partyAltIcon != partyIcon))
+        _recreatePartyToken = true;
+    _partyId = partyId;
+    _partyAltIcon = partyIcon;
+    _showParty = showParty;
     updatePartyItem();
     requestRendererUpdate();
     emit partyChanged();

@@ -1,6 +1,5 @@
 #include "layerdraw.h"
 #include "layerscene.h"
-#include "undodrawaddobject.h"
 #include "layerdrawshape.h"
 #include "publishglbattlebackground.h"
 #include "publishglbattleobject.h"
@@ -10,7 +9,6 @@
 #include <QFontMetricsF>
 #include <QGraphicsScene>
 #include <QGraphicsItem>
-#include <QUndoStack>
 #include <QOpenGLContext>
 #include <cmath>
 
@@ -73,8 +71,7 @@ LayerDraw::LayerDraw(const QString& name, int order, QObject *parent) :
     _dirtyObjects{},
     _scene{nullptr},
     _playerInitialized{false},
-    _layerDrawState{},
-    _undoStack{new QUndoStack(this)}
+    _layerDrawState{}
 {
     connect(&_layerDrawState, &LayerDrawState::objectAdded, this, &LayerDraw::handleObjectAdded);
     connect(&_layerDrawState, &LayerDrawState::objectRemoved, this, &LayerDraw::handleObjectRemoved);
@@ -166,6 +163,11 @@ QImage LayerDraw::getImage() const
 LayerDrawState& LayerDraw::getDrawState()
 {
     return _layerDrawState;
+}
+
+QGraphicsItem* LayerDraw::getGraphicsItem(LayerDrawObject* drawObject) const
+{
+    return drawObject ? _graphicsItems.value(drawObject, nullptr) : nullptr;
 }
 
 QGraphicsItem* LayerDraw::createGraphicsItem(LayerDrawObject* drawObject)
@@ -433,7 +435,7 @@ void LayerDraw::addObject(LayerDrawObject* drawObject)
     if(!drawObject)
         return;
 
-    _undoStack->push(new UndoDrawAddObject(&_layerDrawState, drawObject));
+    _layerDrawState.appendObject(drawObject);
 }
 
 void LayerDraw::removeObject(LayerDrawObject* drawObject)
@@ -470,6 +472,15 @@ void LayerDraw::handleObjectRemoved(LayerDrawObject* object, int index)
     Q_UNUSED(index);
 
     disconnect(object, &LayerDrawObject::objectMoved, this, &LayerDraw::handleObjectMoved);
+
+    // The DM's picture of it goes too (it comes back from the object if the object is added again, e.g. by undo)
+    QGraphicsItem* graphicsItem = _graphicsItems.take(object);
+    if(graphicsItem)
+    {
+        if(graphicsItem->scene())
+            graphicsItem->scene()->removeItem(graphicsItem);
+        delete graphicsItem;
+    }
 
     _dirtyObjects.remove(object);
     delete _glObjects.take(object);
@@ -772,59 +783,27 @@ LayerDrawObject* LayerDraw::findObjectToErase(QGraphicsScene* scene, const QPoin
     return nullptr;
 }
 
-bool LayerDraw::eraseObjectAtPosition(const QPointF& scenePos, qreal radius)
+LayerDrawObject* LayerDraw::findObjectToErase(const QPointF& scenePos, qreal radius) const
 {
     if(!_layerScene)
-        return false;
+        return nullptr;
 
-    QGraphicsScene* scene = _layerScene->getDMScene();
-    if(!scene)
-        return false;
-
-    LayerDrawObject* foundObj = findObjectToErase(scene, scenePos, radius);
-    if(!foundObj)
-        return false;
-
-    // Remove the graphics item from the scene
-    QGraphicsItem* gItem = _graphicsItems.take(foundObj);
-    if(gItem)
-    {
-        if(gItem->scene())
-            gItem->scene()->removeItem(gItem);
-        delete gItem;
-    }
-
-    // Remove from state (this also cleans up GL objects via signal)
-    _layerDrawState.takeObject(foundObj->getId());
-    delete foundObj;
-    return true;
+    return findObjectToErase(_layerScene->getDMScene(), scenePos, radius);
 }
 
-void LayerDraw::deleteSelectedObjects()
+QList<LayerDrawObject*> LayerDraw::getSelectedObjects() const
 {
-    if(!_layerScene)
-        return;
+    QList<LayerDrawObject*> result;
+    if((!_layerScene) || (!_layerScene->getDMScene()))
+        return result;
 
-    QGraphicsScene* scene = _layerScene->getDMScene();
-    if(!scene)
-        return;
-
-    QList<QGraphicsItem*> selectedItems = scene->selectedItems();
-    for(QGraphicsItem* sceneItem : std::as_const(selectedItems))
+    const QList<QGraphicsItem*> selectedItems = _layerScene->getDMScene()->selectedItems();
+    for(QGraphicsItem* sceneItem : selectedItems)
     {
-        LayerDrawObject* foundObj = findObjectForItem(sceneItem);
-        if(!foundObj)
-            continue;
-
-        QGraphicsItem* gItem = _graphicsItems.take(foundObj);
-        if(gItem)
-        {
-            if(gItem->scene())
-                gItem->scene()->removeItem(gItem);
-            delete gItem;
-        }
-
-        _layerDrawState.takeObject(foundObj->getId());
-        delete foundObj;
+        LayerDrawObject* drawObject = findObjectForItem(sceneItem);
+        if((drawObject) && (!result.contains(drawObject)))
+            result.append(drawObject);
     }
+
+    return result;
 }

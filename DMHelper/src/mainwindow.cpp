@@ -106,8 +106,12 @@
 #include "overlayfear.h"
 #include "overlayseditdialog.h"
 #include "publishtransitionsdialog.h"
+#include "undosupport.h"
+#include "undolayer.h"
+#include <QApplication>
 #include <QResizeEvent>
 #include <QUndoGroup>
+#include <QUndoStack>
 #include <QFileDialog>
 #include <QMimeData>
 #include <QMimeDatabase>
@@ -132,6 +136,12 @@
 #include <QStandardPaths>
 #include <QScreen>
 #include <QShortcut>
+#include <QLineEdit>
+#include <QAbstractSpinBox>
+#include <QTextEdit>
+#include <QPlainTextEdit>
+#include <QKeyEvent>
+#include "textbrowsermargins.h"
 #include <QFontDatabase>
 #include <QSurfaceFormat>
 #include <QTimer>
@@ -475,6 +485,7 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(_treeModel, &CampaignTreeModel::campaignChanged, ui->treeView, &CampaignTree::campaignChanged);
     connect(_treeModel, &CampaignTreeModel::itemMoved, ui->treeView, &CampaignTree::handleItemMoved);
     connect(_treeModel, SIGNAL(itemChanged(QStandardItem*)), this, SLOT(handleTreeItemChanged(QStandardItem*)));
+    connect(_treeModel, &CampaignTreeModel::objectDropped, this, &MainWindow::handleTreeObjectDropped);
     qDebug() << "[MainWindow] Tree Model Created";
 
     qDebug() << "[MainWindow] Loading Default Bestiary";
@@ -786,6 +797,12 @@ MainWindow::MainWindow(QWidget *parent) :
 
 MainWindow::~MainWindow()
 {
+    // These slots use ui, which goes below: nothing may call them during the teardown
+    qApp->removeEventFilter(this);
+    disconnect(qApp, &QApplication::focusChanged, this, &MainWindow::handleFocusChanged);
+    if((_controlHub) && (_controlHub->getUndoGroup()))
+        disconnect(_controlHub->getUndoGroup(), nullptr, this, nullptr);
+
     // Stop Share on network first: it captures the player window and uses libvlc.
     if(_networkShare)
         _networkShare->shutdown();
@@ -813,7 +830,8 @@ void MainWindow::newCampaign()
     if(!closeCampaign())
         return;
 
-    NewCampaignDialog* newCampaignDialog = new NewCampaignDialog(_options->getLastRuleset(), this);
+    // Always offer the default ruleset; the last one used still sets up the bestiary at startup
+    NewCampaignDialog* newCampaignDialog = new NewCampaignDialog(RuleFactory::DEFAULT_RULESET_NAME, this);
     int result = newCampaignDialog->exec();
     if(result == QDialog::Accepted)
     {
@@ -1150,30 +1168,55 @@ void MainWindow::removeCurrentItem()
         return;
     }
 
-    if(DMHMessageBox::question(this,
-                             QString("Confirm Delete"),
-                             QString("Are you sure you would like to delete the entry ") + removeObject->getName() + QString("?")) != QMessageBox::Yes)
+    // Deleting can be undone, so only an entry with entries below it asks first (user decision 2026-12-31)
+    bool hasTreeChildren = false;
+    const QList<CampaignObjectBase*> childObjects = removeObject->getChildObjects();
+    for(CampaignObjectBase* childObject : childObjects)
+    {
+        if((childObject) && (childObject->isTreeVisible()))
+            hasTreeChildren = true;
+    }
+
+    if((hasTreeChildren) &&
+       (DMHMessageBox::question(this,
+                                QString("Confirm Delete"),
+                                QString("Are you sure you would like to delete the entry ") + removeObject->getName() + QString(" and the entries below it?")) != QMessageBox::Yes))
         return;
 
-    // Check that the object to be removed is not being published
+    qDebug() << "[MainWindow] Removing object from the campaign tree: " << removeObject->getName() << ", ID: " << removeObject->getID();
+
+    // The entry is kept while the delete can be undone (UndoTreeAttach)
+    UndoSupport::push(_controlHub ? _controlHub->getCampaignUndoStack() : nullptr,
+                      new UndoTreeAttach(_campaign, this, removeObject, parentObject, UndoTreeAttach::Mode_Remove));
+}
+
+void MainWindow::releaseTreeObject(CampaignObjectBase* object)
+{
+    if(!object)
+        return;
+
+    // Stop publishing the entry, or an entry below it (a removed folder takes its entries with it): the player's window
+    // would keep showing a removed entry, and use freed memory once its undo step leaves the history
     if(_pubWindow)
     {
-        QUuid publishId = _pubWindow->getObjectId();
-        if((!publishId.isNull()) && (publishId == removeObject->getID()))
+        const QUuid publishId = _pubWindow->getObjectId();
+        if((!publishId.isNull()) && (object->getObjectById(publishId)))
         {
-            if((!_controlHub) || (!_controlHub->getPublishControls()))
-                return;
+            if((_controlHub) && (_controlHub->getPublishControls()))
+                _controlHub->getPublishControls()->cancelPublish();
 
-            _controlHub->getPublishControls()->cancelPublish();
+            // The Publish button stops only the entry in the pane it is bound to; anything still published goes here
+            if(_pubWindow->getObjectId() == publishId)
+                _pubWindow->setRenderer(nullptr);
         }
     }
 
     // Close the entry, or any entry below it, in the pane that shows it
-    _playController->releaseObject(removeObject);
+    _playController->releaseObject(object);
 
     // The entry and everything below it leave the back/forward history
     QSet<QUuid> removedIds;
-    QList<CampaignObjectBase*> pendingObjects({removeObject});
+    QList<CampaignObjectBase*> pendingObjects({object});
     while(!pendingObjects.isEmpty())
     {
         CampaignObjectBase* pendingObject = pendingObjects.takeLast();
@@ -1183,36 +1226,20 @@ void MainWindow::removeCurrentItem()
         pendingObjects.append(pendingObject->getChildObjects());
     }
     _activeItems->removeObjects(removedIds);
+}
 
-    QUuid nextObjectId;
-    if(parentObject->getObjectType() != DMHelper::CampaignType_Campaign)
-    {
-        nextObjectId = parentObject->getID();
-    }
-    else
-    {
-        const QList<CampaignObjectBase*> campaignChildren = _campaign->getChildObjects();
-        int i = 0;
-        while((nextObjectId.isNull()) && (i < campaignChildren.count()))
-        {
-            if((campaignChildren.at(i)) && (campaignChildren.at(i)->getID() != removeObject->getID()))
-                nextObjectId = campaignChildren.at(i)->getID();
-            ++i;
-        }
-    }
+void MainWindow::showTreeChange(const QUuid& selectId)
+{
+    if(!_treeModel)
+        return;
 
-    qDebug() << "[MainWindow] Removed object from the campaign tree: " << removeObject->getName() << ", ID: " << removeObject->getID();
-
-    _campaign->removeObject(removeObject->getID());
-    removeObject->deleteLater();
-
-    // The tree is rebuilt, which moves the current item to the first entry: ignore that and select the parent after
+    // The tree is rebuilt, which moves the current item to the first entry: ignore that and select the entry after
     _treeRebuilding = true;
     updateCampaignTree();
     _treeRebuilding = false;
 
     // Selecting the item that is already current changes nothing, so it is shown directly
-    const QModelIndex nextIndex = nextObjectId.isNull() ? QModelIndex() : _treeModel->getObjectIndex(nextObjectId);
+    const QModelIndex nextIndex = selectId.isNull() ? QModelIndex() : _treeModel->getObjectIndex(selectId);
     if((nextIndex.isValid()) && (nextIndex != ui->treeView->currentIndex()))
     {
         selectIndex(nextIndex);
@@ -1223,6 +1250,11 @@ void MainWindow::removeCurrentItem()
             ui->treeView->scrollTo(nextIndex);
         handleTreeItemSelected(ui->treeView->currentIndex(), QModelIndex());
     }
+
+    // The next Undo acts on the tree again
+    ui->treeView->setFocus();
+    if(_controlHub)
+        _controlHub->setCampaignUndoActive(true);
 }
 
 void MainWindow::showNotes()
@@ -1277,8 +1309,27 @@ void MainWindow::showPublishTransitions()
         return;
 
     PublishTransitionsDialog dlg(_campaign->getPublishTransitionType(), _campaign->getPublishTransitionDuration(), this);
-    if(dlg.exec() == QDialog::Accepted)
-        _campaign->setPublishTransition(dlg.getTransitionType(), dlg.getTransitionDuration());
+    if(dlg.exec() != QDialog::Accepted)
+        return;
+
+    const QVariantList oldValue = { _campaign->getPublishTransitionType(), _campaign->getPublishTransitionDuration() };
+    const QVariantList newValue = { dlg.getTransitionType(), dlg.getTransitionDuration() };
+    if(oldValue == newValue)
+        return;
+
+    // A campaign setting: a step in the campaign's history, which the next Undo acts on (as after a tree change)
+    UndoSupport::push(_controlHub ? _controlHub->getCampaignUndoStack() : nullptr,
+                      new UndoObjectValue(_campaign, _campaign->getID(), tr("Change Publish Transition"),
+                                          [](CampaignObjectBase* object, const QVariant& value) {
+                                              Campaign* campaign = dynamic_cast<Campaign*>(object);
+                                              const QVariantList values = value.toList();
+                                              if((campaign) && (values.count() == 2))
+                                                  campaign->setPublishTransition(values.at(0).toInt(), values.at(1).toInt());
+                                          },
+                                          oldValue, newValue));
+    ui->treeView->setFocus();
+    if(_controlHub)
+        _controlHub->setCampaignUndoActive(true);
 }
 
 void MainWindow::editCurrentItem()
@@ -1302,8 +1353,11 @@ void MainWindow::editCurrentItem()
         {
             bool ok = false;
             QString mapName = QInputDialog::getText(this, QString("Enter Map Name"), QString("New Map"), QLineEdit::Normal, QString(), &ok);
-            if(ok)
-                map->setName(mapName);
+            if((ok) && (mapName != map->getName()))
+                UndoSupport::push(_controlHub ? _controlHub->getCampaignUndoStack() : nullptr,
+                                  new UndoObjectValue(_campaign, map->getID(), tr("Rename %1").arg(map->getName()),
+                                                      [](CampaignObjectBase* object, const QVariant& value) { object->setName(value.toString()); },
+                                                      map->getName(), mapName));
         }
     }
 }
@@ -1319,17 +1373,23 @@ void MainWindow::setCurrentItemIcon()
         return;
 
     QImageReader reader(newIconFileName);
-    if(reader.canRead())
-        currentObject->setIconFile(newIconFileName);
+    if((reader.canRead()) && (newIconFileName != currentObject->getIconFile()))
+        UndoSupport::push(_controlHub ? _controlHub->getCampaignUndoStack() : nullptr,
+                          new UndoObjectValue(_campaign, currentObject->getID(), tr("Change Icon of %1").arg(currentObject->getName()),
+                                              [](CampaignObjectBase* object, const QVariant& value) { object->setIconFile(value.toString()); },
+                                              currentObject->getIconFile(), newIconFileName));
 }
 
 void MainWindow::clearCurrentItemIcon()
 {
     CampaignObjectBase* currentObject = ui->treeView->currentCampaignObject();
-    if(!currentObject)
+    if((!currentObject) || (currentObject->getIconFile().isEmpty()))
         return;
 
-    currentObject->setIconFile(QString());
+    UndoSupport::push(_controlHub ? _controlHub->getCampaignUndoStack() : nullptr,
+                      new UndoObjectValue(_campaign, currentObject->getID(), tr("Clear Icon of %1").arg(currentObject->getName()),
+                                          [](CampaignObjectBase* object, const QVariant& value) { object->setIconFile(value.toString()); },
+                                          currentObject->getIconFile(), QString()));
 }
 
 void MainWindow::exportCurrentItem()
@@ -1367,12 +1427,9 @@ void MainWindow::addNewObjectToTarget(CampaignObjectBase* newObject, CampaignObj
 
     qDebug() << "[MainWindow] Adding object " << newObject->getName() << " (" << newObject->getID() << "), to object " << currentObject->getName() << " (" << currentObject->getID() << ")";
 
-    currentObject->setExpanded(true);
-    currentObject->addObject(newObject);
-
-    updateCampaignTree();
-
-    selectItem(newObject->getID());
+    // Adds the entry below currentObject, opens it and selects it (UndoTreeAttach)
+    UndoSupport::push(_controlHub ? _controlHub->getCampaignUndoStack() : nullptr,
+                      new UndoTreeAttach(_campaign, this, newObject, currentObject, UndoTreeAttach::Mode_Add));
 }
 
 void MainWindow::clearDirty()
@@ -1730,10 +1787,111 @@ void MainWindow::setupUndoRedo()
     ui->btnRedo->setEnabled(undoGroup->canRedo());
     updateUndoRedoToolTips();
 
+    // Not while a mouse button is held: a drag on the map (a token, a fog stroke, a drawing) is recorded when it ends,
+    // and the map still holds on to what is under the mouse, so undoing in the middle of it could delete that.
     QShortcut* undoShortcut = new QShortcut(QKeySequence::Undo, this);
-    connect(undoShortcut, &QShortcut::activated, undoGroup, &QUndoGroup::undo);
+    connect(undoShortcut, &QShortcut::activated, undoGroup, [undoGroup]() {
+        if(QGuiApplication::mouseButtons() == Qt::NoButton)
+            undoGroup->undo();
+    });
     QShortcut* redoShortcut = new QShortcut(QKeySequence::Redo, this);
-    connect(redoShortcut, &QShortcut::activated, undoGroup, &QUndoGroup::redo);
+    connect(redoShortcut, &QShortcut::activated, undoGroup, [undoGroup]() {
+        if(QGuiApplication::mouseButtons() == Qt::NoButton)
+            undoGroup->redo();
+    });
+
+    // The campaign tree's history while the tree has the focus, the entry's history while an editor has it
+    connect(qApp, &QApplication::focusChanged, this, &MainWindow::handleFocusChanged);
+
+    // A field takes the Undo/Redo keys for its own typing; with none to undo, they go to the history (eventFilter)
+    qApp->installEventFilter(this);
+}
+
+namespace
+{
+    // Whether a field in focus has nothing of its own to undo (or redo). Only fields that take the Undo/Redo keys
+    // themselves count; the text editor passes them to the history already (TextBrowserMargins).
+    bool isFieldWithNothingToUndo(QWidget* widget, bool redo)
+    {
+        if((!widget) || (qobject_cast<TextBrowserMargins*>(widget)))
+            return false;
+
+        QLineEdit* lineEdit = qobject_cast<QLineEdit*>(widget);
+        if(QAbstractSpinBox* spinBox = qobject_cast<QAbstractSpinBox*>(widget))
+            lineEdit = spinBox->findChild<QLineEdit*>();
+        if(lineEdit)
+            return redo ? (!lineEdit->isRedoAvailable()) : (!lineEdit->isUndoAvailable());
+
+        QTextDocument* document = nullptr;
+        if(QTextEdit* textEdit = qobject_cast<QTextEdit*>(widget))
+            document = textEdit->document();
+        else if(QPlainTextEdit* plainTextEdit = qobject_cast<QPlainTextEdit*>(widget))
+            document = plainTextEdit->document();
+        if(document)
+            return redo ? (!document->isRedoAvailable()) : (!document->isUndoAvailable());
+
+        return false;
+    }
+}
+
+bool MainWindow::eventFilter(QObject* watched, QEvent* event)
+{
+    // The field would take the keys (ShortcutOverride) and do nothing: not taken, the window's shortcut acts instead.
+    // Only for fields in this window; dialogs keep their own behaviour.
+    if((event) && (event->type() == QEvent::ShortcutOverride) && (watched) && (watched->isWidgetType()))
+    {
+        QWidget* widget = static_cast<QWidget*>(watched);
+        QKeyEvent* keyEvent = static_cast<QKeyEvent*>(event);
+        const bool isUndo = keyEvent->matches(QKeySequence::Undo);
+        const bool isRedo = keyEvent->matches(QKeySequence::Redo);
+        if(((isUndo) || (isRedo)) && (widget->window() == this) && (isFieldWithNothingToUndo(widget, isRedo)))
+        {
+            event->ignore();
+            return true;
+        }
+    }
+
+    return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::handleFocusChanged(QWidget* oldWidget, QWidget* newWidget)
+{
+    Q_UNUSED(oldWidget);
+
+    if(!_controlHub)
+        return;
+
+    // Anything else (the ribbon, the toolbox, the Undo button itself) keeps the current choice
+    for(QWidget* widget = newWidget; widget; widget = widget->parentWidget())
+    {
+        if(widget == ui->treeView)
+        {
+            _controlHub->setCampaignUndoActive(true);
+            return;
+        }
+
+        if(qobject_cast<CampaignObjectFrame*>(widget))
+        {
+            _controlHub->setCampaignUndoActive(false);
+            return;
+        }
+    }
+}
+
+void MainWindow::handleTreeObjectDropped(const QUuid& objectId, const QUuid& oldParentId, int oldRow)
+{
+    // The view removes the dragged rows after the drop, so the move is recorded once the drop is done
+    QTimer::singleShot(0, this, [this, objectId, oldParentId, oldRow]() {
+        if((!_campaign) || (!_controlHub))
+            return;
+
+        CampaignObjectBase* object = _campaign->getObjectById(objectId);
+        CampaignObjectBase* parentObject = object ? qobject_cast<CampaignObjectBase*>(object->parent()) : nullptr;
+        if((!parentObject) || ((parentObject->getID() == oldParentId) && (object->getRow() == oldRow)))
+            return;
+
+        UndoSupport::push(_controlHub->getCampaignUndoStack(), new UndoTreeMove(_campaign, this, object, oldParentId, oldRow));
+    });
 }
 
 void MainWindow::updateUndoRedoToolTips()
@@ -1875,8 +2033,17 @@ void MainWindow::deleteCampaign()
         _campaign = nullptr;
         emit campaignLoaded(nullptr);
 
+        // The campaign's undo history ends with it. It goes first: it deletes the entries kept for undoing a delete,
+        // and those may still refer to the campaign.
+        if(_controlHub)
+            _controlHub->getCampaignUndoStack()->clear();
+
         // Clear the campaign itself
         delete oldCampaign;
+    }
+    else if(_controlHub)
+    {
+        _controlHub->getCampaignUndoStack()->clear();
     }
 
     // Ensure the file name is removed
@@ -2592,7 +2759,10 @@ void MainWindow::handleTreeItemChanged(QStandardItem * item)
 
     if(campaignItem->text() != itemObject->getName())
     {
-        itemObject->setName(campaignItem->text());
+        UndoSupport::push(_controlHub ? _controlHub->getCampaignUndoStack() : nullptr,
+                          new UndoObjectValue(_campaign, itemObject->getID(), tr("Rename %1").arg(itemObject->getName()),
+                                              [](CampaignObjectBase* object, const QVariant& value) { object->setName(value.toString()); },
+                                              itemObject->getName(), campaignItem->text()));
     }
 
     if(item->data(DMHelper::TreeItemData_Type).toInt() == DMHelper::TreeType_Character)
@@ -3184,6 +3354,9 @@ void MainWindow::handleAddMapLayer(const QString& mapFile)
         layerScene.insertLayer(insertPosition, newLayer);
     else
         layerScene.appendLayer(newLayer);
+
+    // Undone in the battle's own history (the battle needn't be shown)
+    UndoSupport::push(UndoSupport::getEntryStack(currentBattle), new UndoLayerAttach(&layerScene, newLayer, UndoLayerAttach::Mode_Add));
 }
 
 void MainWindow::openAboutDialog()
@@ -3292,6 +3465,15 @@ void MainWindow::updateInitiativeButtons()
     };
 
     ui->workspace->setCornerButtonAvailable(ui->btnShowInitiative, (_playController) && (hasCollapsedInitiative(_playController->getCentralHost())));
+
+    // An open initiative list runs along the central pane's right edge with its own buttons (Roll, Next, Top...) at the
+    // top: the corner buttons move to its left so they don't cover them
+    FrameHost* centralHost = _playController ? _playController->getCentralHost() : nullptr;
+    BattleFrame* centralBattle = centralHost ? centralHost->getBattleFrame() : nullptr;
+    const bool centralListOpen = (centralBattle) && (centralHost->getCurrentFrame() == centralBattle) &&
+                                 (!centralBattle->isInitiativePanelCollapsed());
+    ui->workspace->setCornerClearWidget(centralListOpen ? centralBattle->getInitiativePanel() : nullptr);
+
     if(_stagingPanel)
         _stagingPanel->setInitiativeButtonVisible((_playController) && (hasCollapsedInitiative(_playController->getStagingHost())));
 }

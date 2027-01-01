@@ -15,8 +15,11 @@
 #include "battledialogmodel.h"
 #include "layer.h"
 #include "publishglrenderer.h"
+#include "undobattle.h"
+#include <memory>
 
 class BattleDialogModelCombatantGroup;
+class BattleDialogModelInitiativeEvent;
 class CombatantWidget;
 class CombatantGroupWidget;
 class CombatantDialog;
@@ -38,6 +41,10 @@ class UnselectedPixmap;
 class CombatantRolloverFrame;
 class PublishGLBattleRenderer;
 class LayerTokens;
+class LayerGrid;
+class LayerFow;
+class LayerDraw;
+class LayerDrawObject;
 class LayerDrawEngine;
 struct LayerDrawToolSettings;
 class Party;
@@ -89,6 +96,8 @@ public:
     BattleFrameMapDrawer* getMapDrawer() const;
 
     bool isInitiativePanelCollapsed() const;
+    // The initiative list with its buttons along the top (hidden while collapsed)
+    QWidget* getInitiativePanel() const;
 
     enum BattleFrameMode
     {
@@ -433,8 +442,70 @@ private slots:
     // State Machine
     void stateUpdated();
 
+    // Undo (see dev/architecture/undo.md): moves and turns between a mouse press and release are one step
+    void handleGestureStarted();
+    void handleGestureFinished();
+    void handleEffectsRemoveRequested(const QList<BattleDialogModelEffect*>& effects);
+    // The effect settings dialog: the effects' values before (kept) and after it become one step
+    void handleEffectsAboutToBeEdited(const QList<BattleDialogModelEffect*>& effects);
+    void handleEffectsEdited(const QList<BattleDialogModelEffect*>& effects);
+    void handleFowActionAdded(LayerFow* layer, int actionType);
+    void handleDrawObjectAdded(LayerDraw* layer, LayerDrawObject* object);
+    void handleDrawObjectsRemoveRequested(LayerDraw* layer, const QList<LayerDrawObject*>& objects);
+    // After an undo step ran: the initiative list and the markers follow what the step put back or removed
+    void handleUndoIndexChanged();
+    void syncMarkerItems();
+    void flushAddedObjects();
+    // Undo of the combat state: a change is compared with the last state once the event loop runs again, and becomes
+    // a step if anything differs
+    void scheduleCombatCheck();
+    void commitCombatChange();
+
 private:
-    
+    // Undo: everything an action changes in the combat state (Next Turn, Roll Initiative...) is one step with its name,
+    // also across the dialogs it shows; earlier changes become their own step first. An action inside another is part
+    // of the outer one.
+    class CombatActionScope
+    {
+    public:
+        CombatActionScope(BattleFrame* frame, const QString& text);
+        ~CombatActionScope();
+        CombatActionScope(const CombatActionScope&) = delete;
+        CombatActionScope& operator=(const CombatActionScope&) = delete;
+    private:
+        BattleFrame* _frame;
+    };
+    void beginCombatAction(const QString& text);
+    void endCombatAction();
+    // Undo: the combat state now is the state to compare with
+    void resetCombatRest();
+    void connectCombatWatch(BattleDialogModelCombatant* combatant);
+    // Undo: the initiative list and the tokens show the combat state an undo step put back
+    void syncCombatWidgets();
+    // Undo: objects added by the DM since the event loop last ran become one Add step (flushAddedObjects)
+    void recordAddedObject(BattleDialogModelObject* object);
+    // Undo: removes tokens and effects from the map as one step (kept by the step so they can come back)
+    void removeObjectsUndoable(const QList<BattleDialogModelObject*>& objects);
+    // Undo: an initiative event just added becomes an Add step
+    void recordAddedInitiativeEvent(BattleDialogModelInitiativeEvent* event);
+    // Undo: a layer just added (a token or drawing layer offered on demand, a dropped picture) becomes an Add step
+    void recordAddedLayer(Layer* layer);
+    // Undo: a ribbon control changed a layer's settings (grid, party icon); before is Layer::getSettingsState from
+    // before the change. Steps of the same kind in quick succession merge (spin box arrows).
+    void recordLayerSettings(Layer* layer, const QVariantMap& before, const QString& text);
+    // The grid the grid controls change: the one nearest to the selected layer
+    LayerGrid* getCurrentGridLayer() const;
+    QUndoStack* getBattleUndoStack() const;
+    // Undo: the Display filter buttons (living, dead, effects, movement) are steps on the battle
+    enum DisplayFilter
+    {
+        DisplayFilter_Living = 0,
+        DisplayFilter_Dead,
+        DisplayFilter_Effects,
+        DisplayFilter_Movement
+    };
+    void setDisplayFilter(DisplayFilter filter, bool show);
+
     CombatantWidget* createCombatantWidget(BattleDialogModelCombatant* combatant);
     void clearCombatantWidgets();
     void buildCombatantWidgets();
@@ -477,8 +548,6 @@ private:
 
     bool validateTokenLayerExists();
     bool validateDrawLayerExists();
-    void moveCombatantToLayer(BattleDialogModelCombatant* combatant, LayerTokens* newLayer);
-    void moveEffectToLayer(BattleDialogModelEffect* effect, LayerTokens* newLayer, QList<Layer*> tokenLayers);
 
     void updatePublishEnable();
 
@@ -600,7 +669,10 @@ private:
     QRect _rubberBandRect;
     qreal _scale;
     bool _fittingView;          // true while fitViewToMapRect moves the view, so the move is not stored
-    QSize _fittedViewportSize;  // viewport size of the last fit; a different size means a resize, not a scroll
+    // Outer size of the view at the last fit; a different size means a resize, not a scroll. The view's own size, not
+    // its viewport's: a fit can show or hide a scroll bar, which resizes the viewport, and refitting on that could
+    // toggle the scroll bar back and forth forever.
+    QSize _fittedViewSize;
     QUuid _activatedMarkerId;   // entry linked to a ctrl-clicked marker, opened once the click is finished
     int _rotation;
     QList<BattleDialogModelCombatant*> _copyList;
@@ -609,6 +681,49 @@ private:
     QPointF _moveStart;
 
     QList<QMetaObject::Connection> _modelControlConnections; // battle tab filter buttons -> current battle model only
+
+    // Undo
+    struct ObjectPlacement
+    {
+        QPointer<BattleDialogModelObject> object;
+        QPointF position;
+        qreal rotation;
+    };
+    struct MarkerPlacement
+    {
+        QPointer<UndoMarker> marker;
+        QPoint position;
+    };
+    struct DrawPlacement
+    {
+        QPointer<LayerDraw> layer;
+        QPointer<LayerDrawObject> object;
+        QPointF position;
+    };
+    QList<ObjectPlacement> _gestureObjects;   // where everything was at the last mouse press
+    QList<MarkerPlacement> _gestureMarkers;
+    QList<DrawPlacement> _gestureDrawObjects;
+    struct PartyPlacement
+    {
+        QPointer<LayerTokens> layer;
+        QPointF position;
+    };
+    QList<PartyPlacement> _gesturePartyIcons;
+    bool _gestureActive;
+    QList<QPointer<BattleDialogModelObject>> _pendingAddedObjects;
+    QPointer<BattleDialogModel> _pendingAddedModel;
+    QPointer<QUndoStack> _pendingAddedStack;
+    QMetaObject::Connection _undoIndexConnection;
+
+    // Undo of the combat state: the state since the last step, compared with the state after a change
+    BattleCombatState _combatRest;
+    QPointer<BattleDialogModel> _combatRestModel;
+    bool _combatCheckPending;
+    QString _combatActionText;      // the name of the action running (Next Turn...), else derived from the change
+    int _combatActionDepth;         // actions running (CombatActionScope)
+
+    // Undo of the effect settings dialog: the values before it, until it applied its own
+    std::unique_ptr<UndoBattleEffectEdit> _pendingEffectEdit;
 };
 
 #endif // BATTLEFRAME_H
