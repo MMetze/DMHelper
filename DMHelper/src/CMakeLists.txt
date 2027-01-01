@@ -643,6 +643,7 @@ set(DMHELPER_HEADERS
     fowgraphicsitem.h
     globalsearch.h
     globalsearchframe.h
+    glslsimplexnoise.h
     grid.h
     gridconfig.h
     gridsizer.h
