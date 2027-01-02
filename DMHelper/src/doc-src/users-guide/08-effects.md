@@ -149,8 +149,8 @@ Under **Effect**, choose the shape the spell places when it's cast:
 Changes are saved to the spellbook file when you close the spellbook window. The spellbook is shared by all your
 campaigns that use it; it isn't part of any one campaign.
 
-The D&D 5e (2014 and 2024) rule sets come with a spellbook. The 2e, 3.5e, Daggerheart, Shadowdark and Deathbringer
-rule sets don't.
+The D&D 5e (2014 and 2024) rule sets come with a spellbook. The 2e, 3.5e and Daggerheart rule sets
+don't.
 
 ::: note
 There's no button to import or export a whole spellbook. To share spells, include them in a campaign export (see

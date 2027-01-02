@@ -26,8 +26,6 @@ which conditions exist and how initiative works.
 | **DnD 3.5e** | D&D 3.5 | Yes | No | No |
 | **DnD 2e** | AD&D 2nd edition | Yes | No | No |
 | **Daggerheart** | Daggerheart | Yes (adversaries) | No | Yes |
-| **Shadowdark** | Shadowdark RPG | Yes (converted from D&D 5e) | No | No |
-| **Deathbringer** | Deathbringer RPG, with times downed and Prestige Talents | Yes (converted from D&D 5e, with skull ratings) | No | No |
 
 Sheets are built from templates, so the same character can't simply be moved from one rule set to another. You can
 change a campaign's templates later in **Options** (on the **Campaign** tab of that dialog), but fields that the new
@@ -39,16 +37,6 @@ Some monsters in the 2e bestiary describe several variants in one entry (for exa
 Their armour class, THAC0 or hit dice don't fit in a single number, so they show up as 0. Type the right numbers in
 when you use them. A few Daggerheart attack values have the same problem. (K18)
 :::
-
-The Shadowdark and Deathbringer bestiaries contain the monsters of the D&D 5e System Reference Document, converted
-to the Shadowdark stat line (level, AC, HP, attacks, movement, ability modifiers, alignment) by a fixed set of rules,
-not by hand. Treat the numbers as a starting point, and adjust a monster before you use it if it feels too strong or
-too weak. Each monster's **Description** says which 5e monster it came from. In a Deathbringer battle, initiative is
-by side: type a higher number for the side that starts the fight.
-<!-- VERIFY (user): a Shadowdark player checks a few converted monsters for balance. -->
-
-Both rule sets use the D&D-style battle row (initiative, HP, AC). A Shadowdark monster has fixed HP, so **Use Average
-HP** in **Add Monsters** gives 0; leave it unticked.
 
 ## Parties {#characters-parties}
 

@@ -104,8 +104,7 @@ set, and DMHelper loads them when you open the campaign or change its rule set:
 | D&D 5e 2024 | **Weapons** (with weapon mastery), **Armor**, **Adventuring Gear**, **Tools & Coins**, **Travel, Lodging & Services**, **Magic Items** |
 | Daggerheart | **Primary Weapons**, **Secondary Weapons & Wheelchairs**, **Armor**, **Loot**, **Consumables & Gold** |
 
-For a rule set without a DM screen (currently D&D 3.5e, 2e, Shadowdark and Deathbringer), or when no campaign is open, **DM Screen** isn't
-shown. It's a reference only: it doesn't track what anyone owns.
+For a rule set without a DM screen (currently D&D 3.5e and 2e), or when no campaign is open, **DM Screen** isn't shown. It's a reference only: it doesn't track what anyone owns.
 
 ## Random tables {#ref-tables}
 

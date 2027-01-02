@@ -346,8 +346,8 @@ Tokens can show a health bar. Set this per campaign in **Options**, on the **Cam
   **Add condition...**. Right-clicking the empty space next to the icons goes straight to the list of conditions to
   add.
 
-The list of conditions comes from the campaign's rule set. The 2e, 3.5e, Shadowdark and Deathbringer rule sets don't
-have conditions. To change the list, see the *Ruleset & Templates* guide.
+The list of conditions comes from the campaign's rule set. The 2e and 3.5e rule sets don't have
+conditions. To change the list, see the *Ruleset & Templates* guide.
 
 ### Limited-use abilities {#battle-resources}
 

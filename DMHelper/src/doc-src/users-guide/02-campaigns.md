@@ -17,7 +17,7 @@ tidy, and moving content between campaigns.
 1. On the **DMHelper** tab, click **New**.
 2. Type a **Campaign Name**.
 3. Pick a **Rule Template**: **DnD 5e 2014** (where the dialog always starts), **DnD 5e 2024**, **DnD 3.5e**,
-   **DnD 2e**, **Daggerheart**, **Shadowdark** or **Deathbringer**.
+   **DnD 2e** or **Daggerheart**.
 4. Click **OK**.
 
 Choosing a rule template fills in the rest of the dialog for you: the **Initiative** rule, the **Movement Style**, the

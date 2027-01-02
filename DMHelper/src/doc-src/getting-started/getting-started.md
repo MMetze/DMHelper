@@ -321,11 +321,6 @@ logo was provided by Mike Rickard of *I Cast Pod!*. The full list of acknowledge
 - *Daggerheart.* This product includes materials from the Daggerheart System Reference Document 1.0, © Critical
   Role, LLC, under the terms of the Darrington Press Community Gaming (DPCGL) License. More information can be found
   at <https://www.daggerheart.com>. There are no previous modifications by others.
-- *Shadowdark.* DMHelper is an independent product published under the Shadowdark RPG Third-Party License and is not
-  affiliated with The Arcane Library, LLC.
-- *Shadowdark and Deathbringer bestiaries.* The monsters are converted from the System Reference Document 5.1 and are
-  used under the Open Game License version 1.0a. The licence text is included under **About** on the **DMHelper**
-  tab. DMHelper supports Deathbringer RPG and is not affiliated with its publishers.
 
 DMHelper is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions
 of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

@@ -1,6 +1,10 @@
 # Plan: Shadowdark and Deathbringer rulesets
 
-Status: **in progress, 2027-01-01.** Neither the user nor Claude knows these games first-hand: every rules statement
+Status: **withdrawn, 2027-01-02.** The user had both rulesets removed: the `ruleset.xml` entries, templates, sheets,
+bestiaries, `dev/tools/convert_5e_bestiary.py` and the guide text. None of the files named below exist any more. The
+rest of this plan is kept unchanged as a record of what was built on 2027-01-01.
+
+Neither the user nor Claude knows these games first-hand: every rules statement
 below comes from the publishers' pages, reviews and previews, and is marked *(check)* where the rulebook must confirm
 it.
 
