@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmscreen name="Daggerheart">
+  <attribution>This product includes materials from the Daggerheart System Reference Document 1.0 © Critical Role, LLC. All rights reserved. The contents of this DM Screen are Public Game Content from the Daggerheart System Reference Document 1.0 and Darrington Press, LLC is the creator of that material. This Public Game Content can be found at https://www.daggerheart.com/srd/ and is licensed under the Darrington Press Community Gaming License, available at https://darringtonpress.com/license/. The tables were reformatted for use in DMHelper and the rules notes are summarised; there are no previous modifications by others.</attribution>
+  <tab title="Primary Weapons">
+    <row>
+      <section title="Physical Weapons">
+        <column key="name" title="Name"/>
+        <column key="trait" title="Trait"/>
+        <column key="range" title="Range"/>
+        <column key="damage" title="Damage"/>
+        <column key="burden" title="Burden"/>
+        <column key="feature" title="Feature" wrap="1" width="330"/>
+        <group title="Tier 1 (Level 1)">
+          <item name="Broadsword" trait="Agility" range="Melee" damage="d8 phy" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Longsword" trait="Agility" range="Melee" damage="d8+3 phy" burden="Two-Handed" feature="—"/>
+          <item name="Battleaxe" trait="Strength" range="Melee" damage="d10+3 phy" burden="Two-Handed" feature="—"/>
+          <item name="Greatsword" trait="Strength" range="Melee" damage="d10+3 phy" burden="Two-Handed" feature="Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Mace" trait="Strength" range="Melee" damage="d8+1 phy" burden="One-Handed" feature="—"/>
+          <item name="Warhammer" trait="Strength" range="Melee" damage="d12+3 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+          <item name="Dagger" trait="Finesse" range="Melee" damage="d8+1 phy" burden="One-Handed" feature="—"/>
+          <item name="Quarterstaff" trait="Instinct" range="Melee" damage="d10+3 phy" burden="Two-Handed" feature="—"/>
+          <item name="Cutlass" trait="Presence" range="Melee" damage="d8+1 phy" burden="One-Handed" feature="—"/>
+          <item name="Rapier" trait="Presence" range="Melee" damage="d8 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Halberd" trait="Strength" range="Very Close" damage="d10+2 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Spear" trait="Finesse" range="Very Close" damage="d10+2 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Shortbow" trait="Agility" range="Far" damage="d6+3 phy" burden="Two-Handed" feature="—"/>
+          <item name="Crossbow" trait="Finesse" range="Far" damage="d6+1 phy" burden="One-Handed" feature="—"/>
+          <item name="Longbow" trait="Agility" range="Very Far" damage="d8+3 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+        </group>
+        <group title="Tier 2 (Levels 2–4)">
+          <item name="Improved Broadsword" trait="Agility" range="Melee" damage="d8+3 phy" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Improved Longsword" trait="Agility" range="Melee" damage="d8+6 phy" burden="Two-Handed" feature="—"/>
+          <item name="Improved Battleaxe" trait="Strength" range="Melee" damage="d10+6 phy" burden="Two-Handed" feature="—"/>
+          <item name="Improved Greatsword" trait="Strength" range="Melee" damage="d10+6 phy" burden="Two-Handed" feature="Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Improved Mace" trait="Strength" range="Melee" damage="d8+4 phy" burden="One-Handed" feature="—"/>
+          <item name="Improved Warhammer" trait="Strength" range="Melee" damage="d12+6 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+          <item name="Improved Dagger" trait="Finesse" range="Melee" damage="d8+4 phy" burden="One-Handed" feature="—"/>
+          <item name="Improved Quarterstaff" trait="Instinct" range="Melee" damage="d10+6 phy" burden="Two-Handed" feature="—"/>
+          <item name="Improved Cutlass" trait="Presence" range="Melee" damage="d8+4 phy" burden="One-Handed" feature="—"/>
+          <item name="Improved Rapier" trait="Presence" range="Melee" damage="d8+3 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Improved Halberd" trait="Strength" range="Very Close" damage="d10+5 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Improved Spear" trait="Finesse" range="Very Close" damage="d10+5 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Improved Shortbow" trait="Agility" range="Far" damage="d6+6 phy" burden="Two-Handed" feature="—"/>
+          <item name="Improved Crossbow" trait="Finesse" range="Far" damage="d6+4 phy" burden="One-Handed" feature="—"/>
+          <item name="Improved Longbow" trait="Agility" range="Very Far" damage="d8+6 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Gilded Falchion" trait="Strength" range="Melee" damage="d10+4 phy" burden="One-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Knuckle Blades" trait="Strength" range="Melee" damage="d10+6 phy" burden="Two-Handed" feature="Brutal: When you roll the maximum value on a damage die, roll an additional damage die."/>
+          <item name="Urok Broadsword" trait="Finesse" range="Melee" damage="d8+3 phy" burden="One-Handed" feature="Deadly: When you deal Severe damage, the target must mark an additional HP."/>
+          <item name="Bladed Whip" trait="Agility" range="Very Close" damage="d8+3 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Steelforged Halberd" trait="Strength" range="Very Close" damage="d8+4 phy" burden="Two-Handed" feature="Scary: On a successful attack, the target must mark a Stress."/>
+          <item name="War Scythe" trait="Finesse" range="Very Close" damage="d8+5 phy" burden="Two-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Blunderbuss" trait="Finesse" range="Close" damage="d8+6 phy" burden="Two-Handed" feature="Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again."/>
+          <item name="Greatbow" trait="Strength" range="Far" damage="d6+6 phy" burden="Two-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Finehair Bow" trait="Agility" range="Very Far" damage="d6+5 phy" burden="Two-Handed" feature="Reliable: +1 to attack rolls"/>
+        </group>
+        <group title="Tier 3 (Levels 5–7)">
+          <item name="Advanced Broadsword" trait="Agility" range="Melee" damage="d8+6 phy" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Advanced Longsword" trait="Agility" range="Melee" damage="d8+9 phy" burden="Two-Handed" feature="—"/>
+          <item name="Advanced Battleaxe" trait="Strength" range="Melee" damage="d10+9 phy" burden="Two-Handed" feature="—"/>
+          <item name="Advanced Greatsword" trait="Strength" range="Melee" damage="d10+9 phy" burden="Two-Handed" feature="Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Advanced Mace" trait="Strength" range="Melee" damage="d8+7 phy" burden="One-Handed" feature="—"/>
+          <item name="Advanced Warhammer" trait="Strength" range="Melee" damage="d12+9 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+          <item name="Advanced Dagger" trait="Finesse" range="Melee" damage="d8+7 phy" burden="One-Handed" feature="—"/>
+          <item name="Advanced Quarterstaff" trait="Instinct" range="Melee" damage="d10+9 phy" burden="Two-Handed" feature="—"/>
+          <item name="Advanced Cutlass" trait="Presence" range="Melee" damage="d8+7 phy" burden="One-Handed" feature="—"/>
+          <item name="Advanced Rapier" trait="Presence" range="Melee" damage="d8+6 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Advanced Halberd" trait="Strength" range="Very Close" damage="d10+8 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Advanced Spear" trait="Finesse" range="Very Close" damage="d10+8 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Advanced Shortbow" trait="Agility" range="Far" damage="d6+9 phy" burden="Two-Handed" feature="—"/>
+          <item name="Advanced Crossbow" trait="Finesse" range="Far" damage="d6+7 phy" burden="One-Handed" feature="—"/>
+          <item name="Advanced Longbow" trait="Agility" range="Very Far" damage="d8+9 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Flickerfly Blade" trait="Agility" range="Melee" damage="d8+5 phy" burden="One-Handed" feature="Sharpwing: Gain a bonus to your damage rolls equal to your Agility."/>
+          <item name="Bravesword" trait="Strength" range="Melee" damage="d12+7 phy" burden="Two-Handed" feature="Brave: −1 to Evasion; +3 to Severe damage threshold"/>
+          <item name="Hammer of Wrath" trait="Strength" range="Melee" damage="d10+7 phy" burden="Two-Handed" feature="Devastating: Before you make an attack roll, you can mark a Stress to use a d20 as your damage die."/>
+          <item name="Labrys Axe" trait="Strength" range="Melee" damage="d10+7 phy" burden="Two-Handed" feature="Protective: +1 to Armor Score"/>
+          <item name="Meridian Cutlass" trait="Presence" range="Melee" damage="d10+5 phy" burden="One-Handed" feature="Dueling: When there are no other creatures within Close range of the target, gain advantage on your attack roll against them."/>
+          <item name="Retractable Saber" trait="Presence" range="Melee" damage="d10+7 phy" burden="One-Handed" feature="Retractable: The blade can be hidden in the hilt to avoid detection."/>
+          <item name="Double Flail" trait="Agility" range="Very Close" damage="d10+8 phy" burden="Two-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Talon Blades" trait="Finesse" range="Close" damage="d10+7 phy" burden="Two-Handed" feature="Brutal: When you roll the maximum value on a damage die, roll an additional damage die."/>
+          <item name="Black Powder Revolver" trait="Finesse" range="Far" damage="d6+8 phy" burden="One-Handed" feature="Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again."/>
+          <item name="Spiked Bow" trait="Agility" range="Very Far" damage="d6+7 phy" burden="Two-Handed" feature="Versatile: This weapon can also be used with these statistics—Agility, Melee, d10+5."/>
+        </group>
+        <group title="Tier 4 (Levels 8–10)">
+          <item name="Legendary Broadsword" trait="Agility" range="Melee" damage="d8+9 phy" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Legendary Longsword" trait="Agility" range="Melee" damage="d8+12 phy" burden="Two-Handed" feature="—"/>
+          <item name="Legendary Battleaxe" trait="Strength" range="Melee" damage="d10+12 phy" burden="Two-Handed" feature="—"/>
+          <item name="Legendary Greatsword" trait="Strength" range="Melee" damage="d10+12 phy" burden="Two-Handed" feature="Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Legendary Mace" trait="Strength" range="Melee" damage="d8+10 phy" burden="One-Handed" feature="—"/>
+          <item name="Legendary Warhammer" trait="Strength" range="Melee" damage="d12+12 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+          <item name="Legendary Dagger" trait="Finesse" range="Melee" damage="d8+10 phy" burden="One-Handed" feature="—"/>
+          <item name="Legendary Quarterstaff" trait="Instinct" range="Melee" damage="d10+12 phy" burden="Two-Handed" feature="—"/>
+          <item name="Legendary Cutlass" trait="Presence" range="Melee" damage="d8+10 phy" burden="One-Handed" feature="—"/>
+          <item name="Legendary Rapier" trait="Presence" range="Melee" damage="d8+9 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Legendary Halberd" trait="Strength" range="Very Close" damage="d10+11 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Legendary Spear" trait="Finesse" range="Very Close" damage="d10+11 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Legendary Shortbow" trait="Agility" range="Far" damage="d6+12 phy" burden="Two-Handed" feature="—"/>
+          <item name="Legendary Crossbow" trait="Finesse" range="Far" damage="d6+10 phy" burden="One-Handed" feature="—"/>
+          <item name="Legendary Longbow" trait="Agility" range="Very Far" damage="d8+12 phy" burden="Two-Handed" feature="Cumbersome: −1 to Finesse"/>
+          <item name="Dual-Ended Sword" trait="Agility" range="Melee" damage="d10+9 phy" burden="Two-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Impact Gauntlet" trait="Strength" range="Melee" damage="d10+11 phy" burden="One-Handed" feature="Concussive: On a successful attack, you can spend a Hope to knock the target back to Far range."/>
+          <item name="Sledge Axe" trait="Strength" range="Melee" damage="d12+13 phy" burden="Two-Handed" feature="Destructive: −1 to Agility; on a successful attack, all adversaries within Very Close range must mark a Stress."/>
+          <item name="Curved Dagger" trait="Finesse" range="Melee" damage="d8+9 phy" burden="One-Handed" feature="Serrated: When you roll a 1 on a damage die, it deals 8 damage instead."/>
+          <item name="Extended Polearm" trait="Finesse" range="Very Close" damage="d8+10 phy" burden="Two-Handed" feature="Long: This weapon’s attack targets all adversaries in a line within range."/>
+          <item name="Swinging Ropeblade" trait="Presence" range="Close" damage="d8+9 phy" burden="Two-Handed" feature="Grappling: On a successful attack, you can spend a Hope to Restrain the target or pull them into Melee range with you."/>
+          <item name="Ricochet Axes" trait="Agility" range="Far" damage="d6+11 phy" burden="Two-Handed" feature="Bouncing: Mark 1 or more Stress to hit that many targets in range of the attack."/>
+          <item name="Aantari Bow" trait="Finesse" range="Far" damage="d6+11 phy" burden="Two-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Hand Cannon" trait="Finesse" range="Very Far" damage="d6+12 phy" burden="One-Handed" feature="Reloading: After you make an attack, roll a d6. On a 1, you must mark a Stress to reload this weapon before you can fire it again."/>
+        </group>
+      </section>
+      <section title="Magic Weapons">
+        <column key="name" title="Name"/>
+        <column key="trait" title="Trait"/>
+        <column key="range" title="Range"/>
+        <column key="damage" title="Damage"/>
+        <column key="burden" title="Burden"/>
+        <column key="feature" title="Feature" wrap="1" width="330"/>
+        <group title="Tier 1 (Level 1)">
+          <item name="Arcane Gauntlets" trait="Strength" range="Melee" damage="d10+3 mag" burden="Two-Handed" feature="—"/>
+          <item name="Hallowed Axe" trait="Strength" range="Melee" damage="d8+1 mag" burden="One-Handed" feature="—"/>
+          <item name="Glowing Rings" trait="Agility" range="Very Close" damage="d10+1 mag" burden="Two-Handed" feature="—"/>
+          <item name="Hand Runes" trait="Instinct" range="Very Close" damage="d10 mag" burden="One-Handed" feature="—"/>
+          <item name="Returning Blade" trait="Finesse" range="Close" damage="d8 mag" burden="One-Handed" feature="Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack."/>
+          <item name="Shortstaff" trait="Instinct" range="Close" damage="d8+1 mag" burden="One-Handed" feature="—"/>
+          <item name="Dualstaff" trait="Instinct" range="Far" damage="d6+3 mag" burden="Two-Handed" feature="—"/>
+          <item name="Scepter" trait="Presence" range="Far" damage="d6 mag" burden="Two-Handed" feature="Versatile: This weapon can also be used with these statistics—Presence, Melee, d8."/>
+          <item name="Wand" trait="Knowledge" range="Far" damage="d6+1 mag" burden="One-Handed" feature="—"/>
+          <item name="Greatstaff" trait="Knowledge" range="Very Far" damage="d6 mag" burden="Two-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+        </group>
+        <group title="Tier 2 (Levels 2–4)">
+          <item name="Improved Arcane Gauntlets" trait="Strength" range="Melee" damage="d10+6 mag" burden="Two-Handed" feature="—"/>
+          <item name="Improved Hallowed Axe" trait="Strength" range="Melee" damage="d8+4 mag" burden="One-Handed" feature="—"/>
+          <item name="Improved Glowing Rings" trait="Agility" range="Very Close" damage="d10+5 mag" burden="Two-Handed" feature="—"/>
+          <item name="Improved Hand Runes" trait="Instinct" range="Very Close" damage="d10+3 mag" burden="One-Handed" feature="—"/>
+          <item name="Improved Returning Blade" trait="Finesse" range="Close" damage="d8+3 mag" burden="One-Handed" feature="Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack."/>
+          <item name="Improved Shortstaff" trait="Instinct" range="Close" damage="d8+4 mag" burden="One-Handed" feature="—"/>
+          <item name="Improved Dualstaff" trait="Instinct" range="Far" damage="d6+6 mag" burden="Two-Handed" feature="—"/>
+          <item name="Improved Scepter" trait="Presence" range="Far" damage="d6+3 mag" burden="Two-Handed" feature="Versatile: This weapon can also be used with these statistics—Presence, Melee, d8+3."/>
+          <item name="Improved Wand" trait="Knowledge" range="Far" damage="d6+4 mag" burden="One-Handed" feature="—"/>
+          <item name="Improved Greatstaff" trait="Knowledge" range="Very Far" damage="d6+3 mag" burden="Two-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Ego Blade" trait="Agility" range="Melee" damage="d12+4 mag" burden="One-Handed" feature="Pompous: You must have a Presence of 0 or lower to use this weapon."/>
+          <item name="Casting Sword" trait="Strength" range="Melee" damage="d10+4 mag" burden="Two-Handed" feature="Versatile: This weapon can also be used with these statistics—Knowledge, Far, d6+3."/>
+          <item name="Devouring Dagger" trait="Finesse" range="Melee" damage="d8+4 mag" burden="One-Handed" feature="Scary: On a successful attack, the target must mark a Stress."/>
+          <item name="Hammer of Exota" trait="Instinct" range="Melee" damage="d8+6 mag" burden="Two-Handed" feature="Eruptive: On a successful attack against a target within Melee range, all other adversaries within Very Close range must succeed on a reaction roll (14) or take half damage."/>
+          <item name="Yutari Bloodbow" trait="Finesse" range="Far" damage="d6+4 mag" burden="Two-Handed" feature="Brutal: When you roll the maximum value on a damage die, roll an additional damage die."/>
+          <item name="Elder Bow" trait="Instinct" range="Far" damage="d6+4 mag" burden="Two-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Scepter of Elias" trait="Presence" range="Far" damage="d6+3 mag" burden="One-Handed" feature="Invigorating: On a successful attack, roll a d4. On a result of 4, clear a Stress."/>
+          <item name="Wand of Enthrallment" trait="Presence" range="Far" damage="d6+4 mag" burden="One-Handed" feature="Persuasive: Before you make a Presence Roll, you can mark a Stress to gain a +2 bonus to the result."/>
+          <item name="Keeper's Staff" trait="Knowledge" range="Far" damage="d6+4 mag" burden="Two-Handed" feature="Reliable: +1 to attack rolls"/>
+        </group>
+        <group title="Tier 4 (Levels 8–10)">
+          <item name="Legendary Arcane Gauntlets" trait="Strength" range="Melee" damage="d10+12 mag" burden="Two-Handed" feature="—"/>
+          <item name="Legendary Hallowed Axe" trait="Strength" range="Melee" damage="d8+10 mag" burden="One-Handed" feature="—"/>
+          <item name="Legendary Glowing Rings" trait="Agility" range="Very Close" damage="d10+11 mag" burden="Two-Handed" feature="—"/>
+          <item name="Legendary Hand Runes" trait="Instinct" range="Very Close" damage="d10+9 mag" burden="One-Handed" feature="—"/>
+          <item name="Legendary Returning Blade" trait="Finesse" range="Close" damage="d8+9 mag" burden="One-Handed" feature="Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack."/>
+          <item name="Legendary Shortstaff" trait="Instinct" range="Close" damage="d8+10 mag" burden="One-Handed" feature="—"/>
+          <item name="Legendary Dualstaff" trait="Instinct" range="Far" damage="d8+12 mag" burden="Two-Handed" feature="—"/>
+          <item name="Legendary Scepter" trait="Presence" range="Far" damage="d6+9 mag" burden="Two-Handed" feature="Versatile: This weapon can also be used with these statistics—Presence, Melee, d8+6."/>
+          <item name="Legendary Wand" trait="Knowledge" range="Far" damage="d6+10 mag" burden="One-Handed" feature="—"/>
+          <item name="Legendary Greatstaff" trait="Knowledge" range="Very Far" damage="d6+9 mag" burden="Two-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Sword of Light &amp; Flame" trait="Strength" range="Melee" damage="d10+11 mag" burden="Two-Handed" feature="Hot: This weapon cuts through solid material."/>
+          <item name="Siphoning Gauntlets" trait="Presence" range="Melee" damage="d10+9 mag" burden="Two-Handed" feature="Lifestealing: On a successful attack, roll a d6. On a result of 6, clear a Hit Point or clear a Stress."/>
+          <item name="Midas Scythe" trait="Knowledge" range="Melee" damage="d10+9 mag" burden="Two-Handed" feature="Greedy: Spend a handful of gold to gain a +1 bonus to your Proficiency on a damage roll."/>
+          <item name="Floating Bladeshards" trait="Instinct" range="Close" damage="d8+9 mag" burden="One-Handed" feature="Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+          <item name="Bloodstaff" trait="Instinct" range="Far" damage="d20+7 mag" burden="Two-Handed" feature="Painful: Each time you make a successful attack, you must mark a Stress."/>
+          <item name="Thistlebow" trait="Instinct" range="Far" damage="d6+13 mag" burden="Two-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Wand of Essek" trait="Knowledge" range="Far" damage="d8+13 mag" burden="One-Handed" feature="Timebending: You can choose the target of your attack after making your attack roll."/>
+          <item name="Magus Revolver" trait="Finesse" range="Very Far" damage="d6+13 mag" burden="One-Handed" feature="Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again."/>
+          <item name="Fusion Gloves" trait="Knowledge" range="Very Far" damage="d6+9 mag" burden="Two-Handed" feature="Bonded: Gain a bonus to your damage rolls equal to your level."/>
+        </group>
+        <note>All magic weapons require a Spellcast trait.</note>
+        <note>The Tier 3 (Levels 5–7) magic weapon table is not part of the text of the Daggerheart SRD 1.0.</note>
+      </section>
+    </row>
+    <row>
+      <section title="Weapon Rules">
+        <note>You can’t equip a weapon with a higher tier than your own. You can equip up to one Primary and one Secondary weapon, and carry up to two more as Inventory Weapons.</note>
+        <note>Swap an Inventory Weapon with an Active Weapon of the same burden at no cost during a rest or moment of calm; otherwise, mark a Stress to do so.</note>
+        <note>Damage: roll a number of the weapon’s damage dice equal to your Proficiency; a flat modifier is added once and isn’t affected by Proficiency. Weapons that deal magic damage need a Spellcast trait.</note>
+        <note>Burden: the number of hands the weapon occupies. Your maximum burden is 2 hands.</note>
+        <note>Throwing: you can throw an equipped weapon at a target within Very Close range, making the attack roll with Finesse. Once thrown, the weapon is no longer equipped until you retrieve and re-equip it.</note>
+      </section>
+    </row>
+  </tab>
+  <tab title="Secondary Weapons &amp;&amp; Wheelchairs">
+    <row>
+      <section title="Secondary Weapons">
+        <column key="name" title="Name"/>
+        <column key="trait" title="Trait"/>
+        <column key="range" title="Range"/>
+        <column key="damage" title="Damage"/>
+        <column key="burden" title="Burden"/>
+        <column key="feature" title="Feature" wrap="1" width="330"/>
+        <group title="Tier 1 (Level 1)">
+          <item name="Shortsword" trait="Agility" range="Melee" damage="d8 phy" burden="One-Handed" feature="Paired: +2 to primary weapon damage to targets within Melee range"/>
+          <item name="Round Shield" trait="Strength" range="Melee" damage="d4 phy" burden="One-Handed" feature="Protective: +1 to Armor Score"/>
+          <item name="Tower Shield" trait="Strength" range="Melee" damage="d6 phy" burden="One-Handed" feature="Barrier: +2 to Armor Score; −1 to Evasion"/>
+          <item name="Small Dagger" trait="Finesse" range="Melee" damage="d8 phy" burden="One-Handed" feature="Paired: +2 to primary weapon damage to targets within Melee range"/>
+          <item name="Whip" trait="Presence" range="Very Close" damage="d6 phy" burden="One-Handed" feature="Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range."/>
+          <item name="Grappler" trait="Finesse" range="Close" damage="d6 phy" burden="One-Handed" feature="Hooked: On a successful attack, you can pull the target into Melee range."/>
+          <item name="Hand Crossbow" trait="Finesse" range="Far" damage="d6+1 phy" burden="One-Handed" feature="—"/>
+        </group>
+        <group title="Tier 2 (Levels 2–4)">
+          <item name="Improved Shortsword" trait="Agility" range="Melee" damage="d8+2 phy" burden="One-Handed" feature="Paired: +3 to primary weapon damage to targets within Melee range"/>
+          <item name="Improved Round Shield" trait="Strength" range="Melee" damage="d4+2 phy" burden="One-Handed" feature="Protective: +2 to Armor Score"/>
+          <item name="Improved Tower Shield" trait="Strength" range="Melee" damage="d6+2 phy" burden="One-Handed" feature="Barrier: +3 to Armor Score; −1 to Evasion"/>
+          <item name="Improved Small Dagger" trait="Finesse" range="Melee" damage="d8+2 phy" burden="One-Handed" feature="Paired: +3 to primary weapon damage to targets within Melee range"/>
+          <item name="Improved Whip" trait="Presence" range="Very Close" damage="d6+2 phy" burden="One-Handed" feature="Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range."/>
+          <item name="Improved Grappler" trait="Finesse" range="Close" damage="d6+2 phy" burden="One-Handed" feature="Hooked: On a successful attack, you can pull the target into Melee range."/>
+          <item name="Improved Hand Crossbow" trait="Finesse" range="Far" damage="d6+3 phy" burden="One-Handed" feature="—"/>
+          <item name="Spiked Shield" trait="Strength" range="Melee" damage="d6+2 phy" burden="One-Handed" feature="Double Duty: +1 to Armor Score; +1 to primary weapon damage within Melee range"/>
+          <item name="Parrying Dagger" trait="Finesse" range="Melee" damage="d6+2 phy" burden="One-Handed" feature="Parry: When you are attacked, roll this weapon's damage dice. If any of the attacker's damage dice rolled the same value as your dice, the matching results are discarded from the attacker's damage dice before the damage you take is totaled."/>
+          <item name="Returning Axe" trait="Agility" range="Close" damage="d6+4 phy" burden="One-Handed" feature="Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack."/>
+        </group>
+        <group title="Tier 3 (Levels 5–7)">
+          <item name="Advanced Shortsword" trait="Agility" range="Melee" damage="d8+4 phy" burden="One-Handed" feature="Paired: +4 to primary weapon damage to targets within Melee range"/>
+          <item name="Advanced Round Shield" trait="Strength" range="Melee" damage="d4+4 phy" burden="One-Handed" feature="Protective: +3 to Armor Score"/>
+          <item name="Advanced Tower Shield" trait="Strength" range="Melee" damage="d6+4 phy" burden="One-Handed" feature="Barrier: +4 to Armor Score; −1 to Evasion"/>
+          <item name="Advanced Small Dagger" trait="Finesse" range="Melee" damage="d8+4 phy" burden="One-Handed" feature="Paired: +4 to primary weapon damage to targets within Melee range"/>
+          <item name="Advanced Whip" trait="Presence" range="Very Close" damage="d6+4 phy" burden="One-Handed" feature="Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range."/>
+          <item name="Advanced Grappler" trait="Finesse" range="Close" damage="d6+4 phy" burden="One-Handed" feature="Hooked: On a successful attack, you can pull the target into Melee range."/>
+          <item name="Advanced Hand Crossbow" trait="Finesse" range="Far" damage="d6+5 phy" burden="One-Handed" feature="—"/>
+          <item name="Buckler" trait="Agility" range="Melee" damage="d4+4 phy" burden="One-Handed" feature="Deflecting: When you are attacked, you can mark an Armor Slot to gain a bonus to your Evasion equal to your Armor Score against the attack."/>
+          <item name="Powered Gauntlet" trait="Knowledge" range="Close" damage="d6+4 phy" burden="One-Handed" feature="Charged: Mark a Stress to gain a +1 bonus to your Proficiency on a primary weapon attack."/>
+          <item name="Hand Sling" trait="Finesse" range="Very Far" damage="d6+4 phy" burden="One-Handed" feature="Versatile: This weapon can also be used with these statistics—Finesse, Close, d8+4."/>
+        </group>
+        <group title="Tier 4 (Levels 8–10)">
+          <item name="Legendary Shortsword" trait="Agility" range="Melee" damage="d8+6 phy" burden="One-Handed" feature="Paired: +5 to primary weapon damage to targets within Melee range"/>
+          <item name="Legendary Round Shield" trait="Strength" range="Melee" damage="d4+6 phy" burden="One-Handed" feature="Protective: +4 to Armor Score"/>
+          <item name="Legendary Tower Shield" trait="Strength" range="Melee" damage="d6+6 phy" burden="One-Handed" feature="Barrier: +5 to Armor Score; −1 to Evasion."/>
+          <item name="Legendary Small Dagger" trait="Finesse" range="Melee" damage="d8+6 phy" burden="One-Handed" feature="Paired: +5 to primary weapon damage to targets within Melee range"/>
+          <item name="Legendary Whip" trait="Presence" range="Very Close" damage="d6+6 phy" burden="One-Handed" feature="Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range."/>
+          <item name="Legendary Grappler" trait="Finesse" range="Close" damage="d6+6 phy" burden="One-Handed" feature="Hooked: On a successful attack, you can pull the target into Melee range."/>
+          <item name="Legendary Hand Crossbow" trait="Finesse" range="Far" damage="d6+7 phy" burden="One-Handed" feature="—"/>
+          <item name="Braveshield" trait="Agility" range="Melee" damage="d4+6 phy" burden="One-Handed" feature="Sheltering: When you mark an Armor Slot, it reduces damage for you and all allies within Melee range of you who took the same damage."/>
+          <item name="Knuckle Claws" trait="Strength" range="Melee" damage="d6+8 phy" burden="One-Handed" feature="Doubled Up: When you make an attack with your primary weapon, you can deal damage to another target within Melee range."/>
+          <item name="Primer Shard" trait="Instinct" range="Very Close" damage="d4 phy" burden="One-Handed" feature="Locked On: On a successful attack, your next attack against the same target with your primary weapon automatically succeeds."/>
+        </group>
+      </section>
+      <section title="Combat Wheelchairs">
+        <column key="name" title="Name"/>
+        <column key="tier" title="Tier"/>
+        <column key="trait" title="Trait"/>
+        <column key="range" title="Range"/>
+        <column key="damage" title="Damage"/>
+        <column key="burden" title="Burden"/>
+        <column key="feature" title="Feature" wrap="1" width="330"/>
+        <group title="Light Frame Models">
+          <item name="Light-Frame Wheelchair" tier="1" trait="Agility" range="Melee" damage="d8 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Improved Light-Frame Wheelchair" tier="2" trait="Agility" range="Melee" damage="d8+3 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Advanced Light-Frame Wheelchair" tier="3" trait="Agility" range="Melee" damage="d8+6 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+          <item name="Legendary Light-Frame Wheelchair" tier="4" trait="Agility" range="Melee" damage="d8+9 phy" burden="One-Handed" feature="Quick: When you make an attack, you can mark a Stress to target another creature within range."/>
+        </group>
+        <group title="Heavy Frame Models">
+          <item name="Heavy-Frame Wheelchair" tier="1" trait="Strength" range="Melee" damage="d12+3 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+          <item name="Improved Heavy-Frame Wheelchair" tier="2" trait="Strength" range="Melee" damage="d12+6 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+          <item name="Advanced Heavy-Frame Wheelchair" tier="3" trait="Strength" range="Melee" damage="d12+9 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+          <item name="Legendary Heavy-Frame Wheelchair" tier="4" trait="Strength" range="Melee" damage="d12+12 phy" burden="Two-Handed" feature="Heavy: −1 to Evasion"/>
+        </group>
+        <group title="Arcane Frame Models">
+          <item name="Arcane-Frame Wheelchair" tier="1" trait="Spellcast" range="Far" damage="d6 mag" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Improved Arcane-Frame Wheelchair" tier="2" trait="Spellcast" range="Far" damage="d6+3 mag" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Advanced Arcane-Frame Wheelchair" tier="3" trait="Spellcast" range="Far" damage="d6+6 mag" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+          <item name="Legendary Arcane-Frame Wheelchair" tier="4" trait="Spellcast" range="Far" damage="d6+9 mag" burden="One-Handed" feature="Reliable: +1 to attack rolls"/>
+        </group>
+        <note>Combat wheelchairs are Primary weapons. The arcane frame models deal magic damage and need a Spellcast trait.</note>
+      </section>
+    </row>
+  </tab>
+  <tab title="Armor">
+    <section title="Armor" split="2">
+      <column key="name" title="Name"/>
+      <column key="thresholds" title="Base Thresholds"/>
+      <column key="score" title="Base Score"/>
+      <column key="feature" title="Feature" wrap="1" width="330"/>
+      <group title="Tier 1 (Level 1)">
+        <item name="Gambeson Armor" thresholds="5 / 11" score="3" feature="Flexible: +1 to Evasion"/>
+        <item name="Leather Armor" thresholds="6 / 13" score="3" feature="—"/>
+        <item name="Chainmail Armor" thresholds="7 / 15" score="4" feature="Heavy: −1 to Evasion"/>
+        <item name="Full Plate Armor" thresholds="8 / 17" score="4" feature="Very Heavy: −2 to Evasion; −1 to Agility"/>
+      </group>
+      <group title="Tier 2 (Levels 2–4)">
+        <item name="Improved Gambeson Armor" thresholds="7 / 16" score="4" feature="Flexible: +1 to Evasion"/>
+        <item name="Improved Leather Armor" thresholds="9 / 20" score="4" feature="—"/>
+        <item name="Improved Chainmail Armor" thresholds="11 / 24" score="5" feature="Heavy: −1 to Evasion"/>
+        <item name="Improved Full Plate Armor" thresholds="13 / 28" score="5" feature="Very Heavy: −2 to Evasion; −1 to Agility"/>
+        <item name="Elundrian Chain Armor" thresholds="9 / 21" score="4" feature="Warded: You reduce incoming magic damage by your Armor Score before applying it to your damage thresholds."/>
+        <item name="Harrowbone Armor" thresholds="9 / 21" score="4" feature="Resilient: Before you mark your last Armor Slot, roll a d6. On a result of 6, reduce the severity by one threshold without marking an Armor Slot."/>
+        <item name="Irontree Breastplate Armor" thresholds="9 / 20" score="4" feature="Reinforced: When you mark your last Armor Slot, increase your damage thresholds by +2 until you clear at least 1 Armor Slot."/>
+        <item name="Runetan Floating Armor" thresholds="9 / 20" score="4" feature="Shifting: When you are targeted for an attack, you can mark an Armor Slot to give the attack roll against you disadvantage."/>
+        <item name="Tyris Soft Armor" thresholds="8 / 18" score="5" feature="Quiet: You gain a +2 bonus to rolls you make to move silently."/>
+        <item name="Rosewild Armor" thresholds="11 / 23" score="5" feature="Hopeful: When you would spend a Hope, you can mark an Armor Slot instead."/>
+      </group>
+      <group title="Tier 3 (Levels 5–7)">
+        <item name="Advanced Gambeson Armor" thresholds="9 / 23" score="5" feature="Flexible: +1 to Evasion"/>
+        <item name="Advanced Leather Armor" thresholds="11 / 27" score="5" feature="—"/>
+        <item name="Advanced Chainmail Armor" thresholds="13 / 31" score="6" feature="Heavy: −1 to Evasion"/>
+        <item name="Advanced Full Plate Armor" thresholds="15 / 35" score="6" feature="Very Heavy: −2 to Evasion; −1 to Agility"/>
+        <item name="Bellamoi Fine Armor" thresholds="11 / 27" score="5" feature="Gilded: +1 to Presence"/>
+        <item name="Dragonscale Armor" thresholds="11 / 27" score="5" feature="Impenetrable: Once per short rest, when you would mark your last Hit Point, you can instead mark a Stress."/>
+        <item name="Spiked Plate Armor" thresholds="10 / 25" score="5" feature="Sharp: On a successful attack against a target within Melee range, add a d4 to the damage roll."/>
+        <item name="Bladefare Armor" thresholds="16 / 39" score="6" feature="Physical: You can’t mark an Armor Slot to reduce magic damage."/>
+        <item name="Monett’s Cloak" thresholds="16 / 39" score="6" feature="Magic: You can’t mark an Armor Slot to reduce physical damage."/>
+        <item name="Runes of Fortification" thresholds="17 / 43" score="6" feature="Painful: Each time you mark an Armor Slot, you must mark a Stress."/>
+      </group>
+      <group title="Tier 4 (Levels 8–10)">
+        <item name="Legendary Gambeson Armor" thresholds="11 / 32" score="6" feature="Flexible: +1 to Evasion"/>
+        <item name="Legendary Leather Armor" thresholds="13 / 36" score="6" feature="—"/>
+        <item name="Legendary Chainmail Armor" thresholds="15 / 40" score="7" feature="Heavy: −1 to Evasion"/>
+        <item name="Legendary Full Plate Armor" thresholds="17 / 44" score="7" feature="Very Heavy: −2 to Evasion; −1 to Agility"/>
+        <item name="Dunamis Silkchain" thresholds="13 / 36" score="7" feature="Timeslowing: Mark an Armor Slot to roll a d4 and add its result as a bonus to your Evasion against an incoming attack."/>
+        <item name="Channeling Armor" thresholds="13 / 36" score="5" feature="Channeling: +1 to Spellcast Rolls"/>
+        <item name="Emberwoven Armor" thresholds="13 / 36" score="6" feature="Burning: When an adversary attacks you within Melee range, they mark a Stress."/>
+        <item name="Full Fortified Armor" thresholds="15 / 40" score="4" feature="Fortified: When you mark an Armor Slot, you reduce the severity of an attack by two thresholds instead of one."/>
+        <item name="Veritas Opal Armor" thresholds="13 / 36" score="6" feature="Truthseeking: This armor glows when another creature within Close range tells a lie."/>
+        <item name="Savior Chainmail" thresholds="18 / 48" score="8" feature="Difficult: −1 to all character traits and Evasion"/>
+      </group>
+      <note>Base thresholds are the wearer’s Major / Severe damage thresholds before bonuses; recalculate them when you equip or unequip armor. The base Armor Score is the number of Armor Slots the armor provides. A PC’s Armor Score can’t exceed 12.</note>
+      <note>Unarmored: Armor Score 0, Major threshold equal to your level, Severe threshold equal to twice your level.</note>
+      <note>Reducing damage: when you take damage, you can mark one Armor Slot to mark one fewer Hit Point. With an Armor Score of 0 you can’t mark Armor Slots.</note>
+      <note>You can have only one Active Armor, can’t equip it while in danger or under pressure, and can’t carry armor in your inventory. Each armor keeps track of its own marked Armor Slots.</note>
+    </section>
+  </tab>
+  <tab title="Loot">
+    <section title="Loot" split="2">
+      <column key="roll" title="Roll"/>
+      <column key="name" title="Name" align="left"/>
+      <column key="description" title="Description" wrap="1" width="560"/>
+      <item roll="01" name="Premium Bedroll" description="During downtime, you automatically clear a Stress."/>
+      <item roll="02" name="Piper Whistle" description="This handcrafted whistle has a distinctive sound. When you blow this whistle, its piercing tone can be heard within a 1-mile radius."/>
+      <item roll="03" name="Charging Quiver" description="When you succeed on an attack with an arrow stored in this quiver, gain a bonus to the damage roll equal to your current tier."/>
+      <item roll="04" name="Alistair’s Torch" description="You can light this magic torch at will. The flame’s light fills a much larger space than it should, enough to illuminate a cave bright as day."/>
+      <item roll="05" name="Speaking Orbs" description="This pair of orbs allows any creatures holding them to communicate with each other across any distance."/>
+      <item roll="06" name="Manacles" description="This pair of locking cuffs comes with a key."/>
+      <item roll="07" name="Arcane Cloak" description="A creature with a Spellcast trait wearing this cloak can adjust its color, texture, and size at will."/>
+      <item roll="08" name="Woven Net" description="You can make a Finesse Roll using this net to trap a small creature. A trapped target can break free with a successful Attack Roll (16)."/>
+      <item roll="09" name="Fire Jar" description="You can pour out the strange liquid contents of this jar to instantly produce fire. The contents regenerate when you take a long rest."/>
+      <item roll="10" name="Suspended Rod" description="This flat rod is inscribed with runes. When you activate the rod, it is immediately suspended in place. Until the rod is deactivated, it can’t move, doesn’t abide by the rules of gravity, and remains in place."/>
+      <item roll="11" name="Glamour Stone" description="Activate this pebble-sized stone to memorize the appearance of someone you can see. Spend a Hope to magically recreate this guise on yourself as an illusion."/>
+      <item roll="12" name="Empty Chest" description="This magical chest appears empty. When you speak a specific trigger word or action and open the chest, you can see the items stored within it."/>
+      <item roll="13" name="Companion Case" description="This case can fit a small animal companion. While the companion is inside, the animal and case are immune to all damage and harmful effects."/>
+      <item roll="14" name="Piercing Arrows" description="Three times per rest when you succeed on an attack with one of these arrows, you can add your Proficiency to the damage roll."/>
+      <item roll="15" name="Valorstone" description="You can attach this stone to armor that doesn’t already have a feature. The armor gains the following feature. Resilient: Before you mark your last Armor Slot, roll a d6. On a result of 6, reduce the severity by one threshold without marking an Armor Slot."/>
+      <item roll="16" name="Skeleton Key" description="When you use this key to open a locked door, you gain advantage on the Finesse Roll."/>
+      <item roll="17" name="Arcane Prism" description="Position this prism in a location of your choosing and activate it. All allies within Close range of it gain a +1 bonus to their Spellcast Rolls. While activated, the prism can’t be moved. Once the prism is deactivated, it can’t be activated again until your next long rest."/>
+      <item roll="18" name="Minor Stamina Potion Recipe" description="As a downtime move, you can use the bone of a creature to craft a Minor Stamina Potion."/>
+      <item roll="19" name="Minor Health Potion Recipe" description="As a downtime move, you can use a vial of blood to craft a Minor Health Potion."/>
+      <item roll="20" name="Homing Compasses" description="These two compasses point toward each other no matter how far apart they are."/>
+      <item roll="21" name="Corrector Sprite" description="This tiny sprite sits in the curve of your ear canal and whispers helpful advice during combat. Once per short rest, you can gain advantage on an attack roll."/>
+      <item roll="22" name="Gecko Gloves" description="You can climb up vertical surfaces and across ceilings."/>
+      <item roll="23" name="Lorekeeper" description="You can store the name and details of up to three hostile creatures inside this book. You gain a +1 bonus to action rolls against those creatures."/>
+      <item roll="24" name="Vial of Darksmoke Recipe" description="As a downtime move, you can mark a Stress to craft a Vial of Darksmoke."/>
+      <item roll="25" name="Bloodstone" description="You can attach this stone to a weapon that doesn’t already have a feature. The weapon gains the following feature. Brutal: When you roll the maximum value on a damage die, roll an additional damage die."/>
+      <item roll="26" name="Greatstone" description="You can attach this stone to a weapon that doesn’t already have a feature. The weapon gains the following feature. Powerful: On a successful attack, roll an additional damage die and discard the lowest result."/>
+      <item roll="27" name="Glider" description="While falling, you can mark a Stress to deploy this small parachute and glide safely to the ground."/>
+      <item roll="28" name="Ring of Silence" description="Spend a Hope to activate this ring. Your footsteps are silent until your next rest."/>
+      <item roll="29" name="Calming Pendant" description="When you would mark your last Stress, roll a d6. On a result of 5 or higher, don’t mark it."/>
+      <item roll="30" name="Dual Flask" description="This flask can hold two different liquids. You can swap between them by flipping a small switch on the flask’s side."/>
+      <item roll="31" name="Bag of Ficklesand" description="You can convince this small bag of sand to be much heavier or lighter with a successful Presence Roll (10). Additionally, on a successful Finesse Roll (10), you can blow a bit of sand into a target’s face to make them temporarily Vulnerable."/>
+      <item roll="32" name="Ring of Resistance" description="Once per long rest, you can activate this ring after a successful attack against you to halve the damage."/>
+      <item roll="33" name="Phoenix Feather" description="If you have at least one Phoenix Feather on you when you fall unconscious, you gain a +1 bonus to the roll you make to determine whether you gain a scar."/>
+      <item roll="34" name="Box of Many Goods" description="Once per long rest, you can open this small box and roll a d12. On a result of 1–6, it’s empty. On a result of 7–10, it contains one random common consumable. On a result of 11–12, it contains two random common consumables."/>
+      <item roll="35" name="Airblade Charm" description="You can attach this charm to a weapon with a Melee range. Three times per rest, you can activate the charm and attack a target within Close range."/>
+      <item roll="36" name="Portal Seed" description="You can plant this seed in the ground to grow a portal in that spot. The portal is ready to use in 24 hours. You can use this portal to travel to any other location where you planted a portal seed. A portal can be destroyed by dealing any amount of magic damage to it."/>
+      <item roll="37" name="Paragon’s Chain" description="As a downtime move, you can meditate on an ideal or principle you hold dear and focus your will into this chain. Once per long rest, you can spend a Hope to roll a d20 as your Hope Die for rolls that directly align with that principle."/>
+      <item roll="38" name="Elusive Amulet" description="Once per long rest, you can activate this amulet to become Hidden until you move. While Hidden in this way, you remain unseen even if an adversary moves to where they would normally see you."/>
+      <item roll="39" name="Hopekeeper Locket" description="During a long rest, if you have 6 Hope, you can spend a Hope to imbue this locket with your bountiful resolve. When you have 0 Hope, you can use the locket to immediately gain a Hope. The locket must be re-imbued before it can be used this way again."/>
+      <item roll="40" name="Infinite Bag" description="When you store items in this bag, they are kept in a pocket dimension that never runs out of space. You can retrieve an item at any time."/>
+      <item roll="41" name="Stride Relic" description="You gain a +1 bonus to your Agility. You can only carry one relic."/>
+      <item roll="42" name="Bolster Relic" description="You gain a +1 bonus to your Strength. You can only carry one relic."/>
+      <item roll="43" name="Control Relic" description="You gain a +1 bonus to your Finesse. You can only carry one relic."/>
+      <item roll="44" name="Attune Relic" description="You gain a +1 bonus to your Instinct. You can only carry one relic."/>
+      <item roll="45" name="Charm Relic" description="You gain a +1 bonus to your Presence. You can only carry one relic."/>
+      <item roll="46" name="Enlighten Relic" description="You gain a +1 bonus to your Knowledge. You can only carry one relic."/>
+      <item roll="47" name="Honing Relic" description="You gain a +1 bonus to an Experience of your choice. You can only carry one relic."/>
+      <item roll="48" name="Flickerfly Pendant" description="While you carry this pendant, your weapons with a Melee range that deal physical damage have a gossamer sheen and can attack targets within Very Close range."/>
+      <item roll="49" name="Lakestrider Boots" description="You can walk on the surface of water as if it were soft ground."/>
+      <item roll="50" name="Clay Companion" description="When you sculpt this ball of clay into a clay animal companion, it behaves as that animal. For example, a clay spider can spin clay webs, while a clay bird can fly. The clay companion retains memory and identity across different shapes, but they can adopt new mannerisms with each form."/>
+      <item roll="51" name="Mythic Dust Recipe" description="As a downtime move, you can use a handful of fine gold dust to craft Mythic Dust."/>
+      <item roll="52" name="Shard of Memory" description="Once per long rest, you can spend 2 Hope to recall a domain card from your vault instead of paying its Recall Cost."/>
+      <item roll="53" name="Gem of Alacrity" description="You can attach this gem to a weapon, allowing you to use your Agility when making an attack with that weapon."/>
+      <item roll="54" name="Gem of Might" description="You can attach this gem to a weapon, allowing you to use your Strength when making an attack with that weapon."/>
+      <item roll="55" name="Gem of Precision" description="You can attach this gem to a weapon, allowing you to use your Finesse when making an attack with that weapon."/>
+      <item roll="56" name="Gem of Insight" description="You can attach this gem to a weapon, allowing you to use your Instinct when making an attack with that weapon."/>
+      <item roll="57" name="Gem of Audacity" description="You can attach this gem to a weapon, allowing you to use your Presence when making an attack with that weapon."/>
+      <item roll="58" name="Gem of Sagacity" description="You can attach this gem to a weapon, allowing you to use your Knowledge when making an attack with that weapon."/>
+      <item roll="59" name="Ring of Unbreakable Resolve" description="Once per session, when the GM spends a Fear, you can spend 4 Hope to cancel the effects of that spent Fear."/>
+      <item roll="60" name="Belt of Unity" description="Once per session, you can spend 5 Hope to lead a Tag Team Roll with three PCs instead of two."/>
+      <note>Loot is any consumable or reusable item the party acquires. Items can be used until sold, discarded, or lost.</note>
+      <note>To generate a random item, choose a rarity and roll: Common 1d12 or 2d12, Uncommon 2d12 or 3d12, Rare 3d12 or 4d12, Legendary 4d12 or 5d12.</note>
+    </section>
+  </tab>
+  <tab title="Consumables &amp;&amp; Gold">
+    <section title="Consumables" split="2">
+      <column key="roll" title="Roll"/>
+      <column key="name" title="Name" align="left"/>
+      <column key="description" title="Description" wrap="1" width="560"/>
+      <item roll="01" name="Stride Potion" description="You gain a +1 bonus to your next Agility Roll."/>
+      <item roll="02" name="Bolster Potion" description="You gain a +1 bonus to your next Strength Roll."/>
+      <item roll="03" name="Control Potion" description="You gain a +1 bonus to your next Finesse Roll."/>
+      <item roll="04" name="Attune Potion" description="You gain a +1 bonus to your next Instinct Roll."/>
+      <item roll="05" name="Charm Potion" description="You gain a +1 bonus to your next Presence Roll."/>
+      <item roll="06" name="Enlighten Potion" description="You gain a +1 bonus to your next Knowledge Roll."/>
+      <item roll="07" name="Minor Health Potion" description="Clear 1d4 HP."/>
+      <item roll="08" name="Minor Stamina Potion" description="Clear 1d4 Stress."/>
+      <item roll="09" name="Grindletooth Venom" description="You can apply this venom to a weapon that deals physical damage to add a d6 to your next damage roll with that weapon."/>
+      <item roll="10" name="Varik Leaves" description="You can eat these paired leaves to immediately gain 2 Hope."/>
+      <item roll="11" name="Vial of Moondrip" description="When you drink the contents of this vial, you can see in total darkness until your next rest."/>
+      <item roll="12" name="Unstable Arcane Shard" description="You can make a Finesse Roll to throw this shard at a group of adversaries within Far range. Targets you succeed against take 1d20 magic damage."/>
+      <item roll="13" name="Potion of Stability" description="You can drink this potion to choose one additional downtime move."/>
+      <item roll="14" name="Improved Grindletooth Venom" description="You can apply this venom to a weapon that deals physical damage to add a d8 to your next damage roll with that weapon."/>
+      <item roll="15" name="Morphing Clay" description="You can spend a Hope to use this clay, altering your face enough to make you unrecognizable until your next rest."/>
+      <item roll="16" name="Vial of Darksmoke" description="When an adversary attacks you, use this vial and roll a number of d6s equal to your Agility. Add the highest result to your Evasion against the attack."/>
+      <item roll="17" name="Jumping Root" description="Eat this root to leap up to Far range once without needing to roll."/>
+      <item roll="18" name="Snap Powder" description="Mark a Stress and clear a HP."/>
+      <item roll="19" name="Health Potion" description="Clear 1d4+1 HP."/>
+      <item roll="20" name="Stamina Potion" description="Clear 1d4+1 Stress."/>
+      <item roll="21" name="Armor Stitcher" description="You can use this stitcher to spend any number of Hope and clear that many Armor Slots."/>
+      <item roll="22" name="Gill Salve" description="You can apply this salve to your neck to breathe underwater for a number of minutes equal to your level."/>
+      <item roll="23" name="Replication Parchment" description="By touching this piece of parchment to another, you can perfectly copy the second parchment’s contents. Once used, this parchment becomes mundane paper."/>
+      <item roll="24" name="Improved Arcane Shard" description="You can make a Finesse Roll to throw this shard at a group of adversaries within Far range. Targets you succeed against take 2d20 magic damage."/>
+      <item roll="25" name="Major Stride Potion" description="You gain a +1 bonus to your Agility until your next rest."/>
+      <item roll="26" name="Major Bolster Potion" description="You gain a +1 bonus to your Strength until your next rest."/>
+      <item roll="27" name="Major Control Potion" description="You gain a +1 bonus to your Finesse until your next rest."/>
+      <item roll="28" name="Major Attune Potion" description="You gain a +1 bonus to your Instinct until your next rest."/>
+      <item roll="29" name="Major Charm Potion" description="You gain a +1 bonus to your Presence until your next rest."/>
+      <item roll="30" name="Major Enlighten Potion" description="You gain a +1 bonus to your Knowledge until your next rest."/>
+      <item roll="31" name="Blood of the Yorgi" description="You can drink this blood to disappear from where you are and immediately reappear at a point you can see within Very Far range."/>
+      <item roll="32" name="Homet’s Secret Potion" description="After drinking this potion, the next successful attack you make critically succeeds."/>
+      <item roll="33" name="Redthorn Saliva" description="You can apply this saliva to a weapon that deals physical damage to add a d12 to your next damage roll with that weapon."/>
+      <item roll="34" name="Channelstone" description="You can use this stone to take a spell or grimoire from your vault, use it once, and return it to your vault."/>
+      <item roll="35" name="Mythic Dust" description="You can apply this dust to a weapon that deals magic damage to add a d12 to your next damage roll with that weapon."/>
+      <item roll="36" name="Acidpaste" description="This paste eats away walls and other surfaces in bright flashes."/>
+      <item roll="37" name="Hopehold Flare" description="When you use this flare, allies within Close range roll a d6 when they spend a Hope. On a result of 6, they gain the effect of that Hope without spending it. The flare lasts until the end of the scene."/>
+      <item roll="38" name="Major Arcane Shard" description="You can make a Finesse Roll to throw this shard at a group of adversaries within Far range. Targets you succeed against take 4d20 magic damage."/>
+      <item roll="39" name="Featherbone" description="You can use this bone to control your falling speed for a number of minutes equal to your level."/>
+      <item roll="40" name="Circle of the Void" description="Mark a Stress to create a void that extends up to Far range. No magic can be cast inside the void, and creatures within the void are immune to magic damage."/>
+      <item roll="41" name="Sun Tree Sap" description="Consume this sap to roll a d6. On a result of 5–6, clear 2 HP. On a result of 2–4, clear 3 Stress. On a result of 1, see through the veil of death and return changed, gaining one scar."/>
+      <item roll="42" name="Dripfang Poison" description="A creature who consumes this poison takes 8d10 direct magic damage."/>
+      <item roll="43" name="Major Health Potion" description="Clear 1d4+2 HP."/>
+      <item roll="44" name="Major Stamina Potion" description="Clear 1d4+2 Stress."/>
+      <item roll="45" name="Ogre Musk" description="You can use this musk to prevent anyone from tracking you by mundane or magical means until your next rest."/>
+      <item roll="46" name="Wingsprout" description="You gain magic wings that allow you to fly for a number of minutes equal to your level."/>
+      <item roll="47" name="Jar of Lost Voices" description="You can open this jar to release a deafening echo of voices for a number of minutes equal to your Instinct. Creatures within Far range unprepared for the sound take 6d8 magic damage."/>
+      <item roll="48" name="Dragonbloom Tea" description="You can drink this tea to unleash a fiery breath attack. Make an Instinct Roll against all adversaries in front of you within Close range. Targets you succeed against take d20 physical damage using your Proficiency."/>
+      <item roll="49" name="Bridge Seed" description="Thick vines grow from your location to a point of your choice within Far range, allowing you to climb up or across them. The vines dissipate on your next short rest."/>
+      <item roll="50" name="Sleeping Sap" description="You can drink this potion to fall asleep for a full night’s rest. You clear all Stress upon waking."/>
+      <item roll="51" name="Feast of Xuria" description="You can eat this meal to clear all HP and Stress and gain 1d4 Hope."/>
+      <item roll="52" name="Bonding Honey" description="This honey can be used to glue two objects together permanently."/>
+      <item roll="53" name="Shrinking Potion" description="You can drink this potion to halve your size until you choose to drop this form or your next rest. While in this form, you have a +2 bonus to Agility and a −1 penalty to your Proficiency."/>
+      <item roll="54" name="Growing Potion" description="You can drink this potion to double your size until you choose to drop this form or your next rest. While in this form, you have a +2 bonus to Strength and a +1 bonus to your Proficiency."/>
+      <item roll="55" name="Knowledge Stone" description="If you die while holding this stone, an ally can take a card from your loadout to place in their loadout or vault. After they take this knowledge, the stone crumbles."/>
+      <item roll="56" name="Sweet Moss" description="You can consume this moss during a rest to clear 1d4 HP or 1d4 Stress."/>
+      <item roll="57" name="Blinding Orb" description="You can activate this orb to create a flash of bright light. All targets within Close range become Vulnerable until they mark HP."/>
+      <item roll="58" name="Death Tea" description="After you drink this tea, you instantly kill your target when you critically succeed on an attack. If you don’t critically succeed on an attack before your next long rest, you die."/>
+      <item roll="59" name="Mirror of Marigold" description="When you take damage, you can spend a Hope to negate that damage, after which the mirror shatters."/>
+      <item roll="60" name="Stardrop" description="You can use this stardrop to summon a hailstorm of comets that deals 8d20 physical damage to all targets within Very Far range."/>
+      <note>Consumables can only be used once. You can hold up to five of each consumable at a time. Using one doesn’t require a roll unless the GM or the fiction calls for it.</note>
+      <note>To generate a random item, choose a rarity and roll: Common 1d12 or 2d12, Uncommon 2d12 or 3d12, Rare 3d12 or 4d12, Legendary 4d12 or 5d12.</note>
+    </section>
+    <section title="Gold">
+      <column key="unit" title="Unit"/>
+      <column key="value" title="Value" align="left"/>
+      <item unit="Coin (optional)" value="1/10 handful"/>
+      <item unit="Handful" value="—"/>
+      <item unit="Bag" value="10 handfuls"/>
+      <item unit="Chest" value="10 bags (a character can’t have more than 1)"/>
+      <note>Gold is an abstract measure of wealth. When every slot of a category is marked and you gain another, mark a slot in the next category and clear the current one. With all slots marked, spend or store gold before gaining more.</note>
+      <note>Optional rule: groups that want more granularity can track coins as the lowest denomination, 10 coins to a handful.</note>
+    </section>
+  </tab>
+</dmscreen>

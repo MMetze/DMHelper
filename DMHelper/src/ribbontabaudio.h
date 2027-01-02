@@ -15,7 +15,6 @@ public:
     explicit RibbonTabAudio(QWidget *parent = nullptr);
     ~RibbonTabAudio();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
 
 public slots:
     void setTrackType(int type);

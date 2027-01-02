@@ -22,6 +22,10 @@ public:
     virtual DMHelper::LayerType getType() const override;
     virtual Layer* clone() const override;
 
+    // The grid's configuration (type, size, angle, offsets, line, snap, distance per square), for undo
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
+
     // Local Layer Interface (generally should call set*() versions below
     virtual void applyOrder(int order) override;
     virtual void applyLayerVisibleDM(bool layerVisible) override;

@@ -17,35 +17,20 @@ RibbonTabCampaign::RibbonTabCampaign(QWidget *parent) :
     connect(ui->btnAddSound, SIGNAL(clicked(bool)), this, SIGNAL(newSoundClicked()));
     connect(ui->btnSyrinscape, SIGNAL(clicked(bool)), this, SIGNAL(newSyrinscapeClicked()));
     connect(ui->btnSyrinscapeOnline, SIGNAL(clicked(bool)), this, SIGNAL(newSyrinscapeOnlineClicked()));
-    connect(ui->btnYouTube, SIGNAL(clicked(bool)), this, SIGNAL(newYoutubeClicked()));
     connect(ui->btnRemove, SIGNAL(clicked(bool)), this, SIGNAL(removeItemClicked()));
     connect(ui->btnNotes, SIGNAL(clicked(bool)), this, SIGNAL(showNotesClicked()));
-    connect(ui->btnOverlays, SIGNAL(clicked(bool)), this, SIGNAL(showOverlaysClicked()));
+    connect(ui->btnImportCharacter, SIGNAL(clicked(bool)), this, SIGNAL(importCharacterClicked()));
     connect(ui->btnExportItem, SIGNAL(clicked(bool)), this, SIGNAL(exportItemClicked()));
     connect(ui->btnImportItem, SIGNAL(clicked(bool)), this, SIGNAL(importItemClicked()));
-    connect(ui->btnImportCharacter, SIGNAL(clicked(bool)), this, SIGNAL(importCharacterClicked()));
+    connect(ui->btnImportBestiary, SIGNAL(clicked(bool)), this, SIGNAL(importBestiaryClicked()));
+    connect(ui->btnExportBestiary, SIGNAL(clicked(bool)), this, SIGNAL(exportBestiaryClicked()));
 
-    connect(ui->btnUndo, SIGNAL(clicked(bool)), this, SIGNAL(undoClicked()));
-    connect(ui->btnRedo, SIGNAL(clicked(bool)), this, SIGNAL(redoClicked()));
-
-    ui->btnUndo->setEnabled(false);
-    ui->btnRedo->setEnabled(false);
-
-    // Todo: add a proper undo/redo behavior
-    ui->btnUndo->hide();
-    ui->lblUndo->hide();
-    ui->btnRedo->hide();
-    ui->lblRedo->hide();
+    connect(ui->btnSearch, &QAbstractButton::clicked, this, &RibbonTabCampaign::searchClicked);
 }
 
 RibbonTabCampaign::~RibbonTabCampaign()
 {
     delete ui;
-}
-
-PublishButtonRibbon* RibbonTabCampaign::getPublishRibbon()
-{
-    return ui->framePublish;
 }
 
 void RibbonTabCampaign::setCampaignEnabled(bool enabled)
@@ -60,24 +45,19 @@ void RibbonTabCampaign::setCampaignEnabled(bool enabled)
     ui->btnAddSound->setEnabled(enabled);
     ui->btnSyrinscape->setEnabled(enabled);
     ui->btnSyrinscapeOnline->setEnabled(enabled);
-    ui->btnYouTube->setEnabled(enabled);
     ui->btnRemove->setEnabled(enabled);
     ui->btnNotes->setEnabled(enabled);
-    ui->btnOverlays->setEnabled(enabled);
     ui->btnExportItem->setEnabled(enabled);
     ui->btnImportItem->setEnabled(enabled);
     ui->btnImportCharacter->setEnabled(enabled);
-}
-
-void RibbonTabCampaign::setUndoEnabled(bool enabled)
-{
-    ui->btnUndo->setEnabled(enabled);
-    ui->btnRedo->setEnabled(enabled);
+    ui->btnImportBestiary->setEnabled(enabled);
+    ui->btnExportBestiary->setEnabled(enabled);
+    ui->btnSearch->setEnabled(enabled);
 }
 
 void RibbonTabCampaign::setAddPCButton(bool isPC)
 {
-    ui->lblNewCharacter->setText(isPC ? QString("PC") : QString("NPC"));
+    ui->btnNewCharacter->setToolTip(isPC ? tr("PC: Add a character to the party") : tr("NPC: Add a non-player character to the campaign"));
     ui->btnNewCharacter->setIcon(isPC ? QIcon(":/img/data/icon_newcharacter.png") : QIcon(":/img/data/icon_newnpc.png"));
 }
 
@@ -87,28 +67,27 @@ void RibbonTabCampaign::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    setStandardButtonSize(*ui->lblNewText, *ui->btnNewText, frameHeight);
-    setStandardButtonSize(*ui->lblNewLinked, *ui->btnNewLinked, frameHeight);
-    setStandardButtonSize(*ui->lblNewMedia, *ui->btnNewMedia, frameHeight);
-    setStandardButtonSize(*ui->lblNewParty, *ui->btnNewParty, frameHeight);
-    setStandardButtonSize(*ui->lblNewCharacter, *ui->btnNewCharacter, frameHeight);
-    setStandardButtonSize(*ui->lblNewMap, *ui->btnNewMap, frameHeight);
-    setStandardButtonSize(*ui->lblNewBattle, *ui->btnNewBattle, frameHeight);
+    setStandardButtonSize(*ui->btnNewText, frameHeight);
+    setStandardButtonSize(*ui->btnNewLinked, frameHeight);
+    setStandardButtonSize(*ui->btnNewMedia, frameHeight);
+    setStandardButtonSize(*ui->btnNewParty, frameHeight);
+    setStandardButtonSize(*ui->btnNewCharacter, frameHeight);
+    setStandardButtonSize(*ui->btnNewMap, frameHeight);
+    setStandardButtonSize(*ui->btnNewBattle, frameHeight);
     setLineHeight(*ui->line_5, frameHeight);
-    setStandardButtonSize(*ui->lblAddSound, *ui->btnAddSound, frameHeight);
-    setStandardButtonSize(*ui->lblSyrinscape, *ui->btnSyrinscape, frameHeight);
-    setStandardButtonSize(*ui->lblSyrinscapeOnline, *ui->btnSyrinscapeOnline, frameHeight);
-    setStandardButtonSize(*ui->lblYouTube, *ui->btnYouTube, frameHeight);
+    setStandardButtonSize(*ui->btnAddSound, frameHeight);
+    setStandardButtonSize(*ui->btnSyrinscape, frameHeight);
+    setStandardButtonSize(*ui->btnSyrinscapeOnline, frameHeight);
     setLineHeight(*ui->line_6, frameHeight);
-    setStandardButtonSize(*ui->lblRemove, *ui->btnRemove, frameHeight);
+    setStandardButtonSize(*ui->btnRemove, frameHeight);
     setLineHeight(*ui->line, frameHeight);
-    setStandardButtonSize(*ui->lblNotes, *ui->btnNotes, frameHeight);
-    setStandardButtonSize(*ui->lblOverlays, *ui->btnOverlays, frameHeight);
+    setStandardButtonSize(*ui->btnNotes, frameHeight);
     setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->lblExportItem, *ui->btnExportItem, frameHeight);
-    setStandardButtonSize(*ui->lblImportItem, *ui->btnImportItem, frameHeight);
-    setStandardButtonSize(*ui->lblImportCharacter, *ui->btnImportCharacter, frameHeight);
+    setStandardButtonSize(*ui->btnImportCharacter, frameHeight);
+    setStandardButtonSize(*ui->btnExportItem, frameHeight);
+    setStandardButtonSize(*ui->btnImportItem, frameHeight);
+    setStandardButtonSize(*ui->btnImportBestiary, frameHeight);
+    setStandardButtonSize(*ui->btnExportBestiary, frameHeight);
     setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->lblUndo, *ui->btnUndo, frameHeight);
-    setStandardButtonSize(*ui->lblRedo, *ui->btnRedo, frameHeight);
+    setStandardButtonSize(*ui->btnSearch, frameHeight);
 }

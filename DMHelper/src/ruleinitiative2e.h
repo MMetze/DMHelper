@@ -15,6 +15,7 @@ public:
     virtual QString getInitiativeType() override;
 
     virtual bool compareCombatants(const BattleDialogModelCombatant* a, const BattleDialogModelCombatant* b) override;
+    virtual bool initiativeValueGoesFirst(int initiativeA, int initiativeB) const override;
     virtual int rollInitiativeFor(const BattleDialogModelCombatant* combatant) const override;
 
 protected:

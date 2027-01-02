@@ -4,6 +4,8 @@
 #include <QMenu>
 #include <QFileDialog>
 
+static const char* const DEFAULT_PARTY_ICON = ":/img/data/icon_contentparty.png";
+
 RibbonTabWorldMap::RibbonTabWorldMap(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabWorldMap),
@@ -12,14 +14,11 @@ RibbonTabWorldMap::RibbonTabWorldMap(QWidget *parent) :
     ui->setupUi(this);
 
     connect(ui->btnShowParty, &QAbstractButton::toggled, this, &RibbonTabWorldMap::showPartyClicked);
-    connect(ui->spinScale, SIGNAL(valueChanged(int)), this, SIGNAL(scaleChanged(int)));
-
-    connect(ui->btnGridResize, SIGNAL(clicked(bool)), this, SIGNAL(gridResizeClicked()));
 
     ui->btnShowParty->setMenu(_menu);
 
     RibbonTabWorldMap_PartyAction* defaultAction = new RibbonTabWorldMap_PartyAction(nullptr, RibbonTabWorldMap_PartyAction::PartyActionType_Default);
-    defaultAction->setIcon(QIcon(":/img/data/icon_contentparty.png"));
+    defaultAction->setIcon(QIcon(DEFAULT_PARTY_ICON));
     defaultAction->setText(QString("Default Icon"));
     _menu->addAction(defaultAction);
     selectAction(defaultAction);
@@ -38,11 +37,6 @@ RibbonTabWorldMap::RibbonTabWorldMap(QWidget *parent) :
 RibbonTabWorldMap::~RibbonTabWorldMap()
 {
     delete ui;
-}
-
-PublishButtonRibbon* RibbonTabWorldMap::getPublishRibbon()
-{
-    return ui->framePublish;
 }
 
 void RibbonTabWorldMap::setShowParty(bool showParty)
@@ -70,17 +64,9 @@ void RibbonTabWorldMap::setParty(Party* party)
 
 void RibbonTabWorldMap::setPartyIcon(const QString& partyIcon)
 {
-    setPartyButtonIcon(QIcon(partyIcon));
-}
-
-void RibbonTabWorldMap::setScale(int scale)
-{
-    if((scale != ui->spinScale->value()) &&
-       (scale >= ui->spinScale->minimum()) &&
-       (scale <= ui->spinScale->maximum()))
-    {
-        ui->spinScale->setValue(scale);
-    }
+    // No icon (or a file that will not load) shows the default party icon, never a blank button
+    const QPixmap pixmap = partyIcon.isEmpty() ? QPixmap() : QPixmap(partyIcon);
+    setPartyButtonIcon(pixmap.isNull() ? QIcon(DEFAULT_PARTY_ICON) : QIcon(pixmap));
 }
 
 void RibbonTabWorldMap::registerPartyIcon(Party* party)
@@ -132,18 +118,19 @@ void RibbonTabWorldMap::setShowMarkers(bool checked)
         ui->btnShowMarkers->setChecked(checked);
 }
 
-void RibbonTabWorldMap::showEvent(QShowEvent *event)
+QList<QWidget*> RibbonTabWorldMap::getPartyControls() const
 {
-    RibbonFrame::showEvent(event);
+    return {ui->btnShowParty};
+}
 
-    int frameHeight = height();
-    setStandardButtonSize(*ui->lblShowParty, *ui->btnShowParty, frameHeight);
-    setWidgetSize(*ui->spinScale, ui->lblShowParty->width() * 9 / 10, ui->spinScale->height());
-    setWidgetSize(*ui->lblScale, ui->lblShowParty->width(), ui->lblShowParty->height());
-    setStandardButtonSize(*ui->lblGridResize, *ui->btnGridResize, frameHeight);
+QWidget* RibbonTabWorldMap::getShowMarkersButton() const
+{
+    return ui->btnShowMarkers;
+}
 
-    setStandardButtonSize(*ui->lblShowMarkers, *ui->btnShowMarkers, frameHeight);
-    setStandardButtonSize(*ui->lblAddMarker, *ui->btnAddMarker, frameHeight);
+QWidget* RibbonTabWorldMap::getAddMarkerButton() const
+{
+    return ui->btnAddMarker;
 }
 
 void RibbonTabWorldMap::selectAction(QAction* action)
@@ -164,7 +151,7 @@ void RibbonTabWorldMap::selectAction(QAction* action)
             emit partySelected(partyAction->getParty());
             break;
         case RibbonTabWorldMap_PartyAction::PartyActionType_Default:
-            emit partyIconSelected(QString(":/img/data/icon_contentparty.png"));
+            emit partyIconSelected(QString(DEFAULT_PARTY_ICON));
             break;
         case RibbonTabWorldMap_PartyAction::PartyActionType_Select:
         {

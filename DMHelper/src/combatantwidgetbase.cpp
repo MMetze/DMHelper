@@ -1,10 +1,12 @@
 #include "combatantwidgetbase.h"
 #include "ui_combatantwidgetbase.h"
+#include "entryswitchprofiler.h"
 
 CombatantWidgetBase::CombatantWidgetBase(QWidget* parent) :
     QFrame(parent),
     ui(new Ui::CombatantWidgetBase)
 {
+    EntrySwitchProfiler::Scope profileScope("combatant: base ui");
     ui->setupUi(this);
 }
 
@@ -23,22 +25,17 @@ QLabel* CombatantWidgetBase::iconLabel() const
     return ui->lblIcon;
 }
 
-QCheckBox* CombatantWidgetBase::knownCheckbox() const
+QAbstractButton* CombatantWidgetBase::knownCheckbox() const
 {
     return ui->chkKnown;
 }
 
-QCheckBox* CombatantWidgetBase::visibleCheckbox() const
+QAbstractButton* CombatantWidgetBase::visibleCheckbox() const
 {
     return ui->chkVisible;
 }
 
-QCheckBox* CombatantWidgetBase::doneCheckbox() const
+QAbstractButton* CombatantWidgetBase::doneCheckbox() const
 {
     return ui->chkDone;
-}
-
-QLabel* CombatantWidgetBase::doneIconLabel() const
-{
-    return ui->lblDone;
 }

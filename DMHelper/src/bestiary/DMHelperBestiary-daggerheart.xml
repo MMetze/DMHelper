@@ -1,6 +1,6 @@
 <!DOCTYPE DMHelperBestiaryXML>
 <root>
-    <bestiary majorversion="2" minorversion="3">
+    <bestiary majorversion="2" minorversion="4">
         <monster private="0" name="Acid Burrower" size="large" tier="Tier 1" monster_type=" Solo" description="A horse-sized insect with digging claws and acidic blood." motives="Burrow, drag away, feed, reposition" difficulty="14" thresholds="8/15" hit_points="8" stress="3" attack="+3" standard_attack="Claws: Very Close - 1d12+2 phy" experience="Tremor Sense +2">
             <features>
                 <entry name="Relentless (3) - Passive" description="The Burrower can be spotlighted up to three times per GM turn. Spend Fear as usual to spotlight them." />

@@ -6,6 +6,17 @@
 #include <QImage>
 #include <QDebug>
 
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_TYPE = "type";
+static const char* const SETTINGS_KEY_SCALE = "scale";
+static const char* const SETTINGS_KEY_ANGLE = "angle";
+static const char* const SETTINGS_KEY_OFFSET_X = "offsetX";
+static const char* const SETTINGS_KEY_OFFSET_Y = "offsetY";
+static const char* const SETTINGS_KEY_WIDTH = "width";
+static const char* const SETTINGS_KEY_COLOR = "color";
+static const char* const SETTINGS_KEY_SNAP = "snap";
+static const char* const SETTINGS_KEY_DISTANCE = "distancePerSquare";
+
 LayerGrid::LayerGrid(const QString& name, int order, QObject *parent) :
     Layer{name, order, parent},
     _grid(nullptr),
@@ -30,7 +41,7 @@ void LayerGrid::inputXML(const QDomElement &element, bool isImport)
 
 QImage LayerGrid::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_grid.png");
+    return resourceIcon(QString(":/img/data/icon_grid.png"));
 }
 
 bool LayerGrid::defaultShader() const
@@ -51,6 +62,48 @@ Layer* LayerGrid::clone() const
     newLayer->_config.copyValues(_config);
 
     return newLayer;
+}
+
+QVariantMap LayerGrid::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_TYPE), _config.getGridType());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_SCALE), _config.getGridScale());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_ANGLE), _config.getGridAngle());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_OFFSET_X), _config.getGridOffsetX());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_OFFSET_Y), _config.getGridOffsetY());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_WIDTH), _config.getGridPen().width());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLOR), _config.getGridPen().color());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_SNAP), _config.isSnapToGrid());
+    state.insert(QString::fromLatin1(SETTINGS_KEY_DISTANCE), _config.getDistancePerSquare());
+    return state;
+}
+
+void LayerGrid::restoreSettingsState(const QVariantMap& state)
+{
+    if(!state.contains(QString::fromLatin1(SETTINGS_KEY_SCALE)))
+        return;
+
+    const int oldScale = _config.getGridScale();
+    const int oldOffsetX = _config.getGridOffsetX();
+    const int oldOffsetY = _config.getGridOffsetY();
+
+    // The config's setters only signal real changes; each change rebuilds the grid (GridConfig::dirty)
+    _config.setGridType(state.value(QString::fromLatin1(SETTINGS_KEY_TYPE)).toInt());
+    _config.setGridScale(state.value(QString::fromLatin1(SETTINGS_KEY_SCALE)).toInt());
+    _config.setGridAngle(state.value(QString::fromLatin1(SETTINGS_KEY_ANGLE)).toInt());
+    _config.setGridOffsetX(state.value(QString::fromLatin1(SETTINGS_KEY_OFFSET_X)).toInt());
+    _config.setGridOffsetY(state.value(QString::fromLatin1(SETTINGS_KEY_OFFSET_Y)).toInt());
+    _config.setGridWidth(state.value(QString::fromLatin1(SETTINGS_KEY_WIDTH)).toInt());
+    _config.setGridColor(state.value(QString::fromLatin1(SETTINGS_KEY_COLOR)).value<QColor>());
+    _config.setSnapToGrid(state.value(QString::fromLatin1(SETTINGS_KEY_SNAP)).toBool());
+    _config.setDistancePerSquare(state.value(QString::fromLatin1(SETTINGS_KEY_DISTANCE)).toInt());
+
+    triggerRebuild();
+
+    // Tokens are sized from the grid
+    if((_config.getGridScale() != oldScale) || (_config.getGridOffsetX() != oldOffsetX) || (_config.getGridOffsetY() != oldOffsetY))
+        emit layerScaleChanged(this);
 }
 
 void LayerGrid::applyOrder(int order)

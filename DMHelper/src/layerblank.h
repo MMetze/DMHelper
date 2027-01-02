@@ -21,6 +21,8 @@ public:
     virtual QImage getLayerIcon() const override;
     virtual DMHelper::LayerType getType() const override;
     virtual bool hasSettings() const override;
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
     virtual Layer* clone() const override;
 
     // Local Layer Interface
@@ -55,6 +57,7 @@ protected:
     // Layer Specific Interface
     virtual void internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport) override;
     bool createShadersGL();
+    void applyColor(const QColor& color);
 
     // DM Window Methods
     void cleanupDM();

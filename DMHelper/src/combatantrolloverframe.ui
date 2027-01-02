@@ -276,7 +276,7 @@
          <item>
           <widget class="QListWidget" name="listActions">
            <property name="styleSheet">
-            <string notr="true">background-color: transparent;</string>
+            <string notr="true">QListWidget#listActions { background-color: transparent; }</string>
            </property>
            <property name="frameShape">
             <enum>QFrame::Shape::NoFrame</enum>

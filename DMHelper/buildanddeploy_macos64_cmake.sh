@@ -90,6 +90,10 @@ cp -R "$SRC_DIR/bin-macos64/Info.plist" "$BIN_DIR/DMHelper.app/Contents/"
 cp -R "$SRC_DIR/bin-macos64/pkgconfig/"* "$BIN_DIR/DMHelper.app/Contents/Frameworks/pkgconfig"
 cp -R "$SRC_DIR/bin-macos64/vlc/plugins/"* "$BIN_DIR/DMHelper.app/Contents/Frameworks/plugins"
 cp -R "$SRC_DIR/bin-macos64/"libvlc*.dylib "$BIN_DIR/DMHelper.app/Contents/Frameworks/"
+# MediaMTX sidecar for Share on network, placed in Contents/Helpers by the CMake build
+assert_exists "$BIN_DIR/DMHelper.app/Contents/Helpers/mediamtx" "MediaMTX"
+chmod +x "$BIN_DIR/DMHelper.app/Contents/Helpers/mediamtx"
+cp "$SRC_DIR/THIRD-PARTY-NOTICES.txt" "$BIN_DIR/DMHelper.app/Contents/Resources/"
 
 section "Running macdeployqt"
 "$MACDEPLOYQT" "$BIN_DIR/DMHelper.app" -always-overwrite -verbose=1

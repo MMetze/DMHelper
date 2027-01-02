@@ -28,7 +28,8 @@ public:
     void setParty(Party* party);
 
 signals:
-    void publishPartyImage(QImage img);
+    // rotation: how far img is already turned, so the Player's Window can turn its overlays to match
+    void publishPartyImage(QImage img, int rotation);
     void partyChanged();
     void characterSelected(const QUuid& characterId);
 
@@ -46,6 +47,7 @@ protected:
 
 private slots:
     void updateAll();
+    bool hasDndBeyondCharacters() const;
 
 private:
     void clearGrid();
@@ -56,7 +58,6 @@ private:
     void updateLayout();
     int getColumnCount();
 
-    void calculateThresholds();
     void handlePublishClicked();
 
     Ui::PartyFrame *ui;
@@ -67,6 +68,7 @@ private:
     bool _mouseDown;
     int _rotation;
     int _layoutColumns;
+    QMetaObject::Connection _undoIndexConnection;
 };
 
 #endif // PARTYFRAME_H

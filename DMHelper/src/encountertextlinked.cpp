@@ -249,7 +249,8 @@ void EncounterTextLinked::createTextNode(QDomDocument &doc, QDomElement &element
     Q_UNUSED(targetDirectory);
     Q_UNUSED(isExport);
 
-    writeLinkedFile();
+    // Deliberately writes nothing: setText() has already written any edit through to the linked file. Writing here
+    // would recreate a deleted file as an empty one and overwrite external changes made while the entry isn't watched.
 }
 
 void EncounterTextLinked::extractTextNode(const QDomElement &element, bool isImport)

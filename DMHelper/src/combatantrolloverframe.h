@@ -36,6 +36,7 @@ protected slots:
 
 protected:
     virtual void leaveEvent(QEvent *event) override;
+    virtual void paintEvent(QPaintEvent *event) override;
     virtual void timerEvent(QTimerEvent *event) override;
     virtual bool eventFilter(QObject* watched, QEvent* event) override;
 

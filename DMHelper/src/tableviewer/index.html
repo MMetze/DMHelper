@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DMHelper table</title>
+<link rel="stylesheet" href="/table/viewer.css">
+</head>
+<body>
+<!-- Served by DMHelper's table server (dev/specs/viewer-interaction.md). No outside resources. -->
+<div id="stage">
+  <video id="video" muted playsinline autoplay disablepictureinpicture></video>
+  <div id="ripples"></div>
+</div>
+<div id="bar">
+  <div id="chip" role="status" aria-live="polite">
+    <span id="chip-dot"></span><span id="chip-text">Connecting…</span>
+  </div>
+  <button id="btn-join" class="bar-button" type="button" hidden>Join</button>
+  <button id="btn-change" class="bar-button" type="button" hidden>Change</button>
+  <button id="btn-leave" class="bar-button" type="button" hidden>Leave</button>
+</div>
+<!-- Join as a player (dev/specs/viewer-identity.md) -->
+<form id="join-form" hidden autocomplete="off" novalidate>
+  <h2 id="join-title">Join as a player</h2>
+  <label for="join-name">Your name</label>
+  <input id="join-name" type="text" maxlength="32" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+  <label for="join-pc">Your character</label>
+  <select id="join-pc"></select>
+  <p id="join-error" role="alert" hidden></p>
+  <div class="join-buttons">
+    <button id="join-cancel" type="button">Cancel</button>
+    <button id="join-submit" type="submit">Join</button>
+  </div>
+</form>
+<div id="message" hidden></div>
+<script src="/table/viewer.js"></script>
+</body>
+</html>

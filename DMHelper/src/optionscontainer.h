@@ -5,6 +5,8 @@
 #include <QString>
 #include <QUuid>
 #include <QDate>
+#include <QDir>
+#include <QStringList>
 #include "mruhandler.h"
 
 class OptionsAccessor;
@@ -34,6 +36,20 @@ public:
     bool getShowAnimations() const;
     bool getAutoSave() const;
 
+    // Workspace layout settings
+    bool getPanelAnimations() const;
+    int getAppearance() const; // DMHelper::Appearance
+    // The stored appearance, for main() before any OptionsContainer exists
+    static int readStoredAppearance();
+    int getLeftPanelState() const;
+    int getLeftPanelOpenState() const;
+    int getLeftPanelWidth() const;
+    int getRightPanelState() const;
+    int getRightPanelOpenState() const;
+    int getRightPanelWidth() const;
+    int getStagingSide() const; // Qt::Edge, left or right of the central pane
+    qreal getStagingWidthFraction() const; // open staging width as a fraction of the central pane
+
     // Font settings
     QString getFontFamily() const;
     int getFontSize() const;
@@ -51,6 +67,16 @@ public:
     int getCombatantTokenType() const;
     bool getShowCountdown() const;
     int getCountdownDuration() const;
+    // Share on network
+    int getShareHttpPort() const;
+    int getShareIcePort() const;
+    QString getShareInterfaceName() const;
+    int getShareQualityPreset() const;      // StreamQualityPreset
+    int getShareBitrateKbps() const;        // 0 = the preset's default
+    int getShareFramesPerSecond() const;    // 30 or 60
+    bool getShareFirstUseShown() const;
+    bool getShareDebugClock() const;
+    bool getShareAllowViewerPings() const;
     QString getPointerFile() const;
     QString getSelectedIcon() const;
     QString getActiveIcon() const;
@@ -62,6 +88,16 @@ public:
 
     // Data settings
     QString getLastAppVersion() const;
+    static QString getCurrentAppVersion();
+    // True if this build's major.minor version is at most the given one
+    static bool isCurrentVersionUpTo(int major, int minor);
+
+    // Installs one shipped data file into the user's data folder. See
+    // dev/architecture/data-files.md for which files are app-owned.
+    static bool installAppFile(const QString& sourceFile, const QString& destinationFile, bool replace, const QString& backupDirectory, const QString& backupTag);
+    // installAppFile for every file in sourceDir matching patterns; returns the number of files that could not be installed
+    static int installAppFiles(const QDir& sourceDir, const QStringList& patterns, const QDir& destinationDir, bool replace, const QString& backupDirectory, const QString& backupTag);
+    static QString getResetBackupTag();
     bool doDataSettingsExist() const;
     bool isUpdatesEnabled() const;
     bool isStatisticsAccepted() const;
@@ -111,6 +147,10 @@ signals:
     void showAnimationsChanged(bool showAnimations);
     void autoSaveChanged(bool autoSave);
 
+    // Workspace layout settings
+    void panelAnimationsChanged(bool panelAnimations);
+    void appearanceChanged(int appearance);
+
     // Font settings
     void fontFamilyChanged(const QString& fontFamily);
     void fontSizeChanged(int fontSize);
@@ -127,6 +167,7 @@ signals:
     void combatantTokenTypeChanged(int combatantTokenType);
     void showCountdownChanged(bool showCountdown);
     void countdownDurationChanged(int countdownDuration);
+    void shareSettingsChanged();
     void pointerFileNameChanged(const QString& filename);
     void selectedIconChanged(const QString& selectedIcon);
     void activeIconChanged(const QString& activeIcon);
@@ -185,6 +226,8 @@ public slots:
     QString getSettingsDirectory(OptionsAccessor& settings, const QString& key, const QString& defaultDir);
     QString getDataDirectory(const QString& defaultDir, bool overwrite = false);
     void copyCoreData(const QString& fileRoot, bool overwrite = false);
+    void retireUnloadableCoreData(const QString& filename, const QString& expectedRootTag);
+    void refreshAppOwnedData(bool versionChanged);
     QString getStandardDirectory(const QString& defaultDir, bool* created = nullptr);
     void backupFile(const QString& filename, const QString& overrideFilename = QString());
     void resetFileSettings();
@@ -197,6 +240,13 @@ public slots:
     void setLastRuleset(const QString& lastRuleset);
     void setShowAnimations(bool showAnimations);
     void setAutoSave(bool autoSave);
+
+    // Workspace layout settings
+    void setPanelAnimations(bool panelAnimations);
+    void setAppearance(int appearance);
+    void setLeftPanelLayout(int state, int openState, int width);
+    void setRightPanelLayout(int state, int openState, int width);
+    void setStagingLayout(int side, qreal widthFraction);
 
     // Font settings
     void setFontFamily(const QString& fontFamily);
@@ -218,6 +268,15 @@ public slots:
     void setShowCountdown(bool showCountdown);
     void setCountdownDuration(int countdownDuration);
     void setCountdownDuration(const QString& countdownDuration);
+    void setShareHttpPort(int port);
+    void setShareIcePort(int port);
+    void setShareInterfaceName(const QString& interfaceName);
+    void setShareQualityPreset(int preset);
+    void setShareBitrateKbps(int bitrateKbps);
+    void setShareFramesPerSecond(int framesPerSecond);
+    void setShareFirstUseShown(bool shown);
+    void setShareDebugClock(bool visible);
+    void setShareAllowViewerPings(bool allow);
     void setPointerFileName(const QString& filename);
     void setSelectedIcon(const QString& selectedIcon);
     void setActiveIcon(const QString& activeIcon);
@@ -284,6 +343,18 @@ private:
     bool _showAnimations;
     bool _autoSave;
 
+    // Workspace layout settings
+    bool _panelAnimations;
+    int _appearance;
+    int _leftPanelState;
+    int _leftPanelOpenState;
+    int _leftPanelWidth;
+    int _rightPanelState;
+    int _rightPanelOpenState;
+    int _rightPanelWidth;
+    int _stagingSide;
+    qreal _stagingWidthFraction;
+
     // Font settings
     QString _fontFamily;
     int _fontSize;
@@ -302,6 +373,15 @@ private:
     int _combatantTokenType;
     bool _showCountdown;
     int _countdownDuration;
+    int _shareHttpPort;
+    int _shareIcePort;
+    QString _shareInterfaceName;
+    int _shareQualityPreset;
+    int _shareBitrateKbps;
+    int _shareFramesPerSecond;
+    bool _shareFirstUseShown;
+    bool _shareDebugClock;
+    bool _shareAllowViewerPings;
     QString _pointerFile;
     QString _selectedIcon;
     QString _activeIcon;

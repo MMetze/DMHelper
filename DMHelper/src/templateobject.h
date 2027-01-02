@@ -54,6 +54,10 @@ public:
 
     virtual void copyValues(const TemplateObject& other);
 
+    // For undo: the value stored for a key as it is (invalid if none is stored), and putting such a value back
+    QVariant getStoredValue(const QString& key) const;
+    void restoreStoredValue(const QString& key, const QVariant& value);
+
 protected:
     virtual QHash<QString, QVariant>* valueHash() = 0;
     virtual const QHash<QString, QVariant>* valueHash() const = 0;

@@ -1,4 +1,5 @@
 #include "layerscene.h"
+#include "entryswitchprofiler.h"
 #include "layer.h"
 #include "layerimage.h"
 #include "layerfow.h"
@@ -30,7 +31,8 @@ LayerScene::LayerScene(QObject *parent) :
     _selected(-1),
     _dmScene(nullptr),
     _playerGLScene(nullptr),
-    _renderer(nullptr)
+    _renderer(nullptr),
+    _detachedPlayerLayers()
 {
 }
 
@@ -133,7 +135,7 @@ void LayerScene::postProcessXML(const QDomElement &element, bool isImport)
                 {
                     LayerReference* referenceLayer = dynamic_cast<LayerReference*>(_layers[i]);
                     if(referenceLayer)
-                        connect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed);
+                        connect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed, Qt::UniqueConnection);
                 }
             }
         }
@@ -253,6 +255,9 @@ void LayerScene::insertLayer(int position, Layer* layer)
     if(_initialized)
         layer->initialize(sceneSize().toSize());
 
+    // A detached layer put back while the renderer that made its player's window objects is still there keeps them
+    _detachedPlayerLayers.removeAll(layer);
+
     layer->setScale(_scale);
     layer->setLayerScene(this);
     connectLayer(layer);
@@ -279,6 +284,9 @@ void LayerScene::prependLayer(Layer* layer)
     if(_initialized)
         layer->initialize(sceneSize().toSize());
 
+    // A detached layer put back while the renderer that made its player's window objects is still there keeps them
+    _detachedPlayerLayers.removeAll(layer);
+
     layer->setScale(_scale);
     layer->setLayerScene(this);
     connectLayer(layer);
@@ -304,6 +312,9 @@ void LayerScene::appendLayer(Layer* layer)
 
     if(_initialized)
         layer->initialize(sceneSize().toSize());
+
+    // A detached layer put back while the renderer that made its player's window objects is still there keeps them
+    _detachedPlayerLayers.removeAll(layer);
 
     layer->setScale(_scale);
     layer->setLayerScene(this);
@@ -343,6 +354,66 @@ void LayerScene::removeLayer(int position)
 
     updateLayerScales();
     handleLayerDirty();
+}
+
+Layer* LayerScene::takeLayer(int position)
+{
+    if((position < 0) || (position >= _layers.count()))
+    {
+        qDebug() << "[LayerScene] ERROR: invalid layer take, position: " << position;
+        return nullptr;
+    }
+
+    Layer* takenLayer = _layers.takeAt(position);
+    if(!takenLayer)
+        return nullptr;
+
+    // No layerRemoved signal: the layer is moved, not deleted, so nothing that listens for removals may act on it
+    disconnectLayer(takenLayer);
+    takenLayer->setLayerScene(nullptr);
+
+    resetLayerOrders();
+    if(_selected >= position)
+        --_selected;
+
+    updateLayerScales();
+    handleLayerDirty();
+
+    return takenLayer;
+}
+
+Layer* LayerScene::detachLayer(int position)
+{
+    if((position < 0) || (position >= _layers.count()))
+    {
+        qDebug() << "[LayerScene] ERROR: invalid layer detach, position: " << position;
+        return nullptr;
+    }
+
+    Layer* detachedLayer = _layers.takeAt(position);
+    if(!detachedLayer)
+        return nullptr;
+
+    // As removeLayer, but the layer stays alive (no aboutToDelete): it leaves the DM view now and is drawn again when
+    // it is put back. The player's window no longer paints it. Its player side objects belong to the current
+    // renderer, which may be deleted before the layer comes back, so they are released at the next GL call.
+    if((detachedLayer->playerIsInitialized()) && (!_detachedPlayerLayers.contains(detachedLayer)))
+        _detachedPlayerLayers.append(detachedLayer);
+
+    disconnectLayer(detachedLayer);
+    if(_dmScene)
+        detachedLayer->dmUninitialize();
+    emit layerRemoved(detachedLayer);
+    detachedLayer->setLayerScene(nullptr);
+
+    resetLayerOrders();
+    if(_selected >= position)
+        --_selected;
+
+    updateLayerScales();
+    handleLayerDirty();
+
+    return detachedLayer;
 }
 
 void LayerScene::clearLayers()
@@ -599,17 +670,41 @@ void LayerScene::uninitializeLayers()
     _initialized = false;
 }
 
+static const char* layerProfilePhase(int layerType)
+{
+    switch(layerType)
+    {
+        case DMHelper::LayerType_Image:       return "layer: image";
+        case DMHelper::LayerType_Fow:         return "layer: fow";
+        case DMHelper::LayerType_Grid:        return "layer: grid";
+        case DMHelper::LayerType_Tokens:      return "layer: tokens";
+        case DMHelper::LayerType_Video:       return "layer: video";
+        case DMHelper::LayerType_VideoEffect: return "layer: video effect";
+        case DMHelper::LayerType_Blank:       return "layer: blank";
+        case DMHelper::LayerType_Effect:      return "layer: effect";
+        case DMHelper::LayerType_Draw:        return "layer: draw";
+        case DMHelper::LayerType_Particle:    return "layer: particle";
+        default:                              return "layer: other";
+    }
+}
+
 void LayerScene::dmInitialize(QGraphicsScene* scene)
 {
     _dmScene = scene;
 
-    initializeLayers();
+    {
+        EntrySwitchProfiler::Scope profileScope("layer: initialize all");
+        initializeLayers();
+    }
 
     // First initialize images and videos to make sure the scene rect is set before placing tokens on it
     for(int i = 0; i < _layers.count(); ++i)
     {
         if(_layers[i]->getFinalType() != DMHelper::LayerType_Tokens)
+        {
+            EntrySwitchProfiler::Scope profileScope(layerProfilePhase(_layers[i]->getFinalType()));
             _layers[i]->dmInitialize(scene);
+        }
     }
 
     // Need to reset the scene rect for the scene
@@ -622,7 +717,10 @@ void LayerScene::dmInitialize(QGraphicsScene* scene)
     for(int i = 0; i < _layers.count(); ++i)
     {
         if(_layers[i]->getFinalType() == DMHelper::LayerType_Tokens)
+        {
+            EntrySwitchProfiler::Scope profileScope(layerProfilePhase(_layers[i]->getFinalType()));
             _layers[i]->dmInitialize(scene);
+        }
     }
 }
 
@@ -654,6 +752,8 @@ void LayerScene::playerGLInitialize(PublishGLRenderer* renderer, PublishGLScene*
 
 void LayerScene::playerGLUninitialize()
 {
+    releaseDetachedLayersGL();
+
     for(int i = 0; i < _layers.count(); ++i)
         _layers[i]->playerGLUninitialize();
 
@@ -665,8 +765,12 @@ bool LayerScene::playerGLUpdate()
 {
     bool result = false;
 
+    // Every layer must get its update call, so evaluate playerGLUpdate() before the || to avoid short-circuiting
     for(int i = 0; i < _layers.count(); ++i)
-        result = result || _layers[i]->playerGLUpdate();
+    {
+        if(_layers[i])
+            result = _layers[i]->playerGLUpdate() || result;
+    }
 
     return result;
 }
@@ -683,6 +787,8 @@ void LayerScene::playerGLPaint(QOpenGLFunctions* functions, unsigned int shaderP
     }
 
     DMH_DEBUG_OPENGL_PAINTGL();
+
+    releaseDetachedLayersGL();
 
     for(int i = 0; i < _layers.count(); ++i)
     {
@@ -731,6 +837,23 @@ void LayerScene::playerSetShaders(unsigned int programRGB, int modelMatrixRGB, i
 
     for(int i = 0; i < _layers.count(); ++i)
         _layers[i]->playerSetShaders(programRGB, modelMatrixRGB, projectionMatrixRGB, programRGBA, modelMatrixRGBA, projectionMatrixRGBA, alphaRGBA);
+}
+
+void LayerScene::releaseDetachedLayersGL()
+{
+    if(_detachedPlayerLayers.isEmpty())
+        return;
+
+    const QList<QPointer<Layer>> detachedLayers = _detachedPlayerLayers;
+    _detachedPlayerLayers.clear();
+
+    for(const QPointer<Layer>& layer : detachedLayers)
+    {
+        // Still out of the scene: its objects and its pointers into the renderer go now, a new renderer makes them
+        // again when the layer is back
+        if((layer) && (!_layers.contains(layer.data())) && (layer->playerIsInitialized()))
+            layer->playerGLUninitialize();
+    }
 }
 
 void LayerScene::handleLayerDirty()
@@ -830,6 +953,10 @@ void LayerScene::connectLayer(Layer* layer)
     connect(layer, &Layer::layerResized, this, &LayerScene::sceneChanged);
     connect(layer, &Layer::layerVisibilityChanged, this, &LayerScene::layerVisibilityChanged);
     connect(layer, &Layer::layerScaleChanged, this, &LayerScene::handleLayerScaleChanged);
+
+    LayerReference* referenceLayer = dynamic_cast<LayerReference*>(layer);
+    if(referenceLayer)
+        connect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed, Qt::UniqueConnection);
 }
 
 void LayerScene::disconnectLayer(Layer* layer)
@@ -843,6 +970,10 @@ void LayerScene::disconnectLayer(Layer* layer)
     disconnect(layer, &Layer::layerResized, this, &LayerScene::sceneChanged);
     disconnect(layer, &Layer::layerVisibilityChanged, this, &LayerScene::layerVisibilityChanged);
     disconnect(layer, &Layer::layerScaleChanged, this, &LayerScene::handleLayerScaleChanged);
+
+    LayerReference* referenceLayer = dynamic_cast<LayerReference*>(layer);
+    if(referenceLayer)
+        disconnect(referenceLayer, &LayerReference::referenceDestroyed, this, &LayerScene::handleReferenceDestroyed);
 }
 
 void LayerScene::resetLayerOrders()

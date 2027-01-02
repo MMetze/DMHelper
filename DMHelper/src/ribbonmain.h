@@ -17,17 +17,32 @@ public:
 
     PublishButtonProxy* getPublishRibbon();
 
+    // The one set of Player's Window controls (in the toolbox). The ribbon tabs have no publish controls of their own.
+    void setPublishButtons(PublishButtonRibbon* publishButtons);
+    PublishButtonRibbon* getPublishButtons() const;
+
 public slots:
-    void enableTab(RibbonFrame* page);
+    // Adds the tab if it is not shown: at the given position, or (position < 0) at the end, before the trailing tab.
+    // The tab is labelled with title, or with the page's window title if title is empty.
+    void enableTab(RibbonFrame* page, int position = -1, const QString& title = QString());
     void disableTab(RibbonFrame* page);
 
+    // Shows the given tab and keeps it after every tab enabled later
+    void setTrailingTab(RibbonFrame* page);
+
     void clickPublish();
+
+    // Publishing with Ctrl+P is only possible in PLAY mode
+    void setPublishVisible(bool visible);
 
 private slots:
     void handleIndexChanged(int index);
 
 private:
     PublishButtonProxy _publishProxy;
+    PublishButtonRibbon* _publishButtons;
+    bool _publishVisible;
+    RibbonFrame* _trailingTab;
 };
 
 #endif // RIBBONMAIN_H

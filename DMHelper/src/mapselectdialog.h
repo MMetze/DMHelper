@@ -10,10 +10,12 @@ class MapSelectDialog;
 
 class Campaign;
 class CampaignObjectBase;
-class Map;
+class EncounterBattle;
 class QTreeWidgetItem;
 class Layer;
 
+// Picks the map for a new battle: an existing battle or map entry (its layers are referenced, never its token
+// layers), a new image file, or a blank map
 class MapSelectDialog : public QDialog
 {
     Q_OBJECT
@@ -23,19 +25,10 @@ public:
     ~MapSelectDialog();
 
     bool isMapSelected() const;
-    Map* getSelectedMap() const;
+    EncounterBattle* getSelectedMap() const;
     bool isBlankMap() const;
     Layer* getBlankLayer() const;
     bool isNewMapImage() const;
-    Layer* getNewImageLayer() const;
-
-signals:
-    void mapCreated();
-
-    /*
-public slots:
-    virtual void accept() override;
-*/
 
 protected slots:
     void handleItemChanged(QTreeWidgetItem *current, QTreeWidgetItem *previous);
@@ -44,12 +37,13 @@ protected slots:
     void decorateItem(QTreeWidgetItem* item, CampaignObjectBase* object);
 
 protected:
+    static EncounterBattle* getItemMap(const QTreeWidgetItem* item);
+
     Ui::MapSelectDialog *ui;
 
     QTreeWidgetItem* _currentItem;
     QTreeWidgetItem* _createBlankMap;
     QTreeWidgetItem* _loadNewMap;
-    Map* _blankMap;
 };
 
 #endif // MAPSELECTDIALOG_H

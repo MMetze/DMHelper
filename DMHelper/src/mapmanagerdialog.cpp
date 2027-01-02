@@ -44,8 +44,7 @@ MapManagerDialog::MapManagerDialog(OptionsContainer& options, QWidget *parent) :
     _searchList(),
     _tagList(),
     _scanning(false),
-    _campaignOpen(false),
-    _layerSceneAvailable(false)
+    _campaignOpen(false)
 {
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
@@ -97,12 +96,6 @@ MapManagerDialog::~MapManagerDialog()
 void MapManagerDialog::setCampaignOpen(bool open)
 {
     _campaignOpen = open;
-    updateActionButtons();
-}
-
-void MapManagerDialog::setLayerSceneAvailable(bool available)
-{
-    _layerSceneAvailable = available;
     updateActionButtons();
 }
 
@@ -699,8 +692,10 @@ void MapManagerDialog::updateActionButtons()
         isMediaSelected = (metaData._type == DMHelper::FileType_Image || metaData._type == DMHelper::FileType_Video);
     }
 
+    // The dialog stays open while the DM changes the campaign tree selection, so Add Layer checks the selected entry
+    // when it is clicked (and explains if it is not a map or battle)
     ui->btnCreateEntry->setEnabled(_campaignOpen && isMediaSelected);
-    ui->btnAddLayer->setEnabled(_layerSceneAvailable && isMediaSelected);
+    ui->btnAddLayer->setEnabled(_campaignOpen && isMediaSelected);
 }
 
 void MapManagerDialog::clearModel()

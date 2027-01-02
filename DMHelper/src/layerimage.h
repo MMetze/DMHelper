@@ -4,6 +4,7 @@
 #include "layer.h"
 #include "mapcolorizefilter.h"
 #include <QImage>
+#include <QPixmap>
 
 class PublishGLBattleBackground;
 class QGraphicsPixmapItem;
@@ -30,12 +31,23 @@ public:
     virtual void applyPosition(const QPoint& position) override;
     virtual void applySize(const QSize& size) override;
 
+    // DM mirrors for a battle built on this layer's map (see Layer::dmCreateMirror)
+    virtual QGraphicsItem* dmCreateMirror(QGraphicsScene* scene) override;
+    virtual void dmDestroyMirror(QGraphicsItem* mirror) override;
+
     QString getImageFile() const;
     QImage getImage() const;
     QImage getImageUnfiltered() const;
 
     bool isFilterApplied() const;
     MapColorizeFilter getFilter() const;
+
+    // Layer settings: change, reload or colorize the image file
+    virtual bool hasSettings() const override;
+    virtual void editSettings() override;
+    // The image file and the colorize filter
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
 
 public slots:
     // DM Window Generic Interface
@@ -60,6 +72,11 @@ public slots:
     void setApplyFilter(bool applyFilter);
     void setFilter(const MapColorizeFilter& filter);
 
+    // Replace or re-read the image file while the layer is shown (DM view and player's window update in place)
+    void changeFile(const QString& filename);
+    void reloadFile();
+    void colorize();
+
 signals:
     void imageChanged(const QImage& image);
 
@@ -74,12 +91,17 @@ protected:
 
     // DM Window Methods
     void cleanupDM();
+    void cleanupDMMirrors();
+    // The DM pixmap of the current image, converted once and reused while the image doesn't change
+    const QPixmap& getDMPixmap();
+    QGraphicsPixmapItem* addDMPixmapItem(QGraphicsScene* scene);
 
     // Player Window Methods
     void cleanupPlayer();
 
     // DM Window Members
     QGraphicsPixmapItem* _graphicsItem;
+    QList<QGraphicsPixmapItem*> _dmMirrors;
 
     // Player Window Members
     PublishGLBattleBackground* _imageGLObject;
@@ -91,6 +113,16 @@ protected:
     QImage _layerImage;
     bool _filterApplied;
     MapColorizeFilter _filter;
+
+    // Derived images, rebuilt only when the image or the filter changes: the filtered image (getImage) and the small
+    // layer icon (getLayerIcon), which are otherwise recomputed from the full-size image on every entry switch
+    mutable QImage _filteredCache;
+    mutable qint64 _filteredCacheSourceKey;
+    mutable MapColorizeFilter _filteredCacheFilter;
+    mutable QImage _iconCache;
+    mutable qint64 _iconCacheSourceKey;
+    QPixmap _dmPixmapCache;
+    qint64 _dmPixmapCacheSourceKey;
 
 };
 

@@ -2,6 +2,8 @@
 #define AUDIOTRACKEDIT_H
 
 #include "campaignobjectframe.h"
+#include <QVariant>
+#include <functional>
 
 namespace Ui {
 class AudioTrackEdit;
@@ -21,6 +23,9 @@ public:
 
     virtual void activateObject(CampaignObjectBase* object, PublishGLRenderer* currentRenderer) override;
     virtual void deactivateObject() override;
+
+    virtual void bindControls(ControlHub* hub) override;
+    virtual void refreshControls() override;
 
     void setTrack(AudioTrack* track);
 
@@ -43,9 +48,13 @@ protected slots:
 //    void unclick();
 
 protected:
+    // Undo: changes one value of the track as a step in its history
+    void pushTrackValue(const QString& text, std::function<void(CampaignObjectBase*, const QVariant&)> setter, const QVariant& oldValue, const QVariant& newValue, bool mergeable);
+
     Ui::AudioTrackEdit *ui;
 
     AudioTrack* _track;
+    QMetaObject::Connection _undoIndexConnection;
 };
 
 #endif // AUDIOTRACKEDIT_H

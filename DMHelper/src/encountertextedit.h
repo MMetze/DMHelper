@@ -7,6 +7,7 @@
 #include "layer.h"
 #include <QElapsedTimer>
 #include <QHash>
+#include <QList>
 #include <QUuid>
 
 namespace Ui {
@@ -16,6 +17,8 @@ class EncounterTextEdit;
 class EncounterText;
 class PublishGLTextRenderer;
 class PublishGLRenderer;
+class QTextDocument;
+class QUndoStack;
 
 class EncounterTextEdit : public CampaignObjectFrame
 {
@@ -27,6 +30,9 @@ public:
 
     virtual void activateObject(CampaignObjectBase* object, PublishGLRenderer* currentRenderer) override;
     virtual void deactivateObject() override;
+
+    virtual void bindControls(ControlHub* hub) override;
+    virtual void refreshControls() override;
 
     void setKeys(const QList<QString>& keys);
     QList<QString> keys();
@@ -66,7 +72,7 @@ public slots:
     void setTranslated(bool translated);
     void setCodeView(bool active);
 
-    void layerSelected(int selected);
+    virtual void layerSelected(int selected) override;
 
     // Publish slots from CampaignObjectFrame
     virtual void publishClicked(bool checked) override;
@@ -99,10 +105,12 @@ signals:
     void codeViewVisible(bool visible);
 
     void registerRenderer(PublishGLRenderer* renderer);
-    void setLayers(QList<Layer*> layers, int selected);
 
-    void publishImage(QImage image);
+    // rotation: how far image is already turned (FrameHost::publishImage)
+    void publishImage(QImage image, int rotation);
     void showPublishWindow();
+    // Play was pressed while the entry is not on the player's window: publish it (the animation starts once it is)
+    void publishRequested();
 
 protected slots:
     void updateAnchors();
@@ -121,29 +129,51 @@ protected slots:
 
     void storeScrollPosition();
 
-    void sceneRectUpdated(const QSize& size);
-
 private slots:
     void onFormatterChanged();
+    // The player's window dropped this editor's renderer (another entry was published)
+    void handleRendererDeactivated();
 
 protected:
     virtual void resizeEvent(QResizeEvent *event) override;
     virtual void timerEvent(QTimerEvent *event) override;
 
     void scaleBackgroundImage();
-    void prepareImages();
-    void prepareTextImage();
-    QImage getDocumentTextImage(int renderWidth);
-    void drawTextImage(QPaintDevice* target);
+    // A copy of the shown text for the Player's Window (PublishGLTextRenderer lays it out at its own size)
+    QTextDocument* createPublishDocument() const;
 
     void setPublishCheckable();
-    QSize getRotatedTargetSize();
-    int getRotatedTargetWidth();
+
+    // Each recently shown entry keeps its own document, so its undo history survives switching entries
+    struct EntryDocument
+    {
+        QTextDocument* document = nullptr;
+        QUndoStack* undoStack = nullptr;
+        bool reusable = false;      // all edits were stored when the entry was closed
+        QString storedText;         // the entry's text then: the document is shown again only if it is unchanged
+        QString loadedText;         // linked entries: _loadedText for this document
+        bool translated = false;
+        int cursorPosition = 0;
+        int cursorAnchor = 0;
+    };
+    // Shows the current entry's document (made if needed). Returns true if it still holds the entry's text, so it
+    // doesn't need to be loaded again (setHtml).
+    bool showEntryDocument();
+    // Notes the current entry's document state when the entry closes
+    void rememberEntryDocument();
+    void showBlankDocument();
+    void removeEntryDocument(const QUuid& id);
+    // The document was loaded again: its text history starts over (layer steps in the same history stay)
+    void clearUndoHistory();
+    QString currentEntryText() const;
 
     void queueScrollRestore(int scrollPos);
     void applyScrollPosition();
 
     void cancelTimers();
+    bool isCodeViewAvailable() const;
+    void connectRenderer();
+    void disconnectRenderer();
 
     Ui::EncounterTextEdit *ui;
 
@@ -154,18 +184,20 @@ protected:
 
     QImage _backgroundImage;
     QImage _backgroundImageScaled;
-    QImage _prescaledImage;
-    QImage _textImage;
 
     bool _isDMPlayer;
     bool _isPublishing;
+    bool _playWhenPublished;
     bool _isCodeView;
     bool _storingEncounter;
+    QString _loadedText; // Linked entries: toHtml() as last loaded or stored, to tell real edits from Qt's reformatting
 
-    QSize _targetSize;
     int _rotation;
 
-    QPointF _textPos;
+    // The browser's own document, shown while no entry is open
+    QTextDocument* _blankDocument;
+    QHash<QUuid, EntryDocument> _entryDocuments;
+    QList<QUuid> _entryDocumentOrder; // least recently shown first
 
     QHash<QUuid, int> _scrollPositions;
     int _pendingScrollPos;

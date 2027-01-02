@@ -4,20 +4,26 @@
 #include "grid.h"
 #include "gridconfig.h"
 #include <QMenu>
+#include <QActionGroup>
 
 const int GRID_SIZE_PAUSE_TIMER = 750;
+
+// Tooltips of the Fill/Clear button, which follows the draw/erase mode
+static const char* const FILL_FOW_TOOLTIP = "Fill: Fill the Fog of War";
+static const char* const CLEAR_FOW_TOOLTIP = "Clear: Clear the Fog of War";
 
 RibbonTabBattleMap::RibbonTabBattleMap(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabBattleMap),
     _menu(new QMenu(this)),
+    _brushGroup(new QActionGroup(this)),
+    _brushSelectAction(nullptr),
     _timerId(0),
     _lastGridScale(1),
     _lastGridAngle(1)
 {
     ui->setupUi(this);
 
-    connect(ui->btnReloadMap, SIGNAL(clicked(bool)), this, SIGNAL(reloadMapClicked()));
 
     ui->btnGrid->setMenu(_menu);
 
@@ -45,21 +51,33 @@ RibbonTabBattleMap::RibbonTabBattleMap(QWidget *parent) :
     connect(ui->btnGridColor, &ColorPushButton::colorChanged, this, &RibbonTabBattleMap::gridColorChanged);
     connect(ui->spinGridWidth, SIGNAL(valueChanged(int)), this, SIGNAL(gridWidthChanged(int)));
     connect(ui->btnSnapToGrid, SIGNAL(clicked(bool)), this, SIGNAL(snapToGridClicked(bool)));
+    connect(ui->spinGridDistance, SIGNAL(valueChanged(int)), this, SIGNAL(gridDistanceChanged(int)));
 
     connect(ui->btnMapEdit, SIGNAL(clicked(bool)), this, SIGNAL(editFoWClicked(bool)));
     connect(ui->btnFoWErase, SIGNAL(clicked(bool)), this, SIGNAL(drawEraseClicked(bool)));
     connect(ui->btnSmooth, SIGNAL(clicked(bool)), this, SIGNAL(smoothClicked(bool)));
-    connect(ui->btnBrushCircle, SIGNAL(clicked(bool)), this, SIGNAL(brushCircleClicked()));
-    connect(ui->btnBrushSquare, SIGNAL(clicked(bool)), this, SIGNAL(brushSquareClicked()));
     connect(ui->spinSize, SIGNAL(valueChanged(int)), this, SIGNAL(brushSizeChanged(int)));
     connect(ui->btnFillFoW, SIGNAL(clicked(bool)), this, SIGNAL(fillFoWClicked()));
 
-    // Set up the brush mode button group
-    ui->btnGrpBrush->setId(ui->btnBrushCircle, DMHelper::BrushType_Circle);
-    ui->btnGrpBrush->setId(ui->btnBrushSquare, DMHelper::BrushType_Square);
-    ui->btnGrpBrush->setId(ui->btnBrushSelect, DMHelper::BrushType_Select);
-    ui->btnGrpBrush->setId(ui->btnBrushPolygon, DMHelper::BrushType_Polygon);
-    connect(ui->btnGrpBrush, SIGNAL(idClicked(int)), this, SIGNAL(brushModeChanged(int)));
+    // The brush menu: one exclusive choice of brush, shown on the button
+    QMenu* brushMenu = new QMenu(this);
+    QAction* circleAction = brushMenu->addAction(QIcon(":/img/data/circle.png"), tr("Circle Brush"));
+    circleAction->setData(DMHelper::BrushType_Circle);
+    QAction* squareAction = brushMenu->addAction(QIcon(":/img/data/square.png"), tr("Square Brush"));
+    squareAction->setData(DMHelper::BrushType_Square);
+    _brushSelectAction = brushMenu->addAction(QIcon(":/img/data/icon_select.png"), tr("Rectangle Select"));
+    _brushSelectAction->setData(DMHelper::BrushType_Select);
+    QAction* polygonAction = brushMenu->addAction(QIcon(":/img/data/icon_brushpolygon.png"), tr("Polygon"));
+    polygonAction->setData(DMHelper::BrushType_Polygon);
+    for(QAction* brushAction : brushMenu->actions())
+    {
+        brushAction->setCheckable(true);
+        _brushGroup->addAction(brushAction);
+    }
+    _brushGroup->setExclusive(true);
+    circleAction->setChecked(true);
+    ui->btnBrush->setMenu(brushMenu);
+    connect(_brushGroup, &QActionGroup::triggered, this, &RibbonTabBattleMap::selectBrushAction);
 
     // Set up the extra slot to configure the erase button
     connect(ui->btnFoWErase, SIGNAL(clicked(bool)), this, SLOT(setEraseMode()));
@@ -75,11 +93,6 @@ RibbonTabBattleMap::~RibbonTabBattleMap()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabBattleMap::getPublishRibbon()
-{
-    return ui->framePublish;
-}
-
 void RibbonTabBattleMap::setGridConfig(const GridConfig& config)
 {
     setGridType(config.getGridType());
@@ -90,6 +103,7 @@ void RibbonTabBattleMap::setGridConfig(const GridConfig& config)
     setGridWidth(config.getGridPen().width());
     setGridColor(config.getGridPen().color());
     setSnapToGrid(config.isSnapToGrid());
+    setGridDistance(config.getDistancePerSquare());
 }
 
 void RibbonTabBattleMap::setGridType(int gridType)
@@ -146,6 +160,15 @@ void RibbonTabBattleMap::setSnapToGrid(bool checked)
     ui->btnSnapToGrid->setChecked(checked);
 }
 
+void RibbonTabBattleMap::setGridDistance(int distancePerSquare)
+{
+    if(ui->spinGridDistance->value() == distancePerSquare)
+        return;
+
+    QSignalBlocker blocker(ui->spinGridDistance);
+    ui->spinGridDistance->setValue(distancePerSquare);
+}
+
 void RibbonTabBattleMap::setEditFoW(bool checked)
 {
     ui->btnMapEdit->setChecked(checked);
@@ -169,69 +192,27 @@ void RibbonTabBattleMap::setBrushSize(int size)
 
 void RibbonTabBattleMap::setSelectFoW(bool checked)
 {
-    ui->btnBrushSelect->setChecked(checked);
+    // As with an exclusive button group, unchecking the selected brush leaves it selected
+    if((checked) && (_brushSelectAction))
+    {
+        _brushSelectAction->setChecked(true);
+        ui->btnBrush->setIcon(_brushSelectAction->icon());
+    }
 }
 
-void RibbonTabBattleMap::showEvent(QShowEvent *event)
+QList<QWidget*> RibbonTabBattleMap::getGridControls() const
 {
-    RibbonFrame::showEvent(event);
+    return {ui->btnGrid, ui->btnGridResize, ui->clusterGridSize, ui->clusterGridShift, ui->btnGridColor, ui->spinGridWidth, ui->clusterGridDistance, ui->btnSnapToGrid};
+}
 
-    int frameHeight = height();
+QList<QWidget*> RibbonTabBattleMap::getCompactGridFields() const
+{
+    return {ui->spinGridScale, ui->spinGridAngle};
+}
 
-    setStandardButtonSize(*ui->lblReloadMap, *ui->btnReloadMap, frameHeight);
-    setLineHeight(*ui->line_6, frameHeight);
-
-    setStandardButtonSize(*ui->lblGrid, *ui->btnGrid, frameHeight);
-    setStandardButtonSize(*ui->lblGridResize, *ui->btnGridResize, frameHeight);
-    setStandardButtonSize(*ui->lblSnapToGrid, *ui->btnSnapToGrid, frameHeight);
-
-    setStandardButtonSize(*ui->lblMapEdit, *ui->btnMapEdit, frameHeight);
-    setStandardButtonSize(*ui->lblFoWErase, *ui->btnFoWErase, frameHeight);
-    setStandardButtonSize(*ui->lblSmooth, *ui->btnSmooth, frameHeight);
-
-    setStandardButtonSize(*ui->lblFillFoW, *ui->btnFillFoW, frameHeight);
-
-    setLineHeight(*ui->line_4, frameHeight);
-    setLineHeight(*ui->line_5, frameHeight);
-
-    int labelHeight = getLabelHeight(*ui->lblGrid, frameHeight);
-    int iconDim = height() - labelHeight;
-    QFontMetrics metrics = ui->lblGrid->fontMetrics();
-    int textWidth = metrics.maxWidth();
-
-    // Grid size cluster
-    int labelWidth = qMax(metrics.horizontalAdvance(ui->lblGridScale->text()),
-                          qMax(metrics.horizontalAdvance(ui->lblSliderX->text()),
-                               metrics.horizontalAdvance(ui->lblSliderY->text())));
-    int sliderWidth = ui->btnGrid->width() * 3 / 2;
-    setWidgetSize(*ui->lblGridScale, labelWidth, height() / 3);
-    setWidgetSize(*ui->spinGridScale, sliderWidth, height() / 3);
-    setWidgetSize(*ui->btnGridCount, height() / 3, height() / 3);
-    setWidgetSize(*ui->lblGridAngle, labelWidth, height() / 3);
-    ui->spacerAngle->changeSize(height() / 3, height() / 3, QSizePolicy::Fixed, QSizePolicy::Fixed);
-    setWidgetSize(*ui->spinGridAngle, sliderWidth, height() / 3);
-    setWidgetSize(*ui->lblSliderX, labelWidth, height() / 3);
-    setWidgetSize(*ui->sliderX, sliderWidth, height() / 3);
-    setWidgetSize(*ui->lblSliderY, labelWidth, height() / 3);
-    setWidgetSize(*ui->sliderY, sliderWidth, height() / 3);
-
-    setStandardButtonSize(*ui->lblGridColor, *ui->btnGridColor, frameHeight);
-    int squareButtonSize = qMin(ui->btnGridColor->width(), iconDim);
-    int colorButtonSize = squareButtonSize * 3 / 4;
-
-    setWidgetSize(*ui->btnGridColor, colorButtonSize, colorButtonSize);
-    setWidgetSize(*ui->spinGridWidth, iconDim, iconDim);
-    setLabelHeight(*ui->lblGridWidth, frameHeight);
-
-    // Brush cluster
-    setButtonSize(*ui->btnBrushCircle, iconDim / 2, iconDim / 2);
-    setButtonSize(*ui->btnBrushSquare, iconDim / 2, iconDim / 2);
-    setButtonSize(*ui->btnBrushSelect, iconDim / 2, iconDim / 2);
-    setButtonSize(*ui->btnBrushPolygon, iconDim / 2, iconDim / 2);
-    int sizeWidth = metrics.horizontalAdvance(ui->lblSize->text());
-    setWidgetSize(*ui->lblSize, sizeWidth, iconDim / 2);
-    setWidgetSize(*ui->spinSize, sizeWidth*3, iconDim / 2);
-    setWidgetSize(*ui->lblBrush, qMax((textWidth * 4), 2 * sizeWidth), labelHeight);
+QList<QWidget*> RibbonTabBattleMap::getFoWControls() const
+{
+    return {ui->btnMapEdit, ui->btnFoWErase, ui->btnSmooth, ui->btnBrush, ui->clusterBrushSize, ui->btnFillFoW};
 }
 
 void RibbonTabBattleMap::timerEvent(QTimerEvent *event)
@@ -260,13 +241,13 @@ void RibbonTabBattleMap::setEraseMode()
 {
     if(ui->btnFoWErase->isChecked())
     {
-        ui->btnFillFoW->setIcon(QPixmap(":/img/data/icon_square.png"));
-        ui->lblFillFoW->setText(QString("Clear"));
+        ui->btnFillFoW->setIcon(QIcon(QString(":/img/data/icon_square.png")));
+        ui->btnFillFoW->setToolTip(tr(CLEAR_FOW_TOOLTIP));
     }
     else
     {
-        ui->btnFillFoW->setIcon(QPixmap(":/img/data/square.png"));
-        ui->lblFillFoW->setText(QString("Fill"));
+        ui->btnFillFoW->setIcon(QIcon(QString(":/img/data/square.png")));
+        ui->btnFillFoW->setToolTip(tr(FILL_FOW_TOOLTIP));
     }
 }
 
@@ -298,4 +279,20 @@ void RibbonTabBattleMap::selectAction(QAction* action)
 void RibbonTabBattleMap::setGridButtonIcon(const QIcon &icon)
 {
     ui->btnGrid->setIcon(icon);
+}
+
+void RibbonTabBattleMap::selectBrushAction(QAction* action)
+{
+    if(!action)
+        return;
+
+    ui->btnBrush->setIcon(action->icon());
+
+    const int brushMode = action->data().toInt();
+    if(brushMode == DMHelper::BrushType_Circle)
+        emit brushCircleClicked();
+    else if(brushMode == DMHelper::BrushType_Square)
+        emit brushSquareClicked();
+
+    emit brushModeChanged(brushMode);
 }

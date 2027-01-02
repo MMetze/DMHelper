@@ -7,10 +7,12 @@
 #include "dmconstants.h"
 #include "optionscontainer.h"
 #include "campaigntreeactivestack.h"
+#include "undocampaignobject.h"
 #include <QMainWindow>
 #include <QLabel>
 #include <QList>
 #include <QMultiMap>
+#include <QPointer>
 #include <QUuid>
 
 class PublishWindow;
@@ -31,21 +33,17 @@ class QItemSelection;
 class AudioTrack;
 class PublishFrame;
 class QuickRefFrame;
-class RibbonMain;
-class RibbonTabFile;
-class RibbonTabCampaign;
-class RibbonTabTools;
-class RibbonTabBattleMap;
-class RibbonTabBattleView;
-class RibbonTabBattle;
-class RibbonTabText;
+class ControlHub;
 class BattleDialogModel;
-class RibbonTabMap;
-class RibbonTabWorldMap;
-class RibbonTabAudio;
 class BattleFrame;
-class MapFrame;
 class CharacterTemplateFrame;
+class NetworkShareController;
+class NetworkShareFrame;
+class TableCampaignLink;
+class ModeSwitch;
+class FrameHost;
+class StagingPanelFrame;
+class PlayModeController;
 #ifdef INCLUDE_NETWORK_SUPPORT
 class NetworkController;
 #endif
@@ -54,7 +52,7 @@ namespace Ui {
 class MainWindow;
 }
 
-class MainWindow : public QMainWindow
+class MainWindow : public QMainWindow, public UndoTreeTarget
 {
     Q_OBJECT
 
@@ -63,6 +61,10 @@ public:
     ~MainWindow();
 
     static const int DEFAULT_MRU_FILE_COUNT = 10;
+
+    // UndoTreeTarget: the campaign tree's undo steps (add, delete, move)
+    virtual void releaseTreeObject(CampaignObjectBase* object) override;
+    virtual void showTreeChange(const QUuid& selectId) override;
 
 public slots:
     void newCampaign();
@@ -76,6 +78,8 @@ public slots:
     void openEncounter(QUuid id);
     void openCharacter(QUuid id);
     void openMonster(const QString& monsterClass);
+    // PLAY: shows the monster in staging and adds it to the back/forward history
+    void showMonsterInStaging(const QString& monsterClass);
     void openSpell(const QString& spellName);
     void openQuickref(const QString& quickRefSection);
 
@@ -97,6 +101,7 @@ public slots:
     void showNotes();
     void addNote();
     void showOverlays();
+    void showPublishTransitions();
     void editCurrentItem();
     void setCurrentItemIcon();
     void clearCurrentItemIcon();
@@ -111,16 +116,21 @@ public slots:
 
     void showPublishWindow(bool visible = true);
 
+    void setWorkspaceMode(int mode);
+    int getWorkspaceMode() const;
+
     void linkActivated(const QUrl & link);
 
     void readSpellbook();
     void handleSpellbookRead(const QString& spellbookFileName);
     void readQuickRef();
+    void updateDMScreen();
 
 signals:
     void campaignLoaded(Campaign* campaign);
-    void dispatchPublishImage(QImage img);
-    void dispatchPublishImage(QImage img, const QColor& color);
+    // rotation: how far img is already turned, so the Player's Window can turn its overlays to match
+    void dispatchPublishImage(QImage img, int rotation);
+    void dispatchPublishImage(QImage img, const QColor& color, int rotation);
 
     void cancelSelect();
 
@@ -131,6 +141,8 @@ signals:
     void openUsersGuide();
 
 protected:
+    // Undo/Redo keys in a field with nothing of its own to undo go to the window's Undo/Redo (the entry's history)
+    virtual bool eventFilter(QObject* watched, QEvent* event) override;
     virtual void showEvent(QShowEvent * event);
     virtual void closeEvent(QCloseEvent * event);
     virtual void resizeEvent(QResizeEvent *event);
@@ -146,7 +158,11 @@ protected:
     void dropEvent(QDropEvent *event);
 
     void setupRibbonBar();
-    void connectBattleView(bool toBattle);
+    void setupUndoRedo();
+    void updateUndoRedoToolTips();
+
+    void showSidePanels(bool show);
+    void storeSidePanelLayout();
 
     bool doSaveCampaign(QString defaultFile);
     void deleteCampaign();
@@ -172,6 +188,8 @@ protected slots:
     void updateClock();
     void handleCustomContextMenu(const QPoint& point);
     void handleTreeItemChanged(QStandardItem * item);
+    void handleTreeObjectDropped(const QUuid& objectId, const QUuid& oldParentId, int oldRow);
+    void handleFocusChanged(QWidget* oldWidget, QWidget* newWidget);
     void handleTreeItemSelected(const QModelIndex & current, const QModelIndex & previous);
     void handleTreeItemDoubleClicked(const QModelIndex & index);
     void handleTreeItemExpanded(const QModelIndex & index);
@@ -186,6 +204,7 @@ protected slots:
     void handleOpenCalendar();
     void handleOpenCountdown();
     void handleOpenGlobalSearch();
+    void handleShareNetworkClicked(bool checked, QWidget* anchor);
 
     void handleAutoSaveExpired();
     void handleAutoSaveChanged();
@@ -218,16 +237,17 @@ protected slots:
 
     QDialog* createDialog(QWidget* contents, const QSize& dlgSize = QSize());
 
-    void battleModelChanged(BattleDialogModel* model);
-    void activateObject(CampaignObjectBase* object);
-    void deactivateObject();
-    void activateWidget(int objectType, CampaignObjectBase* object = nullptr);
-    void setRibbonToType(int objectType);
+    void updateInitiativeButtons();
+    void updatePublishCornerButton();
 
 private:
     Ui::MainWindow *ui;
 
     PublishWindow* _pubWindow;
+    NetworkShareController* _networkShare;
+    NetworkShareFrame* _networkShareFrame;
+    TableCampaignLink* _tableCampaignLink;
+    QPointer<QWidget> _shareAnchor; // the Share button last clicked, to place the share panel
     QDialog* _dmScreenDlg;
     QDialog* _tableDlg;
     QuickRefFrame* _quickRefFrame;
@@ -239,7 +259,10 @@ private:
     GlobalSearchFrame* _globalSearchFrame;
     QDialog* _globalSearchDlg;
 
-    EncounterTextEdit* _encounterTextEdit;
+    FrameHost* _centralHost;   // the central pane's editor frames
+    FrameHost* _stagingHost;   // the staging panel's editor frames (PLAY)
+    StagingPanelFrame* _stagingPanel;
+    PlayModeController* _playController;
 
     CampaignTreeModel* _treeModel;
     CampaignTreeActiveStack* _activeItems;
@@ -264,25 +287,15 @@ private:
     QAction* _redoAction;
 
     bool _recoveryMode;
+    bool _treeRebuilding; // selection changes caused by rebuilding the campaign tree are ignored
+    int _workspaceMode; // DMHelper::WorkspaceMode
+    ModeSwitch* _modeSwitch;
+    bool _sidePanelsShown;
     bool _initialized;
     bool _dirty;
     int _animationFrameCount;
 
-    RibbonMain* _ribbon;
-    RibbonTabFile* _ribbonTabFile;
-    RibbonTabCampaign* _ribbonTabCampaign;
-    RibbonTabTools* _ribbonTabTools;
-    RibbonTabBattleMap* _ribbonTabBattleMap;
-    RibbonTabBattleView* _ribbonTabBattleView;
-    RibbonTabBattle* _ribbonTabBattle;
-    RibbonTabText* _ribbonTabText;
-    RibbonTabMap* _ribbonTabMap;
-    RibbonTabWorldMap* _ribbonTabWorldMap;
-    RibbonTabAudio* _ribbonTabAudio;
-
-    BattleFrame* _battleFrame;
-    MapFrame* _mapFrame;
-    CharacterTemplateFrame* _characterFrame;
+    ControlHub* _controlHub; // the ribbon tabs and their binding to the active editor frame
 };
 
 #endif // MAINWINDOW_H

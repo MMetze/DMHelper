@@ -4,6 +4,7 @@
 #include "overlaycounter.h"
 #include "overlaytimer.h"
 #include "dmconstants.h"
+#include "dmhstyle.h"
 #include <QHBoxLayout>
 #include <QDebug>
 
@@ -25,13 +26,13 @@ OverlayFrame::OverlayFrame(Overlay* overlay, QWidget *parent) :
     switch(_overlay->getOverlayType())
     {
         case DMHelper::OverlayType_Fear:
-            ui->lblIcon->setPixmap(QPixmap(":/img/data/hoodeyeless.png"));
+            ui->lblIcon->setPixmap(DMHStyle::themedPixmap(QString(":/img/data/hoodeyeless.png")));
             break;
         case DMHelper::OverlayType_Counter:
-            ui->lblIcon->setPixmap(QPixmap(":/img/data/icon_overlaycounter.png"));
+            ui->lblIcon->setPixmap(DMHStyle::themedPixmap(QString(":/img/data/icon_overlaycounter.png")));
             break;
         case DMHelper::OverlayType_Timer:
-            ui->lblIcon->setPixmap(QPixmap(":/img/data/icon_overlaytimer.png"));
+            ui->lblIcon->setPixmap(DMHStyle::themedPixmap(QString(":/img/data/icon_overlaytimer.png")));
             break;
         default:
             qDebug() << "[OverlayFrame] ERROR: unknown overlay type: " << _overlay->getOverlayType();
@@ -145,7 +146,7 @@ void OverlayFrame::handleScaleSpinChanged(qreal value)
 QString OverlayFrame::getStyleString(bool selected)
 {
     if(selected)
-        return QString("OverlayFrame{ background-color: rgb(64, 64, 64); }");
+        return QString("OverlayFrame{ background-color: palette(highlight); }");
     else
         return QString("OverlayFrame{ background-color: none; }");
 }

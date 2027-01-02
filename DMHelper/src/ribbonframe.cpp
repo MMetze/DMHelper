@@ -1,8 +1,17 @@
 #include "ribbonframe.h"
 #include <QLabel>
 #include <QAbstractButton>
+#include <QToolButton>
 #include <QGuiApplication>
 #include <QScreen>
+
+// Height of the ribbon tabs and of their buttons; the icons take 4/5 of it (35 px)
+static constexpr int RIBBON_BUTTON_SIZE = 44;
+// Tool buttons with a separate menu arrow are this much wider than high (numerator/denominator)
+static constexpr int RIBBON_MENU_BUTTON_WIDTH_NUMERATOR = 5;
+static constexpr int RIBBON_MENU_BUTTON_WIDTH_DENOMINATOR = 4;
+// Labelled button bars outside the ribbon: the bar height is this fraction of the available screen height
+static constexpr int RIBBON_SCREEN_HEIGHT_DIVISOR = 15;
 
 RibbonFrame::RibbonFrame(QWidget *parent) :
     QFrame(parent)
@@ -17,13 +26,22 @@ void RibbonFrame::showEvent(QShowEvent *event)
 {
     Q_UNUSED(event);
 
-    int ribbonHeight = getRibbonHeight();
-    if(ribbonHeight > 0)
-    {
-        setMinimumHeight(ribbonHeight);
-        setMaximumHeight(ribbonHeight);
-        resize(width(), ribbonHeight);
-    }
+    int ribbonHeight = getCompactRibbonHeight();
+    setMinimumHeight(ribbonHeight);
+    setMaximumHeight(ribbonHeight);
+    resize(width(), ribbonHeight);
+}
+
+void RibbonFrame::setStandardButtonSize(QAbstractButton& button, int frameHeight)
+{
+    int buttonWidth = frameHeight;
+    QToolButton* toolButton = qobject_cast<QToolButton*>(&button);
+    if((toolButton) && (toolButton->popupMode() == QToolButton::MenuButtonPopup))
+        buttonWidth = frameHeight * RIBBON_MENU_BUTTON_WIDTH_NUMERATOR / RIBBON_MENU_BUTTON_WIDTH_DENOMINATOR;
+
+    setWidgetSize(button, buttonWidth, frameHeight);
+    int iconSize = getIconSize(frameHeight, frameHeight);
+    button.setIconSize(QSize(iconSize, iconSize));
 }
 
 void RibbonFrame::setStandardButtonSize(QLabel& label, QAbstractButton& button, int frameHeight)
@@ -35,15 +53,6 @@ void RibbonFrame::setStandardButtonSize(QLabel& label, QAbstractButton& button, 
 
     setWidgetSize(label, newWidth, labelHeight);
     setButtonSize(button, newWidth, iconDim);
-}
-
-void RibbonFrame::setButtonSizeOnly(QLabel& label, QAbstractButton& button, int frameHeight)
-{
-    QFontMetrics metrics = label.fontMetrics();
-    int labelHeight = getLabelHeight(metrics, frameHeight);
-    int iconWidth = frameHeight - labelHeight;
-
-    setButtonSize(button, iconWidth, iconWidth);
 }
 
 void RibbonFrame::setLabelHeight(QLabel& label, int frameHeight)
@@ -62,6 +71,11 @@ void RibbonFrame::setLineHeight(QFrame& line, int frameHeight)
     line.setMaximumHeight(lineHeight);
 }
 
+int RibbonFrame::getCompactRibbonHeight()
+{
+    return RIBBON_BUTTON_SIZE;
+}
+
 int RibbonFrame::getRibbonHeight(int defaultHeight)
 {
     QScreen* primary = QGuiApplication::primaryScreen();
@@ -70,7 +84,7 @@ int RibbonFrame::getRibbonHeight(int defaultHeight)
 
     QSize screenSize = primary->availableSize();
 
-    return screenSize.height() / 15;
+    return screenSize.height() / RIBBON_SCREEN_HEIGHT_DIVISOR;
 }
 
 int RibbonFrame::getLabelHeight(QLabel& label, int frameHeight)

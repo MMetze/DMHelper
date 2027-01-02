@@ -1,39 +1,41 @@
 #include "ribbontabbattleview.h"
 #include "ui_ribbontabbattleview.h"
-#include <QDoubleValidator>
+#include <QActionGroup>
 #include <QMenu>
+#include <QPainter>
+
+// The pointer button shows the pointer image at this size
+static constexpr int RIBBON_VIEW_POINTER_ICON_SIZE = 40;
+// The text drawing tool has no image: its icon is a "T" drawn at this size, the letter filling this fraction of it
+static constexpr int TEXT_TOOL_ICON_SIZE = 64;
+static constexpr int TEXT_TOOL_LETTER_NUMERATOR = 4;
+static constexpr int TEXT_TOOL_LETTER_DENOMINATOR = 5;
 
 RibbonTabBattleView::RibbonTabBattleView(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabBattleView),
-    _isBattle(true)
+    _drawToolGroup(nullptr),
+    _drawTextAction(nullptr),
+    _drawLineType(Qt::SolidLine)
 {
     ui->setupUi(this);
-    setIsBattle(true);
 
     connect(ui->btnZoomIn, SIGNAL(clicked()), this, SIGNAL(zoomInClicked()));
     connect(ui->btnZoomOut, SIGNAL(clicked()), this, SIGNAL(zoomOutClicked()));
     connect(ui->btnZoomFull, SIGNAL(clicked()), this, SIGNAL(zoomFullClicked()));
     connect(ui->btnZoomSelect, SIGNAL(clicked(bool)), this, SIGNAL(zoomSelectClicked(bool)));
 
-    connect(ui->btnCameraCouple, SIGNAL(clicked(bool)), this, SIGNAL(cameraCoupleClicked(bool)));
-    connect(ui->btnCameraFullMap, SIGNAL(clicked(bool)), this, SIGNAL(cameraZoomClicked()));
-    connect(ui->btnCameraVisible, SIGNAL(clicked(bool)), this, SIGNAL(cameraVisibleClicked()));
-    connect(ui->btnCameraSelect, SIGNAL(clicked(bool)), this, SIGNAL(cameraSelectClicked(bool)));
     connect(ui->btnEditCamera, SIGNAL(clicked(bool)), this, SIGNAL(cameraEditClicked(bool)));
+    connect(ui->btnCameraFullMap, SIGNAL(clicked()), this, SIGNAL(cameraZoomClicked()));
+    connect(ui->btnCameraCouple, SIGNAL(clicked(bool)), this, SIGNAL(cameraCoupleClicked(bool)));
+    connect(ui->btnCameraVisible, SIGNAL(clicked()), this, SIGNAL(cameraVisibleClicked()));
+    connect(ui->btnCameraSelect, SIGNAL(clicked(bool)), this, SIGNAL(cameraSelectClicked(bool)));
 
     connect(ui->btnDistance, SIGNAL(clicked(bool)), this, SIGNAL(distanceClicked(bool)));
     connect(ui->btnFreeDistance, SIGNAL(clicked(bool)), this, SIGNAL(freeDistanceClicked(bool)));
 
     ui->btnLineColor->setRotationVisible(false);
     ui->btnLineColor->setColor(Qt::yellow);
-
-    connect(ui->btnHeight, SIGNAL(clicked()), this, SLOT(heightEdited()));
-    connect(ui->edtDistanceScale, &QLineEdit::textChanged, this, &RibbonTabBattleView::freeScaleEdited);
-    connect(ui->edtHeightDiff, SIGNAL(editingFinished()), this, SLOT(heightEdited()));
-    ui->edtHeightDiff->setValidator(new QDoubleValidator(-9999, 9999, 2, this));
-    ui->edtHeightDiff->setText(QString::number(0.0));
-    ui->edtDistanceScale->setValidator(new QIntValidator(this));
 
     QMenu* lineTypeMenu = new QMenu(this);
     RibbonTabBattleView_LineTypeAction* solidAction = new RibbonTabBattleView_LineTypeAction(QIcon(":/img/data/icon_pensolid.png"), QString("Solid Line"), Qt::SolidLine);
@@ -50,6 +52,52 @@ RibbonTabBattleView::RibbonTabBattleView(QWidget *parent) :
 
     connect(ui->btnPointer, SIGNAL(clicked(bool)), this, SIGNAL(pointerClicked(bool)));
     connect(ui->btnDraw, SIGNAL(clicked(bool)), this, SIGNAL(drawClicked(bool)));
+
+    // The drawing tool menu: one tool at a time, the button shows the selected tool
+    QMenu* drawToolMenu = new QMenu(this);
+    _drawToolGroup = new QActionGroup(this);
+    _drawToolGroup->setExclusive(true);
+    const QList<QPair<QAction*, DMHelper::DrawToolType>> drawTools = {
+        {drawToolMenu->addAction(QIcon(":/img/data/icon_freedistance.png"), tr("Path")), DMHelper::DrawToolType_Path},
+        {drawToolMenu->addAction(QIcon(":/img/data/icon_distance.png"), tr("Straight Line")), DMHelper::DrawToolType_Line},
+        {drawToolMenu->addAction(QIcon(":/img/data/icon_circle.png"), tr("Ellipse")), DMHelper::DrawToolType_Ellipse},
+        {drawToolMenu->addAction(QIcon(":/img/data/icon_square.png"), tr("Rectangle")), DMHelper::DrawToolType_Rect},
+        {drawToolMenu->addAction(createTextToolIcon(), tr("Text")), DMHelper::DrawToolType_Text},
+        {drawToolMenu->addAction(QIcon(":/img/data/icon_erase.png"), tr("Eraser")), DMHelper::DrawToolType_Eraser}};
+    for(const QPair<QAction*, DMHelper::DrawToolType>& drawTool : drawTools)
+    {
+        drawTool.first->setCheckable(true);
+        drawTool.first->setData(static_cast<int>(drawTool.second));
+        _drawToolGroup->addAction(drawTool.first);
+        if(drawTool.second == DMHelper::DrawToolType_Text)
+            _drawTextAction = drawTool.first;
+    }
+    drawTools.first().first->setChecked(true);
+    ui->btnDrawTool->setMenu(drawToolMenu);
+    connect(drawToolMenu, &QMenu::triggered, this, &RibbonTabBattleView::selectDrawToolAction);
+
+    // The drawing settings
+    ui->btnDrawColor->setRotationVisible(false);
+    ui->btnDrawFillColor->setRotationVisible(false);
+    ui->btnDrawFillColor->setColor(Qt::white);
+
+    QMenu* drawLineTypeMenu = new QMenu(this);
+    RibbonTabBattleView_LineTypeAction* drawSolidAction = new RibbonTabBattleView_LineTypeAction(QIcon(":/img/data/icon_pensolid.png"), QString("Solid Line"), Qt::SolidLine);
+    drawLineTypeMenu->addAction(drawSolidAction);
+    ui->btnDrawLineType->setIcon(drawSolidAction->icon());
+    drawLineTypeMenu->addAction(new RibbonTabBattleView_LineTypeAction(QIcon(":/img/data/icon_pendash.png"), QString("Dashed Line"), Qt::DashLine));
+    drawLineTypeMenu->addAction(new RibbonTabBattleView_LineTypeAction(QIcon(":/img/data/icon_pendot.png"), QString("Dotted Line"), Qt::DotLine));
+    drawLineTypeMenu->addAction(new RibbonTabBattleView_LineTypeAction(QIcon(":/img/data/icon_pendashdot.png"), QString("Dash Dot Line"), Qt::DashDotLine));
+    drawLineTypeMenu->addAction(new RibbonTabBattleView_LineTypeAction(QIcon(":/img/data/icon_pendashdotdot.png"), QString("Dash Dot Dot Line"), Qt::DashDotDotLine));
+    ui->btnDrawLineType->setMenu(drawLineTypeMenu);
+    connect(drawLineTypeMenu, &QMenu::triggered, this, &RibbonTabBattleView::selectDrawLineTypeAction);
+
+    connect(ui->btnDrawColor, &ColorPushButton::colorChanged, this, &RibbonTabBattleView::emitDrawSettings);
+    connect(ui->spinDrawWidth, &QSpinBox::valueChanged, this, &RibbonTabBattleView::emitDrawSettings);
+    connect(ui->chkDrawFill, &QCheckBox::toggled, this, &RibbonTabBattleView::emitDrawSettings);
+    connect(ui->btnDrawFillColor, &ColorPushButton::colorChanged, this, &RibbonTabBattleView::emitDrawSettings);
+    connect(ui->cmbDrawFont, &QFontComboBox::currentFontChanged, this, &RibbonTabBattleView::emitDrawSettings);
+    connect(ui->spinDrawFontSize, &QSpinBox::valueChanged, this, &RibbonTabBattleView::emitDrawSettings);
 }
 
 RibbonTabBattleView::~RibbonTabBattleView()
@@ -57,27 +105,44 @@ RibbonTabBattleView::~RibbonTabBattleView()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabBattleView::getPublishRibbon()
+QList<QWidget*> RibbonTabBattleView::getViewControls() const
 {
-    return ui->framePublish;
+    return {ui->btnPointer, ui->btnZoomIn, ui->btnZoomOut, ui->btnZoomFull, ui->btnZoomSelect};
 }
 
-bool RibbonTabBattleView::getIsBattle() const
+QList<QWidget*> RibbonTabBattleView::getCameraControls() const
 {
-    return _isBattle;
+    return {ui->btnEditCamera, ui->btnCameraFullMap, ui->btnCameraCouple, ui->btnCameraVisible, ui->btnCameraSelect};
 }
 
-void RibbonTabBattleView::setIsBattle(bool isBattle)
+QList<QWidget*> RibbonTabBattleView::getDrawControls() const
 {
-    if(_isBattle == isBattle)
-        return;
+    return {ui->btnDraw, ui->btnDrawTool};
+}
 
-    ui->btnHeight->setVisible(isBattle);
-    ui->edtHeightDiff->setVisible(isBattle);
-    ui->lblDistanceScale->setVisible(!isBattle);
-    ui->edtDistanceScale->setVisible(!isBattle);
+QList<QWidget*> RibbonTabBattleView::getDrawSettingsControls() const
+{
+    return {ui->btnDrawColor, ui->btnDrawLineType, ui->clusterDrawWidth, ui->clusterDrawFill, ui->clusterDrawFont};
+}
 
-    _isBattle = isBattle;
+QList<QWidget*> RibbonTabBattleView::getMeasureControls() const
+{
+    return {ui->btnDistance, ui->btnFreeDistance, ui->btnLineColor, ui->spinLineWidth, ui->btnLineType};
+}
+
+LayerDrawToolSettings RibbonTabBattleView::getDrawSettings() const
+{
+    QAction* toolAction = _drawToolGroup ? _drawToolGroup->checkedAction() : nullptr;
+    const DMHelper::DrawToolType toolType = toolAction ? static_cast<DMHelper::DrawToolType>(toolAction->data().toInt()) : DMHelper::DrawToolType_Path;
+
+    return LayerDrawToolSettings{toolType,
+                                 ui->btnDrawColor->getColor(),
+                                 ui->spinDrawWidth->value(),
+                                 _drawLineType,
+                                 ui->chkDrawFill->isChecked(),
+                                 ui->btnDrawFillColor->getColor(),
+                                 ui->cmbDrawFont->currentFont().family(),
+                                 ui->spinDrawFontSize->value()};
 }
 
 void RibbonTabBattleView::setGridLocked(bool locked)
@@ -111,16 +176,6 @@ void RibbonTabBattleView::setDistanceOn(bool checked)
 void RibbonTabBattleView::setFreeDistanceOn(bool checked)
 {
     ui->btnFreeDistance->setChecked(checked);
-}
-
-void RibbonTabBattleView::setDistance(const QString& distance)
-{
-    ui->edtMeasurement->setText(distance);
-}
-
-void RibbonTabBattleView::setDistanceScale(int scale)
-{
-    ui->edtDistanceScale->setText(QString::number(scale));
 }
 
 void RibbonTabBattleView::setDistanceLineType(int lineType)
@@ -159,79 +214,13 @@ void RibbonTabBattleView::setPointerFile(const QString& filename)
         pointerImage = QPixmap(":/img/data/arrow.png");
     }
 
-    QPixmap scaledPointer = pointerImage.scaled(40, 40, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    QPixmap scaledPointer = pointerImage.scaled(RIBBON_VIEW_POINTER_ICON_SIZE, RIBBON_VIEW_POINTER_ICON_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     ui->btnPointer->setIcon(QIcon(scaledPointer));
 }
 
 void RibbonTabBattleView::setDrawOn(bool checked)
 {
     ui->btnDraw->setChecked(checked);
-}
-
-void RibbonTabBattleView::showEvent(QShowEvent *event)
-{
-    RibbonFrame::showEvent(event);
-
-    int frameHeight = height();
-
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomIn, frameHeight);
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomOut, frameHeight);
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomFull, frameHeight);
-    setButtonSizeOnly(*ui->lblZoom, *ui->btnZoomSelect, frameHeight);
-    setLabelHeight(*ui->lblZoom, frameHeight);
-
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraCouple, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraFullMap, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraVisible, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnCameraSelect, frameHeight);
-    setButtonSizeOnly(*ui->lblCamera, *ui->btnEditCamera, frameHeight);
-    setLabelHeight(*ui->lblCamera, frameHeight);
-
-    setStandardButtonSize(*ui->lblDistance, *ui->btnDistance, frameHeight);
-    setStandardButtonSize(*ui->lblFreeDistance, *ui->btnFreeDistance, frameHeight);
-
-    QFontMetrics metrics = ui->lblDistance->fontMetrics();
-    int labelHeight = getLabelHeight(*ui->lblDistance, frameHeight);
-    int iconDim = height() - labelHeight;
-    int textWidth = metrics.maxWidth();
-
-    setStandardButtonSize(*ui->lblLineColor, *ui->btnLineColor, frameHeight);
-    int squareButtonSize = qMin(ui->btnLineColor->width(), iconDim);
-    int colorButtonSize = squareButtonSize * 3 / 4;
-
-    setWidgetSize(*ui->btnLineColor, colorButtonSize, colorButtonSize);
-    setWidgetSize(*ui->spinLineWidth, iconDim, iconDim);
-    setLabelHeight(*ui->lblLineWidth, frameHeight);
-    setStandardButtonSize(*ui->lblLineType, *ui->btnLineType, frameHeight);
-    setWidgetSize(*ui->btnLineType, squareButtonSize, squareButtonSize);
-
-    setStandardButtonSize(*ui->lblPointer, *ui->btnPointer, frameHeight);
-
-    setStandardButtonSize(*ui->lblDraw, *ui->btnDraw, frameHeight);
-
-    setLineHeight(*ui->line_1, frameHeight);
-    setLineHeight(*ui->line_2, frameHeight);
-    setLineHeight(*ui->line_3, frameHeight);
-    setLineHeight(*ui->line_4, frameHeight);
-
-    // Distance cluster
-    int halfIconSize = iconDim / 2;
-    int distanceWidth = qMax(metrics.horizontalAdvance(ui->lblDistanceScale->text()), halfIconSize);
-    setWidgetSize(*ui->lblMeasurement, distanceWidth, halfIconSize);
-    setWidgetSize(*ui->edtMeasurement, distanceWidth + (textWidth * 4), halfIconSize);
-    setButtonSize(*ui->btnHeight, distanceWidth, halfIconSize);
-    setWidgetSize(*ui->edtHeightDiff, distanceWidth + (textWidth * 4), halfIconSize);
-    setWidgetSize(*ui->lblDistanceScale, distanceWidth, halfIconSize);
-    setWidgetSize(*ui->edtDistanceScale, distanceWidth + (textWidth * 4), halfIconSize);
-    setWidgetSize(*ui->lblDistance2, distanceWidth + (textWidth * 4), labelHeight);
-}
-
-void RibbonTabBattleView::freeScaleEdited(const QString &text)
-{
-    bool ok = false;
-    int result = text.toInt(&ok);
-    if(ok)
-        emit distanceScaleChanged(result);
 }
 
 void RibbonTabBattleView::selectLineTypeAction(QAction* action)
@@ -249,21 +238,61 @@ void RibbonTabBattleView::selectLineTypeAction(QAction* action)
     emit distanceLineTypeChanged(lineTypeAction->getLineType());
 }
 
-void RibbonTabBattleView::heightEdited()
+void RibbonTabBattleView::selectDrawToolAction(QAction* action)
 {
-    bool ok = false;
-    qreal heightDiff = 0.0;
-    heightDiff = ui->edtHeightDiff->text().toDouble(&ok);
-    if(!ok)
-        heightDiff = 0.0;
+    if((!action) || (!action->isChecked()))
+        return;
 
-    emit heightChanged(ui->btnHeight->isChecked(), heightDiff);
+    ui->btnDrawTool->setIcon(action->icon());
+    emitDrawSettings();
 }
 
+void RibbonTabBattleView::selectDrawLineTypeAction(QAction* action)
+{
+    RibbonTabBattleView_LineTypeAction* lineTypeAction = dynamic_cast<RibbonTabBattleView_LineTypeAction*>(action);
+    if(!lineTypeAction)
+        return;
 
+    _drawLineType = static_cast<Qt::PenStyle>(lineTypeAction->getLineType());
+    ui->btnDrawLineType->setIcon(action->icon());
+    emitDrawSettings();
+}
 
+void RibbonTabBattleView::emitDrawSettings()
+{
+    emit drawSettingsChanged(getDrawSettings());
+}
 
+void RibbonTabBattleView::changeEvent(QEvent* event)
+{
+    RibbonFrame::changeEvent(event);
 
+    // The text tool's "T" is drawn in the text colour: redraw it for the new light or dark palette
+    if((event) && (event->type() == QEvent::PaletteChange) && (_drawTextAction))
+    {
+        _drawTextAction->setIcon(createTextToolIcon());
+        if(_drawTextAction->isChecked())
+            ui->btnDrawTool->setIcon(_drawTextAction->icon());
+    }
+}
+
+QIcon RibbonTabBattleView::createTextToolIcon() const
+{
+    QPixmap pixmap(TEXT_TOOL_ICON_SIZE, TEXT_TOOL_ICON_SIZE);
+    pixmap.fill(Qt::transparent);
+
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::TextAntialiasing);
+    QFont letterFont = font();
+    letterFont.setBold(true);
+    letterFont.setPixelSize(TEXT_TOOL_ICON_SIZE * TEXT_TOOL_LETTER_NUMERATOR / TEXT_TOOL_LETTER_DENOMINATOR);
+    painter.setFont(letterFont);
+    painter.setPen(palette().color(QPalette::ButtonText));
+    painter.drawText(pixmap.rect(), Qt::AlignCenter, QStringLiteral("T"));
+    painter.end();
+
+    return QIcon(pixmap);
+}
 
 RibbonTabBattleView_LineTypeAction::RibbonTabBattleView_LineTypeAction(const QIcon &icon, const QString &text, int lineType, QObject *parent) :
     QAction(icon, text, parent),
@@ -279,4 +308,3 @@ int RibbonTabBattleView_LineTypeAction::getLineType() const
 {
     return _lineType;
 }
-

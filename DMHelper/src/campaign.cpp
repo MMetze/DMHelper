@@ -14,9 +14,12 @@
 #include "overlaycounter.h"
 #include "overlayfear.h"
 #include "overlaytimer.h"
+#include "layerreference.h"
+#include "layerscene.h"
 #include <QDomDocument>
 #include <QDomElement>
 #include <QHash>
+#include <QSet>
 #include <QDebug>
 
 static int sanitizeTokenHealthBarMode(int mode)
@@ -25,6 +28,19 @@ static int sanitizeTokenHealthBarMode(int mode)
         return DMHelper::TokenHealthBarMode_Off;
 
     return mode;
+}
+
+static int sanitizePublishTransitionType(int type)
+{
+    if((type < DMHelper::PublishTransition_None) || (type > DMHelper::PublishTransition_Wipe))
+        return DMHelper::PublishTransition_None;
+
+    return type;
+}
+
+static int sanitizePublishTransitionDuration(int durationMs)
+{
+    return qBound(DMHelper::PUBLISH_TRANSITION_MIN_MS, durationMs, DMHelper::PUBLISH_TRANSITION_MAX_MS);
 }
 
 /*
@@ -88,6 +104,8 @@ Campaign::Campaign(const QString& campaignName, QObject *parent) :
     _lastMonster(),
     _fearCount(0),
     _tokenHealthBarMode(DMHelper::TokenHealthBarMode_Off),
+    _publishTransitionType(DMHelper::PublishTransition_None),
+    _publishTransitionDuration(DMHelper::PUBLISH_TRANSITION_DEFAULT_MS),
     _ruleset(),
     _batchChanges(false),
     _changesMade(false),
@@ -118,6 +136,7 @@ void Campaign::inputXML(const QDomElement &element, bool isImport)
     // backup before rewriting the file under the new format. Cleared after the
     // first successful save to avoid stacking duplicate backups.
     _loadedMajorVersion = majorVersion;
+    _loadedMinorVersion = minorVersion;
 
     // Load the ruleset; without this we can't load the rest of the campaign
     if(!_ruleset.isInitialized())
@@ -149,6 +168,9 @@ void Campaign::inputXML(const QDomElement &element, bool isImport)
     }
     _tokenHealthBarMode = sanitizeTokenHealthBarMode(tokenHealthBarMode);
 
+    _publishTransitionType = sanitizePublishTransitionType(element.attribute("publishTransition", QString::number(DMHelper::PublishTransition_None)).toInt());
+    _publishTransitionDuration = sanitizePublishTransitionDuration(element.attribute("publishTransitionMs", QString::number(DMHelper::PUBLISH_TRANSITION_DEFAULT_MS)).toInt());
+
     // Load the bulk of the campaign contents
     CampaignObjectBase::inputXML(element, isImport);
 
@@ -174,6 +196,9 @@ void Campaign::postProcessXML(const QDomElement &element, bool isImport)
 {
     internalPostProcessXML(element, isImport);
     CampaignObjectBase::postProcessXML(element, isImport);
+
+    // Every entry has its layers now: resolve the references to entries that come later in the file
+    resolveLayerReferences();
 
     // DEPRECATED v2.0
     // This is compatibility mode only to avoid an "unknown" node when importing an old-style campaign
@@ -223,6 +248,48 @@ void Campaign::beginBatchChanges()
     _batchChanges = true;
     _changesMade = false;
     _dirtyMade = false;
+}
+
+void Campaign::addUnresolvedLayerReference(LayerReference* reference)
+{
+    if((reference) && (!_unresolvedLayerReferences.contains(reference)))
+        _unresolvedLayerReferences.append(reference);
+}
+
+int Campaign::resolveLayerReferences()
+{
+    if(_unresolvedLayerReferences.isEmpty())
+        return 0;
+
+    // Taken first: nothing here may add to the list it walks
+    const QList<QPointer<LayerReference>> references = _unresolvedLayerReferences;
+    _unresolvedLayerReferences.clear();
+
+    int unresolved = 0;
+    QSet<LayerScene*> changedScenes;
+    for(const QPointer<LayerReference>& reference : references)
+    {
+        if(!reference)
+            continue;
+
+        // A reference can already be resolved here, by another one that points at it
+        if((reference->getReferenceLayer()) || (reference->resolveReference(this, true)))
+        {
+            if(reference->getLayerScene())
+                changedScenes.insert(reference->getLayerScene());
+        }
+        else
+        {
+            ++unresolved;
+        }
+    }
+
+    // The scene gave its layers their scale while the reference was still empty (LayerScene::postProcessXML)
+    for(LayerScene* scene : std::as_const(changedScenes))
+        scene->updateLayerScales();
+
+    qDebug() << "[Campaign] Resolved " << (references.count() - unresolved) << " of " << references.count() << " layer references to entries later in the file";
+    return unresolved;
 }
 
 void Campaign::endBatchChanges()
@@ -456,6 +523,16 @@ bool Campaign::getShowTokenHealthBars() const
     return _tokenHealthBarMode == DMHelper::TokenHealthBarMode_BothViews;
 }
 
+int Campaign::getPublishTransitionType() const
+{
+    return _publishTransitionType;
+}
+
+int Campaign::getPublishTransitionDuration() const
+{
+    return _publishTransitionDuration;
+}
+
 Ruleset& Campaign::getRuleset()
 {
     return _ruleset;
@@ -567,6 +644,19 @@ void Campaign::setShowTokenHealthBars(bool show)
     setTokenHealthBarMode(show ? DMHelper::TokenHealthBarMode_BothViews : DMHelper::TokenHealthBarMode_Off);
 }
 
+void Campaign::setPublishTransition(int type, int durationMs)
+{
+    type = sanitizePublishTransitionType(type);
+    durationMs = sanitizePublishTransitionDuration(durationMs);
+    if((type == _publishTransitionType) && (durationMs == _publishTransitionDuration))
+        return;
+
+    _publishTransitionType = type;
+    _publishTransitionDuration = durationMs;
+    emit publishTransitionChanged(_publishTransitionType, _publishTransitionDuration);
+    emit dirty();
+}
+
 bool Campaign::validateCampaignIds()
 {
     QList<QUuid> knownIds;
@@ -607,7 +697,16 @@ void Campaign::handleInternalDirty()
 
 QDomElement Campaign::createOutputXML(QDomDocument &doc)
 {
-    return doc.createElement("campaign");
+    return doc.createElement(CAMPAIGN_ELEMENT_NAME);
+}
+
+QDomElement Campaign::findCampaignElement(const QDomElement& root)
+{
+    QDomElement result = root.firstChildElement(CAMPAIGN_ELEMENT_NAME);
+    if(result.isNull())
+        result = root.firstChildElement(LEGACY_CAMPAIGN_ELEMENT_NAME);
+
+    return result;
 }
 
 void Campaign::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport)
@@ -632,6 +731,12 @@ void Campaign::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& 
     // Backward compatibility for older DMHelper versions.
     if(_tokenHealthBarMode == DMHelper::TokenHealthBarMode_BothViews)
         element.setAttribute("showTokenHealthBars", 1);
+
+    if(_publishTransitionType != DMHelper::PublishTransition_None)
+        element.setAttribute("publishTransition", _publishTransitionType);
+
+    if(_publishTransitionDuration != DMHelper::PUBLISH_TRANSITION_DEFAULT_MS)
+        element.setAttribute("publishTransitionMs", _publishTransitionDuration);
 
     if(_notes.count() > 0)
     {
@@ -767,6 +872,11 @@ bool Campaign::validateSingleId(QList<QUuid>& knownIds, CampaignObjectBase* base
 
 bool Campaign::isVersionCompatible(int majorVersion, int minorVersion) const
 {
+    return isVersionSupported(majorVersion, minorVersion);
+}
+
+bool Campaign::isVersionSupported(int majorVersion, int minorVersion)
+{
     if(majorVersion > DMHelper::CAMPAIGN_MAJOR_VERSION)
         return false;
 
@@ -775,4 +885,18 @@ bool Campaign::isVersionCompatible(int majorVersion, int minorVersion) const
         return false;
 
     return true;
+}
+
+bool Campaign::isVersionOlder(int majorVersion, int minorVersion)
+{
+    if(majorVersion <= 0)
+        return false;
+
+    return (majorVersion < DMHelper::CAMPAIGN_MAJOR_VERSION) ||
+           ((majorVersion == DMHelper::CAMPAIGN_MAJOR_VERSION) && (minorVersion < DMHelper::CAMPAIGN_MINOR_VERSION));
+}
+
+QString Campaign::currentVersionString()
+{
+    return QString("%1.%2").arg(DMHelper::CAMPAIGN_MAJOR_VERSION).arg(DMHelper::CAMPAIGN_MINOR_VERSION);
 }

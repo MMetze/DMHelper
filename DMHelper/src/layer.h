@@ -6,11 +6,13 @@
 #include <QRectF>
 #include <QDomElement>
 #include <QDir>
+#include <QVariantMap>
 #include "dmconstants.h"
 
 class Campaign;
 class LayerScene;
 class QGraphicsScene;
+class QGraphicsItem;
 class PublishGLRenderer;
 class PublishGLScene;
 
@@ -41,6 +43,11 @@ public:
     virtual bool hasSettings() const;
     virtual bool hasAudio() const;
 
+    // What editSettings can change, for undo: the values before and after the settings dialog. Empty for layers
+    // without settings. restoreSettingsState puts a state back the way the dialog applies it.
+    virtual QVariantMap getSettingsState() const;
+    virtual void restoreSettingsState(const QVariantMap& state);
+
     virtual DMHelper::LayerType getType() const = 0;
     virtual DMHelper::LayerType getFinalType() const;
     virtual Layer* getFinalLayer();
@@ -55,7 +62,15 @@ public:
     virtual void applyPosition(const QPoint& position) = 0;
     virtual void applySize(const QSize& size) = 0;
 
-public slots:    
+    // DM mirrors: a second DM view of this layer in another scene, for a reference to it (LayerReference) shown while
+    // the layer may be shown in its own scene too (in PLAY, a map in one pane and a battle built on it in the other).
+    // A layer has one DM item of its own, so it can't be in two scenes. The layer keeps its mirrors' picture, position
+    // and opacity in step with its own item; the reference sets their order and DM visibility. The default returns
+    // nullptr: the layer type has no mirror, and the reference shares the layer's own item instead.
+    virtual QGraphicsItem* dmCreateMirror(QGraphicsScene* scene);
+    virtual void dmDestroyMirror(QGraphicsItem* mirror);
+
+public slots:
     // DM Window Generic Interface
     virtual void dmInitialize(QGraphicsScene* scene);
     virtual void dmUninitialize() = 0;
@@ -102,6 +117,9 @@ signals:
 protected:
     // Layer Specific Interface
     virtual void internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport) override;
+
+    // Decodes a layer icon resource once and returns the shared image (stable cacheKey)
+    static QImage resourceIcon(const QString& resourcePath);
 
     LayerScene* _layerScene;
     QString _name;

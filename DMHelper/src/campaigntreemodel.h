@@ -33,6 +33,9 @@ public:
 signals:
     void campaignChanged(Campaign* campaign);
     void itemMoved(QStandardItem* movedItem);
+    // An entry was dragged to another place in the tree. The view removes the dragged rows only after the drop, so
+    // the entry's final row is known only once the event that dropped it is done.
+    void objectDropped(const QUuid& objectId, const QUuid& oldParentId, int oldRow);
 
 public slots:
     void setCampaign(Campaign* campaign);
@@ -52,6 +55,7 @@ protected:
     void updateCampaignEntries();
     QStandardItem* createTreeEntry(CampaignObjectBase* object, QStandardItem* parentEntry);
     void addTreeEntry(CampaignTreeItem* objectEntry, QStandardItem* parentEntry);
+    static void updateToolTip(CampaignTreeItem* item, CampaignObjectBase* object);
     void validateChildStructure(QStandardItem* parentItem);
     void validateIndividualChild(QStandardItem* parentItem, int row);
     void validateIndividualChild(QStandardItem* parentItem, QStandardItem* childItem);

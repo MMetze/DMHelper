@@ -13,6 +13,8 @@ class BattleDialogModelMonsterClass;
 class BattleDialogModelCharacter;
 class QAbstractGraphicsShapeItem;
 class QMimeData;
+class MapMarkerGraphicsItem;
+class UndoMarker;
 
 class BattleDialogGraphicsScene : public CameraScene
 {
@@ -41,6 +43,7 @@ public:
     QGraphicsSimpleTextItem* getDistanceText() const;
 
     QGraphicsItem* findTopObject(const QPointF &pos);
+    MapMarkerGraphicsItem* findMarkerItem(const QPointF &pos);
     BattleDialogModelObject* getFinalObjectFromItem(QGraphicsItem* item);
 
     bool handleMouseDoubleClickEvent(QGraphicsSceneMouseEvent *mouseEvent);
@@ -51,8 +54,8 @@ public:
     QPointF getViewportCenter();
 
 public slots:
-    void setDistanceHeight(qreal heightDelta);
-    void setDistanceScale(int scale);
+    void setDistanceScale(qreal gridScale); // the battle's grid scale, used when it has no grid layer
+    void applyDistanceScale();
     void setDistanceLineColor(const QColor& color);
     void setDistanceLineType(int lineType);
     void setDistanceLineWidth(int lineWidth);
@@ -79,6 +82,9 @@ signals:
     void addEffectObjectFile(const QString& filename);
     void addMonsterImageFile(const QString& filename, const QPointF& position);
     void castSpell();
+    void addMarker(const QPointF& position);
+    void editMarker(UndoMarker* marker);
+    void deleteMarker(UndoMarker* marker);
 
     void effectChanged(QGraphicsItem* effect);
     void applyEffect(QGraphicsItem* effect);
@@ -103,6 +109,18 @@ signals:
     void itemMoved(QGraphicsPixmapItem* item, bool* result);
     void itemMouseUp(QGraphicsPixmapItem* item);
     void itemMouseDoubleClick(QGraphicsPixmapItem* item);
+
+    // Any mouse press and release in the scene, before the scene handles it: whatever moved in between is one undo step
+    void mouseGestureStarted();
+    void mouseGestureFinished();
+
+    // The DM confirmed deleting these effects (context menu or Delete key); the frame removes them
+    void effectsRemoveRequested(const QList<BattleDialogModelEffect*>& effects);
+
+    // The effect settings dialog was confirmed: emitted just before and just after its values are applied to the
+    // effects (the frame records them for undo)
+    void effectsAboutToBeEdited(const QList<BattleDialogModelEffect*>& effects);
+    void effectsEdited(const QList<BattleDialogModelEffect*>& effects);
 
     void itemChangeLayer(BattleDialogModelObject* effect);
     void itemLink(BattleDialogModelObject* item);
@@ -198,6 +216,7 @@ protected:
 
     QString _selectedIcon;
     int _selectionCount;
+    qreal _gridDistanceScale;
 
     BattleDialogGraphicsSceneMouseHandlerDistance _distanceMouseHandler;
     BattleDialogGraphicsSceneMouseHandlerFreeDistance _freeDistanceMouseHandler;

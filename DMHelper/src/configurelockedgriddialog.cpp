@@ -5,13 +5,14 @@
 #include "gridconfig.h"
 #include "gridsizer.h"
 #include "ribbontabbattlemap.h"
+#include "dmhstyle.h"
 #include <QGraphicsScene>
 #include <QScreen>
 #include <QMenu>
 #include <QDebug>
 
 const int CONFIGURE_GRID_DEFAULT_ANGLE = 50;
-static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 0.5;
+static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 1.0; // The whole 5x5 sizer may span the map's shorter side
 static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
 
 ConfigureLockedGridDialog::ConfigureLockedGridDialog(QWidget *parent) :
@@ -58,7 +59,7 @@ ConfigureLockedGridDialog::ConfigureLockedGridDialog(QWidget *parent) :
     _grid = new Grid(_scene, QRect());
 
     _gridSizer = new GridSizer(DMHelper::STARTING_GRID_SCALE, false);
-    _gridSizer->setPenColor(QColor(115, 18, 0));
+    _gridSizer->setPenColor(DMHStyle::flameDark()); // the darker flame colour stands out on the grey sizer
     _gridSizer->setPenWidth(3);
     _gridSizer->setBackgroundColor(QColor(160,160,160,204));
     _scene->addItem(_gridSizer);

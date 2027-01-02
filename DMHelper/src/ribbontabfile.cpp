@@ -2,6 +2,9 @@
 #include "ui_ribbontabfile.h"
 #include <QMenu>
 
+// The recent-campaigns arrow under the Open button takes this fraction of the ribbon height
+static constexpr int RIBBON_FILE_RECENT_HEIGHT_DIVISOR = 4;
+
 RibbonTabFile::RibbonTabFile(QWidget *parent) :
     RibbonFrame(parent),
     ui(new Ui::RibbonTabFile),
@@ -18,6 +21,14 @@ RibbonTabFile::RibbonTabFile(QWidget *parent) :
     connect(ui->btnSaveAs, SIGNAL(clicked(bool)), this, SIGNAL(saveAsClicked()));
     connect(ui->btnClose, SIGNAL(clicked(bool)), this, SIGNAL(closeClicked()));
 
+    connect(ui->btnBestiary, &QAbstractButton::clicked, this, &RibbonTabFile::bestiaryClicked);
+    connect(ui->btnSpellbook, &QAbstractButton::clicked, this, &RibbonTabFile::spellbookClicked);
+    connect(ui->btnSoundboard, &QAbstractButton::clicked, this, &RibbonTabFile::soundboardClicked);
+    connect(ui->btnScreen, &QAbstractButton::clicked, this, &RibbonTabFile::screenClicked);
+    connect(ui->btnTables, &QAbstractButton::clicked, this, &RibbonTabFile::tablesClicked);
+    connect(ui->btnQuickRef, &QAbstractButton::clicked, this, &RibbonTabFile::referenceClicked);
+    connect(ui->btnMapManager, &QAbstractButton::clicked, this, &RibbonTabFile::mapManagerClicked);
+
     connect(ui->btnUsersGuide, SIGNAL(clicked(bool)), this, SIGNAL(userGuideClicked()));
     connect(ui->btnGettingStarted, SIGNAL(clicked(bool)), this, SIGNAL(gettingStartedClicked()));
     connect(ui->btnPreferences, SIGNAL(clicked(bool)), this, SIGNAL(optionsClicked()));
@@ -31,14 +42,19 @@ RibbonTabFile::~RibbonTabFile()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabFile::getPublishRibbon()
-{
-    return nullptr;
-}
-
 QMenu* RibbonTabFile::getMRUMenu() const
 {
     return _mruMenu;
+}
+
+void RibbonTabFile::setReferenceVisible(bool visible)
+{
+    ui->btnQuickRef->setVisible(visible);
+}
+
+void RibbonTabFile::setScreenVisible(bool visible)
+{
+    ui->btnScreen->setVisible(visible);
 }
 
 void RibbonTabFile::showEvent(QShowEvent *event)
@@ -47,28 +63,34 @@ void RibbonTabFile::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    setStandardButtonSize(*ui->lblNew, *ui->btnNew, frameHeight);
-    setStandardButtonSize(*ui->lblOpen, *ui->btnOpen, frameHeight);
-    setStandardButtonSize(*ui->lblSave, *ui->btnSave, frameHeight);
-    setStandardButtonSize(*ui->lblSaveAs, *ui->btnSaveAs, frameHeight);
+    setStandardButtonSize(*ui->btnNew, frameHeight);
+    setStandardButtonSize(*ui->btnOpen, frameHeight);
+    setStandardButtonSize(*ui->btnSave, frameHeight);
+    setStandardButtonSize(*ui->btnSaveAs, frameHeight);
     setLineHeight(*ui->line, frameHeight);
-    setStandardButtonSize(*ui->lblClose, *ui->btnClose, frameHeight);
+    setStandardButtonSize(*ui->btnClose, frameHeight);
 
-    int openIconHeight = ui->btnOpen->iconSize().height();
-    int mruHeight = height() - ui->lblOpen->height() - openIconHeight;
-    ui->btnRecent->setMinimumHeight(mruHeight);
-    ui->btnRecent->setMaximumHeight(mruHeight);
-    ui->btnRecent->setMinimumWidth(ui->btnOpen->width());
-    ui->btnRecent->setMaximumWidth(ui->btnOpen->width());
-    ui->btnOpen->setMinimumHeight(openIconHeight);
-    ui->btnOpen->setMaximumHeight(openIconHeight);
+    setLineHeight(*ui->lineTools, frameHeight);
+    setStandardButtonSize(*ui->btnBestiary, frameHeight);
+    setStandardButtonSize(*ui->btnSpellbook, frameHeight);
+    setStandardButtonSize(*ui->btnSoundboard, frameHeight);
+    setStandardButtonSize(*ui->btnScreen, frameHeight);
+    setStandardButtonSize(*ui->btnTables, frameHeight);
+    setStandardButtonSize(*ui->btnQuickRef, frameHeight);
+    setStandardButtonSize(*ui->btnMapManager, frameHeight);
 
-    setStandardButtonSize(*ui->lblUsersGuide, *ui->btnUsersGuide, frameHeight);
-    setStandardButtonSize(*ui->lblGettingStarted, *ui->btnGettingStarted, frameHeight);
-    setStandardButtonSize(*ui->lblPreferences, *ui->btnPreferences, frameHeight);
-    setStandardButtonSize(*ui->lblCheckForUpdates, *ui->btnCheckForUpdates, frameHeight);
-    setStandardButtonSize(*ui->lblHelp, *ui->btnHelp, frameHeight);
-    setStandardButtonSize(*ui->lblAbout, *ui->btnAbout, frameHeight);
+    // Open shares its column with the recent-campaigns arrow underneath
+    int mruHeight = frameHeight / RIBBON_FILE_RECENT_HEIGHT_DIVISOR;
+    int openHeight = frameHeight - mruHeight;
+    setButtonSize(*ui->btnOpen, frameHeight, openHeight);
+    setWidgetSize(*ui->btnRecent, frameHeight, mruHeight);
+
+    setStandardButtonSize(*ui->btnUsersGuide, frameHeight);
+    setStandardButtonSize(*ui->btnGettingStarted, frameHeight);
+    setStandardButtonSize(*ui->btnPreferences, frameHeight);
+    setStandardButtonSize(*ui->btnCheckForUpdates, frameHeight);
+    setStandardButtonSize(*ui->btnHelp, frameHeight);
+    setStandardButtonSize(*ui->btnAbout, frameHeight);
 }
 
 void RibbonTabFile::showMRUMenu()

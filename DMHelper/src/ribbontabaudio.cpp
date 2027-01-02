@@ -1,7 +1,12 @@
 #include "ribbontabaudio.h"
 #include "dmconstants.h"
+#include "dmhstyle.h"
 #include "audiotrack.h"
 #include "ui_ribbontabaudio.h"
+#include <QtMath>
+
+// The volume slider's steps for a volume of 0..1
+static constexpr float VOLUME_SLIDER_STEPS = 100.f;
 
 RibbonTabAudio::RibbonTabAudio(QWidget *parent) :
     RibbonFrame(parent),
@@ -30,11 +35,6 @@ RibbonTabAudio::~RibbonTabAudio()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabAudio::getPublishRibbon()
-{
-    return ui->framePublish;
-}
-
 void RibbonTabAudio::setTrackType(int type)
 {
     if(type == _trackType)
@@ -45,20 +45,20 @@ void RibbonTabAudio::setTrackType(int type)
     switch(_trackType)
     {
         case DMHelper::AudioType_Syrinscape:
-            ui->lblAudioType->setPixmap(QPixmap(QString(":/img/data/icon_syrinscape.png")));
+            ui->lblAudioType->setPixmap(DMHStyle::themedPixmap(QString(":/img/data/icon_syrinscape.png")));
             ui->btnRepeat->setEnabled(false);
             ui->btnMute->setEnabled(false);
             ui->sliderVolume->setEnabled(false);
             break;
         case DMHelper::AudioType_Youtube:
-            ui->lblAudioType->setPixmap(QPixmap(QString(":/img/data/icon_playerswindow.png")));
+            ui->lblAudioType->setPixmap(DMHStyle::themedPixmap(QString(":/img/data/icon_playerswindow.png")));
             ui->btnRepeat->setEnabled(true);
             ui->btnMute->setEnabled(true);
             ui->sliderVolume->setEnabled(true);
             break;
         case DMHelper::AudioType_File:
         default:
-            ui->lblAudioType->setPixmap(QPixmap(QString(":/img/data/icon_soundboard.png")));
+            ui->lblAudioType->setPixmap(DMHStyle::themedPixmap(QString(":/img/data/icon_soundboard.png")));
             ui->btnRepeat->setEnabled(true);
             ui->btnMute->setEnabled(true);
             ui->sliderVolume->setEnabled(true);
@@ -97,12 +97,13 @@ void RibbonTabAudio::setMute(bool checked)
 
 void RibbonTabAudio::setVolume(float volume)
 {
-    ui->sliderVolume->setValue(static_cast<int>(volume * 100.f));
+    // Rounded, not cut off: showing a volume of 0.57 must not move the slider to 56 (and change the track)
+    ui->sliderVolume->setValue(qRound(volume * VOLUME_SLIDER_STEPS));
 }
 
 void RibbonTabAudio::handleVolumeChanged(int volume)
 {
-    emit volumeChanged(static_cast<float>(volume) / 100.f);
+    emit volumeChanged(static_cast<float>(volume) / VOLUME_SLIDER_STEPS);
 }
 
 void RibbonTabAudio::showEvent(QShowEvent *event)
@@ -111,18 +112,16 @@ void RibbonTabAudio::showEvent(QShowEvent *event)
 
     int frameHeight = height();
 
-    QFontMetrics metrics = ui->lblPlay->fontMetrics();
-    int labelHeight = getLabelHeight(metrics, frameHeight);
-    int iconDim = frameHeight - labelHeight;
+    int iconDim = getIconSize(frameHeight, frameHeight);
     setWidgetSize(*ui->lblAudioType, iconDim, iconDim);
 
     setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->lblPlay, *ui->btnPlay, frameHeight);
-    setStandardButtonSize(*ui->lblPause, *ui->btnPause, frameHeight);
-    setStandardButtonSize(*ui->lblStop, *ui->btnStop, frameHeight);
+    setStandardButtonSize(*ui->btnPlay, frameHeight);
+    setStandardButtonSize(*ui->btnPause, frameHeight);
+    setStandardButtonSize(*ui->btnStop, frameHeight);
     setLineHeight(*ui->line, frameHeight);
-    setStandardButtonSize(*ui->lblRepeat, *ui->btnRepeat, frameHeight);
-    setStandardButtonSize(*ui->lblMute, *ui->btnMute, frameHeight);
+    setStandardButtonSize(*ui->btnRepeat, frameHeight);
+    setStandardButtonSize(*ui->btnMute, frameHeight);
 }
 
 void RibbonTabAudio::updateButtonStatus()

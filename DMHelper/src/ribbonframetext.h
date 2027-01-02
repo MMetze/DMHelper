@@ -15,7 +15,9 @@ public:
     explicit RibbonFrameText(QWidget *parent = nullptr);
     ~RibbonFrameText();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
+    // For the toolbox (nullptr: a separator line): the font, size and colour; the style and alignment buttons
+    QList<QWidget*> getFontControls() const;
+    QList<QWidget*> getStyleControls() const;
 
 public slots:
     void setColor(const QColor& color);

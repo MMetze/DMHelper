@@ -2,14 +2,18 @@
 #define RIBBONTABBATTLEVIEW_H
 
 #include "ribbonframe.h"
+#include "layerdrawengine.h"
 #include <QAction>
+#include <QList>
 
 namespace Ui {
 class RibbonTabBattleView;
 }
 
-class PublishButtonRibbon;
+class QActionGroup;
 
+// The view, camera, drawing and measuring controls of maps and battles. No longer a tab of its own:
+// ControlGroupManager places its controls in the Map tab or the toolbox.
 class RibbonTabBattleView : public RibbonFrame
 {
     Q_OBJECT
@@ -18,12 +22,21 @@ public:
     explicit RibbonTabBattleView(QWidget *parent = nullptr);
     ~RibbonTabBattleView();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
+    // Pointer and zoom
+    QList<QWidget*> getViewControls() const;
+    // Edit camera and the four camera presets
+    QList<QWidget*> getCameraControls() const;
+    // Draw and the drawing tool menu
+    QList<QWidget*> getDrawControls() const;
+    // The drawing settings: colour, line type and width, fill, font
+    QList<QWidget*> getDrawSettingsControls() const;
+    // Distance line and path, and the line colour, width and style
+    QList<QWidget*> getMeasureControls() const;
 
-    bool getIsBattle() const;
+    // The drawing tool and its settings, as the Draw controls show them
+    LayerDrawToolSettings getDrawSettings() const;
 
 public slots:
-    void setIsBattle(bool isBattle);
     void setGridLocked(bool locked);
 
     void setZoomSelect(bool checked);
@@ -32,8 +45,6 @@ public slots:
 
     void setDistanceOn(bool checked);
     void setFreeDistanceOn(bool checked);
-    void setDistance(const QString& distance);
-    void setDistanceScale(int scale);
 
     void setDistanceLineType(int lineType);
     void setDistanceLineColor(const QColor& color);
@@ -58,8 +69,6 @@ signals:
 
     void distanceClicked(bool checked);
     void freeDistanceClicked(bool);
-    void distanceScaleChanged(int scale);
-    void heightChanged(bool checked, qreal height);
 
     void distanceLineTypeChanged(int lineType);
     void distanceLineColorChanged(const QColor& color);
@@ -68,19 +77,25 @@ signals:
     void pointerClicked(bool checked);
 
     void drawClicked(bool checked);
+    void drawSettingsChanged(const LayerDrawToolSettings& settings);
 
 protected:
-    virtual void showEvent(QShowEvent *event) override;
+    virtual void changeEvent(QEvent* event) override;
 
 protected slots:
-    void freeScaleEdited(const QString &text);
     void selectLineTypeAction(QAction* action);
-    void heightEdited();
+    void selectDrawToolAction(QAction* action);
+    void selectDrawLineTypeAction(QAction* action);
+    void emitDrawSettings();
 
 private:
+    QIcon createTextToolIcon() const;
+
     Ui::RibbonTabBattleView *ui;
 
-    bool _isBattle;
+    QActionGroup* _drawToolGroup;
+    QAction* _drawTextAction;
+    Qt::PenStyle _drawLineType;
 };
 
 class RibbonTabBattleView_LineTypeAction : public QAction

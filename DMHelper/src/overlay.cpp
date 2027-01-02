@@ -1,4 +1,5 @@
 #include "overlay.h"
+#include "dmhstyle.h"
 #include <QDomElement>
 #include <QImage>
 #include <QFont>
@@ -209,7 +210,7 @@ QImage Overlay::textToImage(const QString& text)
     QPainter p(&resultImage);
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(QPen(Qt::white, 5));
-        p.setBrush(QColor(115, 18, 0));
+        p.setBrush(DMHStyle::flameOrange());
 
         // Translate so that text fits fully inside the image (since bounds may start <0)
         p.translate(-bounds.topLeft() + QPointF(2.f, 2.f));

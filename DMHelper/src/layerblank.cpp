@@ -14,6 +14,9 @@ int LayerBlank::_shaderModelMatrixRGBColorBlank = -1;
 int LayerBlank::_shaderProjectionMatrixRGBColorBlank = -1;
 int LayerBlank::_shaderRGBColorBlank = -1;
 
+// Key of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_COLOR = "color";
+
 LayerBlank::LayerBlank(const QString& name, const QColor& color, int order, QObject *parent) :
     Layer(name, order, parent),
     _graphicsItem(nullptr),
@@ -42,12 +45,25 @@ QRectF LayerBlank::boundingRect() const
 
 QImage LayerBlank::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_rectangle.png");
+    return resourceIcon(QString(":/img/data/icon_rectangle.png"));
 }
 
 bool LayerBlank::hasSettings() const
 {
     return true;
+}
+
+QVariantMap LayerBlank::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLOR), _color);
+    return state;
+}
+
+void LayerBlank::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.contains(QString::fromLatin1(SETTINGS_KEY_COLOR)))
+        applyColor(state.value(QString::fromLatin1(SETTINGS_KEY_COLOR)).value<QColor>());
 }
 
 DMHelper::LayerType LayerBlank::getType() const
@@ -225,20 +241,26 @@ void LayerBlank::editSettings()
     dlg->setMapSize(getSize());
     dlg->enableSizeEditing(false);
 
-    if((dlg->exec() == QDialog::Accepted) && (dlg->getMapColor() != _color))
-    {
-        _color = dlg->getMapColor();
-        if(_graphicsItem)
-        {
-            QGraphicsRectItem* rectItem = static_cast<QGraphicsRectItem*>(_graphicsItem);
-            if(rectItem)
-                rectItem->setBrush(QBrush(_color));
-        }
-
-        emit dirty();
-    }
+    if(dlg->exec() == QDialog::Accepted)
+        applyColor(dlg->getMapColor());
 
     dlg->deleteLater();
+}
+
+void LayerBlank::applyColor(const QColor& color)
+{
+    if(color == _color)
+        return;
+
+    _color = color;
+    if(_graphicsItem)
+    {
+        QGraphicsRectItem* rectItem = static_cast<QGraphicsRectItem*>(_graphicsItem);
+        if(rectItem)
+            rectItem->setBrush(QBrush(_color));
+    }
+
+    emit dirty();
 }
 
 void LayerBlank::internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport)
@@ -284,7 +306,7 @@ bool LayerBlank::createShadersGL()
     if(!success)
     {
         f->glGetShaderInfoLog(vertexShaderRGB, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[LayerBlank] ERROR::SHADER::VERTEX::COMPILATION_FAILED: " << infoLog;
         return false;
     }
 
@@ -305,7 +327,7 @@ bool LayerBlank::createShadersGL()
     if(!success)
     {
         f->glGetShaderInfoLog(fragmentShaderRGB, 512, NULL, infoLog);
-        qDebug() << "[PublishGLMapRenderer] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
+        qDebug() << "[LayerBlank] ERROR::SHADER::FRAGMENT::COMPILATION_FAILED: " << infoLog;
         return false;
     }
 

@@ -4,7 +4,7 @@
 #include <QFrame>
 
 class QLabel;
-class QCheckBox;
+class QAbstractButton;
 class QFrame;
 
 namespace Ui {
@@ -12,7 +12,7 @@ class CombatantWidgetBase;
 }
 
 // Shared shell for in-battle combatant rows. Provides the common chrome
-// (icon, visible/known/done checkboxes) plus a host frame into which the
+// (icon, visible/known/done toggle buttons) plus a host frame into which the
 // per-combatant template content is loaded. Pure container - no behaviour.
 class CombatantWidgetBase : public QFrame
 {
@@ -23,10 +23,9 @@ public:
 
     QFrame* contentFrame() const;
     QLabel* iconLabel() const;
-    QCheckBox* knownCheckbox() const;
-    QCheckBox* visibleCheckbox() const;
-    QCheckBox* doneCheckbox() const;
-    QLabel* doneIconLabel() const;
+    QAbstractButton* knownCheckbox() const;
+    QAbstractButton* visibleCheckbox() const;
+    QAbstractButton* doneCheckbox() const;
 
 private:
     Ui::CombatantWidgetBase* ui;

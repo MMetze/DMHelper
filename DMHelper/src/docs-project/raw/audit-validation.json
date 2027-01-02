@@ -1,0 +1,21 @@
+{
+  "baseline": "398d167f9f0d3c6aee720c3047160b445100715e",
+  "registered_local_cpp": 336,
+  "on_disk_local_cpp": 338,
+  "registered_archived_shared_cpp": 14,
+  "unregistered_local_cpp": [
+    "characterframe.cpp",
+    "mapvideothumbnailgrabber.cpp"
+  ],
+  "implementation_definitions": 6482,
+  "feature_ids_by_section": {
+    "application-audit": 23,
+    "campaign-audit": 19,
+    "combat-audit": 52,
+    "maps-audit": 68,
+    "rules-audit": 132
+  },
+  "crosswalk_feature_rows": 294,
+  "link_issues": [],
+  "runtime_tests_executed": false
+}

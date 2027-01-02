@@ -2,6 +2,7 @@
 #include "ui_layerframe.h"
 #include "layer.h"
 #include "layervideo.h"
+#include "layerimage.h"
 
 LayerFrame::LayerFrame(Layer& layer, QWidget *parent) :
     QFrame(parent),
@@ -35,7 +36,7 @@ LayerFrame::LayerFrame(Layer& layer, QWidget *parent) :
 
     connect(ui->sliderOpacity, &QSlider::valueChanged, this, &LayerFrame::handleOpacityChanged);
     connect(ui->spinOpacity, &QSpinBox::editingFinished, this, &LayerFrame::handleOpacityChanged);
-    connect(ui->btnSettings, &QAbstractButton::clicked, &layer, &Layer::editSettings);
+    connect(ui->btnSettings, &QAbstractButton::clicked, this, [this](){ emit selectMe(this); emit settingsRequested(this); });
     connect(ui->spinX, &QSpinBox::editingFinished, this, &LayerFrame::handleXChanged);
     connect(ui->spinY, &QSpinBox::editingFinished, this, &LayerFrame::handleYChanged);
     connect(ui->spinWidth, &QSpinBox::editingFinished, this, &LayerFrame::handleWidthChanged);
@@ -57,6 +58,13 @@ LayerFrame::LayerFrame(Layer& layer, QWidget *parent) :
         ui->spinY->setEnabled(false);
         ui->spinWidth->setEnabled(false);
         ui->spinHeight->setEnabled(false);
+    }
+    else if(layer.getType() == DMHelper::LayerType_Image)
+    {
+        // Changing, reloading or colorizing the image from the layer settings updates the preview
+        LayerImage* layerImage = dynamic_cast<LayerImage*>(&layer);
+        if(layerImage)
+            connect(layerImage, &LayerImage::imageChanged, this, &LayerFrame::updateLayerData);
     }
     else if(layer.getFinalType() == DMHelper::LayerType_Tokens)
     {
@@ -367,7 +375,7 @@ bool LayerFrame::eventFilter(QObject *obj, QEvent *event)
 QString LayerFrame::getStyleString(bool selected)
 {
     if(selected)
-        return QString("LayerFrame{ background-color: rgb(64, 64, 64); }");
+        return QString("LayerFrame{ background-color: palette(highlight); }");
     else
         return QString("LayerFrame{ background-color: none; }");
 }

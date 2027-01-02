@@ -4,3 +4,4 @@
 *.lib   -text
 *.a     -text
 *.dat   -text
+*.sh    text eol=lf

@@ -59,6 +59,8 @@ signals:
 
     void selectMe(LayerFrame* me);
     void refreshPlayer();
+    // The layer's settings button: the dialog opens the layer's settings (and records them for undo)
+    void settingsRequested(LayerFrame* me);
 
 protected slots:
     void handleLinkUp(bool checked);

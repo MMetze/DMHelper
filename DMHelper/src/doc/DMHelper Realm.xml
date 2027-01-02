@@ -1,133 +1,305 @@
 <!DOCTYPE DMHelperXML>
 <root>
- <campaign _baseID="{05505a84-851a-40a3-8cb3-31acdb1f2369}" calendar="Gregorian" date="01/01/0000" expanded="1" lastElement="{bd47156b-b2f7-4f56-9897-2bfc35e9e8e9}" majorVersion="3" minorVersion="0" name="DMHelper Realm" row="-1" time="0">
-  <ruleset _baseID="{e0da6951-0f02-4abe-9ecc-d2d308de4fc1}" combatantframedata="" combatantframeui="" expanded="1" lairactionui="" name="DnD 5e 2014" row="-1"/>
-  <soundboard/>
-  <entry-object _baseID="{92a827ef-4552-4708-8765-0e8cfb8c38f9}" animated="0" expanded="1" imageFile="" name="Notes" row="0" scrollSpeed="25" textWidth="100" translated="0">
-   <text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<campaign-v3 _baseID="{05505a84-851a-40a3-8cb3-31acdb1f2369}" calendar="Gregorian" date="01/01/0000" expanded="1" lastElement="{92a827ef-4552-4708-8765-0e8cfb8c38f9}" majorVersion="3" minorVersion="1" name="DMHelper Realm" publishTransition="2" row="-1" time="0">
+<ruleset _baseID="{e0da6951-0f02-4abe-9ecc-d2d308de4fc1}" combatantframedata="" combatantframeui="" expanded="1" lairactionui="" name="DnD 5e 2014" row="-1"/>
+<soundboard/>
+<entry-object _baseID="{92a827ef-4552-4708-8765-0e8cfb8c38f9}" animated="0" expanded="1" imageFile="" name="Notes" row="0" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">Welcome to the DMHelper Realm</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">This is a small, complete adventure to look around in: a party of four heroes of 1st level, a map, two battles and the text that goes with them. Change anything you like. To keep your changes, use <b>Save As</b> on the <b>DMHelper</b> tab first.</p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">Try this</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Read <a href="DMHelper@Lair of the Necromancer"><span style=" text-decoration: underline; color:#0078d4;">Lair of the Necromancer</span></a> for the story, then open <a href="DMHelper@Lair Map"><span style=" text-decoration: underline; color:#0078d4;">Lair Map</span></a>. The fog hides everything except the room the party fell into. The pins open the scenes.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Switch to <b>PLAY</b> with the switch in the bottom-right corner, and publish the map from the staging panel. The Player's Window shows the moonlight falling through the broken ceiling.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Publish <a href="DMHelper@Room 19 Battle"><span style=" text-decoration: underline; color:#0078d4;">Room 19 Battle</span></a>. Use <b>Fog of War</b> with the rectangle brush to open Room 19, and the first rats appear. Three more are waiting for you to <b>Mark Known</b>.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Finish with <a href="DMHelper@Sanctum Battle"><span style=" text-decoration: underline; color:#0078d4;">Sanctum Battle</span></a>: candles, grave mist, and a necromancer whose magic you switch on.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">Lights, smoke and sparks only move in the Player's Window; your own view shows a simple outline of them.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">New to DMHelper? The <b>Getting Started</b> guide on the <b>DMHelper</b> tab builds the first half of this adventure step by step.</p></body></html>]]></text-data>
+</entry-object>
+<party _baseID="{55cd78bf-2dbb-4df1-b398-5161fada1207}" animated="0" expanded="1" icon="" imageFile="" name="Party" row="1" scrollSpeed="25" textWidth="100" translated="0">
+<combatant _baseID="{2a026847-13f0-4bee-81ec-669742ebc734}" acrobatics="0" active="1" age="" alignment="Neutral Good" animalHandling="3" arcana="0" armorClass="18" athletics="2" background="Acolyte" bardic-inspiration="0,0" charisma="12" charismaMod="1" charismaSave="3" class="Cleric (Life Domain)" conditions="" constitution="14" constitutionMod="2" constitutionSave="2" copper="0" deception="1" dexterity="10" dexterityMod="0" dexteritySave="0" dndBeyondID="-1" electrum="0" expanded="1" experience="" eyes="" gold="10" hair="" height="" history="2" hitDice="---" hitPoints="10" icon="Images/Aroc-the-grey.png" initiative="0" insight="5" inspiration="0" intelligence="11" intelligenceMod="0" intelligenceSave="0" intimidation="1" investigation="0" level="1" maximumHp="10" medicine="5" movement="30 ft." name="Aroc" nature="0" pactmagiclevel="" pactmagicslots="0,0" passiveperception="13" perception="3" performance="1" persuasion="1" platinum="0" player="" race="Human" religion="2" row="0" sex="" silver="0" size="Medium" sleightOfHand="0" speed="30" stealth="0" strength="14" strengthMod="2" strengthSave="2" subrace="" survival="3" tempHp="" type="1" weight="" wisdom="16" wisdomMod="3" wisdomSave="5">
+<spellSlots>
+<entry level="1" slots="0,2"/>
+</spellSlots>
+<actions>
+<entry attack_bonus="4" damage="1d6+2" desc="Melee, 5 ft. Bludgeoning." name="Mace"/>
+<entry attack_bonus="0" damage="1d8" desc="Dexterity save DC 13 or radiant damage. Range 60 ft." name="Sacred Flame"/>
+<entry attack_bonus="0" damage="1d8+6" desc="Touch. Uses a 1st-level slot. Includes Disciple of Life." name="Cure Wounds"/>
+</actions>
+<proficiencies><![CDATA[<b>Disciple of Life:</b> healing spells restore 2 + the spell's level more]]></proficiencies>
+<equipment><![CDATA[Mace<br>Chain mail<br>Shield with holy symbol<br>Priest's pack]]></equipment>
+<spell-data><![CDATA[<b>Cantrips:</b> Sacred Flame, Light, Guidance<br><b>1st level:</b> Bless, Cure Wounds, Guiding Bolt, Healing Word, Shield of Faith<br>Spell save DC 13, spell attack +5]]></spell-data>
+</combatant>
+<combatant _baseID="{2c0bcc7a-01e4-4c12-a1dc-4411711aa54e}" acrobatics="4" active="1" age="" alignment="Chaotic Good" animalHandling="1" arcana="0" armorClass="13" athletics="0" background="Entertainer" bardic-inspiration="0,3" charisma="16" charismaMod="3" charismaSave="5" class="Bard" conditions="" constitution="13" constitutionMod="1" constitutionSave="1" copper="0" deception="5" dexterity="14" dexterityMod="2" dexteritySave="4" dndBeyondID="-1" electrum="0" expanded="1" experience="" eyes="" gold="10" hair="" height="" history="0" hitDice="---" hitPoints="9" icon="Images/Immarel-the-magnificent.png" initiative="2" insight="3" inspiration="0" intelligence="11" intelligenceMod="0" intelligenceSave="0" intimidation="3" investigation="0" level="1" maximumHp="9" medicine="1" movement="30 ft." name="Immarel" nature="0" pactmagiclevel="" pactmagicslots="0,0" passiveperception="11" perception="1" performance="5" persuasion="5" platinum="0" player="" race="Human" religion="0" row="1" sex="" silver="0" size="Medium" sleightOfHand="2" speed="30" stealth="2" strength="10" strengthMod="0" strengthSave="0" subrace="" survival="1" tempHp="" type="1" weight="" wisdom="12" wisdomMod="1" wisdomSave="1">
+<spellSlots>
+<entry level="1" slots="0,2"/>
+</spellSlots>
+<actions>
+<entry attack_bonus="4" damage="1d8+2" desc="Melee, 5 ft. Piercing." name="Rapier"/>
+<entry attack_bonus="4" damage="1d4+2" desc="Range 20/60 ft. Piercing." name="Dagger (thrown)"/>
+<entry attack_bonus="0" damage="1d4" desc="Wisdom save DC 13 or psychic damage and disadvantage on the target's next attack roll. Range 60 ft." name="Vicious Mockery"/>
+</actions>
+<proficiencies><![CDATA[<b>Bardic Inspiration (d6):</b> bonus action, 3 uses per long rest.]]></proficiencies>
+<equipment><![CDATA[Rapier<br>Dagger<br>Leather armor<br>Lute<br>Entertainer's pack]]></equipment>
+<spell-data><![CDATA[<b>Cantrips:</b> Vicious Mockery, Light<br><b>1st level:</b> Healing Word, Thunderwave, Faerie Fire, Charm Person<br>Spell save DC 13, spell attack +5]]></spell-data>
+</combatant>
+<combatant _baseID="{36a4ca4b-910b-4ded-b455-e793dfd37eaf}" acrobatics="1" active="1" age="" alignment="Lawful Neutral" animalHandling="1" arcana="-1" armorClass="18" athletics="5" background="Soldier" bardic-inspiration="0,0" charisma="11" charismaMod="0" charismaSave="0" class="Fighter" conditions="" constitution="15" constitutionMod="2" constitutionSave="4" copper="0" deception="0" dexterity="12" dexterityMod="1" dexteritySave="1" dndBeyondID="-1" electrum="0" expanded="1" experience="" eyes="" gold="10" hair="" height="" history="-1" hitDice="---" hitPoints="12" icon="Images/Possessed-torgun.png" initiative="1" insight="1" inspiration="0" intelligence="9" intelligenceMod="-1" intelligenceSave="-1" intimidation="2" investigation="-1" level="1" maximumHp="12" medicine="1" movement="30 ft." name="Torgun" nature="-1" pactmagiclevel="" pactmagicslots="0,0" passiveperception="13" perception="3" performance="0" persuasion="0" platinum="0" player="" race="Human" religion="-1" row="2" sex="" silver="0" size="Medium" sleightOfHand="1" speed="30" stealth="1" strength="16" strengthMod="3" strengthSave="5" subrace="" survival="3" tempHp="" type="1" weight="" wisdom="13" wisdomMod="1" wisdomSave="1">
+<actions>
+<entry attack_bonus="5" damage="1d8+5" desc="Melee, 5 ft. Bludgeoning. Includes the Dueling style." name="Flail"/>
+<entry attack_bonus="5" damage="1d6+3" desc="Range 30/120 ft. Piercing." name="Javelin"/>
+<entry attack_bonus="0" damage="1d10+1" desc="Bonus action: regain this many hit points. Once per short rest." name="Second Wind"/>
+</actions>
+<proficiencies><![CDATA[<b>Fighting Style:</b> Dueling (+2 damage with a one-handed weapon)<br><b>Second Wind</b>]]></proficiencies>
+<equipment><![CDATA[Flail<br>3 javelins<br>Chain mail<br>Shield<br>Explorer's pack<br>5 torches]]></equipment>
+</combatant>
+<combatant _baseID="{54d82383-efe1-4885-931a-967634c7fa06}" acrobatics="2" active="1" age="" alignment="Chaotic Good" animalHandling="2" arcana="5" armorClass="12" athletics="-1" background="Sage" bardic-inspiration="0,0" charisma="11" charismaMod="0" charismaSave="0" class="Wizard" conditions="" constitution="13" constitutionMod="1" constitutionSave="1" copper="0" deception="0" dexterity="14" dexterityMod="2" dexteritySave="2" dndBeyondID="-1" electrum="0" expanded="1" experience="" eyes="" gold="10" hair="" height="" history="5" hitDice="---" hitPoints="7" icon="Images/The-archmage.png" initiative="2" insight="4" inspiration="0" intelligence="16" intelligenceMod="3" intelligenceSave="5" intimidation="0" investigation="5" level="1" maximumHp="7" medicine="2" movement="30 ft." name="Tick" nature="3" pactmagiclevel="" pactmagicslots="0,0" passiveperception="14" perception="4" performance="0" persuasion="0" platinum="0" player="" race="High Elf" religion="3" row="3" sex="" silver="0" size="Medium" sleightOfHand="2" speed="30" stealth="2" strength="9" strengthMod="-1" strengthSave="-1" subrace="" survival="2" tempHp="" type="1" weight="" wisdom="14" wisdomMod="2" wisdomSave="4">
+<spellSlots>
+<entry level="1" slots="0,2"/>
+</spellSlots>
+<actions>
+<entry attack_bonus="5" damage="1d10" desc="Ranged spell attack, 120 ft. Fire." name="Fire Bolt"/>
+<entry attack_bonus="0" damage="3d6" desc="15-ft. cone, Dexterity save DC 13 for half. Fire. Uses a 1st-level slot." name="Burning Hands"/>
+<entry attack_bonus="1" damage="1d6-1" desc="Melee, 5 ft. Bludgeoning." name="Quarterstaff"/>
+</actions>
+<proficiencies><![CDATA[<b>Darkvision 60 ft., Fey Ancestry</b><br><b>Arcane Recovery:</b> recover one 1st-level slot on a short rest, once per day]]></proficiencies>
+<equipment><![CDATA[Quarterstaff<br>Spellbook<br>Component pouch<br>Scholar's pack]]></equipment>
+<spell-data><![CDATA[<b>Cantrips:</b> Fire Bolt, Light, Mage Hand, Prestidigitation<br><b>1st level:</b> Burning Hands, Magic Missile, Mage Armor (AC 15), Shield, Sleep, Detect Magic<br>Spell save DC 13, spell attack +5]]></spell-data>
+</combatant>
+</party>
+<entry-object _baseID="{6ab1a185-0948-4417-b19d-6e3120b614fa}" animated="0" expanded="1" imageFile="" name="Adventures" row="2" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">Your adventures live here. This one is <a href="DMHelper@Lair of the Necromancer"><span style=" text-decoration: underline; color:#0078d4;">Lair of the Necromancer</span></a>.</p></body></html>]]></text-data>
+<entry-object _baseID="{3772df3d-510c-4529-b0eb-864453484748}" animated="0" expanded="1" imageFile="" name="Lair of the Necromancer" row="0" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:24px;"><span style=" font-size:11pt; font-style:italic;">The trapdoor in the old cemetery looked solid enough. It was not. You fall, and land on cold, damp stone somewhere beneath the graves.</span></p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">What is going on</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">Malvek, a young and impatient necromancer, has moved into the vaults under the cemetery. He has raised his first two skeletons in Room 16 and needs quiet, and a few more bodies, to go on. The rats are not his, but he leaves them the scraps, so they guard his front door.</p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">The adventure at a glance</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• <a href="DMHelper@Room 1"><span style=" text-decoration: underline; color:#0078d4;">Room 1</span></a>: where the party lands.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• <a href="DMHelper@Room 19"><span style=" text-decoration: underline; color:#0078d4;">Room 19</span></a>: the rats, in <a href="DMHelper@Room 19 Battle"><span style=" text-decoration: underline; color:#0078d4;">Room 19 Battle</span></a>.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• <a href="DMHelper@The Way Through"><span style=" text-decoration: underline; color:#0078d4;">The Way Through</span></a>: a locked door, a secret door and a warning.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• <a href="DMHelper@Room 16"><span style=" text-decoration: underline; color:#0078d4;">Room 16</span></a>: the finale, in <a href="DMHelper@Sanctum Battle"><span style=" text-decoration: underline; color:#0078d4;">Sanctum Battle</span></a>.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">The map has many more rooms. They are empty on purpose: fill them with your own ideas.</p></body></html>]]></text-data>
+<entry-object _baseID="{41f68819-1f96-4643-b236-f5c4f6837203}" animated="0" expanded="1" imageFile="" name="Maps" row="0" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;"><a href="DMHelper@Lair Map"><span style=" text-decoration: underline; color:#0078d4;">Lair Map</span></a> covers the whole lair. Each square is 5 feet. The pins on it are for you only and open the scenes. An image filter darkens the map, so the lights stand out; you can change it in the layer's settings.</p></body></html>]]></text-data>
+<battle-object _baseID="{1482558c-86c5-4a17-bd81-3f83698df11a}" animated="0" audiotrack="{00000000-0000-0000-0000-000000000000}" expanded="1" imageFile="" name="Lair Map" row="0" scrollSpeed="25" textWidth="100" translated="0">
+<battle _baseID="{ae7260e8-34e2-5f18-8518-f2d6613a28f5}" activeId="{00000000-0000-0000-0000-000000000000}" background="0" backgroundColorB="0" backgroundColorG="0" backgroundColorR="0" cameraRectHeight="1051" cameraRectWidth="799" cameraRectX="0" cameraRectY="0" expanded="1" mapID="{00000000-0000-0000-0000-000000000000}" mapRectHeight="1051" mapRectWidth="799" mapRectX="0" mapRectY="0" name="" row="-1" showAlive="1" showDead="0" showEffects="1" showMarkers="1" showMovement="1">
+<markers>
+<marker color="#2c6fbb" coloredIcon="1" description="The party lands here" encounter="{98b5e1c5-5b4a-4ebb-82df-75ea3ea5b474}" icon=":/img/data/icon_pin.png" iconScale="10" playerVisible="0" title="Room 1" x="452" y="815"/>
+<marker color="#c0392b" coloredIcon="1" description="Giant Rats" encounter="{bd47156b-b2f7-4f56-9897-2bfc35e9e8e9}" icon=":/img/data/icon_pin.png" iconScale="10" playerVisible="0" title="Room 19" x="600" y="735"/>
+<marker color="#b7950b" coloredIcon="1" description="Room 14, Room 7 and a secret door" encounter="{d4de40b8-a195-5a1b-a983-2c6a50356347}" icon=":/img/data/icon_pin.png" iconScale="10" playerVisible="0" title="The Way Through" x="700" y="560"/>
+<marker color="#8e44ad" coloredIcon="1" description="The necromancer" encounter="{cee88c9a-14f0-55a0-96eb-836b4f71c3e7}" icon=":/img/data/icon_pin.png" iconScale="10" playerVisible="0" title="Room 16" x="340" y="590"/>
+</markers>
+<layer-scene scale="14" selected="0">
+<layer _baseID="{c110bd9b-fad9-5244-9e49-fe174dbea474}" h="1051" imageFile="Images/LairoftheNecromancer.jpg" layerName="Lair of the Necromancer" type="0" w="799" x="0" y="0">
+<filter isOverlay="0" overlayAlpha="128" overlayColor="#000000" sb="0.88" sg="0.72" sr="0.68"/>
+</layer>
+<layer _baseID="{007e3c8c-48d1-503b-bfff-042282584ff9}" h="0" layerName="Lights" order="1" partyalticon=":/img/data/icon_contentparty.png" showparty="0" type="3" w="0" x="0" y="0">
+<combatants/>
+<effects>
+<battleeffect _baseID="{d7768246-769d-5013-993e-65df06e1c082}" active="0" colorA="210" colorB="255" colorG="215" colorR="190" dimAmplitude="0.2" expanded="1" flickerEnabled="0" flickerFrequency="2" gradientType="1" name="Moonlight through the broken ceiling" positionX="490" positionY="868" rotation="0" row="-1" size="18" tip="Moonlight through the broken ceiling" type="10" visible="1"/>
+<battleeffect _baseID="{acfc65dd-55c3-50dd-81b4-fe4eaa8e3b73}" active="0" billowFactor="0.5" centerColorA="90" centerColorB="220" centerColorG="205" centerColorR="200" colorA="90" colorB="220" colorG="205" colorR="200" density="0.3" edgeColorA="10" edgeColorB="140" edgeColorG="125" edgeColorR="120" expanded="1" name="Falling dust" positionX="490" positionY="868" rotation="0" row="-1" size="7" tip="Falling dust" type="7" visible="1" windDirection="0" windStrength="0"/>
+<battleeffect _baseID="{50859c53-7bfa-592f-a9db-b8275b09f2b0}" active="0" colorA="120" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="345" positionY="568" rotation="0" row="-1" size="8" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{7296638f-adb6-5893-bf15-9c7420ce786c}" active="0" colorA="120" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="454" positionY="568" rotation="0" row="-1" size="8" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{9ac2b452-651a-5959-bfd6-7f953f2a8880}" active="0" colorA="120" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="345" positionY="680" rotation="0" row="-1" size="8" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{a6dacc84-9c09-599b-8a5f-d42aff3e0069}" active="0" colorA="120" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="454" positionY="680" rotation="0" row="-1" size="8" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{07e00b20-7bef-5d54-87ac-7217dc4a4cc9}" active="0" colorA="120" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="399" positionY="560" rotation="0" row="-1" size="8" tip="Candle" type="10" visible="1"/>
+</effects>
+</layer>
+<layer _baseID="{28f603b0-ab29-5017-9876-3599f5c92edd}" fowColor="#ff000000" h="1051" layerName="Fog of war" order="2" type="1" w="799" x="0" y="0">
+<actions>
+<action a="255" b="0" g="0" r="0" type="0"/>
+<action erase="1" height="126" smooth="0" type="4" width="126" x="434" y="798"/>
+</actions>
+</layer>
+</layer-scene>
+</battle>
+</battle-object>
+</entry-object>
+<entry-object _baseID="{5048b84e-67e1-47f0-8253-3f6c01b3da1d}" animated="0" expanded="1" imageFile="" name="Encounters" row="1" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">The scenes of the adventure, in the order the party meets them: <a href="DMHelper@Room 1"><span style=" text-decoration: underline; color:#0078d4;">Room 1</span></a>, <a href="DMHelper@Room 19"><span style=" text-decoration: underline; color:#0078d4;">Room 19</span></a>, <a href="DMHelper@The Way Through"><span style=" text-decoration: underline; color:#0078d4;">The Way Through</span></a>, <a href="DMHelper@Room 16"><span style=" text-decoration: underline; color:#0078d4;">Room 16</span></a>.</p></body></html>]]></text-data>
+<entry-object _baseID="{98b5e1c5-5b4a-4ebb-82df-75ea3ea5b474}" animated="0" expanded="1" imageFile="" name="Room 1" row="0" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
 <html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
 p, li { white-space: pre-wrap; }
 hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: "\2610"; }
 li.checked::marker { content: "\2612"; }
 </style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
-<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><br /></p></body></html>]]></text-data>
-  </entry-object>
-  <party _baseID="{55cd78bf-2dbb-4df1-b398-5161fada1207}" animated="0" expanded="1" icon="" imageFile="" name="Party" row="1" scrollSpeed="25" textWidth="100" translated="0">
-   <combatant _baseID="{2c0bcc7a-01e4-4c12-a1dc-4411711aa54e}" acrobatics="0" active="1" age="" alignment="" animalHandling="0" arcana="0" armorClass="10" athletics="0" background="N/A" bardic-inspiration="0,0" charisma="10" charismaMod="0" charismaSave="0" class="" conditions="0" constitution="10" constitutionMod="0" constitutionSave="0" copper="0" deception="0" dexterity="10" dexterityMod="0" dexteritySave="0" dndBeyondID="-1" electrum="0" expanded="1" experience="0" eyes="" gold="0" hair="" height="" history="0" hitDice="---" hitPoints="1" icon="Images/Immarel-the-magnificent.png" initiative="0" insight="0" inspiration="0" intelligence="10" intelligenceMod="0" intelligenceSave="0" intimidation="0" investigation="0" level="1" maximumHp="1" medicine="0" movement="30" name="John" nature="0" pactmagiclevel="0" pactmagicslots="0,0" passiveperception="10" perception="0" performance="0" persuasion="0" platinum="0" player="" race="" religion="0" row="0" sex="" silver="0" size="medium" sleightOfHand="0" speed="30" stealth="0" strength="10" strengthMod="0" strengthSave="0" subrace="N/A" survival="0" tempHp="" type="1" weight="" wisdom="10" wisdomMod="0" wisdomSave="0"/>
-   <combatant _baseID="{36a4ca4b-910b-4ded-b455-e793dfd37eaf}" acrobatics="0" active="1" age="" alignment="" animalHandling="0" arcana="0" armorClass="10" athletics="0" background="N/A" bardic-inspiration="0,0" charisma="10" charismaMod="0" charismaSave="0" class="" conditions="0" constitution="10" constitutionMod="0" constitutionSave="0" copper="0" deception="0" dexterity="10" dexterityMod="0" dexteritySave="0" dndBeyondID="-1" electrum="0" expanded="1" experience="0" eyes="" gold="0" hair="" height="" history="0" hitDice="---" hitPoints="1" icon="Images/Possessed-torgun.png" initiative="0" insight="0" inspiration="0" intelligence="10" intelligenceMod="0" intelligenceSave="0" intimidation="0" investigation="0" level="1" maximumHp="1" medicine="0" movement="30" name="Viol" nature="0" pactmagiclevel="0" pactmagicslots="0,0" passiveperception="10" perception="0" performance="0" persuasion="0" platinum="0" player="" race="" religion="0" row="1" sex="" silver="0" size="medium" sleightOfHand="0" speed="30" stealth="0" strength="10" strengthMod="0" strengthSave="0" subrace="N/A" survival="0" tempHp="" type="1" weight="" wisdom="10" wisdomMod="0" wisdomSave="0"/>
-   <combatant _baseID="{54d82383-efe1-4885-931a-967634c7fa06}" acrobatics="1" active="1" age="" alignment="Chaotic Good" animalHandling="2" arcana="7" armorClass="13" athletics="-1" background="Sage" bardic-inspiration="0,0" charisma="11" charismaMod="0" charismaSave="0" class="Wizard" conditions="0" constitution="10" constitutionMod="0" constitutionSave="0" copper="0" deception="0" dexterity="12" dexterityMod="1" dexteritySave="1" dndBeyondID="-1" electrum="0" expanded="1" experience="0" eyes="" gold="0" hair="" height="" history="7" hitDice="---" hitPoints="45" icon="Images/The-archmage.png" initiative="0" insight="2" inspiration="0" intelligence="18" intelligenceMod="4" intelligenceSave="4" intimidation="0" investigation="4" level="5" maximumHp="5" medicine="2" movement="30" name="Tick" nature="7" pactmagiclevel="0" pactmagicslots="0,0" passiveperception="15" perception="5" performance="0" persuasion="0" platinum="0" player="" race="Elf" religion="4" row="2" sex="" silver="0" size="medium" sleightOfHand="1" speed="30" stealth="1" strength="9" strengthMod="-1" strengthSave="-1" subrace="N/A" survival="2" tempHp="" type="1" weight="" wisdom="14" wisdomMod="2" wisdomSave="2">
-    <equipment><![CDATA[Staff of Fire
-]]></equipment>
-   </combatant>
-   <combatant _baseID="{2a026847-13f0-4bee-81ec-669742ebc734}" acrobatics="0" active="1" age="" alignment="" animalHandling="0" arcana="0" armorClass="10" athletics="0" background="N/A" bardic-inspiration="0,0" charisma="10" charismaMod="0" charismaSave="0" class="" conditions="0" constitution="10" constitutionMod="0" constitutionSave="0" copper="0" deception="0" dexterity="10" dexterityMod="0" dexteritySave="0" dndBeyondID="-1" electrum="0" expanded="1" experience="0" eyes="" gold="0" hair="" height="" history="0" hitDice="---" hitPoints="1" icon="Images/Aroc-the-grey.png" initiative="0" insight="0" inspiration="0" intelligence="10" intelligenceMod="0" intelligenceSave="0" intimidation="0" investigation="0" level="1" maximumHp="1" medicine="0" movement="30" name="Grog" nature="0" pactmagiclevel="0" pactmagicslots="0,0" passiveperception="10" perception="0" performance="0" persuasion="0" platinum="0" player="" race="" religion="0" row="3" sex="" silver="0" size="medium" sleightOfHand="0" speed="30" stealth="0" strength="10" strengthMod="0" strengthSave="0" subrace="N/A" survival="0" tempHp="" type="1" weight="" wisdom="10" wisdomMod="0" wisdomSave="0"/>
-  </party>
-  <entry-object _baseID="{6ab1a185-0948-4417-b19d-6e3120b614fa}" animated="0" expanded="1" imageFile="" name="Adventures" row="2" scrollSpeed="25" textWidth="100" translated="0">
-   <text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
-<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: "\2610"; }
-li.checked::marker { content: "\2612"; }
-</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
-<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><br /></p></body></html>]]></text-data>
-   <entry-object _baseID="{3772df3d-510c-4529-b0eb-864453484748}" animated="0" expanded="1" imageFile="" name="Lair of the Necromancer" row="0" scrollSpeed="25" textWidth="100" translated="0">
-    <text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
-<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: "\2610"; }
-li.checked::marker { content: "\2612"; }
-</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
-<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><br /></p></body></html>]]></text-data>
-    <entry-object _baseID="{5048b84e-67e1-47f0-8253-3f6c01b3da1d}" animated="0" expanded="1" imageFile="" name="Encounters" row="0" scrollSpeed="25" textWidth="100" translated="0">
-     <text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
-<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: "\2610"; }
-li.checked::marker { content: "\2612"; }
-</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
-<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><br /></p></body></html>]]></text-data>
-     <entry-object _baseID="{98b5e1c5-5b4a-4ebb-82df-75ea3ea5b474}" animated="0" expanded="1" imageFile="" name="Room 1" row="0" scrollSpeed="25" textWidth="100" translated="0">
-      <text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
-<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: "\2610"; }
-li.checked::marker { content: "\2612"; }
-</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
-<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">The room is mostly dark. Only lightened by the bit of moonlight, shining through the hole in the ceiling through which you dropped into here. You can see that the ceiling was braced by some wooden planks and one broke, creating an instability which caused the cavein and you dropping down. At first glance this is a mostly empty room, just some broken furniture, some empty barrels and stuff, left by rats who long wandered away.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">The room is mostly dark. The only light is a bit of moonlight, shining through the hole in the ceiling through which you dropped into here. You can see that the ceiling was braced by some wooden planks and one broke, creating an instability which caused the cave-in and dropped you down here. At first glance this is a mostly empty room, just some broken furniture, some empty barrels and a few gnawed bones.</p>
 <p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><br /></p>
-<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">There are two wooden doors to the east and one in the south.</p></body></html>]]></text-data>
-     </entry-object>
-     <entry-object _baseID="{8b0c5fa7-e664-4583-9af3-f261d4b6132d}" animated="0" expanded="1" imageFile="" name="Room 19" row="1" scrollSpeed="25" textWidth="100" translated="0">
-      <text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">There are two wooden doors to the east and one in the south.</p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">For the DM</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The ceiling is 15 feet up. Climbing out takes a rope and a DC15 Athletics check.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The upper door in the east wall sticks, but is not locked. It leads to <a href="DMHelper@Room 19"><span style=" text-decoration: underline; color:#0078d4;">Room 19</span></a>.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The lower door in the east wall is locked (DC15 with thieves' tools, or DC18 Strength). Behind it is a short passage and a second locked door to Room 11.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The south door is open. Its passage winds round to Room 11 as well.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• In the barrels (DC10 Investigation): a dry torch and a potion of healing.</p></body></html>]]></text-data>
+</entry-object>
+<entry-object _baseID="{8b0c5fa7-e664-4583-9af3-f261d4b6132d}" animated="0" expanded="1" imageFile="" name="Room 19" row="1" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
 <html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
 p, li { white-space: pre-wrap; }
 hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: "\2610"; }
 li.checked::marker { content: "\2612"; }
 </style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
-<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">The old, wooden door opens to your pushing it, the hinges creaking loudly. After a few inches the door gets stuck, just wide enough opened for you and your companions to push through, one by one. The following room is dark. Really dark. The little light spilling over from the room before does not help, even a little.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">The old, wooden door opens to your pushing it, the hinges creaking loudly. After a few inches the door gets stuck, open just wide enough for you and your companions to push through, one by one. The room beyond is dark. Really dark. The little light spilling over from the room before does not help at all.</p>
 <p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><br /></p>
-<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">If the players have a torch or darkvision: The room is mostly empty. Here and there are some little clusters of rubble. The door got stuck on a rock, embedded in the muddy ground. On the other corner of the room, there are two, halfling sized holes, right next to each other. (perception check) You think you saw a reflection off an eye. Just before two large rats emerge from the holes.</p></body></html>]]></text-data>
-      <battle-object _baseID="{bd47156b-b2f7-4f56-9897-2bfc35e9e8e9}" animated="0" audiotrack="{00000000-0000-0000-0000-000000000000}" expanded="1" imageFile="" name="Room 19 Battle" row="0" scrollSpeed="25" textWidth="100" translated="0">
-       <battle _baseID="{ca270603-7770-4cf1-bb89-0785feb6c136}" activeId="{d7810c1d-ef8b-42c2-8c2f-d0e5eca3febb}" background="109" backgroundColorB="0" backgroundColorG="0" backgroundColorR="0" cameraRectHeight="236.67358349523681" cameraRectWidth="283.59669396211859" cameraRectX="357.68581575193184" cameraRectY="732.65909325482016" expanded="1" mapID="{1482558c-86c5-4a17-bd81-3f83698df11a}" mapRectHeight="109" mapRectWidth="141" mapRectX="431" mapRectY="783" name="" row="-1" showAlive="1" showDead="0" showEffects="1" showMovement="1">
-        <layer-scene scale="14" selected="2">
-         <layer _baseID="{a375629d-1698-49cd-a22c-8adfe9ed74ad}" layerId="{1482558c-86c5-4a17-bd81-3f83698df11a}" layerName="" objectId="{1482558c-86c5-4a17-bd81-3f83698df11a}" type="4"/>
-         <layer _baseID="{542d15d3-a1d0-48d6-8465-66ba51f76fc8}" layerId="{1482558c-86c5-4a17-bd81-3f83698df11a}" layerName="" objectId="{1482558c-86c5-4a17-bd81-3f83698df11a}" order="1" type="4"/>
-         <layer _baseID="{85070582-338a-4d7a-a5ae-77338c26745e}" h="0" layerName="tokens" order="2" type="3" w="0" x="0" y="0">
-          <combatants>
-           <battlecombatant _baseID="{b7c060ee-20c1-4997-922d-6acd01c367fc}" combatantId="{54d82383-efe1-4885-931a-967634c7fa06}" done="0" expanded="1" initiative="9" isKnown="1" isShown="1" name="Tick" positionX="468.79384078382787" positionY="856.12393553742697" row="-1" sort="4" type="1"/>
-           <battlecombatant _baseID="{d7810c1d-ef8b-42c2-8c2f-d0e5eca3febb}" combatantId="{36a4ca4b-910b-4ded-b455-e793dfd37eaf}" done="1" expanded="1" initiative="8" isKnown="1" isShown="1" name="Viol" positionX="495.41049925025209" positionY="857.26694238722814" row="-1" sort="5" type="1"/>
-           <battlecombatant _baseID="{cf222a85-7ae3-426e-a15a-8e1dc9599fc3}" combatantId="{2c0bcc7a-01e4-4c12-a1dc-4411711aa54e}" done="0" expanded="1" initiative="7" isKnown="1" isShown="1" name="John" positionX="483.98913423572014" positionY="873.35223173514953" row="-1" sort="6" type="1"/>
-           <battlecombatant _baseID="{0e23ee81-c0cc-4d2c-b674-0d1372b0f549}" combatantId="{2a026847-13f0-4bee-81ec-669742ebc734}" done="0" expanded="1" initiative="6" isKnown="1" isShown="1" name="Grog" positionX="500.47155237249751" positionY="881.2088357190828" row="-1" sort="7" type="1"/>
-           <battlecombatant _baseID="{2afcd345-da17-4615-aa3b-8cdc120690bd}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" initiative="16" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Goblin" monsterHP="7" monsterMaxHP="7" monsterName="Goblin#1" monsterType="2" name="" positionX="442.68879668049794" positionY="806.96680497925331" row="-1" sort="3" type="2"/>
-           <battlecombatant _baseID="{26413ea9-a806-47fe-8716-7ab1bb2e92d5}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" initiative="19" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Goblin" monsterHP="8" monsterMaxHP="8" monsterName="Goblin#2" monsterType="2" name="" positionX="455.39999999999998" positionY="819.87302904564319" row="-1" sort="1" type="2"/>
-           <battlecombatant _baseID="{e1850511-cba3-417f-aaf6-d845bbe3f927}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" initiative="5" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Goblin" monsterHP="6" monsterMaxHP="6" monsterName="Goblin#3" monsterType="2" name="" positionX="443.53858921161822" positionY="820.49294605809121" row="-1" sort="8" type="2"/>
-           <battlecombatant _baseID="{074e9e2b-9864-4ff0-af4b-edf2f16599d7}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" initiative="5" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Goblin" monsterHP="4" monsterMaxHP="4" monsterName="Goblin#4" monsterType="2" name="" positionX="455.46970954356846" positionY="806.48630705394169" row="-1" sort="9" type="2"/>
-           <battlecombatant _baseID="{8f98d4ea-3845-43e5-8537-553989f201b0}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" initiative="18" isKnown="1" isShown="1" legendaryCount="-1" monsterClass="Goblin" monsterHP="9" monsterMaxHP="9" monsterName="Goblin#5" monsterType="2" name="" positionX="510.50041493775944" positionY="817.8323651452281" row="-1" sort="2" type="2"/>
-           <battlecombatant _baseID="{6ba1a298-84e4-4971-9a0f-4c070bcf70c8}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" initiative="21" isKnown="1" isShown="1" legendaryCount="-1" monsterClass="Goblin" monsterHP="5" monsterMaxHP="5" monsterName="Goblin#6" monsterType="2" name="" positionX="521.45643153526976" positionY="833.66390041493798" row="-1" sort="0" type="2"/>
-          </combatants>
-          <effects>
-           <battleeffect _baseID="{3c2950d8-dd47-4fbf-afac-fbb0e87ee322}" active="1" colorA="92" colorB="0" colorG="18" colorR="115" expanded="1" name="unknown" positionX="498.41574068398825" positionY="849.59241968706874" rotation="-142.02141701436756" row="-1" size="20" tip="Burning Hands" type="2" visible="1"/>
-          </effects>
-         </layer>
-        </layer-scene>
-       </battle>
-      </battle-object>
-     </entry-object>
-    </entry-object>
-    <entry-object _baseID="{41f68819-1f96-4643-b236-f5c4f6837203}" animated="0" expanded="1" imageFile="" name="Maps" row="1" scrollSpeed="25" textWidth="100" translated="0">
-     <text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
-<html><head><meta name="qrichtext" content="1" /><style type="text/css">
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">If the players have a torch or darkvision: The room is mostly empty. Here and there are some little clusters of rubble. The door got stuck on a rock, embedded in the muddy ground. In the far corner of the room, there are two halfling-sized holes, right next to each other. (perception check) You think you saw a reflection off an eye. Just then, two large rats emerge from the holes.</p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">For the DM</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Two Giant Rats attack at once. Three more wait in the holes and join in round 2. For three characters, leave them in their holes.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The rats flee when only one is left.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Treasure: 11 silver pieces and a small iron key in the nest. The key opens the locked door in the north wall.</p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">Run it in DMHelper</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Open <a href="DMHelper@Room 19 Battle"><span style=" text-decoration: underline; color:#0078d4;">Room 19 Battle</span></a>. The party stands in Room 1, next to the stuck door. The battle shares the map's fog, so Room 19 is still dark for the players.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• When the door gives way, clear Room 19 with the <b>Rectangle Select</b> brush. Two rats are <b>Known</b> and appear with the room. The other three are <b>Unknown</b>: select them in round 2, right-click and choose <b>Mark Known</b>.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Torgun's torch is a light linked to his token. Drag him into the room, and the light goes with him.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Tick's <i>burning hands</i>: right-click the map, choose <b>Cast Spell...</b>, and turn the cone with the right mouse button.</p></body></html>]]></text-data>
+<battle-object _baseID="{bd47156b-b2f7-4f56-9897-2bfc35e9e8e9}" animated="0" audiotrack="{00000000-0000-0000-0000-000000000000}" expanded="1" imageFile="" name="Room 19 Battle" row="0" scrollSpeed="25" textWidth="100" translated="0">
+<battle _baseID="{ca270603-7770-4cf1-bb89-0785feb6c136}" activeId="{00000000-0000-0000-0000-000000000000}" background="0" backgroundColorB="0" backgroundColorG="0" backgroundColorR="0" cameraRectHeight="230" cameraRectWidth="330" cameraRectX="425" cameraRectY="704" expanded="1" mapID="{00000000-0000-0000-0000-000000000000}" mapRectHeight="230" mapRectWidth="330" mapRectX="425" mapRectY="704" name="" row="-1" showAlive="1" showDead="0" showEffects="1" showMovement="1">
+<layer-scene scale="14" selected="0">
+<layer _baseID="{f740f7b8-2670-5f4e-b592-decaccf3dca4}" h="1051" layerId="{c110bd9b-fad9-5244-9e49-fe174dbea474}" layerName="" objectId="{1482558c-86c5-4a17-bd81-3f83698df11a}" order="0" type="4" w="799" x="0" y="0"/>
+<layer _baseID="{1ac0cd3d-195d-5cf3-bfef-a882a1904b25}" h="1051" layerName="Grid" opacity="0.35" order="1" type="2" visibleDM="1" visiblePlayer="1" w="799" x="0" y="0">
+<grid gridAngle="50" gridColor="#000000" gridOffsetX="0" gridOffsetY="0" gridScale="14" gridType="0" gridWidth="1" snapToGrid="0"/>
+</layer>
+<layer _baseID="{53ad5e4c-b362-5103-8de0-4ed6196ff4ce}" h="0" layerName="Tokens and light" order="2" partyalticon=":/img/data/icon_contentparty.png" showparty="0" type="3" w="0" x="0" y="0">
+<combatants>
+<battlecombatant _baseID="{fbaeac91-a8b5-5ee0-8644-0e4d41b8e72f}" combatantId="{36a4ca4b-910b-4ded-b455-e793dfd37eaf}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Torgun" positionX="553" positionY="833" row="-1" sort="0" type="1"/>
+<battlecombatant _baseID="{dfb14b58-d806-5c89-9a2e-5f23ba963b64}" combatantId="{2a026847-13f0-4bee-81ec-669742ebc734}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Aroc" positionX="539" positionY="833" row="-1" sort="1" type="1"/>
+<battlecombatant _baseID="{2103db20-340a-5409-a3d2-d4865a3efb5f}" combatantId="{54d82383-efe1-4885-931a-967634c7fa06}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Tick" positionX="525" positionY="847" row="-1" sort="2" type="1"/>
+<battlecombatant _baseID="{559a8eb0-1058-5756-8394-5342a650a0a5}" combatantId="{2c0bcc7a-01e4-4c12-a1dc-4411711aa54e}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Immarel" positionX="539" positionY="861" row="-1" sort="3" type="1"/>
+<battlecombatant _baseID="{f29c9428-649b-5c0e-8146-f8f4cf9cc0d0}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" iconFile="Images/Token-giant-rat.png" initiative="0" isKnown="1" isShown="1" legendaryCount="-1" monsterClass="Giant Rat" monsterHP="7" monsterMaxHP="7" monsterName="Giant Rat#1" monsterType="2" name="Giant Rat#1" positionX="651" positionY="777" row="-1" sort="4" type="2"/>
+<battlecombatant _baseID="{8d0acfe8-679a-57c6-afce-37ed2de12614}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" iconFile="Images/Token-giant-rat.png" initiative="0" isKnown="1" isShown="1" legendaryCount="-1" monsterClass="Giant Rat" monsterHP="7" monsterMaxHP="7" monsterName="Giant Rat#2" monsterType="2" name="Giant Rat#2" positionX="665" positionY="805" row="-1" sort="5" type="2"/>
+<battlecombatant _baseID="{8b9c9fcb-95da-5c24-af03-6309cde9dd0a}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" iconFile="Images/Token-giant-rat.png" initiative="0" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Giant Rat" monsterHP="7" monsterMaxHP="7" monsterName="Giant Rat#3" monsterType="2" name="Giant Rat#3" positionX="707" positionY="735" row="-1" sort="6" type="2"/>
+<battlecombatant _baseID="{03126e13-4d3e-59ff-8547-6ae1bca65052}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" iconFile="Images/Token-giant-rat.png" initiative="0" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Giant Rat" monsterHP="7" monsterMaxHP="7" monsterName="Giant Rat#4" monsterType="2" name="Giant Rat#4" positionX="721" positionY="735" row="-1" sort="7" type="2"/>
+<battlecombatant _baseID="{bfd95216-1371-5656-91e4-008c15a3c30e}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" iconFile="Images/Token-giant-rat.png" initiative="0" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Giant Rat" monsterHP="7" monsterMaxHP="7" monsterName="Giant Rat#5" monsterType="2" name="Giant Rat#5" positionX="721" positionY="749" row="-1" sort="8" type="2"/>
+</combatants>
+<effects>
+<battleeffect _baseID="{6633b193-5517-5021-8e2d-beb42ab81b3b}" active="0" colorA="210" colorB="255" colorG="215" colorR="190" dimAmplitude="0.2" expanded="1" flickerEnabled="0" flickerFrequency="2" gradientType="1" name="Moonlight through the broken ceiling" positionX="490" positionY="868" rotation="0" row="-1" size="18" tip="Moonlight through the broken ceiling" type="10" visible="1"/>
+<battleeffect _baseID="{ae5566c5-e6ee-5bcf-95ea-66e2941385cc}" active="0" colorA="130" colorB="80" colorG="180" colorR="255" dimAmplitude="0.22" expanded="1" flickerEnabled="1" flickerFrequency="2.6" gradientType="1" linkID="{fbaeac91-a8b5-5ee0-8644-0e4d41b8e72f}" name="Torgun's torch" positionX="553" positionY="833" rotation="0" row="-1" size="20" tip="Torgun's torch" type="10" visible="1"/>
+</effects>
+</layer>
+<layer _baseID="{6573bb81-0523-58cc-888a-0978df176253}" h="1051" layerId="{28f603b0-ab29-5017-9876-3599f5c92edd}" layerName="" objectId="{1482558c-86c5-4a17-bd81-3f83698df11a}" order="3" type="4" w="799" x="0" y="0"/>
+</layer-scene>
+</battle>
+</battle-object>
+</entry-object>
+<entry-object _baseID="{d4de40b8-a195-5a1b-a983-2c6a50356347}" animated="0" expanded="1" imageFile="" name="The Way Through" row="2" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
 p, li { white-space: pre-wrap; }
 </style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
-<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><br /></p></body></html>]]></text-data>
-     <map _baseID="{1482558c-86c5-4a17-bd81-3f83698df11a}" audiotrack="{00000000-0000-0000-0000-000000000000}" cameraRectHeight="1051" cameraRectWidth="799" cameraRectX="0" cameraRectY="0" expanded="1" lineColor="#ffff00" lineType="1" lineWidth="1" mapColor="#000000" mapRectHeight="192" mapRectWidth="329" mapRectX="329" mapRectY="775" mapScale="0" mapSizeHeight="0" mapSizeWidth="0" name="Lair Map" party="{00000000-0000-0000-0000-000000000000}" partyPosX="-1" partyPosY="-1" partyalticon="" playaudio="0" row="0" showMarkers="1" showparty="1">
-      <layer-scene scale="100" selected="1">
-       <layer _baseID="{1482558c-86c5-4a17-bd81-3f83698df11a}" h="1051" imageFile="Images/LairoftheNecromancer.jpg" type="0" w="799" x="0" y="0"/>
-       <layer _baseID="{1482558c-86c5-4a17-bd81-3f83698df11a}" fowColor="#ff000000" h="1051" order="1" type="1" w="799" x="0" y="0">
-        <actions>
-         <action a="255" b="0" g="0" r="0" type="0"/>
-         <action erase="1" height="1" smooth="1" type="4" width="1" x="462" y="828"/>
-         <action erase="1" height="135" smooth="1" type="4" width="135" x="432" y="796"/>
-         <action brushtype="0" erase="0" radius="30" smooth="1" type="1">
-          <point x="464" y="821"/>
-         </action>
-         <action brushtype="1" erase="1" radius="30" smooth="1" type="1">
-          <point x="465" y="829"/>
-         </action>
-         <action brushtype="1" erase="1" radius="30" smooth="0" type="1">
-          <point x="464" y="827"/>
-         </action>
-        </actions>
-       </layer>
-      </layer-scene>
-     </map>
-    </entry-object>
-   </entry-object>
-  </entry-object>
- </campaign>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">The iron key from the rats' nest opens the north door of Room 19. (Without it: DC15 with thieves' tools.)</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:24px;"><span style=" font-size:11pt; font-style:italic;">Behind the door, a narrow passage climbs a few steps and ends at a blank wall. The dust in front of it has been swept aside in a neat quarter circle.</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The wall is a secret door, and the dust gives it away (DC10 Perception). It opens into <b>Room 14</b>, a long hall of empty burial niches. Somebody has chalked numbers on them: 1 and 2 are crossed out.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The south-west door of Room 14 leads to <b>Room 7</b>. Malvek's bedroll, a lamp and a shopping list are here: <i>candles, chalk, salt, two more (tall)</i>.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• The locked door in the south-west corner of Room 7 (same key) opens into the winding passage that ends at the south door of <a href="DMHelper@Room 16"><span style=" text-decoration: underline; color:#0078d4;">Room 16</span></a>. On the way, the party hears somebody practising a spell, and swearing.</p></body></html>]]></text-data>
+</entry-object>
+<entry-object _baseID="{977410a0-577b-5d28-b2f7-946ec84c300c}" animated="0" expanded="1" imageFile="" name="Room 16" row="3" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:24px;"><span style=" font-size:11pt; font-style:italic;">Candles burn in a ring around a chalk circle. In its middle stands a young man in a robe a size too large, a book in one hand. He looks up. "Oh, no. No, no, no. I had <span style=" font-style:normal;">one</span> more page to go." Behind him, something rattles.</span></p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">For the DM</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• <a href="DMHelper@Malvek"><span style=" text-decoration: underline; color:#0078d4;">Malvek</span></a> fights with two skeletons. They lie beside the circle until he calls them, as a bonus action, in round 1.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• He surrenders at 5 hit points or less, and talks a lot. What he found in the cemetery's archive is up to you: it is your hook for the next adventure.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• For three characters, use one skeleton. For five or six, add a Zombie from the bestiary.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Treasure: his spellbook (Chill Touch, False Life, Mage Armor, Magic Missile, Ray of Enfeeblement), 25 gold pieces and the chalk.</p>
+<p style=" margin-top:12px; margin-bottom:6px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:13pt; font-weight:700;">Run it in DMHelper</span></p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• Open <a href="DMHelper@Sanctum Battle"><span style=" text-decoration: underline; color:#0078d4;">Sanctum Battle</span></a>. It has its own fog, already cleared for Room 16. Malvek is <b>Known</b>, the skeletons are <b>Unknown</b>.</p>
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">• When he calls the skeletons, double-click the <b>Grave mist</b> effects and <b>Malvek's magic</b> and tick <b>Visible</b>. Then mark the skeletons Known.</p></body></html>]]></text-data>
+<battle-object _baseID="{cee88c9a-14f0-55a0-96eb-836b4f71c3e7}" animated="0" audiotrack="{00000000-0000-0000-0000-000000000000}" expanded="1" imageFile="" name="Sanctum Battle" row="0" scrollSpeed="25" textWidth="100" translated="0">
+<battle _baseID="{6927b994-2bf3-56e5-9306-be5f1795bc17}" activeId="{00000000-0000-0000-0000-000000000000}" background="0" backgroundColorB="0" backgroundColorG="0" backgroundColorR="0" cameraRectHeight="190" cameraRectWidth="260" cameraRectX="270" cameraRectY="528" expanded="1" mapID="{00000000-0000-0000-0000-000000000000}" mapRectHeight="190" mapRectWidth="260" mapRectX="270" mapRectY="528" name="" row="-1" showAlive="1" showDead="0" showEffects="1" showMovement="1">
+<layer-scene scale="14" selected="0">
+<layer _baseID="{2b96e83e-a63e-5ca7-a53b-5c4c4018aa2a}" h="1051" layerId="{c110bd9b-fad9-5244-9e49-fe174dbea474}" layerName="" objectId="{1482558c-86c5-4a17-bd81-3f83698df11a}" order="0" type="4" w="799" x="0" y="0"/>
+<layer _baseID="{51e7ac9d-79bb-568d-ba09-5577c6f4b2e9}" h="1051" layerName="Grid" opacity="0.35" order="1" type="2" w="799" x="0" y="0">
+<grid gridAngle="50" gridColor="#000000" gridOffsetX="0" gridOffsetY="0" gridScale="14" gridType="0" gridWidth="1" snapToGrid="0"/>
+</layer>
+<layer _baseID="{b384d5fb-082f-56a9-bcf6-8a6e8ea58176}" h="0" layerName="Tokens and light" order="2" partyalticon=":/img/data/icon_contentparty.png" showparty="0" type="3" w="0" x="0" y="0">
+<combatants>
+<battlecombatant _baseID="{f42c688e-ba02-5ca2-9799-e854502ac41b}" combatantId="{74930070-f5d6-5a0f-9cef-1b5108ec5e7a}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Malvek" positionX="399" positionY="609" row="-1" sort="0" type="1"/>
+<battlecombatant _baseID="{0157c32b-daf0-5241-944e-0b9af0d3afdf}" combatantId="{36a4ca4b-910b-4ded-b455-e793dfd37eaf}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Torgun" positionX="385" positionY="693" row="-1" sort="1" type="1"/>
+<battlecombatant _baseID="{a207c4e8-a81d-57a7-95f1-799fdc242591}" combatantId="{2a026847-13f0-4bee-81ec-669742ebc734}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Aroc" positionX="399" positionY="693" row="-1" sort="2" type="1"/>
+<battlecombatant _baseID="{e0d2bc07-0be9-5e6e-81f2-db937122641a}" combatantId="{2c0bcc7a-01e4-4c12-a1dc-4411711aa54e}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Immarel" positionX="371" positionY="693" row="-1" sort="3" type="1"/>
+<battlecombatant _baseID="{ae74f027-daed-5b28-95c7-a62a8c8ef8f4}" combatantId="{54d82383-efe1-4885-931a-967634c7fa06}" done="0" expanded="1" initiative="0" isKnown="1" isShown="1" name="Tick" positionX="413" positionY="693" row="-1" sort="4" type="1"/>
+<battlecombatant _baseID="{d89d719c-d446-5203-a0df-3751d5ba93b1}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" iconFile="Images/Token-skeleton.png" initiative="0" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Skeleton" monsterHP="13" monsterMaxHP="13" monsterName="Skeleton#1" monsterType="2" name="Skeleton#1" positionX="357" positionY="595" row="-1" sort="5" type="2"/>
+<battlecombatant _baseID="{9d09005e-1385-5a04-bfba-aee81b257e17}" combatantId="{00000000-0000-0000-0000-000000000000}" conditions="" done="0" expanded="1" iconFile="Images/Token-skeleton.png" initiative="0" isKnown="0" isShown="1" legendaryCount="-1" monsterClass="Skeleton" monsterHP="13" monsterMaxHP="13" monsterName="Skeleton#2" monsterType="2" name="Skeleton#2" positionX="441" positionY="595" row="-1" sort="6" type="2"/>
+</combatants>
+<effects>
+<battleeffect _baseID="{5143bfe4-2837-5c5d-b48e-1a4241996150}" active="0" colorA="130" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="345" positionY="568" rotation="0" row="-1" size="10" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{b8d0abe4-fec4-5573-90a2-970339862057}" active="0" colorA="255" colorB="30" colorG="130" colorR="255" darkColorA="220" darkColorB="0" darkColorG="30" darkColorR="180" expanded="1" flickerSpeed="0.5" intensity="0.6" lightColorA="200" lightColorB="50" lightColorG="200" lightColorR="255" name="Candle flame" positionX="345" positionY="568" rotation="0" row="-1" size="1" tip="Candle flame" type="8" visible="1"/>
+<battleeffect _baseID="{ad1f0f9c-3fc4-501d-8783-4b7eed393450}" active="0" colorA="130" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="454" positionY="568" rotation="0" row="-1" size="10" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{d5a37b54-935c-58f4-944c-f3e55b5ff764}" active="0" colorA="255" colorB="30" colorG="130" colorR="255" darkColorA="220" darkColorB="0" darkColorG="30" darkColorR="180" expanded="1" flickerSpeed="0.5" intensity="0.6" lightColorA="200" lightColorB="50" lightColorG="200" lightColorR="255" name="Candle flame" positionX="454" positionY="568" rotation="0" row="-1" size="1" tip="Candle flame" type="8" visible="1"/>
+<battleeffect _baseID="{0bb63642-a9a9-5b09-b112-42489f1ad3e1}" active="0" colorA="130" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="345" positionY="650" rotation="0" row="-1" size="10" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{aafdffc8-3875-52be-9084-61f87ffce192}" active="0" colorA="255" colorB="30" colorG="130" colorR="255" darkColorA="220" darkColorB="0" darkColorG="30" darkColorR="180" expanded="1" flickerSpeed="0.5" intensity="0.6" lightColorA="200" lightColorB="50" lightColorG="200" lightColorR="255" name="Candle flame" positionX="345" positionY="650" rotation="0" row="-1" size="1" tip="Candle flame" type="8" visible="1"/>
+<battleeffect _baseID="{b1cd346a-d117-592f-8350-6cbe2156a437}" active="0" colorA="130" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="454" positionY="650" rotation="0" row="-1" size="10" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{c855e1f8-8382-538a-8564-482267a6cfa5}" active="0" colorA="255" colorB="30" colorG="130" colorR="255" darkColorA="220" darkColorB="0" darkColorG="30" darkColorR="180" expanded="1" flickerSpeed="0.5" intensity="0.6" lightColorA="200" lightColorB="50" lightColorG="200" lightColorR="255" name="Candle flame" positionX="454" positionY="650" rotation="0" row="-1" size="1" tip="Candle flame" type="8" visible="1"/>
+<battleeffect _baseID="{b0dda01a-56a9-5dbe-bef2-50b4c8c1c788}" active="0" colorA="130" colorB="90" colorG="190" colorR="255" dimAmplitude="0.25" expanded="1" flickerEnabled="1" flickerFrequency="1.8" gradientType="1" name="Candle" positionX="399" positionY="556" rotation="0" row="-1" size="10" tip="Candle" type="10" visible="1"/>
+<battleeffect _baseID="{0c2881ec-5e79-5376-b46e-8292882f45b6}" active="0" colorA="255" colorB="30" colorG="130" colorR="255" darkColorA="220" darkColorB="0" darkColorG="30" darkColorR="180" expanded="1" flickerSpeed="0.5" intensity="0.6" lightColorA="200" lightColorB="50" lightColorG="200" lightColorR="255" name="Candle flame" positionX="399" positionY="556" rotation="0" row="-1" size="1" tip="Candle flame" type="8" visible="1"/>
+<battleeffect _baseID="{cf91f349-b551-5f80-9654-e2dc9c7ebe86}" active="0" colorA="40" colorB="255" colorG="240" colorR="235" expanded="1" name="Chalk circle" positionX="399" positionY="609" rotation="0" row="-1" size="10" tip="Chalk circle" type="1" visible="1"/>
+<battleeffect _baseID="{82f94cca-c55e-59ee-bd6a-2ceef58ae377}" active="0" colorA="130" colorB="150" colorG="255" colorR="120" dimAmplitude="0.35" expanded="1" flickerEnabled="1" flickerFrequency="1.4" gradientType="1" linkID="{f42c688e-ba02-5ca2-9799-e854502ac41b}" name="Malvek's magic (glow)" positionX="399" positionY="609" rotation="0" row="-1" size="12" tip="Malvek's magic (glow)" type="10" visible="0"/>
+<battleeffect _baseID="{e530790a-29db-568b-a17b-ffc4261feb93}" active="0" arcFalloff="0" colorA="255" colorB="154" colorG="255" colorR="125" expanded="1" fadeDistance="1" glowOpacity="1.0" glowRadius="0.7" linkID="{f42c688e-ba02-5ca2-9799-e854502ac41b}" name="Malvek's magic" particleCount="150" positionX="399" positionY="609" rotation="0" row="-1" size="8" sparkSpeed="0.9" tip="Malvek's magic" type="9" visible="0" windDirection="30" windStrength="0.4"/>
+<battleeffect _baseID="{a2582856-ad9b-53ae-bfc5-859c72bdcefa}" active="0" billowFactor="0.7" centerColorA="190" centerColorB="140" centerColorG="220" centerColorR="120" colorA="190" colorB="140" colorG="220" colorR="120" density="0.55" edgeColorA="30" edgeColorB="50" edgeColorG="70" edgeColorR="30" expanded="1" name="Grave mist" positionX="357" positionY="595" rotation="0" row="-1" size="9" tip="Grave mist" type="7" visible="0" windDirection="0" windStrength="0"/>
+<battleeffect _baseID="{c3a7fd51-6856-58b6-bd08-847183faaecd}" active="0" billowFactor="0.7" centerColorA="190" centerColorB="140" centerColorG="220" centerColorR="120" colorA="190" colorB="140" colorG="220" colorR="120" density="0.55" edgeColorA="30" edgeColorB="50" edgeColorG="70" edgeColorR="30" expanded="1" name="Grave mist" positionX="441" positionY="595" rotation="0" row="-1" size="9" tip="Grave mist" type="7" visible="0" windDirection="0" windStrength="0"/>
+</effects>
+</layer>
+<layer _baseID="{d6c52c65-f198-58d4-bfe1-f9280727777d}" fowColor="#ff000000" h="1051" layerName="Fog of war (this battle only)" order="3" type="1" w="799" x="0" y="0">
+<actions>
+<action a="255" b="0" g="0" r="0" type="0"/>
+<action erase="1" height="154" smooth="0" type="4" width="154" x="322" y="546"/>
+</actions>
+</layer>
+</layer-scene>
+</battle>
+</battle-object>
+</entry-object>
+</entry-object>
+</entry-object>
+</entry-object>
+<entry-object _baseID="{4ce4e53a-f337-5961-81f0-635b74def2f9}" animated="0" expanded="1" imageFile="" name="World" row="3" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">Places, people and history that don't belong to a single adventure.</p></body></html>]]></text-data>
+<entry-object _baseID="{a20be711-dcfb-59ea-bc58-304bff3a4ace}" animated="0" expanded="1" imageFile="" name="People" row="1" scrollSpeed="25" textWidth="100" translated="0">
+<text-data><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><meta charset="utf-8" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Trebuchet MS'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:8px; margin-right:0px; -qt-block-indent:0; text-indent:0px; margin-left:0px;">Everybody the party meets, but who isn't in it.</p></body></html>]]></text-data>
+<combatant _baseID="{74930070-f5d6-5a0f-9cef-1b5108ec5e7a}" acrobatics="2" active="1" age="" alignment="Neutral Evil" animalHandling="0" arcana="5" armorClass="15" athletics="-1" background="Sage" bardic-inspiration="0,0" charisma="13" charismaMod="1" charismaSave="1" class="Wizard (School of Necromancy)" conditions="" constitution="12" constitutionMod="1" constitutionSave="1" copper="0" deception="3" dexterity="14" dexterityMod="2" dexteritySave="2" dndBeyondID="-1" electrum="0" expanded="1" experience="" eyes="" gold="10" hair="" height="" history="3" hitDice="---" hitPoints="11" icon="Images/Token-necromancer.png" initiative="2" insight="0" inspiration="0" intelligence="16" intelligenceMod="3" intelligenceSave="5" intimidation="1" investigation="3" level="2" maximumHp="11" medicine="0" movement="30 ft." name="Malvek" nature="3" pactmagiclevel="" pactmagicslots="0,0" passiveperception="10" perception="0" performance="1" persuasion="1" platinum="0" player="" race="Human" religion="5" row="0" sex="Male" silver="0" size="Medium" sleightOfHand="2" speed="30" stealth="2" strength="9" strengthMod="-1" strengthSave="-1" subrace="" survival="0" tempHp="" type="1" weight="" wisdom="10" wisdomMod="0" wisdomSave="2">
+<spellSlots>
+<entry level="1" slots="0,3"/>
+</spellSlots>
+<actions>
+<entry attack_bonus="5" damage="1d8" desc="Ranged spell attack, 120 ft. Necrotic. The target cannot regain hit points until Malvek's next turn." name="Chill Touch"/>
+<entry attack_bonus="0" damage="3d4+3" desc="Three darts that always hit, 120 ft. Force. Uses a 1st-level slot." name="Magic Missile"/>
+<entry attack_bonus="4" damage="1d4+2" desc="Melee or range 20/60 ft. Piercing." name="Dagger"/>
+</actions>
+<equipment><![CDATA[Dagger<br>Spellbook<br>Chalk, salt and far too many candles]]></equipment>
+<spell-data><![CDATA[<b>Cantrips:</b> Chill Touch, Mage Hand, Minor Illusion<br><b>1st level (3 slots):</b> Mage Armor (already cast, AC 15), Magic Missile, False Life, Shield<br>Spell save DC 13, spell attack +5]]></spell-data>
+<notes><![CDATA[Young, clever and in over his head. Surrenders at 5 hit points or less.]]></notes>
+</combatant>
+</entry-object>
+</entry-object>
+</campaign-v3>
 </root>

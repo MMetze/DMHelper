@@ -2,6 +2,7 @@
 #include "publishglimage.h"
 #include "dmconstants.h"
 #include "overlayframe.h"
+#include "dmhstyle.h"
 #include <QDomElement>
 #include <QPainter>
 #include <QPainterPath>
@@ -220,7 +221,7 @@ void OverlayTimer::createTimerImage()
 
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(QPen(Qt::white, 5));
-        p.setBrush(QColor(115, 18, 0));
+        p.setBrush(DMHStyle::flameOrange());
         p.drawImage(textLocation, timerNumberImage);
 
     p.end();

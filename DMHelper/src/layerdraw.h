@@ -9,7 +9,6 @@
 
 class PublishGLBattleBackground;
 class QGraphicsItem;
-class QUndoStack;
 
 class LayerDraw : public Layer
 {
@@ -38,8 +37,13 @@ public:
     LayerDrawState& getDrawState();
 
     QGraphicsItem* createGraphicsItem(LayerDrawObject* drawObject);
+    QGraphicsItem* getGraphicsItem(LayerDrawObject* drawObject) const;
     LayerDrawObject* findObjectForItem(QGraphicsItem* item) const;
-    bool eraseObjectAtPosition(const QPointF& scenePos);
+    // The drawing the eraser takes at scenePos: the one whose visible stroke is nearest, up to radius (in scene units)
+    // away, or else the drawing that has scenePos inside it. Removing it is up to the caller (an undo step).
+    LayerDrawObject* findObjectToErase(const QPointF& scenePos, qreal radius) const;
+    // The drawings selected on the DM's map
+    QList<LayerDrawObject*> getSelectedObjects() const;
 
 public slots:
     // DM Window Generic Interface
@@ -58,9 +62,10 @@ public slots:
     virtual void initialize(const QSize& sceneSize) override;
     virtual void uninitialize() override;
 
+    // Adds a finished drawing (its undo step is added by the battle frame, see LayerDrawEngine::objectAdded)
     void addObject(LayerDrawObject* drawObject);
+    // Forgets a drawing that was never added (the engine discarding the one being drawn)
     void removeObject(LayerDrawObject* drawObject);
-    void deleteSelectedObjects();
 
 signals:
     void contentChanged();
@@ -85,6 +90,7 @@ protected:
     QImage renderObjectToImage(LayerDrawObject* drawObject, QRectF& sceneBounds);
 
     // Generic Methods
+    LayerDrawObject* findObjectToErase(QGraphicsScene* scene, const QPointF& scenePos, qreal radius) const;
 
     // DM Window Members
     QHash<LayerDrawObject*, QGraphicsItem*> _graphicsItems;
@@ -97,7 +103,6 @@ protected:
 
     // Core contents
     LayerDrawState _layerDrawState;
-    QUndoStack* _undoStack;
 
 };
 

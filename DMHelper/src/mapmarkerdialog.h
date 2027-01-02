@@ -17,7 +17,8 @@ class MapMarkerDialog : public QDialog
 public:
     static const int MAPMARKERDIALOG_DELETE = -1;
 
-    explicit MapMarkerDialog(const MapMarker& marker, Map& map, QWidget *parent = nullptr);
+    // The owner is the entry holding the marker (a map or a battle); it is used to find the campaign's entries
+    explicit MapMarkerDialog(const MapMarker& marker, CampaignObjectBase& owner, QWidget *parent = nullptr);
     virtual ~MapMarkerDialog() override;
 
 
@@ -47,7 +48,7 @@ private:
 
     bool setColoredIcon(const QString& iconFile);
     bool populateIconList();
-    void populateCombo(const QUuid& encounter, Map& map);
+    void populateCombo(const QUuid& encounter, CampaignObjectBase& owner);
     void addChildEntry(CampaignObjectBase* object, int depth, const QUuid& encounter);
     QIcon objectIcon(CampaignObjectBase* object);
 

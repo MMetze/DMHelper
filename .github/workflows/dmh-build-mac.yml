@@ -47,7 +47,7 @@ jobs:
           version: 6.10.3
           arch: clang_64
           cache: true
-          modules: qtmultimedia qtnetworkauth qtimageformats
+          modules: qtmultimedia qtnetworkauth qtimageformats qtwebsockets
           add-tools-to-path: true
           archives: qttranslations qttools qtsvg qtbase
 
@@ -87,6 +87,21 @@ jobs:
           QT_ROOT_DIR: ${{ env.QT_ROOT_DIR }}
         run: |
           echo "y" | "./${{ matrix.build-script }}"
+
+      # -------------------------
+      # Share on network: the MediaMTX sidecar is in the bundle
+      # (signed below with the rest of the app; the smoke test starts it)
+      # -------------------------
+      - name: Verify bundled MediaMTX
+        working-directory: ${{ github.workspace }}/DMHelper
+        run: |
+          CONTENTS="${{ matrix.bin-dir }}/DMHelper.app/Contents"
+          HELPER="$CONTENTS/Helpers"
+          for f in "$HELPER/mediamtx" "$CONTENTS/Resources/mediamtx-LICENSE"; do
+            if [ ! -f "$f" ]; then echo "Missing from the bundle: $f"; exit 1; fi
+          done
+          if [ ! -x "$HELPER/mediamtx" ]; then echo "mediamtx is not executable"; exit 1; fi
+          file "$HELPER/mediamtx"
 
       # -------------------------
       # Normalize unsigned bundle signature state
@@ -156,14 +171,19 @@ jobs:
           APP="${{ matrix.bin-dir }}/DMHelper.app"
           EXE="$APP/Contents/MacOS/DMHelper"
           if [ ! -f "$EXE" ]; then echo "DMHelper not found at $EXE"; exit 1; fi
-          output=$("$EXE" --smoke-test --skip-opengl 2>&1) || true
+          exit_code=0
+          output=$("$EXE" --smoke-test --skip-opengl 2>&1) || exit_code=$?
           echo "$output"
+          # 1 = a check failed (evaluated below); 128 or more = DMHelper was stopped by a signal (a crash)
+          echo "DMHelper exit code: $exit_code"
           if echo "$output" | grep -q '"passed"\s*:\s*false'; then
             echo "Smoke test reported failures"
             exit 1
           fi
           if ! echo "$output" | grep -q '"passed"\s*:\s*true'; then
-            echo "Smoke test did not produce expected JSON output"
+            echo "Smoke test did not produce expected JSON output (exit code $exit_code)"
+            log=$(ls -t "$HOME/Library/Application Support/DMHelper/log/"*.log 2>/dev/null | head -n 1) || true
+            if [ -n "$log" ]; then echo "Last lines of $log:"; tail -n 40 "$log"; fi
             exit 1
           fi
         env:

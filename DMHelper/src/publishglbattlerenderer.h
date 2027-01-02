@@ -47,6 +47,8 @@ public:
 public slots:
     // DMH OpenGL renderer calls
     virtual void updateProjectionMatrix() override;
+    // The initiative list is laid out in the turned window, so it is rebuilt for a new turn
+    virtual void setRotation(int rotation) override;
 
     void setCameraRect(const QRectF& cameraRect);
     void setInitiativeType(int initiativeType);
@@ -94,8 +96,23 @@ protected slots:
     void layerAdded(Layer* layer);
     void layerRemoved(Layer* layer);
     void handleCombatantDrawnGL(QOpenGLFunctions* functions, BattleDialogModelCombatant* combatant, PublishGLBattleToken* combatantToken);
+    void markersChanged();
 
 protected:
+    void createMarkerTokensGL();
+    void cleanupMarkerTokensGL();
+
+    // The measured distance: on the map, so it turns with it, in the initiative names' font at one texture pixel per
+    // screen pixel, so it is the same size as them at any camera zoom
+    void paintLineTextGL(QOpenGLFunctions* functions);
+
+    // Viewer pings (dev/specs/viewer-interaction.md), one ring and one dot texture per colour
+    void paintPingsGL(QOpenGLFunctions* functions);
+    void cleanupPingsGL();
+    PublishGLImage* pingImageGL(QHash<QRgb, PublishGLImage*>& images, const QColor& colour, bool ring);
+    // A player's name above their pings (dev/specs/viewer-identity.md), one texture per name
+    PublishGLImage* pingLabelGL(const QString& name);
+
     bool _initialized;
     BattleDialogModel* _model;
     PublishGLScene _scene;
@@ -150,11 +167,19 @@ protected:
     QGraphicsSimpleTextItem* _lineText;
     PublishGLImage* _lineImage;
     PublishGLImage* _lineTextImage;
+    QPointF _lineTextScenePos; // where the distance text sits on the map (scene coordinates, its top left corner)
 
     bool _updateSelectionTokens;
     bool _updateInitiative;
     bool _updateTokens;
     bool _recreateContent;
+
+    QList<PublishGLImage*> _markerTokens;
+    bool _recreateMarkers;
+
+    QHash<QRgb, PublishGLImage*> _pingRings;
+    QHash<QRgb, PublishGLImage*> _pingDots;
+    QHash<QString, PublishGLImage*> _pingLabels;
 };
 
 #endif // PUBLISHGLBATTLERENDERER_H

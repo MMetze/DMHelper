@@ -14,6 +14,17 @@
 const int LAYERPARTICLE_PREVIEWSIZE = 512;
 const int LAYERPARTICLE_TIMERPERIOD = 30;
 
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_COUNT = "count";
+static const char* const SETTINGS_KEY_SPEED = "speed";
+static const char* const SETTINGS_KEY_DIRECTION = "direction";
+static const char* const SETTINGS_KEY_ANGLE = "angle";
+static const char* const SETTINGS_KEY_COLOR = "color";
+static const char* const SETTINGS_KEY_LENGTH = "length";
+static const char* const SETTINGS_KEY_OPACITY = "opacity";
+static const char* const SETTINGS_KEY_WIDTH = "width";
+static const char* const SETTINGS_KEY_MOVEMENT = "movement";
+
 // Vertex shader: 3D particle lines with animated falling
 const char *particleVertexShaderSource = "#version 410 core\n"
     "layout (location = 0) in vec3 aBasePos;\n"
@@ -74,7 +85,9 @@ LayerParticle::LayerParticle(const QString& name, int order, QObject *parent) :
     _rainLength(defaultRainLength),
     _rainOpacity(defaultRainOpacity),
     _rainWidth(defaultRainWidth),
-    _rainMovement(defaultRainMovement)
+    _rainMovement(defaultRainMovement),
+    _dmPreviewCache(),
+    _dmPreviewCacheKey()
 {
 }
 
@@ -106,7 +119,7 @@ QRectF LayerParticle::boundingRect() const
 
 QImage LayerParticle::getLayerIcon() const
 {
-    return QImage(":/img/data/icon_clouds.png");
+    return resourceIcon(QString(":/img/data/icon_clouds.png"));
 }
 
 bool LayerParticle::defaultShader() const
@@ -117,6 +130,38 @@ bool LayerParticle::defaultShader() const
 bool LayerParticle::hasSettings() const
 {
     return true;
+}
+
+QVariantMap LayerParticle::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COUNT), _particleCount);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_SPEED), _rainSpeed);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_DIRECTION), _rainDirection);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_ANGLE), _rainAngle);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLOR), _rainColor);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_LENGTH), _rainLength);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_OPACITY), _rainOpacity);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_WIDTH), _rainWidth);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_MOVEMENT), _rainMovement);
+    return state;
+}
+
+void LayerParticle::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.isEmpty())
+        return;
+
+    setParticleCount(state.value(QString::fromLatin1(SETTINGS_KEY_COUNT), _particleCount).toInt());
+    setRainSpeed(state.value(QString::fromLatin1(SETTINGS_KEY_SPEED), _rainSpeed).toInt());
+    setRainDirection(state.value(QString::fromLatin1(SETTINGS_KEY_DIRECTION), _rainDirection).toInt());
+    setRainAngle(state.value(QString::fromLatin1(SETTINGS_KEY_ANGLE), _rainAngle).toInt());
+    setRainColor(state.value(QString::fromLatin1(SETTINGS_KEY_COLOR), _rainColor).value<QColor>());
+    setRainLength(state.value(QString::fromLatin1(SETTINGS_KEY_LENGTH), _rainLength).toInt());
+    setRainOpacity(state.value(QString::fromLatin1(SETTINGS_KEY_OPACITY), _rainOpacity).toInt());
+    setRainWidth(state.value(QString::fromLatin1(SETTINGS_KEY_WIDTH), _rainWidth).toInt());
+    setRainMovement(state.value(QString::fromLatin1(SETTINGS_KEY_MOVEMENT), _rainMovement).toInt());
+    refreshDMPreview();
 }
 
 DMHelper::LayerType LayerParticle::getType() const
@@ -190,8 +235,7 @@ void LayerParticle::dmInitialize(QGraphicsScene* scene)
         return;
     }
 
-    QImage preview = createRainPreview(_size.isEmpty() ? QSize(LAYERPARTICLE_PREVIEWSIZE, LAYERPARTICLE_PREVIEWSIZE) : _size);
-    _graphicsItem = scene->addPixmap(QPixmap::fromImage(preview));
+    _graphicsItem = scene->addPixmap(getDMPreview(_size.isEmpty() ? QSize(LAYERPARTICLE_PREVIEWSIZE, LAYERPARTICLE_PREVIEWSIZE) : _size));
 
     if(_graphicsItem)
     {
@@ -729,8 +773,29 @@ void LayerParticle::refreshDMPreview()
         return;
 
     QSize previewSize = _size.isEmpty() ? QSize(LAYERPARTICLE_PREVIEWSIZE, LAYERPARTICLE_PREVIEWSIZE) : _size;
-    QImage preview = createRainPreview(previewSize);
-    _graphicsItem->setPixmap(QPixmap::fromImage(preview));
+    _graphicsItem->setPixmap(getDMPreview(previewSize));
+}
+
+QPixmap LayerParticle::getDMPreview(const QSize& size) const
+{
+    const QString key = getDMPreviewKey(size);
+    if((_dmPreviewCache.isNull()) || (_dmPreviewCacheKey != key))
+    {
+        _dmPreviewCache = QPixmap::fromImage(createRainPreview(size));
+        _dmPreviewCacheKey = key;
+    }
+
+    return _dmPreviewCache;
+}
+
+QString LayerParticle::getDMPreviewKey(const QSize& size) const
+{
+    // Everything createRainPreview draws from
+    return QStringLiteral("%1x%2/%3/%4/%5/%6/%7/%8/%9")
+        .arg(size.width()).arg(size.height())
+        .arg(_particleCount).arg(_rainDirection).arg(_rainAngle)
+        .arg(_rainColor.name(QColor::HexArgb))
+        .arg(_rainLength).arg(_rainOpacity).arg(_rainWidth);
 }
 
 QImage LayerParticle::createRainPreview(const QSize& size) const

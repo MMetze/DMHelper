@@ -1,50 +1,29 @@
 #ifndef RIBBONTABMAP_H
 #define RIBBONTABMAP_H
 
-#include "dmconstants.h"
 #include "ribbonframe.h"
 
 namespace Ui {
 class RibbonTabMap;
 }
 
-class PublishButtonRibbon;
+class QBoxLayout;
 
+// A ribbon tab with no controls of its own: ControlGroupManager puts the control groups that belong in the ribbon for
+// the current mode into it. One is the Map tab (maps and battles), another the Entry tab (text entries).
 class RibbonTabMap : public RibbonFrame
 {
     Q_OBJECT
 
 public:
-    explicit RibbonTabMap(QWidget *parent = nullptr);
-    ~RibbonTabMap();
+    explicit RibbonTabMap(QWidget* parent = nullptr);
+    virtual ~RibbonTabMap() override;
 
-    PublishButtonRibbon* getPublishRibbon() override;
-
-public slots:
-    void setMapEdit(bool checked);
-    void setBrushMode(int brushMode);
-    void setDrawErase(bool checked);
-
-signals:
-    void editFileClicked();
-
-    void mapEditClicked(bool checked);
-    void drawEraseClicked(bool checked);
-    void smoothClicked(bool checked);
-    void brushModeChanged(int brushMode);
-    void brushSizeChanged(int size);
-    void fillFoWClicked();
-
-    void colorizeClicked();
-
-protected:
-    virtual void showEvent(QShowEvent *event) override;
-
-private slots:
-    void setEraseMode();
+    // The row the groups go into; the last item is the spacer that keeps them to the left
+    QBoxLayout* getGroupLayout() const;
 
 private:
-    Ui::RibbonTabMap *ui;
+    Ui::RibbonTabMap* ui;
 };
 
 #endif // RIBBONTABMAP_H

@@ -4,6 +4,9 @@
 #include "characterv2.h"
 #include "partycharactergridframe.h"
 #include "characterimporter.h"
+#include "undosupport.h"
+#include "undocampaignobject.h"
+#include <QUndoStack>
 #include <QFileDialog>
 #include <QMouseEvent>
 #include <QDebug>
@@ -18,7 +21,8 @@ PartyFrame::PartyFrame(QWidget *parent) :
     _party(nullptr),
     _mouseDown(false),
     _rotation(0),
-    _layoutColumns(-1)
+    _layoutColumns(-1),
+    _undoIndexConnection()
 {
     ui->setupUi(this);
     connect(ui->btnUpdateAll, &QAbstractButton::clicked, this, &PartyFrame::updateAll);
@@ -70,8 +74,15 @@ void PartyFrame::setParty(Party* party)
         return;
 
     _party = party;
+
+    // The party's own undo history (its picture; members are tree entries, see dev/architecture/undo.md)
+    disconnect(_undoIndexConnection);
+    QUndoStack* undoStack = UndoSupport::getEntryStack(_party);
+    if(undoStack)
+        _undoIndexConnection = connect(undoStack, &QUndoStack::indexChanged, this, &PartyFrame::loadPartyImage);
+    setUndoStack(undoStack);
+
     readPartyData();
-    calculateThresholds();
     emit partyChanged();
 }
 
@@ -104,8 +115,6 @@ void PartyFrame::handleCharacterChanged(QUuid id)
         if((frame) && (frame->getId() == id))
             frame->readCharacter();
     }
-
-    calculateThresholds();
 }
 
 void PartyFrame::mousePressEvent(QMouseEvent * event)
@@ -131,10 +140,18 @@ void PartyFrame::mouseReleaseEvent(QMouseEvent * event)
         return;
 
     QString filename = QFileDialog::getOpenFileName(this, QString("Select New Image..."));
-    if(filename.isEmpty())
+    const QString oldIcon = _party->getPartyIcon(true);
+    if((filename.isEmpty()) || (filename == oldIcon))
         return;
 
-    _party->setIcon(filename);
+    // The step changes the picture when it is pushed (without a history it is only changed)
+    UndoSupport::push(getUndoStack(),
+                      new UndoObjectValue(_party, _party->getID(), tr("Change Picture of %1").arg(_party->getName()),
+                                          [](CampaignObjectBase* object, const QVariant& value) {
+                                              if(Party* party = dynamic_cast<Party*>(object))
+                                                  party->setIcon(value.toString());
+                                          },
+                                          oldIcon, filename));
     loadPartyImage();
 }
 
@@ -156,23 +173,43 @@ void PartyFrame::updateAll()
     if(!_party)
         return;
 
-    // HACK
-    /*
+    // Every party member linked to D&D Beyond, updated one after the other by a single importer
     QList<Characterv2*> updateCharacters;
-    QList<Characterv2*> allCharacters = _party->findChildren<Characterv2*>();
+    const QList<Characterv2*> allCharacters = _party->findChildren<Characterv2*>();
     for(Characterv2* character : allCharacters)
     {
-        if((character) &&(character->getDndBeyondID() != -1))
+        if((character) && (character->getDndBeyondID() != -1))
             updateCharacters.append(character);
     }
 
     if(updateCharacters.isEmpty())
         return;
 
+    // One update run at a time; the button comes back when the importer has finished (it deletes itself)
+    ui->btnUpdateAll->setEnabled(false);
+
     CharacterImporter* importer = new CharacterImporter();
     connect(importer, &CharacterImporter::characterImported, this, &PartyFrame::handleCharacterChanged);
+    connect(importer, &QObject::destroyed, this, [this]() {
+        ui->btnUpdateAll->setEnabled((_party) && (_characterFrames.count() > 0) && (hasDndBeyondCharacters()));
+    });
+    // Another party selected, or the campaign closed, mid-update: stop, the queued characters may be deleted
+    connect(this, &PartyFrame::partyChanged, importer, &CharacterImporter::cancelUpdate);
     importer->updateCharacters(updateCharacters);
-*/
+}
+
+bool PartyFrame::hasDndBeyondCharacters() const
+{
+    if(!_party)
+        return false;
+
+    const QList<Characterv2*> allCharacters = _party->findChildren<Characterv2*>();
+    for(const Characterv2* character : allCharacters)
+    {
+        if((character) && (character->getDndBeyondID() != -1))
+            return true;
+    }
+    return false;
 }
 
 void PartyFrame::clearGrid()
@@ -288,41 +325,6 @@ int PartyFrame::getColumnCount()
     return (ui->characterList->width() - PARTY_FRAME_SPACING) / (320 + PARTY_FRAME_SPACING);
 }
 
-void PartyFrame::calculateThresholds()
-{
-    if(!_party)
-    {
-        ui->lblEasy->setText(QString("---"));
-        ui->lblMedium->setText(QString("---"));
-        ui->lblHard->setText(QString("---"));
-        ui->lblDeadly->setText(QString("---"));
-        return;
-    }
-
-    int thresholds[4] = {0, 0, 0, 0};
-
-    // HACK
-    /*
-    QList<Characterv2*> activeCharacters = _party->getActiveCharacters();
-    for(int i = 0; i < activeCharacters.count(); ++i)
-    {
-        Characterv2* character = activeCharacters.at(i);
-        if(character)
-        {
-            for(int j = 0; j < 4; ++j)
-            {
-                thresholds[j] += character->getXPThreshold(j);
-            }
-        }
-    }
-*/
-
-    ui->lblEasy->setText(QString::number(thresholds[DMHelper::XPThreshold_Easy]));
-    ui->lblMedium->setText(QString::number(thresholds[DMHelper::XPThreshold_Medium]));
-    ui->lblHard->setText(QString::number(thresholds[DMHelper::XPThreshold_Hard]));
-    ui->lblDeadly->setText(QString::number(thresholds[DMHelper::XPThreshold_Deadly]));
-}
-
 void PartyFrame::handlePublishClicked()
 {
     if(!_party)
@@ -339,5 +341,5 @@ void PartyFrame::handlePublishClicked()
     if(_rotation != 0)
         iconImg = iconImg.transformed(QTransform().rotate(_rotation), Qt::SmoothTransformation);
 
-    emit publishPartyImage(iconImg);
+    emit publishPartyImage(iconImg, _rotation);
 }

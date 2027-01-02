@@ -26,6 +26,8 @@ public:
     QPointF getGridOffset() const;
     const QPen& getGridPen() const;
     bool isSnapToGrid() const;
+    // The distance one grid square stands for, for measuring (5 by default: 5 ft)
+    int getDistancePerSquare() const;
 
 public slots:
     void setGridType(int gridType);
@@ -36,6 +38,7 @@ public slots:
     void setGridWidth(int gridWidth);
     void setGridColor(const QColor& gridColor);
     void setSnapToGrid(bool snapToGrid);
+    void setDistancePerSquare(int distancePerSquare);
 
 signals:
     void gridTypeChanged(int gridType);
@@ -45,6 +48,7 @@ signals:
     void gridOffsetYChanged(int gridOffsetY);
     void gridPenChanged(const QPen& gridPen);
     void snapToGridChanged(bool snapToGrid);
+    void distancePerSquareChanged(int distancePerSquare);
     void dirty();
 
 protected:
@@ -55,6 +59,7 @@ protected:
     int _gridOffsetY;
     QPen _gridPen;
     bool _snapToGrid;
+    int _distancePerSquare;
 
 };
 

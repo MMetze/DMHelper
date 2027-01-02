@@ -13,11 +13,6 @@ BestiaryExportDialog::BestiaryExportDialog(QWidget *parent) :
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
 
-    // Fix parchment background for QListWidget viewport in Qt6
-    QPalette parchPal = ui->listMonsters->palette();
-    parchPal.setBrush(QPalette::Base, QBrush(QPixmap(QString(":/img/data/parchment.jpg"))));
-    ui->listMonsters->setPalette(parchPal);
-
     connect(ui->btnSelectAll, SIGNAL(clicked()), this, SLOT(selectAll()));
     connect(ui->btnSelectNone, SIGNAL(clicked()), this, SLOT(selectNone()));
     connect(ui->btnExport, SIGNAL(clicked()), this, SLOT(exportSelected()));

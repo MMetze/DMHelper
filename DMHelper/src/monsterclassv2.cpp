@@ -2,6 +2,22 @@
 #include "monsterfactory.h"
 #include "bestiary.h"
 #include <QDomElement>
+#include <QDir>
+
+// One spelling per icon file, the one Bestiary::findMonsterImages() uses: files in the bestiary directory are
+// relative to it, so the same file can't be listed twice. Files anywhere else are kept as they were given.
+static QString normalizeIconPath(const QString& iconFile)
+{
+    if(iconFile.isEmpty())
+        return iconFile;
+
+    const QDir& bestiaryDir = Bestiary::Instance()->getDirectory();
+    const QString relativePath = bestiaryDir.relativeFilePath(QDir::cleanPath(bestiaryDir.absoluteFilePath(iconFile)));
+    if((QDir::isAbsolutePath(relativePath)) || (relativePath.startsWith(QString("../"))))
+        return iconFile;
+
+    return relativePath;
+}
 
 MonsterClassv2::MonsterClassv2(const QString& name, QObject *parent) :
     QObject{parent},
@@ -168,7 +184,10 @@ void MonsterClassv2::appendPerRoundResource(const PerRoundResource& resource)
 
 int MonsterClassv2::convertSizeToCategory(const QString& monsterSize)
 {
-    if(QString::compare(monsterSize, QString("Tiny"), Qt::CaseInsensitive) == 0)
+    // 3.5e sizes beyond the supported range map to the nearest category
+    if((QString::compare(monsterSize, QString("Tiny"), Qt::CaseInsensitive) == 0) ||
+       (QString::compare(monsterSize, QString("Diminutive"), Qt::CaseInsensitive) == 0) ||
+       (QString::compare(monsterSize, QString("Fine"), Qt::CaseInsensitive) == 0))
         return DMHelper::CombatantSize_Tiny;
     else if(QString::compare(monsterSize, QString("Small"), Qt::CaseInsensitive) == 0)
         return DMHelper::CombatantSize_Small;
@@ -180,7 +199,8 @@ int MonsterClassv2::convertSizeToCategory(const QString& monsterSize)
         return DMHelper::CombatantSize_Huge;
     else if(QString::compare(monsterSize, QString("Gargantuan"), Qt::CaseInsensitive) == 0)
         return DMHelper::CombatantSize_Gargantuan;
-    else if(QString::compare(monsterSize, QString("Colossal"), Qt::CaseInsensitive) == 0)
+    else if((QString::compare(monsterSize, QString("Colossal"), Qt::CaseInsensitive) == 0) ||
+            (QString::compare(monsterSize, QString("Colossal+"), Qt::CaseInsensitive) == 0))
         return DMHelper::CombatantSize_Colossal;
     else
         return DMHelper::CombatantSize_Unknown;
@@ -255,19 +275,25 @@ void MonsterClassv2::setPrivate(bool isPrivate)
     registerChange();
 }
 
-void MonsterClassv2::addIcon(const QString &newIcon)
+int MonsterClassv2::addIcon(const QString &iconFile)
 {
-    if((newIcon.isEmpty()) || (_icons.contains(newIcon)))
-        return;
+    const QString newIcon = normalizeIconPath(iconFile);
+    if(newIcon.isEmpty())
+        return -1;
+
+    const int existingIndex = _icons.indexOf(newIcon);
+    if(existingIndex >= 0)
+        return existingIndex;
 
     ScaledPixmap newPixmap;
     QString basePixmap = Bestiary::Instance()->getDirectory().filePath(newIcon);
     if(!newPixmap.setBasePixmap(basePixmap))
     {
         qDebug() << "[MonsterClassv2] ERROR: Unable to set icon pixmap for monster: " << getStringValue("name") << " - " << basePixmap;
-        return;
+        return -1;
     }
 
+    const int newIndex = _icons.count();
     _icons.append(newIcon);
     _scaledPixmaps.append(newPixmap);
     registerChange();
@@ -276,6 +302,8 @@ void MonsterClassv2::addIcon(const QString &newIcon)
         _iconChanged = true;
     else
         emit iconChanged(this);
+
+    return newIndex;
 }
 
 void MonsterClassv2::setIcon(int index, const QString& iconFile)
@@ -283,7 +311,7 @@ void MonsterClassv2::setIcon(int index, const QString& iconFile)
     if((index < 0) || (index >= _icons.count()))
         return;
 
-    QString searchResult = Bestiary::Instance()->findMonsterImage(getStringValue("name"), iconFile);
+    QString searchResult = normalizeIconPath(Bestiary::Instance()->findMonsterImage(getStringValue("name"), iconFile));
     if(searchResult.isEmpty())
         return;
 
@@ -312,11 +340,17 @@ void MonsterClassv2::removeIcon(int index)
 
     _icons.removeAt(index);
     _scaledPixmaps.removeAt(index);
+    registerChange();
+
+    if(_batchChanges)
+        _iconChanged = true;
+    else
+        emit iconChanged(this);
 }
 
 void MonsterClassv2::removeIcon(const QString& iconFile)
 {
-    removeIcon(_icons.indexOf(iconFile));
+    removeIcon(_icons.indexOf(normalizeIconPath(iconFile)));
 }
 
 void MonsterClassv2::searchForIcons()
@@ -328,12 +362,23 @@ void MonsterClassv2::searchForIcons()
 
 void MonsterClassv2::refreshIconPixmaps()
 {
+    // _icons and _scaledPixmaps are parallel lists: an icon whose file no longer exists (e.g. it was
+    // renamed on disk) is dropped from both, the same way addIcon() rejects it when loading.
+    const QStringList previousIcons = _icons;
+    _icons.clear();
     _scaledPixmaps.clear();
-    for(int i = 0; i < _icons.count(); ++i)
+    for(const QString& icon : previousIcons)
     {
         ScaledPixmap newPixmap;
-        if(newPixmap.setBasePixmap(Bestiary::Instance()->getDirectory().filePath(_icons.at(i))))
+        if(newPixmap.setBasePixmap(Bestiary::Instance()->getDirectory().filePath(icon)))
+        {
+            _icons.append(icon);
             _scaledPixmaps.append(newPixmap);
+        }
+        else
+        {
+            qDebug() << "[MonsterClassv2] Icon file no longer available, removing it from monster: " << getStringValue("name") << " - " << icon;
+        }
     }
 
     registerChange();

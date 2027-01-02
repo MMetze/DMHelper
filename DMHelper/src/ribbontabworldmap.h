@@ -9,7 +9,6 @@ namespace Ui {
 class RibbonTabWorldMap;
 }
 
-class PublishButtonRibbon;
 #include "party.h"
 class Campaign;
 class QMenu;
@@ -22,13 +21,15 @@ public:
     explicit RibbonTabWorldMap(QWidget *parent = nullptr);
     virtual ~RibbonTabWorldMap() override;
 
-    PublishButtonRibbon* getPublishRibbon() override;
+    // Show Party, with the party menu
+    QList<QWidget*> getPartyControls() const;
+    QWidget* getShowMarkersButton() const;
+    QWidget* getAddMarkerButton() const;
 
 public slots:
     void setShowParty(bool showParty);
     void setParty(Party* party);
     void setPartyIcon(const QString& partyIcon);
-    void setScale(int scale);
 
     void registerPartyIcon(Party* party);
     void removePartyIcon(Party* party);
@@ -40,14 +41,9 @@ signals:
     void showPartyClicked(bool showParty);
     void partySelected(Party* party);
     void partyIconSelected(const QString& partyIcon);
-    void scaleChanged(int scale);
-    void gridResizeClicked();
 
     void showMarkersClicked(bool checked);
     void addMarkerClicked();
-
-protected:
-    virtual void showEvent(QShowEvent *event) override;
 
 protected slots:
     void selectAction(QAction* action);

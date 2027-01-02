@@ -3,6 +3,9 @@
 #include "grid.h"
 #include <QDomElement>
 
+// The distance one grid square stands for when nothing else is set: 5 ft per square
+static constexpr int DEFAULT_DISTANCE_PER_SQUARE = 5;
+
 GridConfig::GridConfig(QObject *parent) :
     QObject{parent},
     _gridType(Grid::GridType_Square),
@@ -11,7 +14,8 @@ GridConfig::GridConfig(QObject *parent) :
     _gridOffsetX(0),
     _gridOffsetY(0),
     _gridPen(),
-    _snapToGrid(false)
+    _snapToGrid(false),
+    _distancePerSquare(DEFAULT_DISTANCE_PER_SQUARE)
 {
 }
 
@@ -38,6 +42,9 @@ void GridConfig::inputXML(const QDomElement &element, bool isImport)
     _gridPen = QPen(QBrush(gridColor), gridWidth);
     _gridOffsetY = gridElement.attribute("gridOffsetY", QString::number(0)).toInt();
     _snapToGrid = static_cast<bool>(gridElement.attribute("snapToGrid", QString::number(0)).toInt());
+    _distancePerSquare = gridElement.attribute("distancePerSquare", QString::number(DEFAULT_DISTANCE_PER_SQUARE)).toInt();
+    if(_distancePerSquare <= 0)
+        _distancePerSquare = DEFAULT_DISTANCE_PER_SQUARE;
 }
 
 void GridConfig::outputXML(QDomDocument &doc, QDomElement &parentElement, bool isExport) const
@@ -54,6 +61,8 @@ void GridConfig::outputXML(QDomDocument &doc, QDomElement &parentElement, bool i
     gridElement.setAttribute("gridWidth", _gridPen.width());
     gridElement.setAttribute("gridColor", _gridPen.color().name());
     gridElement.setAttribute("snapToGrid", _snapToGrid);
+    if(_distancePerSquare != DEFAULT_DISTANCE_PER_SQUARE)
+        gridElement.setAttribute("distancePerSquare", _distancePerSquare);
 
     parentElement.appendChild(gridElement);
 }
@@ -67,6 +76,7 @@ void GridConfig::copyValues(const GridConfig& other)
     _gridOffsetY = other._gridOffsetY;
     _gridPen = other._gridPen;
     _snapToGrid = other._snapToGrid;
+    _distancePerSquare = other._distancePerSquare;
 }
 
 int GridConfig::getGridType() const
@@ -107,6 +117,11 @@ const QPen& GridConfig::getGridPen() const
 bool GridConfig::isSnapToGrid() const
 {
     return _snapToGrid;
+}
+
+int GridConfig::getDistancePerSquare() const
+{
+    return _distancePerSquare;
 }
 
 void GridConfig::setGridType(int gridType)
@@ -189,3 +204,12 @@ void GridConfig::setSnapToGrid(bool snapToGrid)
     }
 }
 
+void GridConfig::setDistancePerSquare(int distancePerSquare)
+{
+    if((distancePerSquare > 0) && (_distancePerSquare != distancePerSquare))
+    {
+        _distancePerSquare = distancePerSquare;
+        emit distancePerSquareChanged(_distancePerSquare);
+        emit dirty();
+    }
+}

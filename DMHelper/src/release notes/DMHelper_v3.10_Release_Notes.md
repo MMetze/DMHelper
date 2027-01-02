@@ -185,4 +185,4 @@ v3.10 is a focused quality and stability release centered on smoother macOS vide
 
 ---
 
-**Full Changelog:** [v3.9.0...v3.10.0](https://github.com/dmhelper/dmhelper/compare/v3.9.0...v3.10.0)
+**Full Changelog:** [v3.9...v3.10](https://github.com/MMetze/DMHelper/compare/v3.9...v3.10)

@@ -89,6 +89,8 @@ private slots:
     void setTokenMask(const QString& tokenMask);
     void populateTokens();
 
+    void populateShareAdapters();
+
     void updateFileLocations();
     void resetFileLocations();
 

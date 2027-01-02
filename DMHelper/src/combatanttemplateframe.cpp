@@ -1,4 +1,5 @@
 #include "combatanttemplateframe.h"
+#include "entryswitchprofiler.h"
 #include "combatanttemplateadapter.h"
 #include "combatantwidgetbase.h"
 #include "templatefactory.h"
@@ -10,10 +11,12 @@
 #include "perroundresource.h"
 #include "conditions.h"
 #include "dmconstants.h"
+#include "rulehealth.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QScrollArea>
 #include <QCheckBox>
+#include <QAbstractButton>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -69,20 +72,20 @@ CombatantTemplateFrame::CombatantTemplateFrame(BattleDialogModelCombatant* comba
 
     if(_combatant)
     {
-        if(QCheckBox* chk = _base->visibleCheckbox())
+        if(QAbstractButton* chk = _base->visibleCheckbox())
         {
             chk->setChecked(_combatant->getShown());
-            connect(chk, &QCheckBox::toggled, _combatant, &BattleDialogModelCombatant::setShown);
+            connect(chk, &QAbstractButton::toggled, _combatant, &BattleDialogModelCombatant::setShown);
         }
-        if(QCheckBox* chk = _base->knownCheckbox())
+        if(QAbstractButton* chk = _base->knownCheckbox())
         {
             chk->setChecked(_combatant->getKnown());
-            connect(chk, &QCheckBox::toggled, _combatant, &BattleDialogModelCombatant::setKnown);
+            connect(chk, &QAbstractButton::toggled, _combatant, &BattleDialogModelCombatant::setKnown);
         }
-        if(QCheckBox* chk = _base->doneCheckbox())
+        if(QAbstractButton* chk = _base->doneCheckbox())
         {
             chk->setChecked(_combatant->getDone());
-            connect(chk, &QCheckBox::toggled, _combatant, &BattleDialogModelCombatant::setDone);
+            connect(chk, &QAbstractButton::toggled, _combatant, &BattleDialogModelCombatant::setDone);
         }
     }
 
@@ -122,10 +125,8 @@ void CombatantTemplateFrame::setShowDone(bool showDone)
     _showDone = showDone;
     if(_base)
     {
-        if(QCheckBox* chk = _base->doneCheckbox())
+        if(QAbstractButton* chk = _base->doneCheckbox())
             chk->setVisible(_showDone);
-        if(QLabel* lbl = _base->doneIconLabel())
-            lbl->setVisible(_showDone);
     }
 }
 
@@ -151,7 +152,8 @@ void CombatantTemplateFrame::updateData()
         const int currentHp = _combatant->getHitPoints();
         if(currentHp != _previousHitPoints)
         {
-            const int delta = _previousHitPoints - currentHp;
+            RuleHealth* health = RuleHealth::forCombatant(_combatant);
+            const int delta = (health && health->healthCountsUp()) ? currentHp - _previousHitPoints : _previousHitPoints - currentHp;
             _previousHitPoints = currentHp;
             emit hitPointsChanged(_combatant, delta);
         }
@@ -382,6 +384,7 @@ void CombatantTemplateFrame::rebuildBindings()
 
 void CombatantTemplateFrame::applyIcon()
 {
+    EntrySwitchProfiler::Scope profileScope("combatant: icon");
     if(!_combatant)
         return;
 
@@ -572,6 +575,7 @@ void CombatantTemplateFrame::connectModelSignals()
     connect(_combatant, &BattleDialogModelCombatant::initiativeChanged,    this, &CombatantTemplateFrame::updateData);
     connect(_combatant, &BattleDialogModelCombatant::conditionsChanged,    this, &CombatantTemplateFrame::handleConditionsChanged);
     connect(_combatant, &BattleDialogModelCombatant::moveUpdated,          this, &CombatantTemplateFrame::updateMove);
+    connect(_combatant, &BattleDialogModelCombatant::overrideChanged, this, &CombatantTemplateFrame::updateData);
     // combatantDoneChanged is wired below as a single connection that updates
     // both the done checkbox sync and (via updateData) the HP delta tracking.
 
@@ -580,12 +584,12 @@ void CombatantTemplateFrame::connectModelSignals()
     connect(_combatant, &BattleDialogModelCombatant::visibilityChanged, this, [this]() {
         if(!_base)
             return;
-        if(QCheckBox* chk = _base->visibleCheckbox())
+        if(QAbstractButton* chk = _base->visibleCheckbox())
         {
             QSignalBlocker block(chk);
             chk->setChecked(_combatant->getShown());
         }
-        if(QCheckBox* chk = _base->knownCheckbox())
+        if(QAbstractButton* chk = _base->knownCheckbox())
         {
             QSignalBlocker block(chk);
             chk->setChecked(_combatant->getKnown());
@@ -594,7 +598,7 @@ void CombatantTemplateFrame::connectModelSignals()
     connect(_combatant, &BattleDialogModelCombatant::combatantDoneChanged, this, [this]() {
         if(!_base)
             return;
-        if(QCheckBox* chk = _base->doneCheckbox())
+        if(QAbstractButton* chk = _base->doneCheckbox())
         {
             QSignalBlocker block(chk);
             chk->setChecked(_combatant->getDone());

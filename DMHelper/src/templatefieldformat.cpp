@@ -9,6 +9,9 @@
 
 namespace
 {
+    // The separator between paired values in stored text values (e.g. damage thresholds "7/14")
+    constexpr char STORED_SEPARATOR = '/';
+
     // ---- Format spec internals ----------------------------------------------
 
     QString unquote(QString text)
@@ -111,6 +114,10 @@ FormatSpec parseFormat(const QString& spec)
         {
             result.suffix = unquote(body);
         }
+        else if(keyword == QStringLiteral("separator"))
+        {
+            result.separator = unquote(body);
+        }
         else if(keyword == QStringLiteral("pad"))
         {
             bool ok = false;
@@ -169,7 +176,11 @@ QString applyFormat(const QString& rawValue, const FormatSpec& spec)
         return applyFormatInt(n, spec);
     }
 
-    return spec.prefix + rawValue + spec.suffix;
+    QString value = rawValue;
+    if(!spec.separator.isEmpty())
+        value.replace(QLatin1Char(STORED_SEPARATOR), spec.separator);
+
+    return spec.prefix + value + spec.suffix;
 }
 
 QString stripFormat(const QString& displayValue, const FormatSpec& spec)
@@ -182,6 +193,9 @@ QString stripFormat(const QString& displayValue, const FormatSpec& spec)
         result.chop(spec.suffix.size());
 
     result = result.trimmed();
+
+    if((!spec.isInt) && (!spec.separator.isEmpty()))
+        result.replace(spec.separator, QString(QLatin1Char(STORED_SEPARATOR)));
 
     // Strip a redundant leading '+' so the model stores a plain integer.
     if((spec.isSigned) && (result.startsWith(QLatin1Char('+'))))

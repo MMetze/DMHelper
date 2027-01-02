@@ -2,6 +2,8 @@
 #include "dmconstants.h"
 #include "campaigntreemodel.h"
 #include "campaignobjectbase.h"
+#include "dmhstyle.h"
+#include <QApplication>
 #include <QStandardItemModel>
 #include <QDropEvent>
 #include <QMimeDatabase>
@@ -14,7 +16,31 @@ CampaignTree::CampaignTree(QWidget *parent) :
     setAcceptDrops(true);
     setDropIndicatorShown(true);
     setDragDropMode(QAbstractItemView::DragDrop);
-    setStyleSheet("background: transparent;");
+
+    // The panel behind shows through the list. Not done with a style sheet: an unscoped "background: transparent"
+    // cascades to the context menu (parented to the tree) and turns the palette's Base transparent, which made the
+    // menu and the item check boxes black in light mode.
+    viewport()->setAutoFillBackground(false);
+
+    updateTreePalette();
+}
+
+void CampaignTree::changeEvent(QEvent *event)
+{
+    QTreeView::changeEvent(event);
+
+    // setPalette fixes every role of the tree's palette, so a switch between light and dark doesn't reach it by itself
+    if((event) && (event->type() == QEvent::ApplicationPaletteChange))
+        updateTreePalette();
+}
+
+void CampaignTree::updateTreePalette()
+{
+    // The selected entry is marked in flame orange (the rest of the app selects in the yellow highlight). All other
+    // roles, including the dark selected text, come from the current application palette.
+    QPalette treePalette = QApplication::palette(this);
+    treePalette.setColor(QPalette::Highlight, DMHStyle::flameOrange());
+    setPalette(treePalette);
 }
 
 CampaignObjectBase* CampaignTree::currentCampaignObject()

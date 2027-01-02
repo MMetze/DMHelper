@@ -31,11 +31,11 @@ CombatantGroupWidget::CombatantGroupWidget(BattleDialogModelCombatantGroup* grou
     connect(ui->btnCollapse, &QToolButton::toggled, this, &CombatantGroupWidget::handleCollapseToggled);
     connect(ui->edtGroupName, &QLineEdit::textChanged, this, &CombatantGroupWidget::handleNameChanged);
     connect(ui->edtGroupInit, &QLineEdit::textChanged, this, &CombatantGroupWidget::handleInitiativeChanged);
-    connect(ui->chkVisible, &QCheckBox::clicked, this, &CombatantGroupWidget::handleVisibleClicked);
-    connect(ui->chkKnown, &QCheckBox::clicked, this, &CombatantGroupWidget::handleKnownClicked);
+    connect(ui->chkVisible, &QAbstractButton::clicked, this, &CombatantGroupWidget::handleVisibleClicked);
+    connect(ui->chkKnown, &QAbstractButton::clicked, this, &CombatantGroupWidget::handleKnownClicked);
 
     // Active-group cue is painted by overpainting btnCollapse via eventFilter
-    // (see eventFilter / setActive). Stylesheets on a child of the parchment
+    // (see eventFilter / setActive). Stylesheets on a child of a styled
     // parent flip the chrome to QStyleSheetStyle and bleed defaults; palette
     // tweaks are ignored by styles that draw their own button frames.
     ui->btnCollapse->installEventFilter(this);
@@ -44,6 +44,12 @@ CombatantGroupWidget::CombatantGroupWidget(BattleDialogModelCombatantGroup* grou
 CombatantGroupWidget::~CombatantGroupWidget()
 {
     delete ui;
+}
+
+void CombatantGroupWidget::setInitiativeVisible(bool visible)
+{
+    ui->label_2->setVisible(visible);
+    ui->edtGroupInit->setVisible(visible);
 }
 
 BattleDialogModelCombatantGroup* CombatantGroupWidget::getGroup() const
@@ -178,7 +184,7 @@ bool CombatantGroupWidget::eventFilter(QObject* watched, QEvent* event)
     // with a solid red rect and a white arrow AFTER the style has finished
     // drawing the button. Doing this in the parent's paintEvent doesn't work
     // (children paint after the parent) and stylesheet/palette approaches are
-    // either bled by the parchment theme or ignored by the active style.
+    // either bled by inherited stylesheets or ignored by the active style.
     if((_active) && (ui) && (watched == ui->btnCollapse) && (event) && (event->type() == QEvent::Paint))
     {
         // Let the button paint itself first so any focus/press feedback is

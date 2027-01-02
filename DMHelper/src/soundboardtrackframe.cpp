@@ -72,10 +72,9 @@ void SoundboardTrackFrame::setRepeat(bool repeat)
 
 void SoundboardTrackFrame::togglePlay(bool checked)
 {
+    // The checked (playing) state is drawn by the application style (DMHStyle)
     if(checked)
     {
-        ui->btnPlay->setStyleSheet("background-color: rgb(115, 18, 0); border: 5px solid rgb(115, 18, 0);");
-
         if(_currentMute)
             ui->btnMute->click();
 
@@ -86,7 +85,6 @@ void SoundboardTrackFrame::togglePlay(bool checked)
     }
     else
     {
-        ui->btnPlay->setStyleSheet("");
         emit stop();
     }
 }
@@ -104,7 +102,7 @@ void SoundboardTrackFrame::setCurrentMute(bool mute)
     {
         emit muteChanged(mute);
         _currentMute = mute;
-        ui->btnMute->setIcon(mute ? QIcon(QPixmap(":/img/data/icon_volumeoff.png")) : QIcon(QPixmap(":/img/data/icon_volumeon.png")));
+        ui->btnMute->setIcon(mute ? QIcon(QString(":/img/data/icon_volumeoff.png")) : QIcon(QString(":/img/data/icon_volumeon.png")));
         ui->btnMute->setChecked(mute);
         if(getAudioType() != DMHelper::AudioType_Syrinscape)
             ui->slideVolume->setEnabled(!mute);

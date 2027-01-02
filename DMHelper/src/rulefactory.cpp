@@ -26,9 +26,11 @@ RuleFactory* RuleFactory::_instance = nullptr;
 RuleFactory::RuleFactory(const QString& defaultRulesetFile, const QString& userRulesetFile, QObject *parent) :
     QObject{parent},
     _defaultBestiary(),
-    _rulesetTemplates()
-{    
+    _rulesetTemplates(),
+    _rulesetOrder()
+{
     _rulesetTemplates.clear();
+    _rulesetOrder.clear();
     readRuleset(defaultRulesetFile);
     readRuleset(userRulesetFile);
 }
@@ -119,12 +121,16 @@ QStringList RuleFactory::getRuleHealthNames()
 
 QList<QString> RuleFactory::getRulesetNames() const
 {
-    return _rulesetTemplates.keys();
+    return _rulesetOrder;
 }
 
 QList<RuleFactory::RulesetTemplate> RuleFactory::getRulesetTemplates() const
 {
-    return _rulesetTemplates.values();
+    QList<RulesetTemplate> result;
+    for(const QString& rulesetName : _rulesetOrder)
+        result.append(_rulesetTemplates.value(rulesetName));
+
+    return result;
 }
 
 bool RuleFactory::rulesetExists(const QString& rulesetName) const
@@ -233,8 +239,12 @@ void RuleFactory::readRuleset(const QString& rulesetFile)
             newRuleset._combatantFrameData = rulesetElement.attribute(QString("combatantframedata"));
             newRuleset._lairActionUI = rulesetElement.attribute(QString("lairactionui"));
             newRuleset._conditionsFile = rulesetElement.attribute(QString("conditions"));
+            newRuleset._quickRef = rulesetElement.attribute(QString("quickref"));
+            newRuleset._dmScreen = rulesetElement.attribute(QString("dmscreen"));
             newRuleset._rulesetDir = QFileInfo(rulesetFile).absolutePath();
-            newRuleset._combatantDone = static_cast<bool>(rulesetElement.attribute(QString("combatantdone")).toInt());
+            // "combatantDone" is the documented name (ruleset.xml, Ruleset::outputXML); "combatantdone" was read before K23 was fixed
+            newRuleset._combatantDone = static_cast<bool>(rulesetElement.attribute(QString("combatantDone"),
+                                                                                   rulesetElement.attribute(QString("combatantdone"))).toInt());
             newRuleset._hitPointsCountDown = rulesetElement.hasAttribute("hitPointsCountDown") ? static_cast<bool>(rulesetElement.attribute("hitPointsCountDown").toInt()) : true;
             newRuleset._movement = rulesetElement.attribute(QString("movement"));
 
@@ -244,7 +254,10 @@ void RuleFactory::readRuleset(const QString& rulesetFile)
             if(_rulesetTemplates.contains(newRuleset._name))
                 qDebug() << "[RuleFactory] WARNING: Duplicate ruleset name found: " << newRuleset._name << " in ruleset file: " << rulesetFile;
             else
+            {
                 _rulesetTemplates.insert(newRuleset._name, newRuleset);
+                _rulesetOrder.append(newRuleset._name);
+            }
         }
 
         rulesetElement = rulesetElement.nextSiblingElement(QString("ruleset"));

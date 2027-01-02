@@ -1,6 +1,7 @@
 #include "fearframe.h"
 #include "campaign.h"
 #include "ui_fearframe.h"
+#include "dmhstyle.h"
 #include <QPainter>
 
 FearFrame::FearFrame(QWidget *parent) :
@@ -47,7 +48,7 @@ FearFrame::FearFrame(QWidget *parent) :
 
         QPainter p(&pmpFearOn);
         p.setCompositionMode(QPainter::CompositionMode_Source);
-        p.fillRect(pmpFearOn.rect(), Qt::red);
+        p.fillRect(pmpFearOn.rect(), DMHStyle::flameDark());
         p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
         p.drawPixmap(0, 0, pmpFearOff);
         p.end();

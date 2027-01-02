@@ -2,6 +2,7 @@
 #include <QRectF>
 #include <QImage>
 #include <QDebug>
+#include <QHash>
 
 Layer::Layer(const QString& name, int order, QObject *parent) :
     DMHObjectBase{parent},
@@ -116,6 +117,21 @@ QImage Layer::getLayerIcon() const
     return QImage();
 }
 
+QImage Layer::resourceIcon(const QString& resourcePath)
+{
+    // Layer icons are requested by every publish ribbon whenever an entry is shown, so
+    // decode each resource only once. Only called from the GUI thread.
+    static QHash<QString, QImage> iconCache;
+
+    auto it = iconCache.constFind(resourcePath);
+    if(it != iconCache.constEnd())
+        return it.value();
+
+    QImage icon(resourcePath);
+    iconCache.insert(resourcePath, icon);
+    return icon;
+}
+
 bool Layer::defaultShader() const
 {
     return true;
@@ -129,6 +145,16 @@ bool Layer::hasSettings() const
 bool Layer::hasAudio() const
 {
     return false;
+}
+
+QVariantMap Layer::getSettingsState() const
+{
+    return QVariantMap();
+}
+
+void Layer::restoreSettingsState(const QVariantMap& state)
+{
+    Q_UNUSED(state);
 }
 
 DMHelper::LayerType Layer::getFinalType() const
@@ -152,6 +178,17 @@ void Layer::copyBaseValues(Layer *other) const
     other->_opacityReference = _opacityReference;
     other->_position = _position;
     other->_size = _size;
+}
+
+QGraphicsItem* Layer::dmCreateMirror(QGraphicsScene* scene)
+{
+    Q_UNUSED(scene);
+    return nullptr;
+}
+
+void Layer::dmDestroyMirror(QGraphicsItem* mirror)
+{
+    Q_UNUSED(mirror);
 }
 
 void Layer::dmInitialize(QGraphicsScene* scene)

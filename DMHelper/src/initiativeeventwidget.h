@@ -42,6 +42,8 @@ protected:
     virtual bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    void updateActiveAppearance();
+
     Ui::InitiativeEventWidget* ui;
     QPointer<BattleDialogModelInitiativeEvent> _event;
 };

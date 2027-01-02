@@ -19,9 +19,6 @@
   <property name="windowTitle">
    <string>Frame</string>
   </property>
-  <property name="styleSheet">
-   <string notr="true">background-image: url(:/img/data/parchment.jpg);</string>
-  </property>
   <property name="frameShape">
    <enum>QFrame::Shape::StyledPanel</enum>
   </property>
@@ -51,8 +48,7 @@
      </property>
      <widget class="QListWidget" name="listWidget">
       <property name="styleSheet">
-       <string notr="true">background: transparent;
-</string>
+       <string notr="true">QListWidget#listWidget { background: transparent; }</string>
       </property>
      </widget>
      <widget class="QSplitter" name="vSplitter">
@@ -85,8 +81,7 @@
            </size>
           </property>
           <property name="styleSheet">
-           <string notr="true">background: transparent;
-</string>
+           <string notr="true">QPlainTextEdit#edtResult { background: transparent; }</string>
           </property>
           <property name="readOnly">
            <bool>true</bool>
@@ -155,8 +150,7 @@
         </sizepolicy>
        </property>
        <property name="styleSheet">
-        <string notr="true">background: transparent;
-</string>
+        <string notr="true">QListWidget#listEntries { background: transparent; }</string>
        </property>
       </widget>
      </widget>

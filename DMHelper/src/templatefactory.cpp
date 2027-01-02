@@ -1,4 +1,5 @@
 #include "templatefactory.h"
+#include "entryswitchprofiler.h"
 #include "templateobject.h"
 #include "templateobjectnotifier.h"
 #include "templatefieldformat.h"
@@ -271,6 +272,7 @@ QString TemplateFactory::convertVariantToString(const QVariant& value, TemplateT
 
 QWidget* TemplateFactory::loadUITemplate(const QString& templateFile)
 {
+    EntrySwitchProfiler::Scope profileScope("template: load ui");
     QWidget* result = nullptr;
 
     if(templateFile.isEmpty())
@@ -357,6 +359,7 @@ QWidget* TemplateFactory::loadUITemplate(const QString& templateFile)
 
 void TemplateFactory::readObjectData(QWidget* widget, TemplateObject* source, TemplateFrame* frame, QObject* filterObject)
 {
+    EntrySwitchProfiler::Scope profileScope("template: bind data");
     if((!widget) || (!frame))
         return;
 
@@ -1333,6 +1336,7 @@ void TemplateFactory::loadTemplate(const QString& templateFile)
 
 QWidget* TemplateFactory::createResourceWidgetFile(const QString& widgetFilename)
 {
+    EntrySwitchProfiler::Scope profileScope("template: resource ui file");
     if(widgetFilename.isEmpty())
         return nullptr;
 
@@ -1355,6 +1359,7 @@ QWidget* TemplateFactory::createResourceWidgetFile(const QString& widgetFilename
 
 QWidget* TemplateFactory::createResourceWidgetInternal(const QString& keyString)
 {
+    EntrySwitchProfiler::Scope profileScope("template: resource ui");
     QHash<QString, DMHAttribute> elementList = getElementList(keyString);
     if(elementList.isEmpty())
         return nullptr;

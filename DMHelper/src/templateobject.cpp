@@ -201,8 +201,10 @@ ResourcePair TemplateObject::getResourceValue(const QString& key) const
 
             // Compatibility mode for older files / values where resource
             // fields were represented as a single integer maximum.
-            if(storedValue.canConvert<int>())
-                return ResourcePair(0, storedValue.toInt());
+            bool ok = false;
+            const int maximum = storedValue.toInt(&ok);
+            if(ok)
+                return ResourcePair(0, maximum);
 
             if(storedValue.canConvert<QString>())
             {
@@ -409,6 +411,38 @@ void TemplateObject::copyValues(const TemplateObject& other)
     for(auto keyIt = otherValues->keyBegin(), end = otherValues->keyEnd(); keyIt != end; ++keyIt)
     {
         setValue(*keyIt, otherValues->value(*keyIt));
+    }
+}
+
+QVariant TemplateObject::getStoredValue(const QString& key) const
+{
+    // Special attributes live outside the value hash (the name, for example) and are edited as text
+    if(isAttributeSpecial(key))
+        return QVariant(getAttributeSpecialAsString(key));
+
+    return valueHash()->value(key);
+}
+
+void TemplateObject::restoreStoredValue(const QString& key, const QVariant& value)
+{
+    if(isAttributeSpecial(key))
+    {
+        setValue(key, value.toString());
+        return;
+    }
+
+    if(value.isValid())
+    {
+        setValue(key, value);
+        return;
+    }
+
+    // There was no value: the default shows again
+    if(valueHash()->remove(key))
+    {
+        declareDirty();
+        if(_notifier)
+            emit _notifier->valueChanged(key);
     }
 }
 
