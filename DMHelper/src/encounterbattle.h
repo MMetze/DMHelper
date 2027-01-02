@@ -7,10 +7,14 @@
 class QDomDocument;
 class BattleDialogModel;
 class AudioTrack;
+class Layer;
 
 class EncounterBattle : public EncounterText
 {
     Q_OBJECT
+    // Builds a battle in place of a legacy map: needs to give it the map's id and set it up without signals
+    friend class LegacyMapConverter;
+
 public:
 
     explicit EncounterBattle(const QString& encounterName = QString(), QObject *parent = nullptr);
@@ -24,6 +28,14 @@ public:
     virtual QIcon getDefaultIcon() override;
 
     virtual bool hasData() const;
+
+    // A battle without any token layer is shown and offered as a map
+    bool isMap() const;
+
+    // The map picture: the lowest image or video layer (also through a layer reference), its file and a preview
+    Layer* getMapMediaLayer() const;
+    QString getMapFileName() const;
+    QImage getMapPreviewImage() const;
 
     AudioTrack* getAudioTrack();
     QUuid getAudioTrackId();
@@ -46,9 +58,16 @@ protected:
 
     void connectFrameToModel();
     void disconnectFrameFromModel();
+    void connectModelLayers();
+    void connectTokenLayers();
 
+protected slots:
+    void handleLayersChanged();
+
+protected:
     QUuid _audioTrackId;
     BattleDialogModel* _battleModel;
+    bool _showsMapIcon;
 
 };
 

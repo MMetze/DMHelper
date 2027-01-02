@@ -7,6 +7,7 @@ PublishGLImage::PublishGLImage(const QImage& image, bool centered, QObject *pare
     PublishGLObject(parent),
     _centered(centered),
     _textureParam(GL_NEAREST),
+    _premultiplied(false),
     _VAO(0),
     _VBO(0),
     _EBO(0),
@@ -20,10 +21,11 @@ PublishGLImage::PublishGLImage(const QImage& image, bool centered, QObject *pare
     createImageObjects(image);
 }
 
-PublishGLImage::PublishGLImage(const QImage& image, int textureParam, bool centered, QObject *parent) :
+PublishGLImage::PublishGLImage(const QImage& image, int textureParam, bool centered, bool premultiplied, QObject *parent) :
     PublishGLObject(parent),
     _centered(centered),
     _textureParam(textureParam),
+    _premultiplied(premultiplied),
     _VAO(0),
     _VBO(0),
     _EBO(0),
@@ -112,9 +114,9 @@ void PublishGLImage::updateImage(const QImage& image)
 
     // update and generate the background texture
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    QImage glBackgroundImage = image.convertToFormat(QImage::Format_RGBA8888).flipped(Qt::Vertical);
+    QImage glBackgroundImage = image.convertToFormat(getUploadFormat()).flipped(Qt::Vertical);
 #else
-    QImage glBackgroundImage = image.convertToFormat(QImage::Format_RGBA8888).mirrored(false, true);
+    QImage glBackgroundImage = image.convertToFormat(getUploadFormat()).mirrored(false, true);
 #endif
     f->glBindTexture(GL_TEXTURE_2D, _textureID);
     f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, glBackgroundImage.width(), glBackgroundImage.height(), GL_RGBA, GL_UNSIGNED_BYTE, glBackgroundImage.bits());
@@ -321,14 +323,20 @@ void PublishGLImage::createImageObjects(const QImage& image)
 
     // load and generate the background texture
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    QImage glBackgroundImage = image.convertToFormat(QImage::Format_RGBA8888).flipped(Qt::Vertical);
+    QImage glBackgroundImage = image.convertToFormat(getUploadFormat()).flipped(Qt::Vertical);
 #else
-    QImage glBackgroundImage = image.convertToFormat(QImage::Format_RGBA8888).mirrored(false, true);
+    QImage glBackgroundImage = image.convertToFormat(getUploadFormat()).mirrored(false, true);
 #endif
     f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, glBackgroundImage.width(), glBackgroundImage.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, glBackgroundImage.bits());
     f->glGenerateMipmap(GL_TEXTURE_2D);
 
     _imageSize = glBackgroundImage.size();
+}
+
+QImage::Format PublishGLImage::getUploadFormat() const
+{
+    // Both have the GL_RGBA / GL_UNSIGNED_BYTE byte order
+    return _premultiplied ? QImage::Format_RGBA8888_Premultiplied : QImage::Format_RGBA8888;
 }
 
 void PublishGLImage::updateMatrix()

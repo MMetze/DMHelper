@@ -1,4 +1,5 @@
 #include "mapcontent.h"
+#include "dmhstyle.h"
 #include <QtMath>
 
 int MapContent::_id_global = 1000000;
@@ -37,7 +38,7 @@ MapMarker::MapMarker() :
     _playerVisible(false),
     _title(),
     _description(),
-    _color(115, 18, 0),
+    _color(DMHStyle::flameOrange()),
     _iconFile(),
     _iconScale(40),
     _coloredIcon(false),

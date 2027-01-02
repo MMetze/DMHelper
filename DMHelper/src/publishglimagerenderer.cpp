@@ -4,7 +4,7 @@
 #include <QOpenGLWidget>
 #include <QOpenGLContext>
 
-PublishGLImageRenderer::PublishGLImageRenderer(CampaignObjectBase* renderObject, const QImage& image, QColor color, QObject *parent) :
+PublishGLImageRenderer::PublishGLImageRenderer(CampaignObjectBase* renderObject, const QImage& image, QColor color, int rotation, QObject *parent) :
     PublishGLRenderer(parent),
     _renderObject(renderObject),
     _image(image),
@@ -15,6 +15,8 @@ PublishGLImageRenderer::PublishGLImageRenderer(CampaignObjectBase* renderObject,
     _shaderProgram(0),
     _imageGLObject(nullptr)
 {
+    // Set directly, not with setRotation: that would update the projection, a GL call, outside a GL function
+    _rotation = rotation;
 }
 
 PublishGLImageRenderer::~PublishGLImageRenderer()

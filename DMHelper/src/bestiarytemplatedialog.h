@@ -2,6 +2,7 @@
 #define BESTIARYTEMPLATEDIALOG_H
 
 #include <QDialog>
+#include <QPointer>
 #include "templateframe.h"
 #include "bestiaryfindtokendialog.h"
 
@@ -31,9 +32,13 @@ public:
 
     void setOptions(OptionsContainer* options);
 
+    // Shows or hides the publish controls (hidden in PREP mode, where there is no publishing)
+    void setPublishVisible(bool visible);
+
 signals:
     void monsterChanged();
-    void publishMonsterImage(QImage img, const QColor& color);
+    // rotation: how far img is already turned, so the Player's Window can turn its overlays to match
+    void publishMonsterImage(QImage img, const QColor& color, int rotation);
     void dialogClosed();
 
 public slots:
@@ -47,6 +52,9 @@ public slots:
     void nextMonster();
 
     void dataChanged();
+
+    // Publishes the current monster's image, as the dialog's own publish button does
+    void publishCurrentMonster();
 
 protected slots:
     void monsterRenamed();
@@ -89,13 +97,15 @@ private:
     QWidget *_uiWidget;
 
     OptionsContainer* _options;
-    MonsterClassv2* _monster;
+    QPointer<MonsterClassv2> _monster;
     int _currentToken;
     bool _edit;
     bool _mouseDown;
 
     // Token search data
     QString _searchString;
+
+    bool _publishVisible;
 
 };
 

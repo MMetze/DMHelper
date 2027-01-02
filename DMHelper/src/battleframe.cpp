@@ -1,5 +1,6 @@
 #include "battleframe.h"
 #include "ui_battleframe.h"
+#include "entryswitchprofiler.h"
 #include "combatanttemplateframe.h"
 #include "initiativeeventwidget.h"
 #include "battledialogmodelinitiativeevent.h"
@@ -14,7 +15,6 @@
 #include "campaign.h"
 #include "bestiary.h"
 #include "characterv2.h"
-#include "mapselectdialog.h"
 #include "combatantdialog.h"
 #include "unselectedpixmap.h"
 #include "battledialogmodel.h"
@@ -41,22 +41,44 @@
 #include "layerimage.h"
 #include "layervideo.h"
 #include "layerdraw.h"
+#include "layerdrawstate.h"
+#include "layerdrawobject.h"
 #include "layerreference.h"
 #include "selectitemdialog.h"
 #include "selectcombatantdialog.h"
 #include "dicerolldialogcombatants.h"
+#include "conditionseditdialog.h"
 #include "ruleinitiative.h"
 #include "ruleinitiativenone.h"
 #include "rulehealth.h"
-#include "spellbook.h"
 #include "gridsizer.h"
 #include "layerdrawengine.h"
 #include "conditions.h"
+#include "movementmodehelper.h"
+#include "party.h"
+#include "undomarker.h"
+#include "mapmarkergraphicsitem.h"
+#include "pinggraphicsitem.h"
+#include "mapmarkerdialog.h"
+#include "controlhub.h"
+#include "ribbonmain.h"
+#include "ribbontabbattle.h"
+#include "ribbontabbattlemap.h"
+#include "ribbontabbattleview.h"
+#include "ribbontabworldmap.h"
+#include "ribbontablegacy.h"
+#include "undosupport.h"
+#include "undobattle.h"
+#include "undolayer.h"
+#include "undocampaignobject.h"
+#include <QCoreApplication>
+#include <QUndoStack>
 #include <QDebug>
 #include <QVBoxLayout>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QAction>
+#include <QActionGroup>
 #include <QDrag>
 #include <QMimeData>
 #include <QGraphicsPixmapItem>
@@ -79,6 +101,7 @@
 #include <QImageReader>
 #include <QMimeDatabase>
 #include <QMimeType>
+#include <QSet>
 #include <qforeach.h>
 #include "dmhmessagebox.h"
 
@@ -91,7 +114,7 @@
 
 const qreal ACTIVE_PIXMAP_SIZE = 800.0;
 const qreal COUNTDOWN_TIMER = 0.05;
-static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 0.5;
+static constexpr qreal GRID_SIZER_MAX_MAP_RATIO = 1.0; // The whole 5x5 sizer may span the map's shorter side
 static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
 
 // Fallback combatant-row UI used when the active ruleset does not specify one
@@ -104,6 +127,48 @@ static constexpr qreal GRID_SIZER_CELL_COUNT = 5.0;
 // for the in-battle combatant row that BattleFrame is responsible for
 // rendering.
 static const char* const DEFAULT_COMBATANT_UI_FILE = "./ui/combatant5e.ui";
+static const char* const LAIR_ACTIONS_EVENT_NAME = "Lair Actions";
+static const char* const PARTY_LAYER_NAME = "Party";
+// The World Map ribbon's "Default Icon", used when Show Party is turned on before an icon is chosen
+static const char* const DEFAULT_PARTY_ICON = ":/img/data/icon_contentparty.png";
+static constexpr int MARKER_DEFAULT_ICON_SCALE = 100; // a new marker is one grid square, the size of a medium token
+// In a narrow pane (staging) the initiative list takes at most this share of the battle's width, but never less than
+// its header needs (wider rows scroll sideways); the map gets the rest. A wide pane is not affected: the list is narrower than this anyway.
+static constexpr qreal INITIATIVE_MAX_WIDTH_FRACTION = 0.4;
+// Monsters added together are named "<name>#1", "<name>#2"...
+static const char* const MONSTER_NUMBER_SEPARATOR = "#";
+
+// The highest number already used for monsters called baseName in the model: "<baseName>#<n>" counts as n, and a
+// monster called just baseName counts as 1. 0 when there are none, so a new batch starts at 1.
+static int highestMonsterNumber(const BattleDialogModel* model, const QString& baseName)
+{
+    if(!model)
+        return 0;
+
+    const QString numberedPrefix = baseName + QString(MONSTER_NUMBER_SEPARATOR);
+    int highest = 0;
+    const QList<BattleDialogModelCombatant*> combatants = model->getCombatantList();
+    for(const BattleDialogModelCombatant* combatant : combatants)
+    {
+        if(!combatant)
+            continue;
+
+        const QString name = combatant->getName();
+        if(name == baseName)
+        {
+            highest = qMax(highest, 1);
+        }
+        else if(name.startsWith(numberedPrefix))
+        {
+            bool isNumber = false;
+            const int number = name.mid(numberedPrefix.length()).toInt(&isNumber);
+            if((isNumber) && (number > 0))
+                highest = qMax(highest, number);
+        }
+    }
+
+    return highest;
+}
 
 static void applyCombatantVisualState(QGraphicsItem* item, BattleDialogModelCombatant* combatant)
 {
@@ -157,6 +222,7 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _publishMouseDown(false),
     _publishMouseDownPos(),
     _publishEffectItem(nullptr),
+    _publishPartyItem(nullptr),
     _scene(nullptr),
     _activePixmap(nullptr),
     _selectedScale(1.0),
@@ -178,6 +244,7 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _gridSizer(nullptr),
     _isRatioLocked(false),
     _isGridLocked(false),
+    _clearDoneVisible(true),
     _gridLockScale(0.0),
     _mapDrawer(nullptr),
     _polygonPreview(nullptr),
@@ -186,6 +253,8 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _renderer(nullptr),
     _initiativeType(DMHelper::InitiativeType_ImageName),
     _initiativeScale(1.0),
+    _initiativeViewOverride(false),
+    _initiativeViewCollapsed(false),
     _combatantTokenType(DMHelper::CombatantTokenType_CharactersAndMonsters),
     _showCountdown(true),
     _countdownDuration(15),
@@ -194,10 +263,28 @@ BattleFrame::BattleFrame(QWidget *parent) :
     _activeFile(),
     _rubberBandRect(),
     _scale(1.0),
+    _fittingView(false),
+    _fittedViewSize(),
+    _activatedMarkerId(),
     _rotation(0),
     _copyList(),
     _moveRadius(0.0),
-    _moveStart()
+    _moveStart(),
+    _modelControlConnections(),
+    _gestureObjects(),
+    _gestureMarkers(),
+    _gestureDrawObjects(),
+    _gestureActive(false),
+    _pendingAddedObjects(),
+    _pendingAddedModel(),
+    _pendingAddedStack(),
+    _undoIndexConnection(),
+    _combatRest(),
+    _combatRestModel(),
+    _combatCheckPending(false),
+    _combatActionText(),
+    _combatActionDepth(0),
+    _pendingEffectEdit()
 {
     ui->setupUi(this);
     ui->splitter->setStretchFactor(0, 5);
@@ -216,6 +303,9 @@ BattleFrame::BattleFrame(QWidget *parent) :
 
     ui->graphicsView->setAcceptDrops(true);
     ui->graphicsView->installEventFilter(this);
+    // The view's own resize: the frame's resize comes before its layout has resized the view, so only here does the
+    // fit see the view's new size
+    ui->graphicsView->viewport()->installEventFilter(this);
 
     _countdownTimer = new QTimer(this);
     _countdownTimer->setSingleShot(false);
@@ -227,14 +317,15 @@ BattleFrame::BattleFrame(QWidget *parent) :
     connect(_mapDrawer, &BattleFrameMapDrawer::polygonPendingLineChanged, this, &BattleFrame::handlePolygonPendingLineChanged);
     connect(_mapDrawer, &BattleFrameMapDrawer::selectRectChanged, this, &BattleFrame::handleSelectRectChanged);
     connect(_mapDrawer, &BattleFrameMapDrawer::selectRectCancelled, this, &BattleFrame::handleSelectRectCancelled);
+    connect(_mapDrawer, &BattleFrameMapDrawer::fowActionAdded, this, &BattleFrame::handleFowActionAdded);
 
     connect(ui->graphicsView, SIGNAL(rubberBandChanged(QRect, QPointF, QPointF)), this, SLOT(handleRubberBandChanged(QRect, QPointF, QPointF)));
 
     connect(ui->btnRoll, &QAbstractButton::clicked, this, &BattleFrame::roll);
-    connect(ui->btnSort, &QAbstractButton::clicked, this, &BattleFrame::sort);
     connect(ui->btnTop, &QAbstractButton::clicked, this, &BattleFrame::top);
     connect(ui->btnNext, &QAbstractButton::clicked, this, &BattleFrame::next);
-    connect(ui->btnClear, &QAbstractButton::clicked, this, &BattleFrame::clearDoneFlags);
+    connect(ui->btnCollapseInitiative, &QAbstractButton::clicked, this, [this]() { setInitiativePanelCollapsed(true); });
+    applyInitiativePanelState();
 
     connect(ui->graphicsView->horizontalScrollBar(), SIGNAL(valueChanged(int)), this, SLOT(storeViewRect()));
     connect(ui->graphicsView->verticalScrollBar(), SIGNAL(valueChanged(int)), this, SLOT(storeViewRect()));
@@ -258,6 +349,10 @@ BattleFrame::BattleFrame(QWidget *parent) :
     connect(_scene, &BattleDialogGraphicsScene::addMonsterImageFile, this, &BattleFrame::addMonsterImageFile);
     connect(_scene, &BattleDialogGraphicsScene::addLayerImageFile, this, &BattleFrame::addLayerImageFile);
     connect(_scene, &BattleDialogGraphicsScene::castSpell, this, &BattleFrame::castSpell);
+    connect(this, &BattleFrame::gridConfigChanged, this, [this](const GridConfig& config) { emit partyScaleChanged(config.getGridScale()); });
+    connect(_scene, &BattleDialogGraphicsScene::addMarker, this, &BattleFrame::addMarker);
+    connect(_scene, &BattleDialogGraphicsScene::editMarker, this, &BattleFrame::editMapMarker);
+    connect(_scene, &BattleDialogGraphicsScene::deleteMarker, this, &BattleFrame::deleteMapMarker);
     connect(_scene, &BattleDialogGraphicsScene::itemChangeLayer, this, &BattleFrame::handleItemChangeLayer);
     connect(_scene, SIGNAL(applyEffect(QGraphicsItem*)), this, SLOT(handleApplyEffect(QGraphicsItem*)));
     connect(_scene, SIGNAL(distanceChanged(const QString&)), this, SIGNAL(distanceChanged(const QString&)));
@@ -266,6 +361,7 @@ BattleFrame::BattleFrame(QWidget *parent) :
     connect(_scene, SIGNAL(combatantRemove(BattleDialogModelCombatant*)), this, SLOT(handleCombatantRemove(BattleDialogModelCombatant*)));
     connect(_scene, SIGNAL(combatantDamage(BattleDialogModelCombatant*)), this, SLOT(handleCombatantDamage(BattleDialogModelCombatant*)));
     connect(_scene, SIGNAL(combatantHeal(BattleDialogModelCombatant*)), this, SLOT(handleCombatantHeal(BattleDialogModelCombatant*)));
+    connect(_scene, SIGNAL(combatantEditConditions(BattleDialogModelCombatant*)), this, SLOT(handleCombatantEditConditions(BattleDialogModelCombatant*)));
     connect(_scene, &BattleDialogGraphicsScene::combatantHideSelected, this, &BattleFrame::handleCombatantHideSelected);
     connect(_scene, &BattleDialogGraphicsScene::combatantUnhideSelected, this, &BattleFrame::handleCombatantUnhideSelected);
     connect(_scene, &BattleDialogGraphicsScene::combatantKnowSelected, this, &BattleFrame::handleCombatantKnowSelected);
@@ -283,6 +379,11 @@ BattleFrame::BattleFrame(QWidget *parent) :
     connect(_scene, &BattleDialogGraphicsScene::mapMousePress, this, &BattleFrame::handleMapMousePress);
     connect(_scene, &BattleDialogGraphicsScene::mapMouseMove, this, &BattleFrame::handleMapMouseMove);
     connect(_scene, &BattleDialogGraphicsScene::mapMouseRelease, this, &BattleFrame::handleMapMouseRelease);
+    connect(_scene, &BattleDialogGraphicsScene::mouseGestureStarted, this, &BattleFrame::handleGestureStarted);
+    connect(_scene, &BattleDialogGraphicsScene::mouseGestureFinished, this, &BattleFrame::handleGestureFinished);
+    connect(_scene, &BattleDialogGraphicsScene::effectsRemoveRequested, this, &BattleFrame::handleEffectsRemoveRequested);
+    connect(_scene, &BattleDialogGraphicsScene::effectsAboutToBeEdited, this, &BattleFrame::handleEffectsAboutToBeEdited);
+    connect(_scene, &BattleDialogGraphicsScene::effectsEdited, this, &BattleFrame::handleEffectsEdited);
     // NOTE: do NOT connect QGraphicsScene::changed here. Any connection to that signal puts the entire
     // scene into Qt compat-update mode: processDirtyItemsRecursive expands every item's dirty sub-rect
     // to its full bounding rect, defeating partial-repaint optimisation. Renderer updates are instead
@@ -316,11 +417,12 @@ BattleFrame::~BattleFrame()
         delete child;
     }
     
-    QMapIterator<BattleDialogModelCombatant*, CombatantWidget*> i(_combatantWidgets);
+    QMapIterator<BattleDialogModelCombatant*, QPointer<CombatantWidget>> i(_combatantWidgets);
     while(i.hasNext())
     {
         i.next();
-        i.value()->deleteLater();
+        if(i.value())
+            i.value()->deleteLater();
     }
     _combatantWidgets.clear();
 
@@ -342,6 +444,13 @@ void BattleFrame::activateObject(CampaignObjectBase* object, PublishGLRenderer* 
     }
 
     setBattle(battle);
+    {
+        EntrySwitchProfiler::Scope profileScope("battle: apply settings");
+        applyInitiativePanelState();
+        applyInitiativeType();
+        applyDistanceSettings();
+    }
+    applyWorldMapSettings();
     rendererActivated(dynamic_cast<PublishGLBattleRenderer*>(currentRenderer));
 
     _isPublishing = (currentRenderer) && (_battle) && (currentRenderer->getObject() == _battle);
@@ -361,8 +470,246 @@ void BattleFrame::deactivateObject()
 
     rendererDeactivated();
     cancelSelect();
+    _publishPartyItem = nullptr;
 
     setBattle(nullptr);
+    applyInitiativePanelState(); // no battle: the main window hides the initiative edge tab
+}
+
+void BattleFrame::bindControls(ControlHub* hub)
+{
+    CampaignObjectFrame::bindControls(hub);
+    if(!hub)
+        return;
+
+    // Battle tab: combat, tokens and effects
+    RibbonTabBattle* battleControls = hub->getBattleControls();
+    if(battleControls)
+    {
+        addControlConnection(connect(this, &BattleFrame::initiativeActiveChanged, battleControls, &RibbonTabBattle::setLairActionsVisible));
+        addControlConnection(connect(this, &BattleFrame::lairActionsEnabledChanged, battleControls, &RibbonTabBattle::setLairActionsChecked));
+        addControlConnection(connect(battleControls, SIGNAL(addCharacterClicked()), this, SLOT(addCharacter())));
+        addControlConnection(connect(battleControls, SIGNAL(addMonsterClicked()), this, SLOT(addMonsters())));
+        addControlConnection(connect(battleControls, SIGNAL(addNPCClicked()), this, SLOT(addNPC())));
+        addControlConnection(connect(battleControls, SIGNAL(addObjectClicked()), this, SLOT(addEffectObject())));
+        addControlConnection(connect(battleControls, SIGNAL(castSpellClicked()), this, SLOT(castSpell())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectRadiusClicked()), this, SLOT(addEffectRadius())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectConeClicked()), this, SLOT(addEffectCone())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectCubeClicked()), this, SLOT(addEffectCube())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectLineClicked()), this, SLOT(addEffectLine())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectSmokeClicked()), this, SLOT(addEffectSmoke())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectFireClicked()), this, SLOT(addEffectFire())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectSparksClicked()), this, SLOT(addEffectSparks())));
+        addControlConnection(connect(battleControls, SIGNAL(addEffectLightClicked()), this, SLOT(addEffectLight())));
+        addControlConnection(connect(battleControls, SIGNAL(duplicateClicked()), this, SLOT(duplicateSelection())));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::lairActionsClicked, this, &BattleFrame::setLairActionsEventEnabled));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::initiativeTypeSelected, this, &BattleFrame::setBattleInitiativeType));
+        addControlConnection(connect(this, &BattleFrame::initiativeTypeChanged, battleControls, &RibbonTabBattle::setInitiativeType));
+        addControlConnection(connect(battleControls, SIGNAL(addEventClicked()), this, SLOT(addInitiativeEvent())));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::sortClicked, this, &BattleFrame::sort));
+        addControlConnection(connect(battleControls, &RibbonTabBattle::clearDoneClicked, this, &BattleFrame::clearDoneFlags));
+    }
+
+    // Legacy tab: battle statistics
+    RibbonTabLegacy* legacyControls = hub->getLegacyControls();
+    if(legacyControls)
+    {
+        addControlConnection(connect(legacyControls, SIGNAL(statisticsClicked()), this, SLOT(showStatistics())));
+        legacyControls->setStatisticsEnabled(true);
+    }
+
+    // The battle tab's filter buttons drive the current battle model only
+    addControlConnection(connect(this, &BattleFrame::modelChanged, this, &BattleFrame::bindModelControls));
+
+    // Map tab: grid and fog of war
+    RibbonTabBattleMap* battleMapControls = hub->getBattleMapControls();
+    if(battleMapControls)
+    {
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridTypeChanged, this, &BattleFrame::setGridType));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridScaleChanged(int)), this, SLOT(setGridScale(int))));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridResizeClicked, this, &BattleFrame::resizeGrid));
+        addControlConnection(connect(this, &BattleFrame::gridConfigChanged, battleMapControls, &RibbonTabBattleMap::setGridConfig));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridScaleSetClicked, this, &BattleFrame::selectGridCount));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridAngleChanged(int)), this, SLOT(setGridAngle(int))));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridXOffsetChanged(int)), this, SLOT(setXOffset(int))));
+        addControlConnection(connect(battleMapControls, SIGNAL(gridYOffsetChanged(int)), this, SLOT(setYOffset(int))));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridWidthChanged, this, &BattleFrame::setGridWidth));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridColorChanged, this, &BattleFrame::setGridColor));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::snapToGridClicked, this, &BattleFrame::setSnapToGrid));
+        addControlConnection(connect(battleMapControls, &RibbonTabBattleMap::gridDistanceChanged, this, &BattleFrame::setGridDistance));
+
+        addControlConnection(connect(battleMapControls, SIGNAL(editFoWClicked(bool)), this, SLOT(setFoWEdit(bool))));
+        addControlConnection(connect(this, SIGNAL(foWEditToggled(bool)), battleMapControls, SLOT(setEditFoW(bool))));
+        addControlConnection(connect(battleMapControls, SIGNAL(selectFoWClicked(bool)), this, SLOT(setFoWSelect(bool))));
+        addControlConnection(connect(this, SIGNAL(foWSelectToggled(bool)), battleMapControls, SLOT(setSelectFoW(bool))));
+        BattleFrameMapDrawer* mapDrawer = getMapDrawer();
+        if(mapDrawer)
+        {
+            addControlConnection(connect(battleMapControls, SIGNAL(drawEraseClicked(bool)), mapDrawer, SLOT(setErase(bool))));
+            addControlConnection(connect(battleMapControls, SIGNAL(smoothClicked(bool)), mapDrawer, SLOT(setSmooth(bool))));
+            addControlConnection(connect(battleMapControls, SIGNAL(brushSizeChanged(int)), mapDrawer, SLOT(setSize(int))));
+            addControlConnection(connect(battleMapControls, SIGNAL(fillFoWClicked()), mapDrawer, SLOT(fillFoW())));
+            addControlConnection(connect(battleMapControls, SIGNAL(brushModeChanged(int)), mapDrawer, SLOT(setBrushMode(int))));
+        }
+    }
+
+    // View tab: zoom, camera, pointer, drawing and distance
+    RibbonTabBattleView* battleViewControls = hub->getBattleViewControls();
+    if(battleViewControls)
+    {
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomInClicked()), this, SLOT(zoomIn())));
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomOutClicked()), this, SLOT(zoomOut())));
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomFullClicked()), this, SLOT(zoomFit())));
+        addControlConnection(connect(battleViewControls, SIGNAL(zoomSelectClicked(bool)), this, SLOT(zoomSelect(bool))));
+        addControlConnection(connect(this, SIGNAL(zoomSelectToggled(bool)), battleViewControls, SLOT(setZoomSelect(bool))));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::cameraCoupleClicked, this, &BattleFrame::setCameraCouple));
+        addControlConnection(connect(battleViewControls, SIGNAL(cameraZoomClicked()), this, SLOT(setCameraMap())));
+        addControlConnection(connect(battleViewControls, SIGNAL(cameraSelectClicked(bool)), this, SLOT(setCameraSelect(bool))));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::cameraVisibleClicked, this, &BattleFrame::setCameraVisible));
+        addControlConnection(connect(this, SIGNAL(cameraSelectToggled(bool)), battleViewControls, SLOT(setCameraSelect(bool))));
+        addControlConnection(connect(battleViewControls, SIGNAL(cameraEditClicked(bool)), this, SLOT(setCameraEdit(bool))));
+        addControlConnection(connect(this, SIGNAL(cameraEditToggled(bool)), battleViewControls, SLOT(setCameraEdit(bool))));
+        addControlConnection(connect(battleViewControls, SIGNAL(pointerClicked(bool)), this, SLOT(setPointerOn(bool))));
+        addControlConnection(connect(this, SIGNAL(pointerToggled(bool)), battleViewControls, SLOT(setPointerOn(bool))));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::drawClicked, this, &BattleFrame::setDrawOn));
+        addControlConnection(connect(this, &BattleFrame::drawToggled, battleViewControls, &RibbonTabBattleView::setDrawOn));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::drawSettingsChanged, this, &BattleFrame::setDrawSettings));
+        setDrawSettings(battleViewControls->getDrawSettings());
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceClicked, this, &BattleFrame::setDistance));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::freeDistanceClicked, this, &BattleFrame::setFreeDistance));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineColorChanged, this, &BattleFrame::setDistanceLineColor));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineTypeChanged, this, &BattleFrame::setDistanceLineType));
+        addControlConnection(connect(battleViewControls, &RibbonTabBattleView::distanceLineWidthChanged, this, &BattleFrame::setDistanceLineWidth));
+        addControlConnection(connect(this, &BattleFrame::distanceToggled, battleViewControls, &RibbonTabBattleView::setDistanceOn));
+        addControlConnection(connect(this, &BattleFrame::freeDistanceToggled, battleViewControls, &RibbonTabBattleView::setFreeDistanceOn));
+        addControlConnection(connect(this, &BattleFrame::distanceLineColorChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineColor));
+        addControlConnection(connect(this, &BattleFrame::distanceLineTypeChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineType));
+        addControlConnection(connect(this, &BattleFrame::distanceLineWidthChanged, battleViewControls, &RibbonTabBattleView::setDistanceLineWidth));
+    }
+
+    // World Map tab: party icon and markers
+    RibbonTabWorldMap* worldMapControls = hub->getWorldMapControls();
+    if(worldMapControls)
+    {
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::partySelected, this, &BattleFrame::setParty));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::partyIconSelected, this, &BattleFrame::setPartyIcon));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::showPartyClicked, this, &BattleFrame::setShowParty));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::showMarkersClicked, this, &BattleFrame::setShowMarkers));
+        addControlConnection(connect(worldMapControls, &RibbonTabWorldMap::addMarkerClicked, this, &BattleFrame::addNewMarker));
+        addControlConnection(connect(this, &BattleFrame::partyChanged, worldMapControls, &RibbonTabWorldMap::setParty));
+        addControlConnection(connect(this, &BattleFrame::partyIconChanged, worldMapControls, &RibbonTabWorldMap::setPartyIcon));
+        addControlConnection(connect(this, &BattleFrame::showPartyChanged, worldMapControls, &RibbonTabWorldMap::setShowParty));
+        addControlConnection(connect(this, &BattleFrame::showMarkersChanged, worldMapControls, &RibbonTabWorldMap::setShowMarkers));
+    }
+
+
+    // Switching ribbon tabs ends the current tool mode
+    if(hub->getRibbon())
+        addControlConnection(connect(hub->getRibbon(), &QTabWidget::currentChanged, this, &BattleFrame::ribbonTabChanged));
+}
+
+void BattleFrame::unbindControls()
+{
+    // A frame without the controls is always in the plain selection mode: end any tool (FoW, camera, distance,
+    // pointer, ...) while the ribbon still listens, so the ribbon shows the tools as off
+    if(_battle)
+        cancelSelect();
+
+    releaseModelControls();
+    CampaignObjectFrame::unbindControls();
+}
+
+void BattleFrame::refreshControls()
+{
+    if(!_model)
+        return;
+
+    emit initiativeActiveChanged(isInitiativeRuleActive());
+    emitLairActionsState();
+    applyInitiativeType();
+    applyDistanceSettings();
+    applyWorldMapSettings();
+    applyCombatControlState();
+    bindModelControls(_model);
+}
+
+bool BattleFrame::isInitiativeRuleActive() const
+{
+    if(!_battle)
+        return true;
+
+    Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
+    if(!campaign)
+        return true;
+
+    RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
+    return (!ruleInitiative) || (ruleInitiative->getInitiativeType() != RuleInitiativeNone::InitiativeType);
+}
+
+bool BattleFrame::isPublishing() const
+{
+    return (_isPublishing) && (_renderer != nullptr);
+}
+
+void BattleFrame::bindModelControls(BattleDialogModel* model)
+{
+    // The filter buttons must only drive the battle currently shown. Drop the connections to the previous model (if
+    // any) before wiring the new one, so toggles never change, or dirty, battles visited earlier in the session.
+    releaseModelControls();
+
+    ControlHub* hub = getControlHub();
+    if((!model) || (!hub))
+        return;
+
+    RibbonTabBattle* battleControls = hub->getBattleControls();
+    if(battleControls)
+    {
+        battleControls->setShowDead(model->getShowDead());
+        battleControls->setShowLiving(model->getShowAlive());
+        battleControls->setShowEffects(model->getShowEffects());
+        battleControls->setShowMovement(model->getShowMovement());
+        // Each click is an undo step on the battle; the buttons follow the battle, so they show what an undo put back
+        _modelControlConnections.append(connect(battleControls, &RibbonTabBattle::showLivingClicked, this, [this](bool show) { setDisplayFilter(DisplayFilter_Living, show); }));
+        _modelControlConnections.append(connect(battleControls, &RibbonTabBattle::showDeadClicked, this, [this](bool show) { setDisplayFilter(DisplayFilter_Dead, show); }));
+        _modelControlConnections.append(connect(battleControls, &RibbonTabBattle::showEffectsClicked, this, [this](bool show) { setDisplayFilter(DisplayFilter_Effects, show); }));
+        _modelControlConnections.append(connect(battleControls, &RibbonTabBattle::showMovementClicked, this, [this](bool show) { setDisplayFilter(DisplayFilter_Movement, show); }));
+        _modelControlConnections.append(connect(model, &BattleDialogModel::showAliveChanged, battleControls, &RibbonTabBattle::setShowLiving));
+        _modelControlConnections.append(connect(model, &BattleDialogModel::showDeadChanged, battleControls, &RibbonTabBattle::setShowDead));
+        _modelControlConnections.append(connect(model, &BattleDialogModel::showEffectsChanged, battleControls, &RibbonTabBattle::setShowEffects));
+        _modelControlConnections.append(connect(model, &BattleDialogModel::showMovementChanged, battleControls, &RibbonTabBattle::setShowMovement));
+    }
+
+    RibbonTabBattleMap* battleMapControls = hub->getBattleMapControls();
+    if(battleMapControls)
+    {
+        Layer* selectedLayer = model->getLayerScene().getSelectedLayer();
+        LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(model->getLayerScene().getNearest(selectedLayer, DMHelper::LayerType_Grid));
+        if(gridLayer)
+            battleMapControls->setGridConfig(gridLayer->getConfig());
+    }
+}
+
+void BattleFrame::applyCombatControlState()
+{
+    // Sort and Clear Done are with the combat controls: only the frame bound to the controls drives them
+    if(!isControlsBound())
+        return;
+
+    ControlHub* hub = getControlHub();
+    RibbonTabBattle* battleControls = hub ? hub->getBattleControls() : nullptr;
+    if(!battleControls)
+        return;
+
+    battleControls->setSortEnabled(_model != nullptr);
+    battleControls->setSortVisible(isInitiativeRuleActive());
+    battleControls->setClearDoneVisible(_clearDoneVisible);
+}
+
+void BattleFrame::releaseModelControls()
+{
+    for(const QMetaObject::Connection& connection : std::as_const(_modelControlConnections))
+        disconnect(connection);
+    _modelControlConnections.clear();
 }
 
 void BattleFrame::setBattle(EncounterBattle* battle)
@@ -370,16 +717,29 @@ void BattleFrame::setBattle(EncounterBattle* battle)
     if(_battle == battle)
         return;
 
+    // Steps still waiting to be recorded belong to the battle that was shown
+    flushAddedObjects();
+    commitCombatChange();
+    _gestureActive = false;
+
     _battle = battle;
     setModel(_battle == nullptr ? nullptr : _battle->getBattleDialogModel());
+
+    // The battle's own undo history (it follows the battle between the panes)
+    disconnect(_undoIndexConnection);
+    QUndoStack* undoStack = UndoSupport::getEntryStack(_battle);
+    if(undoStack)
+        _undoIndexConnection = connect(undoStack, &QUndoStack::indexChanged, this, &BattleFrame::handleUndoIndexChanged);
+    setUndoStack(undoStack);
+    resetCombatRest();
 
     if(_battle)
     {
         Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
         if(campaign)
         {
-            ui->lblClear->setVisible(campaign->getRuleset().getCombatantDoneCheckbox());
-            ui->btnClear->setVisible(campaign->getRuleset().getCombatantDoneCheckbox());
+            _clearDoneVisible = campaign->getRuleset().getCombatantDoneCheckbox();
+            applyCombatControlState();
         }
     }
 }
@@ -415,6 +775,7 @@ void BattleFrame::addCombatant(BattleDialogModelCombatant* combatant, LayerToken
     }
 
     _model->appendCombatant(combatant, targetLayer);
+    recordAddedObject(combatant);
 }
 
 void BattleFrame::addCombatants(QList<BattleDialogModelCombatant*> combatants)
@@ -529,9 +890,6 @@ void BattleFrame::recreateCombatantWidgets()
     qDebug() << "[Battle Frame] recreating combatant widgets";
     clearCombatantWidgets();
     buildCombatantWidgets();
-    // Reorder once after rebuild to ensure group rows are repopulated in
-    // initiative order and remain visible after group membership changes.
-    reorderCombatantWidgets();
     qDebug() << "[Battle Frame] combatant widgets recreated";
 }
 
@@ -573,6 +931,7 @@ void BattleFrame::roll()
     if(!ruleInitiative)
         return;
 
+    CombatActionScope combatAction(this, tr("Roll Initiative"));
     QList<BattleDialogModelCombatant*> combatants = getLivingCombatants();
     if(ruleInitiative->rollInitiative(combatants))
         sort();
@@ -590,6 +949,7 @@ void BattleFrame::sort()
 
     // OPTIMIZE: can this be optimized?
     qDebug() << "[Battle Frame] sorting combatant widgets";
+    CombatActionScope combatAction(this, tr("Sort Initiative"));
     _model->sortCombatants();
     reorderCombatantWidgets();
     setActiveCombatant(_model->getActiveCombatant());
@@ -605,6 +965,7 @@ void BattleFrame::top()
         return;
     }
 
+    CombatActionScope combatAction(this, tr("New Round"));
     newRound();
 
     BattleDialogModelCombatant* nextCombatant = getFirstLivingCombatant();
@@ -624,6 +985,7 @@ void BattleFrame::next()
     if(!activeCombatant)
         return;
 
+    CombatActionScope combatAction(this, tr("Next Turn"));
     qDebug() << "[Battle Frame] Looking for next combatant (current combatant " << activeCombatant << ")...";
     BattleDialogModelCombatant* nextCombatant = getNextCombatant(activeCombatant);
 
@@ -634,7 +996,14 @@ void BattleFrame::next()
     }
 
     if(_model->getCombatantIndex(nextCombatant) <= _model->getCombatantIndex(activeCombatant))
-        newRound();
+    {
+        // A re-rolled, re-sorted round starts with whoever is now first.
+        if(newRound())
+            nextCombatant = getFirstLivingCombatant();
+
+        if(!nextCombatant)
+            return;
+    }
 
     setActiveCombatant(nextCombatant);
 
@@ -701,6 +1070,17 @@ void BattleFrame::publishWindowMouseDown(const QPointF& position)
                 _publishMouseDown = true;
                 _publishMouseDownPos = newPosition;
             }
+
+            // The party icon can be dragged on the player window too
+            LayerTokens* partyLayer = getPartyLayer(false);
+            if((partyLayer) && (partyLayer->getPartyItem() == graphicsItem))
+            {
+                cancelSelect();
+                _publishPartyItem = graphicsItem;
+                _publishMouseDown = true;
+                _publishMouseDownPos = newPosition;
+                return;
+            }
         }
     }
 }
@@ -741,6 +1121,11 @@ void BattleFrame::publishWindowMouseMove(const QPointF& position)
             effect->setPosition(_publishEffectItem->pos());
         }
     }
+    else if(_publishPartyItem)
+    {
+        // Moving the item stores the new party position on its token layer
+        _publishPartyItem->setPos(newPosition);
+    }
 }
 
 void BattleFrame::publishWindowMouseRelease(const QPointF& position)
@@ -753,7 +1138,46 @@ void BattleFrame::publishWindowMouseRelease(const QPointF& position)
     endMovement();
     _selectedCombatant = nullptr;
     _publishEffectItem = nullptr;
+    _publishPartyItem = nullptr;
     _publishMouseDown = false;
+}
+
+void BattleFrame::publishWindowPing(const QPointF& position, const QColor& colour, const QString& name)
+{
+    if((!_battle) || (!_isPublishing) || (!_scene) || (!_renderer))
+        return;
+
+    QPointF scenePos;
+    if(!convertPublishToScene(position, scenePos))
+        return;
+
+    // A viewer has at most a few pings showing: the oldest of their colour goes first
+    _pings.removeAll(nullptr);
+    int sameColour = 0;
+    for(const QPointer<PingGraphicsItem>& ping : std::as_const(_pings))
+    {
+        if(ping->colour() == colour)
+            ++sameColour;
+    }
+    for(int i = 0; (i < _pings.count()) && (sameColour >= PingGraphicsItem::MAX_PER_COLOUR); )
+    {
+        if(_pings.at(i)->colour() == colour)
+        {
+            _pings.at(i)->finish();
+            _pings.removeAt(i);
+            --sameColour;
+        }
+        else
+        {
+            ++i;
+        }
+    }
+
+    // Visual only: the DM's map and the player window show it, nothing is saved
+    PingGraphicsItem* item = new PingGraphicsItem(scenePos, colour, name);
+    _scene->addItem(item);
+    _pings.append(item);
+    _renderer->addPing(scenePos, colour, name);
 }
 
 void BattleFrame::setGridScale(int gridScale)
@@ -771,11 +1195,17 @@ void BattleFrame::setGridScale(int gridScale, int xOffset, int yOffset)
 
     _scene->setDistanceScale(gridScale);
 
-    LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* gridLayer = getCurrentGridLayer();
     if(gridLayer)
+    {
+        const QVariantMap before = gridLayer->getSettingsState();
         gridLayer->setGridScaleAndOffset(gridScale, xOffset, yOffset);
+        recordLayerSettings(gridLayer, before, tr("Change Grid Size"));
+    }
     else
+    {
         _model->getLayerScene().setScale(gridScale);
+    }
 
     ui->graphicsView->update();
 }
@@ -846,11 +1276,13 @@ void BattleFrame::setGridAngle(int gridAngle)
         return;
     }
 
-    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* layer = getCurrentGridLayer();
     if(!layer)
         return;
 
+    const QVariantMap before = layer->getSettingsState();
     layer->getConfig().setGridAngle(gridAngle);
+    recordLayerSettings(layer, before, tr("Change Grid Angle"));
     ui->graphicsView->update();
 }
 
@@ -862,11 +1294,13 @@ void BattleFrame::setGridType(int gridType)
         return;
     }
 
-    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* layer = getCurrentGridLayer();
     if(!layer)
         return;
 
+    const QVariantMap before = layer->getSettingsState();
     layer->getConfig().setGridType(gridType);
+    recordLayerSettings(layer, before, tr("Change Grid Type"));
     ui->graphicsView->update();
 }
 
@@ -878,11 +1312,13 @@ void BattleFrame::setXOffset(int xOffset)
         return;
     }
 
-    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* layer = getCurrentGridLayer();
     if(!layer)
         return;
 
+    const QVariantMap before = layer->getSettingsState();
     layer->getConfig().setGridOffsetX(xOffset);
+    recordLayerSettings(layer, before, tr("Move Grid"));
     ui->graphicsView->update();
 }
 
@@ -894,11 +1330,13 @@ void BattleFrame::setYOffset(int yOffset)
         return;
     }
 
-    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* layer = getCurrentGridLayer();
     if(!layer)
         return;
 
+    const QVariantMap before = layer->getSettingsState();
     layer->getConfig().setGridOffsetY(yOffset);
+    recordLayerSettings(layer, before, tr("Move Grid"));
     ui->graphicsView->update();
 }
 
@@ -910,11 +1348,13 @@ void BattleFrame::setGridWidth(int gridWidth)
         return;
     }
 
-    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* layer = getCurrentGridLayer();
     if(!layer)
         return;
 
+    const QVariantMap before = layer->getSettingsState();
     layer->getConfig().setGridWidth(gridWidth);
+    recordLayerSettings(layer, before, tr("Change Grid Line Width"));
     ui->graphicsView->update();
 }
 
@@ -926,11 +1366,13 @@ void BattleFrame::setGridColor(const QColor& gridColor)
         return;
     }
 
-    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* layer = getCurrentGridLayer();
     if(!layer)
         return;
 
+    const QVariantMap before = layer->getSettingsState();
     layer->getConfig().setGridColor(gridColor);
+    recordLayerSettings(layer, before, tr("Change Grid Colour"));
     ui->graphicsView->update();
 }
 
@@ -961,19 +1403,109 @@ void BattleFrame::setSnapToGrid(bool snapToGrid)
         return;
     }
 
-    LayerGrid* layer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    LayerGrid* layer = getCurrentGridLayer();
     if(!layer)
         return;
 
+    const QVariantMap before = layer->getSettingsState();
     layer->getConfig().setSnapToGrid(snapToGrid);
+    recordLayerSettings(layer, before, tr("Change Snap to Grid"));
     ui->graphicsView->update();
 }
 
 void BattleFrame::setInitiativeType(int initiativeType)
 {
     _initiativeType = initiativeType;
+    applyInitiativeType();
+}
+
+void BattleFrame::setBattleInitiativeType(int initiativeType)
+{
+    if(!_model)
+        return;
+
+    _model->setInitiativeType(initiativeType);
+    applyInitiativeType();
+}
+
+void BattleFrame::setInitiativePanelCollapsed(bool collapsed)
+{
+    // In a pane with a view-only state (staging) the battle's saved state stays untouched
+    if(_initiativeViewOverride)
+        _initiativeViewCollapsed = collapsed;
+    else if(_model)
+        _model->setInitiativePanelCollapsed(collapsed);
+
+    applyInitiativePanelState();
+}
+
+void BattleFrame::setInitiativeViewOverride(bool override)
+{
+    // Turning it on always starts collapsed, so every battle shown in staging leaves the space to the map
+    _initiativeViewOverride = override;
+    if(_initiativeViewOverride)
+        _initiativeViewCollapsed = true;
+
+    applyInitiativePanelState();
+}
+
+void BattleFrame::moveInitiativeViewState(bool override)
+{
+    if(_initiativeViewOverride == override)
+        return;
+
+    // The battle changes panes in a publish swap: the initiative list stays as the DM sees it. Going to the centre,
+    // the view-only state becomes the battle's saved state.
+    const bool collapsed = isInitiativePanelCollapsed();
+    if((!override) && (_model))
+        _model->setInitiativePanelCollapsed(collapsed);
+
+    _initiativeViewOverride = override;
+    _initiativeViewCollapsed = collapsed;
+
+    applyInitiativePanelState();
+}
+
+int BattleFrame::getEffectiveInitiativeType() const
+{
+    if((_model) && (_model->getInitiativeType() != BattleDialogModel::INITIATIVE_TYPE_DEFAULT))
+        return _model->getInitiativeType();
+    else
+        return _initiativeType;
+}
+
+void BattleFrame::applyInitiativeType()
+{
+    const int effectiveType = getEffectiveInitiativeType();
     if(_renderer)
-        _renderer->setInitiativeType(_initiativeType);
+        _renderer->setInitiativeType(effectiveType);
+
+    emit initiativeTypeChanged(effectiveType);
+}
+
+bool BattleFrame::isInitiativePanelCollapsed() const
+{
+    if(!_model)
+        return false;
+
+    return _initiativeViewOverride ? _initiativeViewCollapsed : _model->getInitiativePanelCollapsed();
+}
+
+QWidget* BattleFrame::getInitiativePanel() const
+{
+    return ui->layoutWidget;
+}
+
+void BattleFrame::applyInitiativePanelState()
+{
+    // The DM's initiative list collapses to a small tab in the workspace's edge column (owned by the main window);
+    // this never changes what the players see
+    const bool collapsed = isInitiativePanelCollapsed();
+    ui->layoutWidget->setVisible(!collapsed);
+    // A reopened list gets its width back from the splitter: keep it to its share once the layout has settled
+    if(!collapsed)
+        QTimer::singleShot(0, this, &BattleFrame::limitInitiativeWidth);
+    emit initiativePanelCollapsedChanged(collapsed);
 }
 
 void BattleFrame::setInitiativeScale(qreal initiativeScale)
@@ -1000,7 +1532,6 @@ void BattleFrame::setShowCountdown(bool showCountdown)
 {
     _showCountdown = showCountdown;
 
-    ui->lblCountdown->setVisible(_showCountdown);
     ui->edtCountdown->setVisible(_showCountdown);
 
     if(_renderer)
@@ -1021,7 +1552,7 @@ void BattleFrame::setPointerFile(const QString& filename)
 
         QPixmap pointerPixmap = getPointerPixmap();
         _scene->setPointerPixmap(pointerPixmap);
-        emit pointerChanged(QCursor(pointerPixmap.scaled(DMHelper::CURSOR_SIZE, DMHelper::CURSOR_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation), 0, 0));
+        emit pointerChanged(createPointerCursor(pointerPixmap));
     }
 }
 
@@ -1117,8 +1648,18 @@ void BattleFrame::zoomFit()
     if((!ui->graphicsView->viewport()) || (!_scene))
         return;
 
+    // Before the map image is loaded the scene is empty: dividing by its zero size gave an
+    // infinite scale (a Qt assertion in Debug builds, a garbage zoom stored in the map rect in Release).
+    // The fit after the image arrives does the real zoom.
+    if((_scene->width() <= 0.0) || (_scene->height() <= 0.0) ||
+       (ui->graphicsView->viewport()->width() <= 0) || (ui->graphicsView->viewport()->height() <= 0))
+        return;
+
     qreal widthFactor = static_cast<qreal>(ui->graphicsView->viewport()->width()) / _scene->width();
     qreal heightFactor = static_cast<qreal>(ui->graphicsView->viewport()->height()) / _scene->height();
+    // The whole map is what the DM wants to see, in whatever space the view gets later. Stored before the zoom, which
+    // then keeps it.
+    setMapRectFromView(_scene->sceneRect());
     setScale(qMin(widthFactor, heightFactor));
 }
 
@@ -1146,85 +1687,6 @@ void BattleFrame::cancelSelect()
 void BattleFrame::ribbonTabChanged()
 {
     _stateMachine.deactivateState();
-}
-
-bool BattleFrame::createNewBattle()
-{
-    if((!_battle) || (!_battle->getBattleDialogModel()))
-        return false;
-
-    Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-    if(!campaign)
-        return false;
-
-    LayerGrid* gridLayer = nullptr;
-    LayerTokens* monsterTokens = nullptr;
-    LayerTokens* pcTokens = nullptr;
-
-    qDebug() << "[Battle Frame] Selecting a new map...";
-
-    Map* battleMap = selectRelatedMap();
-    if(battleMap)
-    {
-        battleMap->initialize();
-
-        // Create a grid after the first image layer, a monster token layer before the FoW
-        for(int i = 0; i < battleMap->getLayerScene().layerCount(); ++i)
-        {
-            Layer* layer = battleMap->getLayerScene().layerAt(i);
-            if(layer)
-            {
-                if((!monsterTokens) && (layer->getFinalType() == DMHelper::LayerType_Fow))
-                {
-                    monsterTokens = new LayerTokens(_battle->getBattleDialogModel(), QString("Monster tokens"));
-                    _battle->getBattleDialogModel()->getLayerScene().appendLayer(monsterTokens);
-                }
-
-                _battle->getBattleDialogModel()->getLayerScene().appendLayer(new LayerReference(battleMap, layer, layer->getOrder()));
-
-                if((!gridLayer) && ((layer->getFinalType() == DMHelper::LayerType_Image) || (layer->getFinalType() == DMHelper::LayerType_Video)))
-                {
-                     gridLayer = new LayerGrid(QString("Grid"));
-                     _battle->getBattleDialogModel()->getLayerScene().appendLayer(gridLayer);
-                }
-            }
-        }
-    }
-
-    if(!gridLayer)
-        _battle->getBattleDialogModel()->getLayerScene().appendLayer(new LayerGrid(QString("Grid")));
-
-    if(!monsterTokens)
-    {
-        monsterTokens = new LayerTokens(_battle->getBattleDialogModel(), QString("Monster tokens"));
-        _battle->getBattleDialogModel()->getLayerScene().appendLayer(monsterTokens);
-    }
-
-    pcTokens = new LayerTokens(_battle->getBattleDialogModel(), QString("PC tokens"));
-    _battle->getBattleDialogModel()->getLayerScene().appendLayer(pcTokens);
-
-    // Add the active characters
-    _battle->getBattleDialogModel()->getLayerScene().setSelectedLayer(pcTokens);
-    QList<Characterv2*> activeCharacters = campaign->getActiveCharacters();
-    for(int i = 0; i < activeCharacters.count(); ++i)
-    {
-        BattleDialogModelCharacter* newCharacter = new BattleDialogModelCharacter(activeCharacters.at(i));
-        newCharacter->setPosition(QPointF(0.0, 0.0));
-        _battle->getBattleDialogModel()->appendCombatant(newCharacter);
-    }
-
-    // Select the monster layer as a default to add monsters
-    _battle->getBattleDialogModel()->getLayerScene().setSelectedLayer(monsterTokens);
-
-    return battleMap != nullptr;
-}
-
-void BattleFrame::reloadMap()
-{
-    if(_model)
-        _model->setBackgroundImage(QImage());
-
-    updateMap();
 }
 
 void BattleFrame::addMonsters()
@@ -1335,19 +1797,61 @@ void BattleFrame::addInitiativeEvent()
 
     BattleDialogModelInitiativeEvent* event = new BattleDialogModelInitiativeEvent(name.trimmed(), initiative, _model);
     _model->appendInitiativeEvent(event);
+    recordAddedInitiativeEvent(event);
     _model->sortCombatants();
     recreateCombatantWidgets();
 }
 
+void BattleFrame::recordAddedInitiativeEvent(BattleDialogModelInitiativeEvent* event)
+{
+    if((!event) || (!_model) || (UndoSupport::Guard::isActive()))
+        return;
+
+    // Added tokens still waiting for their step go first, so the steps stay in order
+    flushAddedObjects();
+    UndoSupport::push(getBattleUndoStack(), new UndoBattleObjects(_model, {event}, UndoBattleObjects::Mode_Add));
+}
+
 void BattleFrame::addLairActionsEvent()
+{
+    setLairActionsEventEnabled(true);
+}
+
+void BattleFrame::setLairActionsEventEnabled(bool enabled)
 {
     if(!_model)
         return;
 
-    BattleDialogModelInitiativeEvent* event = new BattleDialogModelInitiativeEvent(QString("Lair Actions"), 20, _model);
-    _model->appendInitiativeEvent(event);
-    _model->sortCombatants();
-    recreateCombatantWidgets();
+    bool changed = false;
+    QList<BattleDialogModelInitiativeEvent*> initiativeEvents = _model->getInitiativeEvents();
+    if(enabled)
+    {
+        if(!hasLairActionsEvent())
+        {
+            BattleDialogModelInitiativeEvent* event = new BattleDialogModelInitiativeEvent(QString::fromLatin1(LAIR_ACTIONS_EVENT_NAME), 20, _model);
+            _model->appendInitiativeEvent(event);
+            recordAddedInitiativeEvent(event);
+            changed = true;
+        }
+    }
+    else
+    {
+        for(BattleDialogModelInitiativeEvent* event : std::as_const(initiativeEvents))
+        {
+            if((event) && (event->getName() == QString::fromLatin1(LAIR_ACTIONS_EVENT_NAME)))
+            {
+                removeSingleCombatant(event, false);
+                changed = true;
+            }
+        }
+    }
+
+    if(changed)
+    {
+        _model->sortCombatants();
+        recreateCombatantWidgets();
+        emitLairActionsState();
+    }
 }
 
 void BattleFrame::addEffectObject()
@@ -1463,7 +1967,38 @@ void BattleFrame::addLayerImageFile(const QString& filename)
         return;
     }
 
-    _model->getLayerScene().appendLayer(new LayerImage(QString("Image: ") + QFileInfo(filename).fileName(), filename));
+    LayerImage* imageLayer = new LayerImage(QString("Image: ") + QFileInfo(filename).fileName(), filename);
+    _model->getLayerScene().appendLayer(imageLayer);
+    recordAddedLayer(imageLayer);
+}
+
+void BattleFrame::recordAddedLayer(Layer* layer)
+{
+    if((!layer) || (!_model))
+        return;
+
+    // Added objects still waiting for their step go first, so the steps stay in order
+    flushAddedObjects();
+    UndoSupport::push(getBattleUndoStack(), new UndoLayerAttach(&_model->getLayerScene(), layer, UndoLayerAttach::Mode_Add));
+}
+
+void BattleFrame::recordLayerSettings(Layer* layer, const QVariantMap& before, const QString& text)
+{
+    // What an undo step changes is that step's; showing a value on the ribbon changes nothing
+    if((!layer) || (!_model) || (UndoSupport::Guard::isActive()))
+        return;
+
+    const QVariantMap after = layer->getSettingsState();
+    if(after != before)
+        UndoSupport::push(getBattleUndoStack(), new UndoLayerSettings(layer, before, after, text, true));
+}
+
+LayerGrid* BattleFrame::getCurrentGridLayer() const
+{
+    if(!_model)
+        return nullptr;
+
+    return dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
 }
 
 void BattleFrame::castSpell()
@@ -1520,6 +2055,7 @@ void BattleFrame::castSpell()
         effect->setName(spell->getName());
         effect->setTip(tipText);
         _model->appendEffect(effect);
+        recordAddedObject(effect);
     }
     else
     {
@@ -1556,6 +2092,7 @@ void BattleFrame::castSpell()
 
         effect->addObject(tokenEffect);
         _model->appendEffect(effect);
+        recordAddedObject(effect);
     }
 }
 
@@ -1564,7 +2101,7 @@ void BattleFrame::addEffectRadius()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Radius, 20, 0, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Radius, 20, 0, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectCone()
@@ -1572,7 +2109,7 @@ void BattleFrame::addEffectCone()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cone, 20, 0, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cone, 20, 0, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectCube()
@@ -1580,7 +2117,7 @@ void BattleFrame::addEffectCube()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cube, 20, 0, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Cube, 20, 0, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectLine()
@@ -1588,7 +2125,7 @@ void BattleFrame::addEffectLine()
     if(!validateTokenLayerExists())
         return;
 
-    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Line, 20, 5, QColor(115, 18, 0, 64), QString()));
+    registerEffect(createEffect(BattleDialogModelEffect::BattleDialogModelEffect_Line, 20, 5, BattleDialogModelEffect::getDefaultColor(), QString()));
 }
 
 void BattleFrame::addEffectSmoke()
@@ -1642,6 +2179,7 @@ void BattleFrame::registerEffect(BattleDialogModelEffect* effect)
     }
 
     _model->appendEffect(effect);
+    recordAddedObject(effect);
 
     settings->exec();
     if(settings->result() == QDialog::Accepted)
@@ -1702,6 +2240,7 @@ bool BattleFrame::duplicateCombatant(LayerTokens* tokenLayer, BattleDialogModelC
     BattleDialogModelCombatant* newCombatant = combatant->clone();
     newCombatant->setPosition(combatant->getPosition());
     tokenLayer->addCombatant(newCombatant);
+    recordAddedObject(newCombatant);
 
     return true;
 }
@@ -1725,11 +2264,13 @@ bool BattleFrame::duplicateEffect(LayerTokens* tokenLayer, BattleDialogModelEffe
         newParentEffect->setPosition(parentEffect->getPosition());
         newParentEffect->addObject(newEffect);
         tokenLayer->addEffect(newParentEffect);
+        recordAddedObject(newParentEffect);
     }
     else
     {
         newEffect->setPosition(effect->getPosition());
         tokenLayer->addEffect(newEffect);
+        recordAddedObject(newEffect);
     }
 
     return true;
@@ -1818,29 +2359,341 @@ void BattleFrame::setFreeDistance(bool enabled)
     _stateMachine.toggleState(DMHelper::BattleFrameState_FreeDistance);
 }
 
-void BattleFrame::setDistanceHeight(bool heightEnabled, qreal height)
+void BattleFrame::setGridDistance(int distancePerSquare)
 {
-    _scene->setDistanceHeight(heightEnabled ? height : 0.0);
-}
+    if(!_model)
+    {
+        qDebug() << "[Battle Frame] ERROR: Not possible to set the grid distance, no battle model is set!";
+        return;
+    }
 
-void BattleFrame::setDistanceScale(int scale)
-{
-    _scene->setDistanceScale(scale);
+    LayerGrid* layer = getCurrentGridLayer();
+    if(!layer)
+        return;
+
+    const QVariantMap before = layer->getSettingsState();
+    layer->getConfig().setDistancePerSquare(distancePerSquare);
+    recordLayerSettings(layer, before, tr("Change Distance per Square"));
+    _scene->applyDistanceScale();
 }
 
 void BattleFrame::setDistanceLineColor(const QColor& color)
 {
+    if(_model)
+        _model->setDistanceLineColor(color);
+
     _scene->setDistanceLineColor(color);
 }
 
 void BattleFrame::setDistanceLineType(int lineType)
 {
+    if(_model)
+        _model->setDistanceLineType(lineType);
+
     _scene->setDistanceLineType(lineType);
 }
 
 void BattleFrame::setDistanceLineWidth(int lineWidth)
 {
+    if(_model)
+        _model->setDistanceLineWidth(lineWidth);
+
     _scene->setDistanceLineWidth(lineWidth);
+}
+
+void BattleFrame::applyDistanceSettings()
+{
+    if(!_model)
+        return;
+
+    _scene->setDistanceLineColor(_model->getDistanceLineColor());
+    _scene->setDistanceLineType(_model->getDistanceLineType());
+    _scene->setDistanceLineWidth(_model->getDistanceLineWidth());
+    _scene->applyDistanceScale();
+
+    emit distanceLineColorChanged(_model->getDistanceLineColor());
+    emit distanceLineTypeChanged(_model->getDistanceLineType());
+    emit distanceLineWidthChanged(_model->getDistanceLineWidth());
+}
+
+// The party setters are driven by the World Map ribbon and must not echo partyChanged/partyIconChanged back to
+// it: the ribbon re-selects the party action, which emits partySelected again and recurses until the stack
+// overflows. The ribbon is only told the battle's party state in applyWorldMapSettings().
+void BattleFrame::setParty(Party* party)
+{
+    LayerTokens* partyLayer = getPartyLayer(party != nullptr);
+    if(!partyLayer)
+        return;
+
+    const QVariantMap before = partyLayer->getSettingsState();
+    partyLayer->setParty(party);
+    recordLayerSettings(partyLayer, before, tr("Change Party Icon"));
+
+    // Choosing a party shows it. Safe to tell the ribbon: Show Party only echoes back to setShowParty, which emits nothing.
+    emit showPartyChanged(partyLayer->getShowParty());
+}
+
+void BattleFrame::setPartyIcon(const QString& partyIcon)
+{
+    LayerTokens* partyLayer = getPartyLayer(!partyIcon.isEmpty());
+    if(!partyLayer)
+        return;
+
+    const QVariantMap before = partyLayer->getSettingsState();
+    partyLayer->setPartyIcon(partyIcon);
+    recordLayerSettings(partyLayer, before, tr("Change Party Icon"));
+    emit showPartyChanged(partyLayer->getShowParty());
+}
+
+void BattleFrame::setShowParty(bool showParty)
+{
+    // Turning Show Party on where there is no party icon yet adds the default party icon
+    LayerTokens* partyLayer = getPartyLayer(showParty);
+    if(!partyLayer)
+        return;
+
+    const QVariantMap before = partyLayer->getSettingsState();
+    if((showParty) && (!partyLayer->hasPartyIcon()))
+        partyLayer->setPartyIcon(QString(DEFAULT_PARTY_ICON));
+
+    partyLayer->setShowParty(showParty);
+    recordLayerSettings(partyLayer, before, showParty ? tr("Show Party") : tr("Hide Party"));
+}
+
+void BattleFrame::setPartyScale(int scale)
+{
+    // The party icon is a token, so its scale is the grid scale. Only a real change touches the grid, so that
+    // showing the current value on the ribbon does not change the battle.
+    if((_model) && (scale != getCurrentGridScale()))
+        setGridScale(scale);
+}
+
+int BattleFrame::getCurrentGridScale() const
+{
+    if(!_model)
+        return DMHelper::STARTING_GRID_SCALE;
+
+    // The same grid that setGridScale changes: the one nearest to the selected layer
+    LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
+    return gridLayer ? gridLayer->getConfig().getGridScale() : _model->getLayerScene().getScale();
+}
+
+void BattleFrame::setShowMarkers(bool showMarkers)
+{
+    if(!_model)
+        return;
+
+    _model->setShowMarkers(showMarkers);
+    applyMarkerVisibility();
+    emit showMarkersChanged(showMarkers);
+}
+
+void BattleFrame::addNewMarker()
+{
+    QRect viewportRect = ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect().toAlignedRect();
+    addMarker(viewportRect.center());
+}
+
+void BattleFrame::addMarker(const QPointF& markerPosition)
+{
+    if((!_scene) || (!_model) || (!_battle))
+        return;
+
+    MapMarker newMarker;
+    newMarker.setIconScale(MARKER_DEFAULT_ICON_SCALE);
+    MapMarkerDialog dlg(newMarker, *_battle, this);
+    dlg.resize(width() / 2, height() / 2);
+    dlg.move(ui->graphicsView->mapFromScene(markerPosition) + mapToGlobal(ui->graphicsView->pos()));
+    if(dlg.exec() != QDialog::Accepted)
+        return;
+
+    MapMarker marker = dlg.getMarker();
+    marker.setPosition(markerPosition.toPoint());
+    UndoMarker* undoMarker = new UndoMarker(marker);
+    undoMarker->createMarkerItem(_scene, getMarkerFullSize());
+    _model->addMarker(undoMarker);
+    _model->markerChanged();
+    setShowMarkers(true);
+    UndoSupport::push(getBattleUndoStack(), new UndoBattleMarker(_model, undoMarker, UndoBattleMarker::Mode_Add));
+}
+
+void BattleFrame::editMapMarker(UndoMarker* marker)
+{
+    if((!_model) || (!_battle) || (!marker))
+        return;
+
+    MapMarkerDialog dlg(marker->getMarker(), *_battle, this);
+    dlg.resize(width() / 2, height() / 2);
+    dlg.move(ui->graphicsView->mapFromScene(marker->getMarker().getPosition()) + mapToGlobal(ui->graphicsView->pos()));
+    int result = dlg.exec();
+    if(result == QDialog::Accepted)
+    {
+        const MapMarker oldMarker = marker->getMarker();
+        marker->setMarker(dlg.getMarker());
+        _model->markerChanged();
+        UndoSupport::push(getBattleUndoStack(), new UndoBattleMarkerEdit(_model, marker, oldMarker, marker->getMarker()));
+    }
+    else if(result == MapMarkerDialog::MAPMARKERDIALOG_DELETE)
+    {
+        deleteMapMarker(marker);
+    }
+}
+
+void BattleFrame::deleteMapMarker(UndoMarker* marker)
+{
+    if((!_model) || (!marker))
+        return;
+
+    QMessageBox::StandardButton deleteConfirm = DMHMessageBox::question(this,
+                                                                      QString("Delete Marker"),
+                                                                      QString("Are you sure that you want to delete this marker?"));
+    if(deleteConfirm != QMessageBox::Yes)
+        return;
+
+    // Kept by the step, so undo can bring it back
+    UndoSupport::push(getBattleUndoStack(), new UndoBattleMarker(_model, marker, UndoBattleMarker::Mode_Remove));
+}
+
+LayerTokens* BattleFrame::getPartyLayer(bool create)
+{
+    if(!_model)
+        return nullptr;
+
+    // The party icon lives on the first token layer that already carries it
+    QList<Layer*> tokenLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Tokens);
+    for(Layer* layer : std::as_const(tokenLayers))
+    {
+        LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+        if((tokenLayer) && (tokenLayer->hasPartyIcon()))
+            return tokenLayer;
+    }
+
+    if(!create)
+        return nullptr;
+
+    // Otherwise it goes onto the selected token layer, the first token layer, or a new token layer on top
+    LayerTokens* selectedLayer = dynamic_cast<LayerTokens*>(_model->getLayerScene().getSelectedLayer());
+    if(selectedLayer)
+        return selectedLayer;
+
+    for(Layer* layer : std::as_const(tokenLayers))
+    {
+        LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+        if(tokenLayer)
+            return tokenLayer;
+    }
+
+    LayerTokens* partyLayer = new LayerTokens(_model, PARTY_LAYER_NAME);
+    _model->getLayerScene().appendLayer(partyLayer);
+    recordAddedLayer(partyLayer);
+    emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
+    return partyLayer;
+}
+
+void BattleFrame::applyWorldMapSettings()
+{
+    EntrySwitchProfiler::Scope profileScope("battle: world map");
+    if(!_model)
+        return;
+
+    LayerTokens* partyLayer = getPartyLayer(false);
+    Party* party = partyLayer ? partyLayer->getParty() : nullptr;
+    if(party)
+        emit partyChanged(party);
+    else
+        emit partyIconChanged(partyLayer ? partyLayer->getPartyAltIcon() : QString());
+
+    // No party icon on this map or battle: Show Party starts off
+    emit showPartyChanged(partyLayer ? partyLayer->getShowParty() : false);
+    emit partyScaleChanged(getCurrentGridScale());
+    emit showMarkersChanged(_model->getShowMarkers());
+}
+
+void BattleFrame::initializeMarkers()
+{
+    if((!_model) || (!_scene))
+        return;
+
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if(marker)
+            marker->createMarkerItem(_scene, getMarkerFullSize());
+    }
+
+    applyMarkerVisibility();
+}
+
+qreal BattleFrame::getMarkerFullSize() const
+{
+    // A marker at icon scale 100 is one grid square, using the grid nearest the selected layer like the party icon.
+    // The layer scene's own scale is 0 for a battle that has not been saved and reloaded yet, which would make the
+    // marker invisible, so fall back to the default grid size.
+    int gridScale = getCurrentGridScale();
+    if(gridScale <= 0)
+        gridScale = DMHelper::STARTING_GRID_SCALE;
+
+    return static_cast<qreal>(gridScale);
+}
+
+void BattleFrame::cleanupMarkers()
+{
+    if(!_model)
+        return;
+
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if(marker)
+            marker->cleanupMarkerItem();
+    }
+}
+
+void BattleFrame::applyMarkerVisibility()
+{
+    if(!_model)
+        return;
+
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if((marker) && (marker->getMarkerItem()))
+            marker->getMarkerItem()->setVisible(_model->getShowMarkers());
+    }
+}
+
+void BattleFrame::handleMapMarkerMoved(UndoMarker* marker)
+{
+    if((!_model) || (!marker) || (!marker->getMarkerItem()))
+        return;
+
+    // Placing the item when it is created also reports a move: only a real move changes the battle
+    QPoint itemPosition = marker->getMarkerItem()->pos().toPoint();
+    if(marker->getMarker().getPosition() == itemPosition)
+        return;
+
+    marker->getMarker().setPosition(itemPosition);
+    _model->markerChanged();
+}
+
+void BattleFrame::handleMapMarkerActivated(UndoMarker* marker)
+{
+    if((!marker) || (marker->getMarker().getEncounter().isNull()))
+        return;
+
+    // Opening the linked entry deactivates this battle, so wait until the marker's click handling is finished
+    _activatedMarkerId = marker->getMarker().getEncounter();
+    QTimer::singleShot(0, this, &BattleFrame::handleActivateMapMarker);
+}
+
+void BattleFrame::handleActivateMapMarker()
+{
+    if(_activatedMarkerId.isNull())
+        return;
+
+    QUuid activatedId = _activatedMarkerId;
+    _activatedMarkerId = QUuid();
+    emit encounterSelected(activatedId);
 }
 
 void BattleFrame::setShowHeight(bool showHeight)
@@ -1874,6 +2727,14 @@ void BattleFrame::setPointerOn(bool enabled)
 void BattleFrame::setDrawOn(bool enabled)
 {
     Q_UNUSED(enabled);
+
+    // Drawing needs a drawing layer: offer to add one, and leave Draw off if the DM says no
+    if((_stateMachine.getCurrentStateId() != DMHelper::BattleFrameState_Draw) && (!validateDrawLayerExists()))
+    {
+        emit drawToggled(false);
+        return;
+    }
+
     _stateMachine.toggleState(DMHelper::BattleFrameState_Draw);
 }
 
@@ -1928,6 +2789,16 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
     if(!event)
         return false;
 
+    // Show the same part of the map in the view's new size, e.g. after a move between the central pane and staging
+    // The viewport is filtered only for this: its mouse events are the view's own, not clicks outside the map
+    if(obj == ui->graphicsView->viewport())
+    {
+        // Only a new size of the view itself: a scroll bar the last fit showed or hid resizes just the viewport
+        if((event->type() == QEvent::Resize) && (ui->graphicsView->size() != _fittedViewSize))
+            fitViewToMapRect();
+        return CampaignObjectFrame::eventFilter(obj, event);
+    }
+
     if(event->type() == QEvent::KeyPress)
     {
         QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
@@ -1971,7 +2842,7 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
                     QMouseEvent *mouseEvent = static_cast<QMouseEvent *>(event);
                     if((mouseEvent->globalPosition().toPoint() - _mouseDownPos).manhattanLength() > QApplication::startDragDistance())
                     {
-                        BattleDialogModelCombatant* combatant = _combatantWidgets.key(widget, nullptr);
+                        BattleDialogModelCombatant* combatant = widget->getCombatant();
                         if(combatant)
                         {
                             int index = _model->getCombatantList().indexOf(combatant);
@@ -2004,9 +2875,15 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
             else if(event->type() == QEvent::MouseButtonRelease)
             {
                 QMouseEvent *mouseEvent = static_cast<QMouseEvent *>(event);
-                if(mouseEvent->button() == Qt::LeftButton)
+                if((mouseEvent->button() == Qt::LeftButton) && (_mouseDown))
                 {
-                    BattleDialogModelCombatant* selected = _combatantWidgets.key(widget, nullptr);
+                    // The BattleFrame filter is installed on the row widget and
+                    // its children, so one physical click can surface here more
+                    // than once during bubbling. Only the first release paired
+                    // with an active press should trigger row-click behaviour.
+                    _mouseDown = false;
+
+                    BattleDialogModelCombatant* selected = widget->getCombatant();
                     if(mouseEvent->modifiers().testFlag(Qt::ShiftModifier) ||
                        mouseEvent->modifiers().testFlag(Qt::ControlModifier) ||
                        mouseEvent->modifiers().testFlag(Qt::AltModifier))
@@ -2017,11 +2894,10 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
                     // Toggle rollover on single-click (only when not finishing a drag)
                     if((!_dragInProgress) && (_combatantLayout) && (widget->getCombatant()))
                     {
-                        const bool sameWidget = (_hoverFrame && (_hoverFrameOwner == widget));
                         if(_hoverFrame)
                             removeRollover();
 
-                        if(!sameWidget)
+                        if((!_hoverFrame) || (_hoverFrameOwner != widget))
                         {
                             CombatantRolloverFrame* newFrame = new CombatantRolloverFrame(widget, this);
                             if(newFrame->isEmpty())
@@ -2041,7 +2917,6 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
                         }
                     }
                 }
-                _mouseDown = false;
             }
         }
         else
@@ -2142,18 +3017,72 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
                             int index;
                             stream >> index;
 
-                            QWidget* draggedWidget = _combatantWidgets.value(_model->getCombatant(index));
-                            int currentIndex = _combatantLayout->indexOf(draggedWidget);
-
-                            // Only reorder ungrouped combatants in the main layout
-                            if(currentIndex >= 0 && currentIndex != index)
+                            BattleDialogModelCombatant* draggedCombatant = _model->getCombatant(index);
+                            if(draggedCombatant)
                             {
-                                _model->moveCombatant(index, currentIndex);
+                                const QPoint posInScrollArea = dropEvent->position().toPoint();
+                                const QPoint globalPos = ui->scrollArea->mapToGlobal(posInScrollArea);
+                                const QPoint posInContents = ui->scrollAreaWidgetContents->mapFromGlobal(globalPos);
+
+                                QWidget* targetWidget = findCombatantWidgetFromPosition(posInContents);
+                                CombatantGroupWidget* targetGroupWidget = dynamic_cast<CombatantGroupWidget*>(targetWidget);
+
+                                const QUuid sourceGroupId = draggedCombatant->getGroupId();
+
+                                if(targetGroupWidget)
+                                {
+                                    const QUuid targetGroupId = targetGroupWidget->getGroupId();
+                                    if((!targetGroupId.isNull()) && (targetGroupId != sourceGroupId))
+                                    {
+                                        if(!sourceGroupId.isNull())
+                                            _model->removeCombatantFromGroup(draggedCombatant);
+
+                                        draggedCombatant->setGroupId(targetGroupId);
+                                        _model->sortCombatantsBySortValue();
+                                        recreateCombatantWidgets();
+                                    }
+                                    else
+                                    {
+                                        reorderCombatantWidgets();
+                                    }
+                                }
+                                else
+                                {
+                                    bool membershipChanged = false;
+                                    if(!sourceGroupId.isNull())
+                                    {
+                                        _model->removeCombatantFromGroup(draggedCombatant);
+                                        membershipChanged = true;
+                                    }
+
+                                    int fromModelIndex = _model->getCombatantIndex(draggedCombatant);
+                                    int toModelIndex = -1;
+
+                                    CombatantWidget* targetCombatantWidget = dynamic_cast<CombatantWidget*>(targetWidget);
+                                    if((targetCombatantWidget) && (targetCombatantWidget->getCombatant()))
+                                        toModelIndex = _model->getCombatantIndex(targetCombatantWidget->getCombatant());
+
+                                    if((fromModelIndex >= 0) && (toModelIndex >= 0) && (fromModelIndex != toModelIndex))
+                                        _model->moveCombatant(fromModelIndex, toModelIndex);
+                                    else
+                                    {
+                                        QWidget* draggedWidget = _combatantWidgets.value(draggedCombatant);
+                                        int currentIndex = _combatantLayout->indexOf(draggedWidget);
+                                        if((currentIndex >= 0) && (currentIndex != index))
+                                            _model->moveCombatant(index, currentIndex);
+                                    }
+
+                                    if(membershipChanged)
+                                        recreateCombatantWidgets();
+                                    else
+                                        reorderCombatantWidgets();
+                                }
                             }
                         }
+                        dropEvent->accept();
+                        _dragLastTarget = nullptr;
+                        return true;
                     }
-                    _dragLastTarget = nullptr;
-                    reorderCombatantWidgets();
                 }
             }
         }
@@ -2164,33 +3093,39 @@ bool BattleFrame::eventFilter(QObject *obj, QEvent *event)
 
 void BattleFrame::resizeEvent(QResizeEvent *event)
 {
-    if(_model)
-    {
-        if(!_model->getMapRect().isValid())
-        {
-            qDebug() << "[Battle Frame] ERROR: An invalid map rect was detected in resizeEvent - zooming the map to fit all content";
-            zoomFit();
-        }
-        ui->graphicsView->fitInView(_model->getMapRect(), Qt::KeepAspectRatio);
-    }
-
+    limitInitiativeWidth();
+    fitViewToMapRect();
     QFrame::resizeEvent(event);
+}
+
+void BattleFrame::limitInitiativeWidth()
+{
+    if((ui->layoutWidget->isHidden()) || (ui->splitter->count() < 2))
+        return;
+
+    const int totalWidth = ui->splitter->width() - ui->splitter->handleWidth();
+    if(totalWidth <= 0)
+        return;
+
+    // Rows wider than the list scroll sideways, so only the header row limits how narrow it can be
+    const int minimumWidth = ui->layoutWidget->minimumSizeHint().width();
+    const int maximumWidth = qMax(minimumWidth, qRound(INITIATIVE_MAX_WIDTH_FRACTION * static_cast<qreal>(totalWidth)));
+
+    QList<int> sizes = ui->splitter->sizes();
+    if(sizes.at(1) <= maximumWidth)
+        return;
+
+    sizes[1] = maximumWidth;
+    sizes[0] = qMax(0, totalWidth - maximumWidth);
+    ui->splitter->setSizes(sizes);
 }
 
 void BattleFrame::showEvent(QShowEvent *event)
 {
     Q_UNUSED(event);
     qDebug() << "[Battle Frame] shown (" << isVisible() << ")";
-    if(_model)
-    {
-        if(!_model->getMapRect().isValid())
-        {
-            qDebug() << "[Battle Frame] ERROR: An invalid map rect was detected in showEvent - zooming the map to fit all content";
-            zoomFit();
-        }
-
-        ui->graphicsView->fitInView(_model->getMapRect(), Qt::KeepAspectRatio);
-    }
+    limitInitiativeWidth();
+    fitViewToMapRect();
 
     QScreen* primary = QGuiApplication::primaryScreen();
     if(!primary)
@@ -2201,90 +3136,6 @@ void BattleFrame::showEvent(QShowEvent *event)
 
     if(_targetLabelSize.isEmpty())
         _targetLabelSize = (QSizeF(primary->availableSize()) * primary->devicePixelRatio()).toSize();
-
-    int ribbonHeight = primary->availableSize().height() / 15;
-    QFontMetrics metrics = ui->lblNext->fontMetrics();
-
-    int labelHeight = metrics.height() + (ribbonHeight / 10);
-    int iconDim = ribbonHeight - labelHeight;
-    int newWidth = qMax(metrics.horizontalAdvance(ui->lblCountdown->text()), iconDim);
-
-    ui->lblNext->setMinimumWidth(newWidth);
-    ui->lblNext->setMaximumWidth(newWidth);
-    ui->lblNext->setMinimumHeight(labelHeight);
-    ui->lblNext->setMaximumHeight(labelHeight);
-
-    ui->lblTop->setMinimumWidth(newWidth);
-    ui->lblTop->setMaximumWidth(newWidth);
-    ui->lblTop->setMinimumHeight(labelHeight);
-    ui->lblTop->setMaximumHeight(labelHeight);
-
-    ui->lblSort->setMinimumWidth(newWidth);
-    ui->lblSort->setMaximumWidth(newWidth);
-    ui->lblSort->setMinimumHeight(labelHeight);
-    ui->lblSort->setMaximumHeight(labelHeight);
-
-    ui->lblRoll->setMinimumWidth(newWidth);
-    ui->lblRoll->setMaximumWidth(newWidth);
-    ui->lblRoll->setMinimumHeight(labelHeight);
-    ui->lblRoll->setMaximumHeight(labelHeight);
-
-    ui->lblClear->setMinimumWidth(newWidth);
-    ui->lblClear->setMaximumWidth(newWidth);
-    ui->lblClear->setMinimumHeight(labelHeight);
-    ui->lblClear->setMaximumHeight(labelHeight);
-
-    ui->lblRound->setMinimumWidth(newWidth);
-    ui->lblRound->setMaximumWidth(newWidth);
-    ui->lblRound->setMinimumHeight(labelHeight);
-    ui->lblRound->setMaximumHeight(labelHeight);
-
-    ui->edtRounds->setMinimumWidth(newWidth);
-    ui->edtRounds->setMaximumWidth(newWidth);
-    ui->edtRounds->setMinimumHeight(iconDim);
-    ui->edtRounds->setMaximumHeight(iconDim);
-
-    ui->lblCountdown->setMinimumWidth(newWidth);
-    ui->lblCountdown->setMaximumWidth(newWidth);
-    ui->lblCountdown->setMinimumHeight(labelHeight);
-    ui->lblCountdown->setMaximumHeight(labelHeight);
-
-    ui->edtCountdown->setMinimumWidth(newWidth);
-    ui->edtCountdown->setMaximumWidth(newWidth);
-    ui->edtCountdown->setMinimumHeight(iconDim);
-    ui->edtCountdown->setMaximumHeight(iconDim);
-
-    ui->btnNext->setMinimumWidth(newWidth);
-    ui->btnNext->setMaximumWidth(newWidth);
-    ui->btnNext->setMinimumHeight(iconDim);
-    ui->btnNext->setMaximumHeight(iconDim);
-
-    ui->btnTop->setMinimumWidth(newWidth);
-    ui->btnTop->setMaximumWidth(newWidth);
-    ui->btnTop->setMinimumHeight(iconDim);
-    ui->btnTop->setMaximumHeight(iconDim);
-
-    ui->btnSort->setMinimumWidth(newWidth);
-    ui->btnSort->setMaximumWidth(newWidth);
-    ui->btnSort->setMinimumHeight(iconDim);
-    ui->btnSort->setMaximumHeight(iconDim);
-
-    ui->btnRoll->setMinimumWidth(newWidth);
-    ui->btnRoll->setMaximumWidth(newWidth);
-    ui->btnRoll->setMinimumHeight(iconDim);
-    ui->btnRoll->setMaximumHeight(iconDim);
-
-    ui->btnClear->setMinimumWidth(newWidth);
-    ui->btnClear->setMaximumWidth(newWidth);
-    ui->btnClear->setMinimumHeight(iconDim);
-    ui->btnClear->setMaximumHeight(iconDim);
-
-    int iconSize = qMin(newWidth, iconDim) * 4 / 5;
-    ui->btnNext->setIconSize(QSize(iconSize, iconSize));
-    ui->btnTop->setIconSize(QSize(iconSize, iconSize));
-    ui->btnSort->setIconSize(QSize(iconSize, iconSize));
-    ui->btnRoll->setIconSize(QSize(iconSize, iconSize));
-    ui->btnClear->setIconSize(QSize(iconSize, iconSize));
 }
 
 void BattleFrame::updateCombatantVisibility()
@@ -2322,12 +3173,8 @@ void BattleFrame::updateMap()
     }
 
     _mapDrawer->setScene(&_model->getLayerScene());
-}
 
-void BattleFrame::updateRounds()
-{
-    if(_logger)
-        ui->edtRounds->setText(QString::number(_logger->getRounds()));
+    initializeMarkers();
 }
 
 void BattleFrame::handleContextMenu(BattleDialogModelCombatant* combatant, const QPoint& position)
@@ -2378,6 +3225,131 @@ void BattleFrame::handleContextMenu(BattleDialogModelCombatant* combatant, const
     QAction* healItem = new QAction(QString("Heal..."), contextMenu);
     connect(healItem, SIGNAL(triggered()), this, SLOT(healCombatant()));
     contextMenu->addAction(healItem);
+
+    QAction* editConditionsItem = new QAction(QString("Edit Conditions..."), contextMenu);
+    connect(editConditionsItem, SIGNAL(triggered()), this, SLOT(editSelectedCombatantConditions()));
+    contextMenu->addAction(editConditionsItem);
+
+    Campaign* campaign = _battle ? dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign)) : nullptr;
+    if((campaign) && (campaign->getRuleset().getMovementType() == DMHelper::MovementType_Distance))
+    {
+        const QList<BattleDialogModelCombatant*> movementTargets = getContextMenuCombatants(_contextMenuCombatant);
+        const QList<MovementModeHelper::MovementModeValue> commonModes = MovementModeHelper::intersectMovementModes(movementTargets);
+        if(!movementTargets.isEmpty())
+        {
+            QMenu* movementMenu = contextMenu->addMenu(QStringLiteral("Movement Mode"));
+
+            QActionGroup* movementGroup = new QActionGroup(movementMenu);
+            movementGroup->setExclusive(true);
+
+            bool sameMode = true;
+            QString checkedMode;
+            for(int i = 0; i < movementTargets.count(); ++i)
+            {
+                BattleDialogModelCombatant* target = movementTargets.at(i);
+                const QString effectiveMode = MovementModeHelper::effectiveMovementModeKey(target, MovementModeHelper::getMovementModes(target));
+                if(i == 0)
+                    checkedMode = effectiveMode;
+                else if(effectiveMode != checkedMode)
+                    sameMode = false;
+            }
+
+            for(const MovementModeHelper::MovementModeValue& mode : commonModes)
+            {
+                QAction* modeAction = new QAction(QStringLiteral("%1 (%2 ft.)").arg(mode.label).arg(mode.speedFt), movementMenu);
+                modeAction->setCheckable(true);
+                modeAction->setChecked(sameMode && (checkedMode == mode.key));
+                movementGroup->addAction(modeAction);
+                connect(modeAction, &QAction::triggered, this, [movementTargets, selectedKey = mode.key]() {
+                    for(BattleDialogModelCombatant* target : movementTargets)
+                    {
+                        if(!target)
+                            continue;
+
+                        const QList<MovementModeHelper::MovementModeValue> targetModes = MovementModeHelper::getMovementModes(target);
+                        if(MovementModeHelper::hasMovementMode(targetModes, selectedKey))
+                        {
+                            target->setSelectedMovementMode(selectedKey);
+                            target->clearCustomMovementSpeedFt();
+                        }
+                    }
+                });
+                movementMenu->addAction(modeAction);
+            }
+
+            if(!commonModes.isEmpty())
+                movementMenu->addSeparator();
+
+            QAction* customAction = new QAction(QStringLiteral("Custom..."), movementMenu);
+            connect(customAction, &QAction::triggered, this, [this, movementTargets]() {
+                if(movementTargets.isEmpty())
+                    return;
+
+                int initialValue = movementTargets.first()->getCustomMovementSpeedFt();
+                if(initialValue <= 0)
+                    initialValue = qMax(MovementModeHelper::CustomMovementMinSpeed, MovementModeHelper::effectiveMovementSpeedFt(movementTargets.first()));
+
+                bool ok = false;
+                const int customSpeed = QInputDialog::getInt(this,
+                                                             QStringLiteral("Custom Movement Speed"),
+                                                             QStringLiteral("Movement speed (ft.):"),
+                                                             initialValue,
+                                                             MovementModeHelper::CustomMovementMinSpeed,
+                                                             MovementModeHelper::CustomMovementMaxSpeed,
+                                                             1,
+                                                             &ok);
+                if(!ok)
+                    return;
+
+                for(BattleDialogModelCombatant* target : movementTargets)
+                {
+                    if(!target)
+                        continue;
+
+                    target->setCustomMovementSpeedFt(customSpeed);
+                    target->setSelectedMovementMode(QStringLiteral("custom"));
+                }
+            });
+            movementMenu->addAction(customAction);
+        }
+    }
+
+    {
+        QList<BattleDialogModelCombatant*> sizeTargets;
+        for(BattleDialogModelCombatant* target : getContextMenuCombatants(_contextMenuCombatant))
+        {
+            if((target) && (target->getCombatantType() != DMHelper::CombatantType_InitiativeEvent))
+                sizeTargets.append(target);
+        }
+
+        if(!sizeTargets.isEmpty())
+        {
+            QMenu* sizeMenu = contextMenu->addMenu(QStringLiteral("Size"));
+            QActionGroup* sizeGroup = new QActionGroup(sizeMenu);
+            sizeGroup->setExclusive(true);
+
+            const int currentSize = sizeTargets.first()->getSizeCategory();
+            bool sameSize = true;
+            for(BattleDialogModelCombatant* target : sizeTargets)
+            {
+                if(target->getSizeCategory() != currentSize)
+                    sameSize = false;
+            }
+
+            for(int sizeCategory = DMHelper::CombatantSize_Tiny; sizeCategory <= DMHelper::CombatantSize_Colossal; ++sizeCategory)
+            {
+                QAction* sizeAction = new QAction(MonsterClassv2::convertCategoryToSize(sizeCategory), sizeMenu);
+                sizeAction->setCheckable(true);
+                sizeAction->setChecked(sameSize && (currentSize == sizeCategory));
+                sizeGroup->addAction(sizeAction);
+                connect(sizeAction, &QAction::triggered, this, [sizeTargets, sizeCategory]() {
+                    for(BattleDialogModelCombatant* target : sizeTargets)
+                        target->setSizeCategoryOverride(sizeCategory);
+                });
+                sizeMenu->addAction(sizeAction);
+            }
+        }
+    }
 
     contextMenu->addSeparator();
 
@@ -2434,6 +3406,67 @@ void BattleFrame::handleContextMenu(BattleDialogModelCombatant* combatant, const
             QAction* knowSelectedItem = new QAction(QString("Mark Known"), contextMenu);
             connect(knowSelectedItem, SIGNAL(triggered()), this, SLOT(knowSelectedCombatant()));
             contextMenu->addAction(knowSelectedItem);
+        }
+    }
+
+    // Rename and token actions
+    {
+        BattleDialogModelMonsterBase* monsterBase = dynamic_cast<BattleDialogModelMonsterBase*>(_contextMenuCombatant);
+        BattleDialogModelMonsterClass* monster = dynamic_cast<BattleDialogModelMonsterClass*>(_contextMenuCombatant);
+        BattleDialogModelCharacter* characterCombatant = dynamic_cast<BattleDialogModelCharacter*>(_contextMenuCombatant);
+
+        if((monsterBase) || (monster) || (characterCombatant))
+            contextMenu->addSeparator();
+
+        if(monsterBase)
+        {
+            QAction* renameItem = new QAction(QString("Rename..."), contextMenu);
+            connect(renameItem, &QAction::triggered, this, [this, monsterBase]() {
+                bool ok = false;
+                QString newName = QInputDialog::getText(this, tr("Rename Combatant"), tr("Combatant name:"), QLineEdit::Normal, monsterBase->getName(), &ok);
+                if((ok) && (!newName.isEmpty()))
+                    monsterBase->setMonsterName(newName);
+            });
+            contextMenu->addAction(renameItem);
+        }
+
+        if((monster) && (monster->getMonsterClass()))
+        {
+            // Parented to the menu - QMenu::addMenu(QMenu*) does not take ownership
+            QMenu* tokenMenu = new QMenu(QString("Select Token..."), contextMenu);
+
+            QStringList iconList = monster->getMonsterClass()->getIconList();
+            for(int i = 0; i < iconList.count(); ++i)
+            {
+                QAction* tokenAction = new QAction(iconList.at(i), tokenMenu);
+                connect(tokenAction, &QAction::triggered, this, [this, i, monster](){handleChangeMonsterToken(monster, i);});
+                tokenMenu->addAction(tokenAction);
+            }
+
+            QAction* customAction = new QAction(QString("Custom..."), tokenMenu);
+            connect(customAction, &QAction::triggered, this, [this, monster](){handleChangeMonsterTokenCustom(monster);});
+            tokenMenu->addAction(customAction);
+
+            contextMenu->addMenu(tokenMenu);
+        }
+
+        if((characterCombatant) && (characterCombatant->getCharacter()))
+        {
+            QMenu* tokenMenu = new QMenu(QString("Select Token..."), contextMenu);
+
+            QStringList iconList = characterCombatant->getCharacter()->getIconList();
+            for(int i = 0; i < iconList.count(); ++i)
+            {
+                QAction* tokenAction = new QAction(QFileInfo(iconList.at(i)).fileName(), tokenMenu);
+                connect(tokenAction, &QAction::triggered, this, [this, i, characterCombatant](){handleChangeCharacterToken(characterCombatant, i);});
+                tokenMenu->addAction(tokenAction);
+            }
+
+            QAction* customAction = new QAction(QString("Custom..."), tokenMenu);
+            connect(customAction, &QAction::triggered, this, [this, characterCombatant](){handleChangeCharacterTokenCustom(characterCombatant);});
+            tokenMenu->addAction(customAction);
+
+            contextMenu->addMenu(tokenMenu);
         }
     }
 
@@ -2542,15 +3575,20 @@ void BattleFrame::publishClicked(bool checked)
     if((!_model) || ((_isPublishing == checked) && (_renderer) && (_renderer->getObject() == _battle)))
         return;
 
+    // Drop an old renderer first. It is detached before the player's window lets it go, so its deactivation is not
+    // taken as another entry taking over the player's window.
+    if((checked) && (_renderer))
+    {
+        rendererDeactivated();
+        emit registerRenderer(nullptr);
+    }
+
     _isPublishing = checked;
     if(_cameraRect)
         _cameraRect->setPublishing(_isPublishing);
 
     if(_isPublishing)
     {
-        if(_renderer)
-            emit registerRenderer(nullptr);
-
         PublishGLBattleRenderer* newRenderer;
         if(_isVideo)
             newRenderer = new PublishGLBattleVideoRenderer(_model);
@@ -2595,6 +3633,7 @@ void BattleFrame::editLayers()
         return;
 
     LayersEditDialog dlg(_model->getLayerScene(), _model);
+    dlg.setUndoStack(getBattleUndoStack());
     dlg.resize(width() * 9 / 10, height() * 9 / 10);
     dlg.exec();
 
@@ -2664,17 +3703,73 @@ void BattleFrame::handleCombatantRemove(BattleDialogModelCombatant* combatant)
     // if there is no selection or the mouse click was on a different icon than the selection, ignore the selection
     QList<QGraphicsItem*> selected = _scene->selectedItems();
     QGraphicsItem* currentItem = getItemFromCombatant(combatant);
+    QList<BattleDialogModelCombatant*> combatantsToRemove;
     if((selected.count() == 0) || ((currentItem) && (!selected.contains(currentItem))))
     {
-        removeSingleCombatant(combatant);
+        combatantsToRemove.append(combatant);
     }
     else
     {
         foreach(QGraphicsItem* graphicsItem, selected)
         {
-            removeSingleCombatant(getCombatantFromItem(graphicsItem));
+            BattleDialogModelCombatant* selectedCombatant = getCombatantFromItem(graphicsItem);
+            if((selectedCombatant) && (!combatantsToRemove.contains(selectedCombatant)))
+                combatantsToRemove.append(selectedCombatant);
         }
     }
+
+    if(combatantsToRemove.isEmpty())
+        return;
+
+    const bool isBatchRemoval = combatantsToRemove.count() > 1;
+    BattleDialogModelCombatant* activeCombatant = _model->getActiveCombatant();
+    if((isBatchRemoval) && (activeCombatant) && (combatantsToRemove.contains(activeCombatant)))
+    {
+        BattleDialogModelCombatant* nextActiveCombatant = nullptr;
+        if(_model->getCombatantCount() > combatantsToRemove.count())
+        {
+            nextActiveCombatant = getNextCombatant(activeCombatant);
+            int remainingAttempts = _model->getCombatantCount();
+            while((nextActiveCombatant) &&
+                  (combatantsToRemove.contains(nextActiveCombatant)) &&
+                  (--remainingAttempts > 0))
+            {
+                nextActiveCombatant = getNextCombatant(nextActiveCombatant);
+            }
+        }
+
+        if((!nextActiveCombatant) || (combatantsToRemove.contains(nextActiveCombatant)))
+            _model->setActiveCombatant(nullptr);
+        else
+            setActiveCombatant(nextActiveCombatant);
+    }
+
+    // Tokens and initiative events are removed as one undo step and kept by it
+    QList<BattleDialogModelObject*> undoableRemovals;
+    for(BattleDialogModelCombatant* selectedCombatant : std::as_const(combatantsToRemove))
+    {
+        // The single removal of the active token hands the turn on, like removeSingleCombatant
+        if((!isBatchRemoval) && (selectedCombatant == _model->getActiveCombatant()))
+        {
+            if(_model->getCombatantCount() <= 1)
+                _model->setActiveCombatant(nullptr);
+            else
+                next();
+        }
+
+        detachAndDeleteCombatantWidget(selectedCombatant);
+        undoableRemovals.append(selectedCombatant);
+    }
+
+    removeObjectsUndoable(undoableRemovals);
+
+    // Rebuild the tracker after every removal, not just initiative events:
+    // removing a grouped combatant can leave the group widget referencing a
+    // stale/empty group, and the model list index used elsewhere for lookups
+    // shifts after any removal.
+    recreateCombatantWidgets();
+
+    emitLairActionsState();
 }
 
 void BattleFrame::handleCombatantAdded(BattleDialogModelCombatant* combatant)
@@ -2684,6 +3779,8 @@ void BattleFrame::handleCombatantAdded(BattleDialogModelCombatant* combatant)
 
     connect(combatant, &BattleDialogModelCombatant::combatantSelected, this, &BattleFrame::handleCombatantSelected);
     connect(combatant, &BattleDialogModelCombatant::visibilityChanged, this, [this, combatant](){ this->handleCombatantVisibilityChanged(combatant); });
+    seedLoggedHitPoints(combatant);
+    connectCombatWatch(combatant);
 }
 
 void BattleFrame::handleCombatantRemoved(BattleDialogModelCombatant* combatant)
@@ -2691,7 +3788,11 @@ void BattleFrame::handleCombatantRemoved(BattleDialogModelCombatant* combatant)
     if(!combatant)
         return;
 
+    // Combatants can also be removed by the model (e.g. with their token layer), so drop the widget here too.
+    // Harmless for the frame's own removal path, which has already detached it.
+    detachAndDeleteCombatantWidget(combatant);
     combatant->disconnect(this);
+    _loggedHitPoints.remove(combatant->getID());
 }
 
 void BattleFrame::handleCombatantVisibilityChanged(BattleDialogModelCombatant* combatant)
@@ -2709,6 +3810,7 @@ void BattleFrame::handleCombatantDamage(BattleDialogModelCombatant* combatant)
     if(!combatant)
         return;
 
+    CombatActionScope combatAction(this, tr("Damage"));
     int damage = QInputDialog::getInt(this, QString("Damage Combatant(s)"), QString("Please enter the amount of damage to be done: "));
 
     // if there is no selection or the mouse click was on a different icon than the selection, ignore the selection
@@ -2732,6 +3834,7 @@ void BattleFrame::handleCombatantHeal(BattleDialogModelCombatant* combatant)
     if(!combatant)
         return;
 
+    CombatActionScope combatAction(this, tr("Heal"));
     int heal = QInputDialog::getInt(this, QString("Heal Combatant(s)"), QString("Please enter the amount of healing to be applied: "));
 
     // if there is no selection or the mouse click was on a different icon than the selection, ignore the selection
@@ -2748,6 +3851,14 @@ void BattleFrame::handleCombatantHeal(BattleDialogModelCombatant* combatant)
             applyCombatantHPChange(getCombatantFromItem(graphicsItem), heal);
         }
     }
+}
+
+void BattleFrame::handleCombatantEditConditions(BattleDialogModelCombatant* combatant)
+{
+    if(!combatant)
+        return;
+
+    editCombatantConditions(getContextMenuCombatants(combatant));
 }
 
 void BattleFrame::handleCombatantHideSelected(BattleDialogModelCombatant* combatant)
@@ -2986,7 +4097,12 @@ void BattleFrame::handleApplyEffect(QGraphicsItem* effect)
     connect(dlg, SIGNAL(combatantChanged(BattleDialogModelCombatant*)), this, SLOT(updateCombatantWidget(BattleDialogModelCombatant*)));
     connect(dlg, SIGNAL(hitPointsChanged(BattleDialogModelCombatant*, int)), this, SLOT(updateCombatantVisibility()));
     connect(dlg, SIGNAL(hitPointsChanged(BattleDialogModelCombatant*, int)), this, SLOT(registerCombatantDamage(BattleDialogModelCombatant*, int)));
-    connect(dlg, &DiceRollDialogCombatants::removeEffect, this, [this, finalEffect](){ this->_model->removeEffect(finalEffect); });
+    QPointer<BattleDialogModelEffect> effectToRemove(finalEffect);
+    connect(dlg, &DiceRollDialogCombatants::removeEffect, this, [this, effectToRemove]()
+    {
+        if(effectToRemove)
+            this->removeObjectsUndoable({effectToRemove.data()});
+    });
 
     if((finalEffect) && (Spellbook::Instance()) && (Spellbook::Instance()->exists(finalEffect->objectName())))
     {
@@ -3087,14 +4203,15 @@ void BattleFrame::handleItemChangeLayer(BattleDialogModelObject* battleObject)
         return;
 
     // if there is no selection or the mouse click was on a different icon than the selection, ignore the selection
+    QList<BattleDialogModelObject*> movedObjects;
     QList<QGraphicsItem*> selected = _scene->selectedItems();
     if((selected.count() == 0) || ((currentItem) && (!selected.contains(currentItem))))
     {
         BattleDialogModelCombatant* combatant = dynamic_cast<BattleDialogModelCombatant*>(battleObject);
         if(combatant)
-            moveCombatantToLayer(combatant, newLayer);
-        else
-            moveEffectToLayer(dynamic_cast<BattleDialogModelEffect*>(battleObject), newLayer, tokenLayers);
+            movedObjects.append(combatant);
+        else if(BattleDialogModelEffect* effect = dynamic_cast<BattleDialogModelEffect*>(battleObject))
+            movedObjects.append(effect);
     }
     else
     {
@@ -3102,10 +4219,33 @@ void BattleFrame::handleItemChangeLayer(BattleDialogModelObject* battleObject)
         {
             BattleDialogModelCombatant* combatant = getCombatantFromItem(graphicsItem);
             if(combatant)
-                moveCombatantToLayer(combatant, newLayer);
-            else
-                moveEffectToLayer(BattleDialogModelEffect::getFinalEffect(BattleDialogModelEffect::getEffectFromItem(graphicsItem)), newLayer, tokenLayers);
+                movedObjects.append(combatant);
+            else if(BattleDialogModelEffect* effect = BattleDialogModelEffect::getFinalEffect(BattleDialogModelEffect::getEffectFromItem(graphicsItem)))
+                movedObjects.append(effect);
         }
+    }
+
+    // One step, which moves them (so it records their links first)
+    flushAddedObjects();
+    UndoBattleChangeLayer* change = new UndoBattleChangeLayer(_model, movedObjects, newLayer);
+    if(change->isEmpty())
+    {
+        delete change;
+        return;
+    }
+
+    UndoSupport::push(getBattleUndoStack(), change);
+
+    updateHighlights();
+    for(BattleDialogModelObject* object : std::as_const(movedObjects))
+    {
+        BattleDialogModelCombatant* combatant = qobject_cast<BattleDialogModelCombatant*>(object);
+        if(!combatant)
+            continue;
+
+        if(QGraphicsPixmapItem* newItem = dynamic_cast<QGraphicsPixmapItem*>(newLayer->getCombatantItem(combatant)))
+            newItem->setSelected(combatant->getSelected());
+        setSingleCombatantVisibility(combatant, _model->getShowAlive(), _model->getShowDead());
     }
 }
 
@@ -3300,15 +4440,7 @@ void BattleFrame::handleDrawToggled(bool enabled)
 {
     if(enabled)
     {
-        if(!_drawEngine)
-        {
-            _drawEngine = new LayerDrawEngine(this);
-            connect(_drawEngine, &LayerDrawEngine::cursorChanged, this, [this](const QCursor& cursor) {
-                BattleFrameState* currentState = _stateMachine.getCurrentState();
-                if(currentState)
-                    currentState->setCursor(cursor);
-            });
-        }
+        createDrawEngine();
 
         disconnect(_scene, &BattleDialogGraphicsScene::itemMouseDown, this, &BattleFrame::handleItemMouseDown);
         disconnect(_scene, &BattleDialogGraphicsScene::itemMouseUp, this, &BattleFrame::handleItemMouseUp);
@@ -3321,9 +4453,9 @@ void BattleFrame::handleDrawToggled(bool enabled)
 
         if((_drawEngine) && (_model))
         {
+            // Without a drawing layer the engine must not keep the layer of the previous entry
             LayerDraw* drawLayer = dynamic_cast<LayerDraw*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Draw));
-            if(drawLayer)
-                _drawEngine->setDrawLayer(drawLayer);
+            _drawEngine->setDrawLayer(drawLayer);
 
             _drawEngine->setActive(true);
         }
@@ -3342,6 +4474,28 @@ void BattleFrame::handleDrawToggled(bool enabled)
         if(_drawEngine)
             _drawEngine->setActive(false);
     }
+}
+
+void BattleFrame::setDrawSettings(const LayerDrawToolSettings& settings)
+{
+    createDrawEngine();
+    _drawEngine->setToolSettings(settings);
+}
+
+void BattleFrame::createDrawEngine()
+{
+    if(_drawEngine)
+        return;
+
+    _drawEngine = new LayerDrawEngine(this);
+    _drawEngine->setView(ui->graphicsView);
+    connect(_drawEngine, &LayerDrawEngine::cursorChanged, this, [this](const QCursor& cursor) {
+        BattleFrameState* currentState = _stateMachine.getCurrentState();
+        if(currentState)
+            currentState->setCursor(cursor);
+    });
+    connect(_drawEngine, &LayerDrawEngine::objectAdded, this, &BattleFrame::handleDrawObjectAdded);
+    connect(_drawEngine, &LayerDrawEngine::objectsRemoveRequested, this, &BattleFrame::handleDrawObjectsRemoveRequested);
 }
 
 void BattleFrame::itemLink()
@@ -3377,6 +4531,11 @@ void BattleFrame::damageCombatant()
 void BattleFrame::healCombatant()
 {
     handleCombatantHeal(_contextMenuCombatant);
+}
+
+void BattleFrame::editSelectedCombatantConditions()
+{
+    handleCombatantEditConditions(_contextMenuCombatant);
 }
 
 void BattleFrame::hideSelectedCombatant()
@@ -3476,6 +4635,56 @@ void BattleFrame::removeFromGroup()
 
     _model->removeCombatantFromGroup(_contextMenuCombatant);
     recreateCombatantWidgets();
+}
+
+QList<BattleDialogModelCombatant*> BattleFrame::getContextMenuCombatants(BattleDialogModelCombatant* combatant) const
+{
+    QList<BattleDialogModelCombatant*> combatants;
+    if((!_scene) || (!combatant))
+        return combatants;
+
+    QList<QGraphicsItem*> selected = _scene->selectedItems();
+    QGraphicsItem* currentItem = getItemFromCombatant(combatant);
+    if((selected.count() == 0) || (!currentItem) || (!selected.contains(currentItem)))
+    {
+        combatants.append(combatant);
+        return combatants;
+    }
+
+    foreach(QGraphicsItem* graphicsItem, selected)
+    {
+        BattleDialogModelCombatant* selectedCombatant = getCombatantFromItem(graphicsItem);
+        if((selectedCombatant) && (!combatants.contains(selectedCombatant)))
+            combatants.append(selectedCombatant);
+    }
+
+    if(combatants.isEmpty())
+        combatants.append(combatant);
+
+    return combatants;
+}
+
+void BattleFrame::editCombatantConditions(const QList<BattleDialogModelCombatant*>& combatants)
+{
+    if(combatants.isEmpty())
+        return;
+
+    CombatActionScope combatAction(this, tr("Edit Conditions"));
+    ConditionsEditDialog dlg(this);
+    dlg.setConditionList(combatants.first()->getConditionList());
+    if(dlg.exec() != QDialog::Accepted)
+        return;
+
+    const QStringList conditionList = dlg.getConditionList();
+    foreach(BattleDialogModelCombatant* combatant, combatants)
+    {
+        if(!combatant)
+            continue;
+
+        combatant->setConditionList(conditionList);
+        updateCombatantIcon(combatant);
+        updateCombatantWidget(combatant);
+    }
 }
 
 void BattleFrame::applyCombatantHPChange(BattleDialogModelCombatant* combatant, int hpChange)
@@ -3590,13 +4799,34 @@ void BattleFrame::updateCombatantIcon(BattleDialogModelCombatant* combatant)
 
 void BattleFrame::registerCombatantDamage(BattleDialogModelCombatant* combatant, int damage)
 {
+    // The reported amount is ignored for logging: callers use different sign
+    // conventions and several may report the same change. The applied change
+    // is measured from the combatant's hit points instead (see below).
+    Q_UNUSED(damage);
+
     if(!_model)
     {
         qDebug() << "[Battle Frame] ERROR: Not possible to register combatant damage, no battle model is set!";
         return;
     }
 
-    if((!combatant) || (!_model->getActiveCombatant()))
+    if(!combatant)
+        return;
+
+    // Measure the actually applied change since this combatant was last seen,
+    // and always record the new value (even when nothing can be logged), so a
+    // change is never counted twice or folded into a later one.
+    // appliedDamage > 0 means damage taken. Healing is not logged at all, so it
+    // never reduces the healer's "dealt" total.
+    const int currentHitPoints = combatant->getHitPoints();
+    const int previousHitPoints = _loggedHitPoints.value(combatant->getID(), currentHitPoints);
+    _loggedHitPoints.insert(combatant->getID(), currentHitPoints);
+
+    RuleHealth* health = currentRuleHealth();
+    const int appliedDamage = ((health) && (health->healthCountsUp())) ? currentHitPoints - previousHitPoints
+                                                                         : previousHitPoints - currentHitPoints;
+
+    if(!_model->getActiveCombatant())
         return;
 
     const bool incapacitated = isCombatantDead(combatant);
@@ -3612,8 +4842,16 @@ void BattleFrame::registerCombatantDamage(BattleDialogModelCombatant* combatant,
         updateCombatantIcon(combatant);
     }
 
-    if(_logger)
-        _logger->damageDone(_model->getActiveCombatant()->getID(), combatant->getID(), damage);
+    // The log stores damage as a negative HP change (the long-standing
+    // convention BattleDialogLogView and older saved battles use).
+    if((_logger) && (appliedDamage > 0))
+        _logger->damageDone(_model->getActiveCombatant()->getID(), combatant->getID(), -appliedDamage);
+}
+
+void BattleFrame::seedLoggedHitPoints(const BattleDialogModelCombatant* combatant)
+{
+    if(combatant)
+        _loggedHitPoints.insert(combatant->getID(), combatant->getHitPoints());
 }
 
 void BattleFrame::addMonsterFinished(CombatantDialog* combatantDlg, int result)
@@ -3642,10 +4880,15 @@ void BattleFrame::addMonsterFinished(CombatantDialog* combatantDlg, int result)
             qDebug() << "[Battle Dialog Manager] ... adding " << monsterCount << " monsters of name " << baseName;
             QPointF combatantPos = viewportCenter();
 
+            // Numbering carries on from monsters of the same name already in the battle, so a second batch of giant
+            // rats doesn't repeat "Giant Rat#1". A single monster keeps the plain name when it's the first of its name.
+            const int firstNumber = highestMonsterNumber(_model, baseName) + 1;
+            const bool numbered = (monsterCount > 1) || (firstNumber > 1);
+
             for(int i = 0; i < monsterCount; ++i)
             {
                 BattleDialogModelMonsterClass* monster = new BattleDialogModelMonsterClass(monsterClass);
-                monster->setMonsterName((monsterCount == 1) ? baseName : (baseName + QString("#") + QString::number(i+1)));
+                monster->setMonsterName(numbered ? (baseName + QString(MONSTER_NUMBER_SEPARATOR) + QString::number(firstNumber + i)) : baseName);
                 int hitPoints = combatantDlg->getCombatantHitPoints();
                 monster->setHitPoints(hitPoints);
                 monster->setMonsterMaxHP(hitPoints);
@@ -3821,8 +5064,10 @@ void BattleFrame::handleRubberBandChanged(QRect rubberBandRect, QPointF fromScen
     {
         if(_stateMachine.getCurrentStateId() == DMHelper::BattleFrameState_ZoomSelect)
         {
-            ui->graphicsView->fitInView(ui->graphicsView->mapToScene(_rubberBandRect).boundingRect(), Qt::KeepAspectRatio);
+            const QRectF zoomRect = ui->graphicsView->mapToScene(_rubberBandRect).boundingRect();
+            ui->graphicsView->fitInView(zoomRect, Qt::KeepAspectRatio);
             _scale = ui->graphicsView->transform().m11();
+            setMapRectFromView(zoomRect);
         }
         else if(_stateMachine.getCurrentStateId() == DMHelper::BattleFrameState_CameraSelect)
         {
@@ -3866,7 +5111,7 @@ void BattleFrame::setCombatantVisibility(bool aliveVisible, bool deadVisible)
     }
 
     // Hide group widgets if all members are hidden
-    QMapIterator<QUuid, CombatantGroupWidget*> git(_groupWidgets);
+    QMapIterator<QUuid, QPointer<CombatantGroupWidget>> git(_groupWidgets);
     while(git.hasNext())
     {
         git.next();
@@ -3878,7 +5123,7 @@ void BattleFrame::setCombatantVisibility(bool aliveVisible, bool deadVisible)
         QList<CombatantWidget*> members = groupWidget->getMemberWidgets();
         for(CombatantWidget* member : members)
         {
-            if(member && member->isVisible())
+            if(member && shouldShowCombatant(member->getCombatant(), aliveVisible, deadVisible))
             {
                 anyMemberVisible = true;
                 break;
@@ -3894,11 +5139,7 @@ void BattleFrame::setSingleCombatantVisibility(BattleDialogModelCombatant* comba
     if((!_model) || (!combatant))
         return;
 
-    bool visible = ((!isCombatantDead(combatant)) || (combatant->getCombatantType() == DMHelper::CombatantType_Character)) ? aliveVisible : deadVisible;
-
-    LayerTokens* tokensLayer = combatant->getLayer();
-    if((tokensLayer) && (!tokensLayer->getLayerVisibleDM()) && (!tokensLayer->getLayerVisiblePlayer()))
-        visible = false;
+    const bool visible = shouldShowCombatant(combatant, aliveVisible, deadVisible);
 
     QWidget* widget = _combatantWidgets.value(combatant);
     if(widget)
@@ -3926,6 +5167,12 @@ void BattleFrame::setCameraSelectable(bool selectable)
 
 void BattleFrame::setScale(qreal s)
 {
+    if((!qIsFinite(s)) || (s <= 0.0))
+    {
+        qDebug() << "[Battle Frame] ERROR: Ignoring invalid zoom scale" << s;
+        return;
+    }
+
     _scale = s;
     ui->graphicsView->setTransform(QTransform::fromScale(_scale, _scale));
     setMapCursor();
@@ -3942,7 +5189,79 @@ void BattleFrame::storeViewRect()
         return;
     }
 
-    _model->setMapRect(ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect().toAlignedRect());
+    if(_fittingView)
+        return;
+
+    // A changed view size means the view was resized, not scrolled or zoomed: show the same part of the map again
+    if(ui->graphicsView->size() != _fittedViewSize)
+    {
+        fitViewToMapRect();
+        return;
+    }
+
+    // The map rect is the part of the map the DM wants to see, and only the DM's scrolling and zooming change it. The
+    // visible area is not stored as it is: in a view much narrower than the map rect (staging) it would replace the
+    // map rect with its own tall shape, and a wider view would then zoom far out to fit that shape. Instead the map
+    // rect keeps its shape, follows the view's centre and is scaled by the zoom since it was last fitted.
+    const QSize viewportSize = ui->graphicsView->viewport()->size();
+    // A view with no size (collapsed or not laid out yet) shows nothing: storing that would lose the map rect
+    if(viewportSize.isEmpty())
+        return;
+
+    const QRectF visibleRect = ui->graphicsView->mapToScene(ui->graphicsView->viewport()->rect()).boundingRect();
+    const QRectF mapRect = _model->getMapRect();
+    const qreal currentScale = ui->graphicsView->transform().m11();
+    if((!mapRect.isValid()) || (currentScale <= 0.0))
+    {
+        _model->setMapRect(visibleRect.toRect());
+        return;
+    }
+
+    const qreal fittedScale = qMin(static_cast<qreal>(viewportSize.width()) / mapRect.width(),
+                                   static_cast<qreal>(viewportSize.height()) / mapRect.height());
+    const qreal sizeFactor = fittedScale / currentScale;
+    QRectF newMapRect(QPointF(), mapRect.size() * sizeFactor);
+    newMapRect.moveCenter(visibleRect.center());
+
+    // Rounded, not aligned outwards: aligning would grow the rect by a pixel on every scroll step
+    const QRect storedRect = newMapRect.toRect();
+    if((storedRect.isValid()) && (storedRect != _model->getMapRect()))
+        _model->setMapRect(storedRect);
+}
+
+void BattleFrame::setMapRectFromView(const QRectF& mapRect)
+{
+    if((!_model) || (!mapRect.isValid()))
+        return;
+
+    _model->setMapRect(mapRect.toRect());
+    _fittedViewSize = ui->graphicsView->size();
+}
+
+void BattleFrame::fitViewToMapRect()
+{
+    if((!_model) || (_fittingView))
+        return;
+
+    _fittedViewSize = ui->graphicsView->size();
+
+    if(!_model->getMapRect().isValid())
+    {
+        qDebug() << "[Battle Frame] ERROR: An invalid map rect was detected when fitting the view - zooming the map to fit all content";
+        zoomFit();
+    }
+
+    _fittingView = true;
+    ui->graphicsView->fitInView(_model->getMapRect(), Qt::KeepAspectRatio);
+    _fittingView = false;
+
+    // Zooming in and out continues from the fitted scale, not from the one before the fit
+    const qreal fittedScale = ui->graphicsView->transform().m11();
+    if((qIsFinite(fittedScale)) && (fittedScale > 0.0) && (!qFuzzyCompare(fittedScale, _scale)))
+    {
+        _scale = fittedScale;
+        setMapCursor();
+    }
 }
 
 void BattleFrame::gridSizerAccepted()
@@ -3953,6 +5272,13 @@ void BattleFrame::gridSizerAccepted()
     int intSize = _gridSizer->getSize();
     int xOffset = static_cast<int>(_gridSizer->x()) % intSize;
     int yOffset = static_cast<int>(_gridSizer->y()) % intSize;
+
+    if(!_model)
+    {
+        gridSizerRejected();
+        return;
+    }
+
     setGridScale(intSize, (100 * xOffset) / intSize, (100 * yOffset) / intSize);
     gridSizerRejected();
 }
@@ -3962,9 +5288,15 @@ void BattleFrame::gridSizerRejected()
     if(!_gridSizer)
         return;
 
-    const QList<Layer*> gridLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Grid);
-    for(Layer* layer : gridLayers)
-        layer->applyLayerVisibleDM(layer->getLayerVisibleDM());
+    if(_model)
+    {
+        const QList<Layer*> gridLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Grid);
+        for(Layer* layer : gridLayers)
+            layer->applyLayerVisibleDM(layer->getLayerVisibleDM());
+    }
+
+    if(_scene)
+        _scene->removeItem(_gridSizer);
 
     _gridSizer->deleteLater();
     _gridSizer = nullptr;
@@ -3981,7 +5313,17 @@ void BattleFrame::setModel(BattleDialogModel* model)
         disconnect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::clearCopy);
         disconnect(_model, &BattleDialogModel::combatantAdded, this, &BattleFrame::handleCombatantAdded);
         disconnect(_model, &BattleDialogModel::combatantRemoved, this, &BattleFrame::handleCombatantRemoved);
+        disconnect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::emitLairActionsState);
         disconnect(_model, &BattleDialogModel::gridScaleChanged, this, &BattleFrame::gridConfigChanged);
+        disconnect(_model, &BattleDialogModel::mapMarkerMoved, this, &BattleFrame::handleMapMarkerMoved);
+        disconnect(_model, &BattleDialogModel::mapMarkerEdited, this, &BattleFrame::editMapMarker);
+        disconnect(_model, &BattleDialogModel::mapMarkerActivated, this, &BattleFrame::handleMapMarkerActivated);
+        disconnect(_model, &BattleDialogModel::markersChanged, this, &BattleFrame::syncMarkerItems);
+        disconnect(_model, &BattleDialogModel::dirty, this, &BattleFrame::scheduleCombatCheck);
+        disconnect(_model, &BattleDialogModel::activeCombatantChanged, this, &BattleFrame::scheduleCombatCheck);
+        disconnect(_model, &BattleDialogModel::initiativeOrderChanged, this, &BattleFrame::scheduleCombatCheck);
+        disconnect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::scheduleCombatCheck);
+        disconnect(_model, &BattleDialogModel::groupChanged, this, &BattleFrame::scheduleCombatCheck);
         disconnect(&_model->getLayerScene(), &LayerScene::sceneChanged, this, &BattleFrame::handleLayersChanged);
         disconnect(&_model->getLayerScene(), &LayerScene::layerSelected, this, &BattleFrame::handleLayerSelected);
         disconnect(&_model->getLayerScene(), &LayerScene::layerVisibilityChanged, this, &BattleFrame::updateCombatantVisibility);
@@ -4003,43 +5345,49 @@ void BattleFrame::setModel(BattleDialogModel* model)
 
     _model = model;
 
-    _scene->setModel(model);
+    {
+        EntrySwitchProfiler::Scope profileScope("battle: scene model");
+        _scene->setModel(model);
+    }
 
-    ui->btnSort->setEnabled(_model != nullptr);
     ui->btnTop->setEnabled(_model != nullptr);
     ui->btnNext->setEnabled(_model != nullptr);
-    ui->edtRounds->setEnabled(_model != nullptr);
     ui->edtCountdown->setEnabled(_model != nullptr);
     updatePublishEnable();
     ui->graphicsView->setEnabled(_model != nullptr);
 
-    bool initiativeActive = true;
-    if(_battle)
-    {
-        Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-        if(campaign)
-        {
-            RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
-            if(ruleInitiative)
-                initiativeActive = (ruleInitiative->getInitiativeType() != RuleInitiativeNone::InitiativeType);
-        }
-    }
+    const bool initiativeActive = isInitiativeRuleActive();
+
     ui->btnRoll->setVisible(initiativeActive);
-    ui->lblRoll->setVisible(initiativeActive);
-    ui->btnSort->setVisible(initiativeActive);
-    ui->lblSort->setVisible(initiativeActive);
-    emit initiativeActiveChanged(initiativeActive);
+    applyCombatControlState();
+    {
+        EntrySwitchProfiler::Scope profileScope("battle: signals out");
+        emit initiativeActiveChanged(initiativeActive);
+    }
 
     if(_model)
     {
-        emit backgroundColorChanged(_model->getBackgroundColor());
+        {
+            EntrySwitchProfiler::Scope profileScope("battle: signals out");
+            emit backgroundColorChanged(_model->getBackgroundColor());
+        }
 
         connect(_model, SIGNAL(showAliveChanged(bool)), this, SLOT(updateCombatantVisibility()));
         connect(_model, SIGNAL(showDeadChanged(bool)), this, SLOT(updateCombatantVisibility()));
         connect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::clearCopy);
         connect(_model, &BattleDialogModel::combatantAdded, this, &BattleFrame::handleCombatantAdded);
         connect(_model, &BattleDialogModel::combatantRemoved, this, &BattleFrame::handleCombatantRemoved);
+        connect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::emitLairActionsState);
         connect(_model, &BattleDialogModel::gridScaleChanged, this, &BattleFrame::gridConfigChanged);
+        connect(_model, &BattleDialogModel::mapMarkerMoved, this, &BattleFrame::handleMapMarkerMoved);
+        connect(_model, &BattleDialogModel::mapMarkerEdited, this, &BattleFrame::editMapMarker);
+        connect(_model, &BattleDialogModel::mapMarkerActivated, this, &BattleFrame::handleMapMarkerActivated);
+        connect(_model, &BattleDialogModel::markersChanged, this, &BattleFrame::syncMarkerItems);
+        connect(_model, &BattleDialogModel::dirty, this, &BattleFrame::scheduleCombatCheck);
+        connect(_model, &BattleDialogModel::activeCombatantChanged, this, &BattleFrame::scheduleCombatCheck);
+        connect(_model, &BattleDialogModel::initiativeOrderChanged, this, &BattleFrame::scheduleCombatCheck);
+        connect(_model, &BattleDialogModel::combatantListChanged, this, &BattleFrame::scheduleCombatCheck);
+        connect(_model, &BattleDialogModel::groupChanged, this, &BattleFrame::scheduleCombatCheck);
         connect(&_model->getLayerScene(), &LayerScene::sceneChanged, this, &BattleFrame::handleLayersChanged);
         connect(&_model->getLayerScene(), &LayerScene::layerSelected, this, &BattleFrame::handleLayerSelected);
         connect(&_model->getLayerScene(), &LayerScene::layerVisibilityChanged, this, &BattleFrame::updateCombatantVisibility);
@@ -4053,6 +5401,7 @@ void BattleFrame::setModel(BattleDialogModel* model)
         Conditions* activeConditions = Conditions::activeConditions();
         if(activeConditions)
         {
+            EntrySwitchProfiler::Scope profileScope("battle: conditions check");
             QStringList orphanedIds;
             QList<BattleDialogModelCombatant*> allCombatants = _model->getCombatantList();
             for(BattleDialogModelCombatant* modelCombatant : allCombatants)
@@ -4081,41 +5430,30 @@ void BattleFrame::setModel(BattleDialogModel* model)
             {
                 connect(combatant, &BattleDialogModelCombatant::combatantSelected, this, &BattleFrame::handleCombatantSelected);
                 connect(combatant, &BattleDialogModelCombatant::visibilityChanged, this, [this, combatant](){ this->handleCombatantVisibilityChanged(combatant); });
+                seedLoggedHitPoints(combatant);
+                connectCombatWatch(combatant);
             }
         }
 
-        emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
-
-        if(!_logger)
         {
-            _logger = new BattleDialogLogger(this);
-            connect(_logger, SIGNAL(roundsChanged()), this, SLOT(updateRounds()));
-            updateRounds();
+            EntrySwitchProfiler::Scope profileScope("battle: signals out");
+            emitLairActionsState();
         }
+
+        {
+            EntrySwitchProfiler::Scope profileScope("battle: layer list");
+            emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
+        }
+
+        // Use the model-owned logger so live statistics are the saved statistics.
+        if(_logger)
+            disconnect(_logger, nullptr, this, nullptr);
+        _logger = &_model->getLogger();
     }
 
+    EntrySwitchProfiler::Scope profileScope("battle: model changed");
+    emitLairActionsState();
     emit modelChanged(_model);
-}
-
-Map* BattleFrame::selectRelatedMap()
-{
-    if(!_battle)
-        return nullptr;
-
-    Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-    if(!campaign)
-        return nullptr;
-
-    CampaignObjectBase* parentObject = dynamic_cast<CampaignObjectBase*>(_battle->parent());
-    if(!parentObject)
-        return nullptr;
-
-    MapSelectDialog mapSelectDlg(*campaign, _battle->getID());
-    connect(&mapSelectDlg, &MapSelectDialog::mapCreated, this, &BattleFrame::mapCreated);
-    if(mapSelectDlg.exec() != QDialog::Accepted)
-        return nullptr;
-    else
-        return mapSelectDlg.getSelectedMap();
 }
 
 void BattleFrame::selectAddCharacter(QList<Characterv2*> characters, const QString& title, const QString& label)
@@ -4382,6 +5720,7 @@ void BattleFrame::clearDoneFlags()
 
 void BattleFrame::rendererActivated(PublishGLBattleRenderer* renderer)
 {
+    EntrySwitchProfiler::Scope profileScope("battle: renderer");
     if((!renderer) || (!_battle) || (renderer->getObject() != _battle))
         return;
 
@@ -4393,13 +5732,13 @@ void BattleFrame::rendererActivated(PublishGLBattleRenderer* renderer)
     connect(this, &BattleFrame::pointerFileNameChanged, renderer, &PublishGLRenderer::setPointerFileName);
     connect(this, &BattleFrame::movementChanged, renderer, &PublishGLBattleRenderer::movementChanged);
     connect(_mapDrawer, &BattleFrameMapDrawer::fowPointAdded, renderer, &PublishGLRenderer::updateRender);
-    connect(renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::rendererDeactivated);
+    connect(renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::handleRendererDeactivated);
 
     renderer->setPointerFileName(_pointerFile);
     renderer->setActiveToken(_activeFile);
     renderer->setSelectionToken(_scene->getSelectedIconFile());
     renderer->setRotation(_rotation);
-    renderer->setInitiativeType(_initiativeType);
+    renderer->setInitiativeType(getEffectiveInitiativeType());
     renderer->setInitiativeScale(_initiativeScale);
     renderer->distanceItemChanged(_scene->getDistanceLine(), _scene->getDistanceText());
     renderer->setCombatantFrame(_combatantFile);
@@ -4428,11 +5767,24 @@ void BattleFrame::rendererDeactivated()
     disconnect(this, &BattleFrame::pointerFileNameChanged, _renderer, &PublishGLRenderer::setPointerFileName);
     disconnect(this, &BattleFrame::movementChanged, _renderer, &PublishGLBattleRenderer::movementChanged);
     disconnect(_mapDrawer, &BattleFrameMapDrawer::fowPointAdded, _renderer, &PublishGLRenderer::updateRender);
-    disconnect(_renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::rendererDeactivated);
+    disconnect(_renderer, &PublishGLRenderer::deactivated, this, &BattleFrame::handleRendererDeactivated);
 
     _renderer = nullptr;
 }
 
+void BattleFrame::handleRendererDeactivated()
+{
+    // The player's window dropped this battle's renderer: another entry was published, possibly from the other editor
+    // pane while this battle stays open. This battle no longer publishes and must ignore the player's window input.
+    if((!_renderer) || (sender() != _renderer))
+        return;
+
+    rendererDeactivated();
+    _isPublishing = false;
+    if(_cameraRect)
+        _cameraRect->setPublishing(false);
+    emit checkedChanged(false);
+}
 void BattleFrame::stateUpdated()
 {
     BattleFrameState* currentState = _stateMachine.getCurrentState();
@@ -4485,7 +5837,10 @@ CombatantWidget* BattleFrame::createCombatantWidget(BattleDialogModelCombatant* 
         {
             BattleDialogModelInitiativeEvent* event = dynamic_cast<BattleDialogModelInitiativeEvent*>(combatant);
             if(event)
+            {
                 newWidget = new InitiativeEventWidget(event, ui->scrollAreaWidgetContents);
+                connect(newWidget, &InitiativeEventWidget::contextMenu, this, &BattleFrame::handleContextMenu);
+            }
             break;
         }
         default:
@@ -4504,6 +5859,7 @@ CombatantWidget* BattleFrame::createCombatantWidget(BattleDialogModelCombatant* 
 
 void BattleFrame::clearCombatantWidgets()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: clear widgets");
     qDebug() << "[Battle Frame] Deleting combatant widgets";
 
     if(!_combatantLayout)
@@ -4514,7 +5870,7 @@ void BattleFrame::clearCombatantWidgets()
 
     // Remove member widgets from group widgets before clearing
     // (so they aren't double-deleted via the group's layout)
-    QMapIterator<QUuid, CombatantGroupWidget*> git(_groupWidgets);
+    QMapIterator<QUuid, QPointer<CombatantGroupWidget>> git(_groupWidgets);
     while(git.hasNext())
     {
         git.next();
@@ -4540,6 +5896,7 @@ void BattleFrame::clearCombatantWidgets()
 
 void BattleFrame::buildCombatantWidgets()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: build widgets");
     if(!_model)
     {
         qDebug() << "[Battle Frame] ERROR: Not possible to set combatant widgets, no battle model is set!";
@@ -4567,6 +5924,7 @@ void BattleFrame::buildCombatantWidgets()
 
         qDebug() << "[Battle Frame]   creating group widget for: " << group->getName() << " id: " << group->getId();
         CombatantGroupWidget* groupWidget = new CombatantGroupWidget(group, ui->scrollAreaWidgetContents);
+        groupWidget->setInitiativeVisible(isInitiativeRuleActive());
         connect(groupWidget, &CombatantGroupWidget::contextMenu, this, &BattleFrame::handleGroupContextMenu);
         connect(groupWidget, &CombatantGroupWidget::clicked, this, &BattleFrame::handleGroupClicked);
         _groupWidgets.insert(group->getId(), groupWidget);
@@ -4635,9 +5993,9 @@ void BattleFrame::buildCombatantWidgets()
 
     setCombatantVisibility(_model->getShowAlive(), _model->getShowDead());
     if(_model->getActiveCombatant())
-        setActiveCombatant(_model->getActiveCombatant());
+        setActiveCombatant(_model->getActiveCombatant(), false);
     else
-        setActiveCombatant(getFirstLivingCombatant());
+        setActiveCombatant(getFirstLivingCombatant(), false);
 }
 
 void BattleFrame::reorderCombatantWidgets()
@@ -4659,7 +6017,7 @@ void BattleFrame::reorderCombatantWidgets()
     }
 
     // Remove member widgets from group widgets
-    QMapIterator<QUuid, CombatantGroupWidget*> git(_groupWidgets);
+    QMapIterator<QUuid, QPointer<CombatantGroupWidget>> git(_groupWidgets);
     while(git.hasNext())
     {
         git.next();
@@ -4704,7 +6062,7 @@ void BattleFrame::reorderCombatantWidgets()
     }
 
     // Ensure member widgets are visible after reparenting into groups
-    QMapIterator<QUuid, CombatantGroupWidget*> groupIt(_groupWidgets);
+    QMapIterator<QUuid, QPointer<CombatantGroupWidget>> groupIt(_groupWidgets);
     while(groupIt.hasNext())
     {
         groupIt.next();
@@ -4719,7 +6077,7 @@ void BattleFrame::reorderCombatantWidgets()
     }
 }
 
-void BattleFrame::setActiveCombatant(BattleDialogModelCombatant* active)
+void BattleFrame::setActiveCombatant(BattleDialogModelCombatant* active, bool expandActiveGroup)
 {
     if(!_model)
     {
@@ -4754,7 +6112,7 @@ void BattleFrame::setActiveCombatant(BattleDialogModelCombatant* active)
         combatantWidget->setActive(true);
 
         // Auto-expand collapsed group if active combatant is inside
-        if(active && !active->getGroupId().isNull())
+        if(expandActiveGroup && active && !active->getGroupId().isNull())
         {
             CombatantGroupWidget* groupWidget = _groupWidgets.value(active->getGroupId());
             if(groupWidget)
@@ -4815,23 +6173,46 @@ void BattleFrame::relocateCombatantIcon(QGraphicsPixmapItem* icon)
         icon->setPos(_model->getMapRect().center());
 }
 
-void BattleFrame::newRound()
+bool BattleFrame::newRound()
 {
     if(_logger)
         _logger->newRound();
 
     clearDoneFlags();
 
+    if((!_battle) || (!_model))
+        return false;
+
     Campaign* campaign = dynamic_cast<Campaign*>(_battle->getParentByType(DMHelper::CampaignType_Campaign));
-    if(campaign)
+    if(!campaign)
+        return false;
+
+    RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
+    if(!ruleInitiative)
+        return false;
+
+    QList<BattleDialogModelCombatant*> combatants = getLivingCombatants();
+    QList<int> initiativesBefore;
+    for(const BattleDialogModelCombatant* combatant : std::as_const(combatants))
+        initiativesBefore.append(combatant ? combatant->getInitiative() : 0);
+
+    ruleInitiative->newRound(combatants);
+
+    // Only re-sort when the ruleset actually changed initiative values this
+    // round, so manual drag ordering is kept for systems that don't re-roll.
+    bool initiativeChanged = false;
+    for(int i = 0; (i < combatants.count()) && (!initiativeChanged); ++i)
     {
-        RuleInitiative* ruleInitiative = campaign->getRuleset().getRuleInitiative();
-        if(ruleInitiative)
-        {
-            QList<BattleDialogModelCombatant*> combatants = getLivingCombatants();
-            ruleInitiative->newRound(combatants);
-        }
+        if((combatants.at(i)) && (combatants.at(i)->getInitiative() != initiativesBefore.at(i)))
+            initiativeChanged = true;
     }
+
+    if(!initiativeChanged)
+        return false;
+
+    _model->sortCombatants();
+    reorderCombatantWidgets();
+    return true;
 }
 
 QWidget* BattleFrame::findCombatantWidgetFromPosition(const QPoint& position) const
@@ -4932,27 +6313,13 @@ CombatantWidget* BattleFrame::getWidgetFromCombatant(BattleDialogModelCombatant*
     if(!combatant)
         return nullptr;
 
-    // Look up directly via the combatant -> widget map. The previous
-    // implementation indexed `_combatantLayout` by the combatant's position
-    // in `_model->getCombatantList()`, but those two index spaces don't
-    // line up when groups are present: `_combatantLayout` only holds the
-    // top-level rows (ungrouped combatants + one CombatantGroupWidget per
-    // group), while the combatant list contains every group member as a
-    // separate entry. Stepping with "next" would therefore return the wrong
-    // widget once the iterator passed a group, causing the active highlight
-    // to land on the wrong row and the group widget itself to appear active
-    // when no member was actually current.
-    return _combatantWidgets.value(combatant, nullptr);
-    // Look up directly via the combatant -> widget map. The previous
-    // implementation indexed `_combatantLayout` by the combatant's position
-    // in `_model->getCombatantList()`, but those two index spaces don't
-    // line up when groups are present: `_combatantLayout` only holds the
-    // top-level rows (ungrouped combatants + one CombatantGroupWidget per
-    // group), while the combatant list contains every group member as a
-    // separate entry. Stepping with "next" would therefore return the wrong
-    // widget once the iterator passed a group, causing the active highlight
-    // to land on the wrong row and the group widget itself to appear active
-    // when no member was actually current.
+    // Look up directly via the combatant -> widget map. Indexing
+    // `_combatantLayout` by the combatant's position in
+    // `_model->getCombatantList()` doesn't work: those two index spaces
+    // don't line up when groups are present, since `_combatantLayout` only
+    // holds the top-level rows (ungrouped combatants + one
+    // CombatantGroupWidget per group) while the combatant list contains
+    // every group member as a separate entry.
     return _combatantWidgets.value(combatant, nullptr);
 }
 
@@ -4979,7 +6346,11 @@ BattleDialogModelCombatant* BattleFrame::getNextCombatant(BattleDialogModelComba
 
     int nextCombatantIndex = _model->getCombatantList().indexOf(combatant);
 
-    if(_combatantLayout->count() <= 1)
+    // Guard on the flat combatant count, not _combatantLayout->count(): the
+    // layout is group-compressed (one row per group, not per member), so an
+    // all-grouped encounter would otherwise report <= 1 top-level row and
+    // "next" would never advance even with several combatants present.
+    if(_model->getCombatantCount() <= 1)
         return nullptr;
 
     BattleDialogModelCombatant* nextCombatant = nullptr;
@@ -4998,7 +6369,30 @@ BattleDialogModelCombatant* BattleFrame::getNextCombatant(BattleDialogModelComba
     return nextCombatant;
 }
 
-void BattleFrame::removeSingleCombatant(BattleDialogModelCombatant* combatant)
+void BattleFrame::detachAndDeleteCombatantWidget(BattleDialogModelCombatant* combatant)
+{
+    CombatantWidget* widget = _combatantWidgets.take(combatant);
+    if(!widget)
+        return;
+
+    const QUuid groupId = combatant ? combatant->getGroupId() : QUuid();
+    CombatantGroupWidget* groupWidget = groupId.isNull() ? nullptr : _groupWidgets.value(groupId, nullptr);
+    if(groupWidget)
+    {
+        groupWidget->removeMemberWidget(widget);
+    }
+    else if(_combatantLayout)
+    {
+        const int widgetIndex = _combatantLayout->indexOf(widget);
+        if(widgetIndex >= 0)
+            delete _combatantLayout->takeAt(widgetIndex);
+    }
+
+    qDebug() << "[Battle Frame] deleting combatant widget: " << reinterpret_cast<quint64>(widget);
+    widget->deleteLater();
+}
+
+void BattleFrame::removeSingleCombatant(BattleDialogModelCombatant* combatant, bool updateActiveCombatant)
 {
     if((!_model) || (!combatant))
         return;
@@ -5006,7 +6400,7 @@ void BattleFrame::removeSingleCombatant(BattleDialogModelCombatant* combatant)
     qDebug() << "[Battle Frame] removing combatant " << combatant->getName();
 
     // Check the active combatant highlight
-    if(combatant == _model->getActiveCombatant())
+    if((updateActiveCombatant) && (combatant == _model->getActiveCombatant()))
     {
         if(_model->getCombatantCount() <= 1)
             _model->setActiveCombatant(nullptr);
@@ -5014,20 +6408,37 @@ void BattleFrame::removeSingleCombatant(BattleDialogModelCombatant* combatant)
             next();
     }
 
-    // Find the index of the removed item
-    int index = _model->getCombatantList().indexOf(combatant);
-
-    // Delete the widget for the combatant
-    _combatantWidgets.remove(combatant);
-    QLayoutItem *child = _combatantLayout->takeAt(index);
-    if(child != nullptr)
+    // An initiative event is kept by an undo step so it can come back
+    if(dynamic_cast<BattleDialogModelInitiativeEvent*>(combatant))
     {
-        qDebug() << "[Battle Frame] deleting combatant widget: " << reinterpret_cast<quint64>(child->widget());
-        child->widget()->deleteLater();
-        delete child;
+        detachAndDeleteCombatantWidget(combatant);
+        removeObjectsUndoable({combatant});
+        return;
     }
 
+    detachAndDeleteCombatantWidget(combatant);
+    _model->removeCombatantFromGroup(combatant);
     _model->removeCombatant(combatant);
+}
+
+bool BattleFrame::hasLairActionsEvent() const
+{
+    if(!_model)
+        return false;
+
+    QList<BattleDialogModelInitiativeEvent*> initiativeEvents = _model->getInitiativeEvents();
+    for(BattleDialogModelInitiativeEvent* event : std::as_const(initiativeEvents))
+    {
+        if((event) && (event->getName() == QString::fromLatin1(LAIR_ACTIONS_EVENT_NAME)))
+            return true;
+    }
+
+    return false;
+}
+
+void BattleFrame::emitLairActionsState()
+{
+    emit lairActionsEnabledChanged(hasLairActionsEvent());
 }
 
 bool BattleFrame::validateTokenLayerExists()
@@ -5041,42 +6452,47 @@ bool BattleFrame::validateTokenLayerExists()
     if(_model->getLayerScene().layerCount(DMHelper::LayerType_Tokens) > 0)
         return true;
 
-    if(DMHMessageBox::question(this, tr("No Token Layer"), tr("No token layer has been created for this battle. Would you like to create a token layer to be able to add tokens?")) == QMessageBox::Yes)
+    if(DMHMessageBox::question(this, tr("No Token Layer"), tr("No token layer has been created for this battle. Would you like to create a token layer to be able to add tokens?")) != QMessageBox::Yes)
         return false;
 
-    _model->getLayerScene().prependLayer(new LayerTokens(nullptr, tr("Token Layer")));
+    // Above the map picture but below the fog of war, so that hidden tokens stay hidden from the players
+    LayerScene& layerScene = _model->getLayerScene();
+    LayerTokens* tokenLayer = new LayerTokens(_model, tr("Token Layer"));
+    for(int i = 0; i < layerScene.layerCount(); ++i)
+    {
+        Layer* layer = layerScene.layerAt(i);
+        if((layer) && (layer->getFinalType() == DMHelper::LayerType_Fow))
+        {
+            layerScene.insertLayer(i, tokenLayer);
+            recordAddedLayer(tokenLayer);
+            return true;
+        }
+    }
+
+    layerScene.appendLayer(tokenLayer);
+    recordAddedLayer(tokenLayer);
     return true;
 }
 
-void BattleFrame::moveCombatantToLayer(BattleDialogModelCombatant* combatant, LayerTokens* newLayer)
+bool BattleFrame::validateDrawLayerExists()
 {
-    if((!combatant) || (!newLayer) || (!_model))
-        return;
-
-    LayerTokens* currentLayer = combatant->getLayer();
-    if((currentLayer) && (currentLayer != newLayer))
+    if(!_model)
     {
-        currentLayer->removeCombatant(combatant);
-        newLayer->addCombatant(combatant);
-        updateHighlights();
-        if(QGraphicsPixmapItem* newItem = dynamic_cast<QGraphicsPixmapItem*>(newLayer->getCombatantItem(combatant)))
-            newItem->setSelected(combatant->getSelected());
+        qDebug() << "[Battle Frame] ERROR: Not possible to validate the drawing layer, no battle model is set!";
+        return false;
     }
 
-    setSingleCombatantVisibility(combatant, _model->getShowAlive(), _model->getShowDead());
-}
+    if(_model->getLayerScene().layerCount(DMHelper::LayerType_Draw) > 0)
+        return true;
 
-void BattleFrame::moveEffectToLayer(BattleDialogModelEffect* effect, LayerTokens* newLayer, QList<Layer*> tokenLayers)
-{
-    if((!effect) || (!newLayer) || (!_model))
-        return;
+    if(DMHMessageBox::question(this, tr("No Drawing Layer"), tr("This entry has no drawing layer. Would you like to add one at the top of the layers to be able to draw?")) != QMessageBox::Yes)
+        return false;
 
-    LayerTokens* currentLayer = _model->getLayerFromEffect(tokenLayers, effect);
-    if((currentLayer) && (currentLayer != newLayer))
-    {
-        currentLayer->removeEffect(effect);
-        newLayer->addEffect(effect);
-    }
+    // At the top, so that the drawing shows over the map, the tokens and the fog of war; appending also selects it
+    LayerDraw* drawLayer = new LayerDraw(tr("Draw Layer"));
+    _model->getLayerScene().appendLayer(drawLayer);
+    recordAddedLayer(drawLayer);
+    return true;
 }
 
 void BattleFrame::updatePublishEnable()
@@ -5086,16 +6502,19 @@ void BattleFrame::updatePublishEnable()
 
 void BattleFrame::clearBattleFrame()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: clear frame");
     qDebug() << "[Battle Frame] Clearing Battle Frame";
 
-    BattleDialogLogger* tempLogger = _logger;
+    // The logger belongs to the battle model; only detach from it here.
+    if(_logger)
+        disconnect(_logger, nullptr, this, nullptr);
     _logger = nullptr;
-    delete tempLogger;
+    _loggedHitPoints.clear();
 
     removeRollover();
 
     // Clean up the list of combatant widgets
-    QMapIterator<BattleDialogModelCombatant*, CombatantWidget*> i(_combatantWidgets);
+    QMapIterator<BattleDialogModelCombatant*, QPointer<CombatantWidget>> i(_combatantWidgets);
     while(i.hasNext())
     {
         i.next();
@@ -5103,6 +6522,8 @@ void BattleFrame::clearBattleFrame()
         if(widget)
         {
             widget->disconnectInternals();
+            // Hide immediately so the pending deletion doesn't keep the old row in layout and paint
+            widget->hide();
             widget->deleteLater();
         }
     }
@@ -5119,11 +6540,20 @@ void BattleFrame::clearBattleFrame()
 
     _countdownColor = QColor(0, 0, 0);
 
+    // Viewer pings belong to the battle on show
+    for(const QPointer<PingGraphicsItem>& ping : std::as_const(_pings))
+    {
+        if(ping)
+            ping->finish();
+    }
+    _pings.clear();
+
     setMapCursor();
 }
 
 void BattleFrame::cleanupBattleMap()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: clear map");
     // Unload the map
     if(_mapDrawer)
     {
@@ -5136,6 +6566,7 @@ void BattleFrame::cleanupBattleMap()
     }
 
     // Clean up the old map
+    cleanupMarkers();
     _scene->clearBattleContents();
     delete _activePixmap; _activePixmap = nullptr;
     delete _cameraRect; _cameraRect = nullptr;
@@ -5147,6 +6578,7 @@ void BattleFrame::cleanupBattleMap()
 
 void BattleFrame::replaceBattleMap()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: build map");
     if(!_model)
     {
         qDebug() << "[Battle Frame] ERROR: Not possible to replace battle map, no battle model is set!";
@@ -5173,6 +6605,7 @@ bool BattleFrame::doSceneContentsExist()
 
 void BattleFrame::createSceneContents()
 {
+    EntrySwitchProfiler::Scope profileScope("battle: scene contents");
     qDebug() << "[Battle Frame] Creating Battle Scene contents.";
 
     if(!_model)
@@ -5294,7 +6727,7 @@ QSize BattleFrame::sizeBackgroundToFrame(const QSize& backgroundSize)
 // Returns the required frame width based on the current settings
 int BattleFrame::getFrameWidth()
 {
-    return ((_initiativeType != DMHelper::InitiativeType_None) ? _combatantFrame.width() : 0) +
+    return ((getEffectiveInitiativeType() != DMHelper::InitiativeType_None) ? _combatantFrame.width() : 0) +
            (_showCountdown ? _countdownFrame.width() : 0);
 }
 
@@ -5309,7 +6742,7 @@ int BattleFrame::getFrameHeight()
 
     if(_model->getActiveCombatant())
     {
-        if(_initiativeType != DMHelper::InitiativeType_None)
+        if(getEffectiveInitiativeType() != DMHelper::InitiativeType_None)
             return 2 * _combatantFrame.height();
         else if(_showCountdown)
             return _countdownFrame.height();
@@ -5385,7 +6818,8 @@ void BattleFrame::updateCameraRect()
     {
         //if(_isGridLocked)
         //    setGridScale(_gridLockScale * _cameraRect->getCameraRect().width() / static_cast<qreal>(_targetSize.width()));
-        if((_isGridLocked) && (_model))
+        // A zero lock scale yields infinite sizes, which never compare equal and recurse via handleItemChanged
+        if((_isGridLocked) && (_model) && (_gridLockScale > 0.0))
         {
             // Set the camera rect so that when published the grids on the target window will have the size of the lock scale
             LayerGrid* gridLayer = dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid));
@@ -5528,6 +6962,8 @@ void BattleFrame::applyPersonalEffectToItem(QGraphicsPixmapItem* item)
 
 void BattleFrame::startMovement(BattleDialogModelCombatant* combatant, QGraphicsPixmapItem* item, int speed)
 {
+    Q_UNUSED(speed);
+
     if((!combatant) || (!item) || (!_model))
         return;
 
@@ -5569,7 +7005,16 @@ void BattleFrame::startMovement(BattleDialogModelCombatant* combatant, QGraphics
     }
     else
     {
-        int speedSquares = 2 * (speed / 5) + 1;
+        const QList<MovementModeHelper::MovementModeValue> modes = MovementModeHelper::getMovementModes(combatant);
+        const QString selectedMode = combatant->getSelectedMovementMode().trimmed().toLower();
+        const QString effectiveMode = MovementModeHelper::effectiveMovementModeKey(combatant, modes);
+        if(selectedMode != effectiveMode)
+            combatant->setSelectedMovementMode(effectiveMode);
+        if(effectiveMode != QStringLiteral("custom"))
+            combatant->clearCustomMovementSpeedFt();
+
+        const int effectiveSpeed = MovementModeHelper::effectiveMovementSpeedFt(combatant);
+        int speedSquares = 2 * (effectiveSpeed / 5) + 1;
         _moveRadius = tokenLayer->getScale() * speedSquares;
         if(_moveRadius <= tokenLayer->getScale())
             return;
@@ -5656,6 +7101,13 @@ QPixmap BattleFrame::getPointerPixmap()
     return QPixmap(":/img/data/arrow.png");
 }
 
+QCursor BattleFrame::createPointerCursor(const QPixmap& pointerPixmap)
+{
+    const QPixmap scaledPixmap = pointerPixmap.scaled(DMHelper::CURSOR_SIZE, DMHelper::CURSOR_SIZE, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    const QPoint hotspot = PublishGLRenderer::pointerHotspot(scaledPixmap.toImage());
+    return QCursor(scaledPixmap, hotspot.x(), hotspot.y());
+}
+
 void BattleFrame::prepareStateMachine()
 {
     /* BUG:
@@ -5710,7 +7162,8 @@ instead move the player view
     connect(drawState, SIGNAL(cursorChanged(const QCursor&)), this, SLOT(stateUpdated()));
     _stateMachine.addState(drawState);
 
-    BattleFrameState* pointerState = new BattleFrameState(DMHelper::BattleFrameState_Pointer, BattleFrameState::BattleFrameStateType_Persistent, getPointerPixmap(), 0, 0);
+    BattleFrameState* pointerState = new BattleFrameState(DMHelper::BattleFrameState_Pointer, BattleFrameState::BattleFrameStateType_Persistent);
+    pointerState->setCursor(createPointerCursor(getPointerPixmap()));
     connect(pointerState, &BattleFrameState::stateChanged, this, &BattleFrame::pointerToggled);
     connect(this, SIGNAL(pointerChanged(const QCursor&)), pointerState, SLOT(setCursor(const QCursor&)));
     connect(pointerState, SIGNAL(cursorChanged(const QCursor&)), this, SLOT(stateUpdated()));
@@ -5760,4 +7213,550 @@ bool BattleFrame::isCombatantDead(const BattleDialogModelCombatant* combatant) c
 
     // Pre-RuleHealth fallback: behaviour matches the original 5e-only check.
     return combatant->getHitPoints() <= 0;
+}
+
+bool BattleFrame::shouldShowCombatant(const BattleDialogModelCombatant* combatant, bool aliveVisible, bool deadVisible) const
+{
+    if(!combatant)
+        return false;
+
+    bool visible = ((!isCombatantDead(combatant)) ||
+                    (combatant->getCombatantType() == DMHelper::CombatantType_Character)) ? aliveVisible : deadVisible;
+
+    LayerTokens* tokensLayer = combatant->getLayer();
+    if((tokensLayer) && (!tokensLayer->getLayerVisibleDM()) && (!tokensLayer->getLayerVisiblePlayer()))
+        visible = false;
+
+    return visible;
+}
+
+QUndoStack* BattleFrame::getBattleUndoStack() const
+{
+    return UndoSupport::getEntryStack(_battle);
+}
+
+void BattleFrame::setDisplayFilter(DisplayFilter filter, bool show)
+{
+    if(!_model)
+        return;
+
+    bool oldValue = false;
+    QString text;
+    UndoObjectValue::Setter setter;
+    switch(filter)
+    {
+        case DisplayFilter_Living:
+            oldValue = _model->getShowAlive();
+            text = show ? tr("Show Living Combatants") : tr("Hide Living Combatants");
+            setter = [](CampaignObjectBase* object, const QVariant& value) {
+                if(BattleDialogModel* model = dynamic_cast<BattleDialogModel*>(object))
+                    model->setShowAlive(value.toBool());
+            };
+            break;
+        case DisplayFilter_Dead:
+            oldValue = _model->getShowDead();
+            text = show ? tr("Show Dead Combatants") : tr("Hide Dead Combatants");
+            setter = [](CampaignObjectBase* object, const QVariant& value) {
+                if(BattleDialogModel* model = dynamic_cast<BattleDialogModel*>(object))
+                    model->setShowDead(value.toBool());
+            };
+            break;
+        case DisplayFilter_Effects:
+            oldValue = _model->getShowEffects();
+            text = show ? tr("Show Effects") : tr("Hide Effects");
+            setter = [](CampaignObjectBase* object, const QVariant& value) {
+                if(BattleDialogModel* model = dynamic_cast<BattleDialogModel*>(object))
+                    model->setShowEffects(value.toBool());
+            };
+            break;
+        case DisplayFilter_Movement:
+            oldValue = _model->getShowMovement();
+            text = show ? tr("Show Movement") : tr("Hide Movement");
+            setter = [](CampaignObjectBase* object, const QVariant& value) {
+                if(BattleDialogModel* model = dynamic_cast<BattleDialogModel*>(object))
+                    model->setShowMovement(value.toBool());
+            };
+            break;
+        default:
+            return;
+    }
+
+    if(oldValue == show)
+        return;
+
+    // The step sets the value when pushed (and without a history it only does that)
+    UndoSupport::push(getBattleUndoStack(), new UndoObjectValue(_model, _model->getID(), text, setter, oldValue, show));
+}
+
+void BattleFrame::handleGestureStarted()
+{
+    _gestureObjects.clear();
+    _gestureMarkers.clear();
+    _gestureDrawObjects.clear();
+    _gesturePartyIcons.clear();
+    _gestureActive = false;
+
+    if(!_model)
+        return;
+
+    // Where every token, effect and marker is now: whatever differs at the release was moved by this gesture
+    const QList<Layer*> tokenLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Tokens);
+    for(Layer* layer : tokenLayers)
+    {
+        LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+        if(!tokenLayer)
+            continue;
+
+        if(tokenLayer->hasPartyIcon())
+            _gesturePartyIcons.append({tokenLayer, tokenLayer->getPartyPosition()});
+
+        const QList<BattleDialogModelCombatant*> combatants = tokenLayer->getCombatants();
+        for(BattleDialogModelCombatant* combatant : combatants)
+        {
+            if(combatant)
+                _gestureObjects.append({combatant, combatant->getPosition(), combatant->getRotation()});
+        }
+
+        const QList<BattleDialogModelEffect*> effects = tokenLayer->getEffects();
+        for(BattleDialogModelEffect* effect : effects)
+        {
+            if(effect)
+                _gestureObjects.append({effect, effect->getPosition(), effect->getRotation()});
+        }
+    }
+
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if(marker)
+            _gestureMarkers.append({marker, marker->getMarker().getPosition()});
+    }
+
+    const QList<Layer*> drawLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Draw);
+    for(Layer* layer : drawLayers)
+    {
+        LayerDraw* drawLayer = dynamic_cast<LayerDraw*>(layer);
+        if(!drawLayer)
+            continue;
+
+        const QList<LayerDrawObject*> drawObjects = drawLayer->getDrawState().getObjects();
+        for(LayerDrawObject* drawObject : drawObjects)
+        {
+            if(drawObject)
+                _gestureDrawObjects.append({drawLayer, drawObject, drawObject->getPosition()});
+        }
+    }
+
+    _gestureActive = true;
+}
+
+void BattleFrame::handleGestureFinished()
+{
+    if(!_gestureActive)
+        return;
+
+    _gestureActive = false;
+    QList<ObjectPlacement> gestureObjects;
+    QList<MarkerPlacement> gestureMarkers;
+    QList<DrawPlacement> gestureDrawObjects;
+    QList<PartyPlacement> gesturePartyIcons;
+    gestureObjects.swap(_gestureObjects);
+    gestureMarkers.swap(_gestureMarkers);
+    gestureDrawObjects.swap(_gestureDrawObjects);
+    gesturePartyIcons.swap(_gesturePartyIcons);
+
+    if(!_model)
+        return;
+
+    UndoBattleMove* move = new UndoBattleMove(_model);
+    for(const ObjectPlacement& placement : std::as_const(gestureObjects))
+    {
+        BattleDialogModelObject* object = placement.object;
+        if((!object) || (!object->getLayer()))
+            continue;
+
+        if((object->getPosition() != placement.position) || (object->getRotation() != placement.rotation))
+            move->addObject(object, placement.position, placement.rotation, object->getPosition(), object->getRotation());
+    }
+
+    const QList<UndoMarker*> currentMarkers = _model->getMarkers();
+    for(const MarkerPlacement& placement : std::as_const(gestureMarkers))
+    {
+        UndoMarker* marker = placement.marker;
+        if((!marker) || (!currentMarkers.contains(marker)))
+            continue;
+
+        if(marker->getMarker().getPosition() != placement.position)
+            move->addMarker(marker, placement.position, marker->getMarker().getPosition());
+    }
+
+    for(const DrawPlacement& placement : std::as_const(gestureDrawObjects))
+    {
+        if((!placement.layer) || (!placement.object) || (placement.layer->getDrawState().indexOf(placement.object.data()) < 0))
+            continue;
+
+        if(placement.object->getPosition() != placement.position)
+            move->addDrawObject(placement.layer, placement.object, placement.position, placement.object->getPosition());
+    }
+
+    for(const PartyPlacement& placement : std::as_const(gesturePartyIcons))
+    {
+        if((placement.layer) && (placement.layer->getPartyPosition() != placement.position))
+            move->addPartyIcon(placement.layer, placement.position, placement.layer->getPartyPosition());
+    }
+
+    if(move->isEmpty())
+    {
+        delete move;
+        return;
+    }
+
+    move->updateText();
+    UndoSupport::push(getBattleUndoStack(), move);
+}
+
+void BattleFrame::handleEffectsRemoveRequested(const QList<BattleDialogModelEffect*>& effects)
+{
+    QList<BattleDialogModelObject*> objects;
+    for(BattleDialogModelEffect* effect : effects)
+    {
+        if(effect)
+            objects.append(effect);
+    }
+
+    removeObjectsUndoable(objects);
+}
+
+void BattleFrame::handleEffectsAboutToBeEdited(const QList<BattleDialogModelEffect*>& effects)
+{
+    _pendingEffectEdit.reset();
+    if((!_model) || (effects.isEmpty()) || (UndoSupport::Guard::isActive()))
+        return;
+
+    _pendingEffectEdit = std::make_unique<UndoBattleEffectEdit>();
+    _pendingEffectEdit->captureBefore(effects);
+}
+
+void BattleFrame::handleEffectsEdited(const QList<BattleDialogModelEffect*>& effects)
+{
+    Q_UNUSED(effects);
+
+    if(!_pendingEffectEdit)
+        return;
+
+    std::unique_ptr<UndoBattleEffectEdit> edit = std::move(_pendingEffectEdit);
+    if(edit->captureAfter())
+        UndoSupport::push(getBattleUndoStack(), edit.release());
+}
+
+void BattleFrame::handleFowActionAdded(LayerFow* layer, int actionType)
+{
+    if(!layer)
+        return;
+
+    const char* text = nullptr;
+    switch(actionType)
+    {
+        case BattleFrameMapDrawer::FowActionType_Cover: text = "Cover Fog"; break;
+        case BattleFrameMapDrawer::FowActionType_Clear: text = "Clear Fog"; break;
+        case BattleFrameMapDrawer::FowActionType_Fill: text = "Fill Fog"; break;
+        case BattleFrameMapDrawer::FowActionType_Reveal:
+        default: text = "Reveal Fog"; break;
+    }
+
+    UndoSupport::push(getBattleUndoStack(), new UndoBattleFow(layer, QCoreApplication::translate("UndoBattle", text)));
+}
+
+void BattleFrame::handleDrawObjectAdded(LayerDraw* layer, LayerDrawObject* object)
+{
+    if((layer) && (object))
+        UndoSupport::push(getBattleUndoStack(), new UndoBattleDraw(layer, {object}, UndoBattleDraw::Mode_Add));
+}
+
+void BattleFrame::handleDrawObjectsRemoveRequested(LayerDraw* layer, const QList<LayerDrawObject*>& objects)
+{
+    if((!layer) || (objects.isEmpty()))
+        return;
+
+    // The step removes them (its first redo) and keeps them so they can come back
+    UndoSupport::push(getBattleUndoStack(), new UndoBattleDraw(layer, objects, UndoBattleDraw::Mode_Remove));
+}
+
+void BattleFrame::removeObjectsUndoable(const QList<BattleDialogModelObject*>& objects)
+{
+    if((!_model) || (objects.isEmpty()))
+        return;
+
+    // Added objects still waiting for their step go first, so the steps stay in order
+    flushAddedObjects();
+    UndoSupport::push(getBattleUndoStack(), new UndoBattleObjects(_model, objects, UndoBattleObjects::Mode_Remove));
+}
+
+void BattleFrame::recordAddedObject(BattleDialogModelObject* object)
+{
+    // Objects put back by an undo step are not new
+    if((!object) || (!_model) || (UndoSupport::Guard::isActive()))
+        return;
+
+    QUndoStack* undoStack = getBattleUndoStack();
+    if(!undoStack)
+        return;
+
+    if((!_pendingAddedObjects.isEmpty()) && ((_pendingAddedModel != _model) || (_pendingAddedStack != undoStack)))
+        flushAddedObjects();
+
+    if(_pendingAddedObjects.isEmpty())
+    {
+        _pendingAddedModel = _model;
+        _pendingAddedStack = undoStack;
+        QTimer::singleShot(0, this, &BattleFrame::flushAddedObjects);
+    }
+
+    _pendingAddedObjects.append(object);
+}
+
+void BattleFrame::flushAddedObjects()
+{
+    QList<BattleDialogModelObject*> objects;
+    for(const QPointer<BattleDialogModelObject>& object : std::as_const(_pendingAddedObjects))
+    {
+        if((object) && (object->getLayer()) && (!objects.contains(object.data())))
+            objects.append(object.data());
+    }
+
+    BattleDialogModel* model = _pendingAddedModel;
+    QUndoStack* undoStack = _pendingAddedStack;
+    _pendingAddedObjects.clear();
+    _pendingAddedModel = nullptr;
+    _pendingAddedStack = nullptr;
+
+    if((objects.isEmpty()) || (!model) || (!undoStack))
+        return;
+
+    UndoSupport::push(undoStack, new UndoBattleObjects(model, objects, UndoBattleObjects::Mode_Add));
+}
+
+void BattleFrame::handleUndoIndexChanged()
+{
+    if(!_model)
+        return;
+
+    // The initiative list follows tokens an undo step put back or took away
+    const QList<BattleDialogModelCombatant*> combatants = _model->getCombatantList();
+    bool widgetsMatch = (combatants.count() == _combatantWidgets.count());
+    for(int i = 0; (widgetsMatch) && (i < combatants.count()); ++i)
+    {
+        if(!_combatantWidgets.value(combatants.at(i)))
+            widgetsMatch = false;
+    }
+
+    if(!widgetsMatch)
+        recreateCombatantWidgets();
+
+    // After an undo or redo (not a new step) the list shows the combat state it put back, and that state is the one to
+    // compare the next change with
+    if(!UndoSupport::isPushing())
+    {
+        syncCombatWidgets();
+
+        // The pane's layer button shows the layers a step added, removed, moved or renamed
+        emit setLayers(_model->getLayerScene().getLayers(), _model->getLayerScene().getSelectedLayerIndex());
+
+        // The ribbon shows the grid and party icon a step put back; measuring uses that grid
+        if(LayerGrid* gridLayer = getCurrentGridLayer())
+        {
+            _scene->setDistanceScale(gridLayer->getConfig().getGridScale());
+            emit gridConfigChanged(gridLayer->getConfig());
+        }
+        _scene->applyDistanceScale();
+        applyWorldMapSettings();
+    }
+
+    updateHighlights();
+    emitLairActionsState();
+    syncMarkerItems();
+
+    // A new step: tokens it added are compared from now on. A combat change still waiting is recorded first (it takes
+    // the state again itself); combatants that came or went meanwhile don't count in it.
+    if((!UndoSupport::isPushing()) || ((!_combatCheckPending) && (_combatActionDepth == 0)))
+        resetCombatRest();
+}
+
+void BattleFrame::scheduleCombatCheck()
+{
+    // What an undo step changes is that step's (the rest state is taken again after it)
+    if((!_model) || (_combatCheckPending) || (UndoSupport::Guard::isActive()))
+        return;
+
+    _combatCheckPending = true;
+    QMetaObject::invokeMethod(this, &BattleFrame::commitCombatChange, Qt::QueuedConnection);
+}
+
+void BattleFrame::commitCombatChange()
+{
+    _combatCheckPending = false;
+
+    // An action still running (in one of its dialogs) is recorded when it ends
+    if(_combatActionDepth > 0)
+        return;
+
+    const QString actionText = _combatActionText;
+    _combatActionText.clear();
+
+    if((!_model) || (_combatRestModel != _model))
+    {
+        resetCombatRest();
+        return;
+    }
+
+    if(UndoSupport::Guard::isActive())
+        return;
+
+    BattleCombatState before = _combatRest;
+    BattleCombatState after = BattleCombatState::capture(_model);
+    _combatRest = after;
+    BattleCombatState::reduce(before, after);
+    if((before.isEmpty()) && (after.isEmpty()))
+        return;
+
+    QUndoStack* undoStack = getBattleUndoStack();
+    if(!undoStack)
+        return;
+
+    QString text = actionText;
+    if(text.isEmpty())
+    {
+        BattleDialogModelCombatant* combatant = after.singleCombatant();
+        const int fields = BattleCombatState::changedFields(before, after);
+        const bool onlyCombatant = (!after.hasOrder()) && (!after.hasActive()) && (!after.hasGroups());
+        if((combatant) && (onlyCombatant) && (fields == BattleCombatState::Field_HitPoints))
+            text = tr("Change Hit Points of %1").arg(combatant->getName());
+        else if((combatant) && (onlyCombatant) && (fields == BattleCombatState::Field_Conditions))
+            text = tr("Change Conditions of %1").arg(combatant->getName());
+        else if((combatant) && (onlyCombatant) && (fields == BattleCombatState::Field_Initiative))
+            text = tr("Change Initiative of %1").arg(combatant->getName());
+        else if((combatant) && (onlyCombatant))
+            text = tr("Change %1").arg(combatant->getName());
+        else if((after.changedCombatantCount() == 0) && (!after.hasOrder()) && (!after.hasGroups()) && (after.hasActive()))
+            text = tr("Change Active Combatant");
+        else if((after.changedCombatantCount() == 0) && (!after.hasGroups()) && (after.hasOrder()))
+            text = tr("Reorder Initiative");
+        else if((after.changedCombatantCount() == 0) && (after.hasGroups()))
+            text = tr("Change Group");
+        else
+            text = tr("Change Combat");
+    }
+
+    UndoSupport::push(undoStack, new UndoBattleCombat(_model, before, after, text, !actionText.isEmpty()));
+}
+
+BattleFrame::CombatActionScope::CombatActionScope(BattleFrame* frame, const QString& text) :
+    _frame(frame)
+{
+    if(_frame)
+        _frame->beginCombatAction(text);
+}
+
+BattleFrame::CombatActionScope::~CombatActionScope()
+{
+    if(_frame)
+        _frame->endCombatAction();
+}
+
+void BattleFrame::beginCombatAction(const QString& text)
+{
+    // An action inside another (Roll sorts) is part of the outer one's step
+    if(_combatActionDepth > 0)
+    {
+        ++_combatActionDepth;
+        return;
+    }
+
+    // Earlier changes not yet recorded keep their own name
+    if(_combatCheckPending)
+        commitCombatChange();
+
+    _combatActionDepth = 1;
+    _combatActionText = text;
+}
+
+void BattleFrame::endCombatAction()
+{
+    if((_combatActionDepth <= 0) || (--_combatActionDepth > 0))
+        return;
+
+    // The check records the action's changes under its name, or just forgets the name if nothing changed
+    scheduleCombatCheck();
+    if(!_combatCheckPending)
+        _combatActionText.clear();
+}
+
+void BattleFrame::resetCombatRest()
+{
+    _combatRestModel = _model;
+    _combatRest = BattleCombatState::capture(_model);
+}
+
+void BattleFrame::connectCombatWatch(BattleDialogModelCombatant* combatant)
+{
+    if(!combatant)
+        return;
+
+    // Changes that don't (always) mark the battle as changed
+    connect(combatant, &BattleDialogModelCombatant::conditionsChanged, this, &BattleFrame::scheduleCombatCheck, Qt::UniqueConnection);
+    if(BattleDialogModelMonsterBase* monster = qobject_cast<BattleDialogModelMonsterBase*>(combatant))
+    {
+        connect(monster, &BattleDialogModelMonsterBase::dataChanged, this, &BattleFrame::scheduleCombatCheck, Qt::UniqueConnection);
+        connect(monster, &BattleDialogModelMonsterBase::resourceCountChanged, this, &BattleFrame::scheduleCombatCheck, Qt::UniqueConnection);
+    }
+}
+
+void BattleFrame::syncCombatWidgets()
+{
+    if(!_model)
+        return;
+
+    reorderCombatantWidgets();
+
+    BattleDialogModelCombatant* active = _model->getActiveCombatant();
+    const QList<BattleDialogModelCombatant*> combatants = _model->getCombatantList();
+    for(BattleDialogModelCombatant* combatant : combatants)
+    {
+        if(!combatant)
+            continue;
+
+        CombatantWidget* widget = _combatantWidgets.value(combatant);
+        if(widget)
+            widget->setActive(combatant == active);
+        updateCombatantWidget(combatant);
+        updateCombatantIcon(combatant);
+    }
+
+    QMapIterator<QUuid, QPointer<CombatantGroupWidget>> groupIt(_groupWidgets);
+    while(groupIt.hasNext())
+    {
+        groupIt.next();
+        if(groupIt.value())
+            groupIt.value()->setActive((active) && (active->getGroupId() == groupIt.key()));
+    }
+
+    // The highlight follows the active token, as setActiveCombatant arranges it
+    if(active)
+        connect(active, SIGNAL(objectMoved(BattleDialogModelObject*)), this, SLOT(updateHighlights()), static_cast<Qt::ConnectionType>(Qt::AutoConnection | Qt::UniqueConnection));
+}
+
+void BattleFrame::syncMarkerItems()
+{
+    if((!_model) || (!_scene))
+        return;
+
+    // A marker brought back by undo needs its graphics item again
+    const QList<UndoMarker*> markers = _model->getMarkers();
+    for(UndoMarker* marker : markers)
+    {
+        if((marker) && (!marker->getMarkerItem()))
+            marker->createMarkerItem(_scene, getMarkerFullSize());
+    }
+
+    applyMarkerVisibility();
 }

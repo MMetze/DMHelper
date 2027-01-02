@@ -51,6 +51,7 @@ CharacterImporter::CharacterImporter(QObject *parent) :
     _character(nullptr),
     _characterList(),
     _isCharacter(true),
+    _isUpdate(false),
     _msgBox(nullptr),
     _attributeSetValues(),
     _levelCount(0),
@@ -152,6 +153,15 @@ void CharacterImporter::updateCharacters(QList<Characterv2*> characters)
 void CharacterImporter::campaignChanged()
 {
     _campaign = nullptr;
+}
+
+void CharacterImporter::cancelUpdate()
+{
+    // Drop the queued characters (they may be about to be deleted) and stop the current request;
+    // the aborted reply finishes the import through replyFinished -> finishImport -> deleteLater
+    _characterList.clear();
+    if(_reply)
+        _reply->abort();
 }
 
 void CharacterImporter::scanStats(QJsonArray statsArray, QJsonArray bonusStatsArray, QJsonArray overrideStatsArray, Characterv2& character)
@@ -662,6 +672,13 @@ bool CharacterImporter::interpretReply(QNetworkReply* reply)
     }
 
 #ifndef IMPORTER_LOCAL_TEST
+    if(reply->error() == QNetworkReply::OperationCanceledError)
+    {
+        // Cancelled on purpose (Cancel button, or the update was stopped): not an error to report
+        qDebug() << "[CharacterImporter] Request cancelled";
+        return false;
+    }
+
     if(reply->error() != QNetworkReply::NoError)
     {
         DMHMessageBox::critical(nullptr, QString("Character Import Error"), QString("An error occured connecting to Dnd Beyond:") + QChar::LineFeed + reply->errorString() + QChar::LineFeed + QChar::LineFeed + QString("This is a common error if DMHelper cannot access the character. Please check if the character privacy for this character is set to is 'Public'"));
@@ -691,6 +708,12 @@ bool CharacterImporter::interpretReply(QNetworkReply* reply)
 
     QJsonObject rootObject = doc.object();
     qDebug() << "[CharacterImporter] Reply from DnD Beyond received, parsing character: " << rootObject["name"].toString();
+
+    if((_isUpdate) && (!_character))
+    {
+        qDebug() << "[CharacterImporter] Character deleted during its update, reply ignored";
+        return false;
+    }
 
     bool isUpdate = _character != nullptr;
     if(!isUpdate)
@@ -1393,6 +1416,7 @@ void CharacterImporter::startImport(QString characterId)
 
     if((!_character) && (!_characterList.isEmpty()))
         _character = _characterList.takeFirst();
+    _isUpdate = (_character != nullptr);
 
     QString messageStr;
     if(_character)
@@ -1462,10 +1486,20 @@ void CharacterImporter::replyFinished(QNetworkReply *reply)
 void CharacterImporter::imageReplyFinished(QNetworkReply *reply)
 {
     _reply = nullptr;
-    interpretImageReply(reply);
+    const bool cancelled = (reply) && (reply->error() == QNetworkReply::OperationCanceledError);
+    if(!cancelled)
+        interpretImageReply(reply);
 
-    _character->endBatchChanges();
-    emit characterImported(_character->getID());
+    // Route the next request (the next character in an Update All) back to the character parser
+    disconnect(_manager, &QNetworkAccessManager::finished, this, &CharacterImporter::imageReplyFinished);
+    connect(_manager, &QNetworkAccessManager::finished, this, &CharacterImporter::replyFinished);
+
+    if(_character)
+    {
+        _character->endBatchChanges();
+        if(!cancelled)
+            emit characterImported(_character->getID());
+    }
 
     finishImport();
 }

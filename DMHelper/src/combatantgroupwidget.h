@@ -4,6 +4,7 @@
 #include <QFrame>
 #include <QUuid>
 #include <QList>
+#include <QPointer>
 
 namespace Ui {
 class CombatantGroupWidget;
@@ -37,6 +38,9 @@ public:
     void setActive(bool active);
     bool isActive() const { return _active; }
 
+    // Rule sets without initiative (e.g. Daggerheart) don't show the group's initiative
+    void setInitiativeVisible(bool visible);
+
     void updateMasterCheckboxes();
 
 signals:
@@ -60,7 +64,7 @@ private slots:
 private:
     Ui::CombatantGroupWidget *ui;
     BattleDialogModelCombatantGroup* _group;
-    QList<CombatantWidget*> _memberWidgets;
+    QList<QPointer<CombatantWidget>> _memberWidgets;
     bool _updatingCheckboxes;
     bool _active = false;
 };

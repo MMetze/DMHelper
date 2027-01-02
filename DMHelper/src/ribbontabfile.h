@@ -18,7 +18,11 @@ public:
 
     QMenu* getMRUMenu() const;
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
+public slots:
+    // Reference is only shown when the campaign's ruleset has a quick reference
+    void setReferenceVisible(bool visible);
+    // DM Screen is only shown when the campaign's ruleset has a DM Screen
+    void setScreenVisible(bool visible);
 
 signals:
     void newClicked();
@@ -26,6 +30,15 @@ signals:
     void saveClicked();
     void saveAsClicked();
     void closeClicked();
+
+    // General tools
+    void bestiaryClicked();
+    void spellbookClicked();
+    void soundboardClicked();
+    void screenClicked();
+    void tablesClicked();
+    void referenceClicked();
+    void mapManagerClicked();
 
     void userGuideClicked();
     void gettingStartedClicked();

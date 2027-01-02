@@ -1,0 +1,339 @@
+source_file,discovery_category,registered_local_source,indexed_definitions,source_location
+aboutdialog.cpp,Application and supporting infrastructure,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/aboutdialog.cpp
+attack.cpp,Application and supporting infrastructure,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/attack.cpp
+audiofactory.cpp,"Campaign, content, audio",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiofactory.cpp
+audioplaybackframe.cpp,"Campaign, content, audio",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audioplaybackframe.cpp
+audiotrack.cpp,"Campaign, content, audio",True,17,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiotrack.cpp
+audiotrackedit.cpp,"Campaign, content, audio",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiotrackedit.cpp
+audiotrackfile.cpp,"Campaign, content, audio",True,19,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiotrackfile.cpp
+audiotracksyrinscape.cpp,"Campaign, content, audio",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiotracksyrinscape.cpp
+audiotracksyrinscapeonline.cpp,"Campaign, content, audio",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiotracksyrinscapeonline.cpp
+audiotrackurl.cpp,"Campaign, content, audio",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiotrackurl.cpp
+audiotrackyoutube.cpp,"Campaign, content, audio",True,25,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/audiotrackyoutube.cpp
+basicdate.cpp,"Rules, libraries, tools",True,20,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/basicdate.cpp
+basicdateserver.cpp,"Rules, libraries, tools",True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/basicdateserver.cpp
+battlecombatantwidget.cpp,Combat and initiative,True,19,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battlecombatantwidget.cpp
+battledialogeffectsettings.cpp,Combat and initiative,True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeffectsettings.cpp
+battledialogeffectsettingsbase.cpp,Combat and initiative,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeffectsettingsbase.cpp
+battledialogeffectsettingsfire.cpp,Combat and initiative,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeffectsettingsfire.cpp
+battledialogeffectsettingslight.cpp,Combat and initiative,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeffectsettingslight.cpp
+battledialogeffectsettingsobjectvideo.cpp,Combat and initiative,True,25,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeffectsettingsobjectvideo.cpp
+battledialogeffectsettingssmoke.cpp,Combat and initiative,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeffectsettingssmoke.cpp
+battledialogeffectsettingssparks.cpp,Combat and initiative,True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeffectsettingssparks.cpp
+battledialogevent.cpp,Combat and initiative,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogevent.cpp
+battledialogeventdamage.cpp,Combat and initiative,True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeventdamage.cpp
+battledialogeventnewround.cpp,Combat and initiative,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeventnewround.cpp
+battledialogeventresetresources.cpp,Combat and initiative,True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogeventresetresources.cpp
+battledialoggraphicsscene.cpp,Combat and initiative,True,67,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialoggraphicsscene.cpp
+battledialoggraphicsscenemousehandler.cpp,Combat and initiative,True,60,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialoggraphicsscenemousehandler.cpp
+battledialoggraphicsview.cpp,Combat and initiative,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialoggraphicsview.cpp
+battledialoglogger.cpp,Combat and initiative,True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialoglogger.cpp
+battledialoglogview.cpp,Combat and initiative,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialoglogview.cpp
+battledialogmodel.cpp,Combat and initiative,True,80,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodel.cpp
+battledialogmodelcharacter.cpp,Combat and initiative,True,34,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelcharacter.cpp
+battledialogmodelcombatant.cpp,Combat and initiative,True,45,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelcombatant.cpp
+battledialogmodelcombatantgroup.cpp,Combat and initiative,True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelcombatantgroup.cpp
+battledialogmodeleffect.cpp,Combat and initiative,True,42,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffect.cpp
+battledialogmodeleffectcone.cpp,Combat and initiative,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectcone.cpp
+battledialogmodeleffectcube.cpp,Combat and initiative,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectcube.cpp
+battledialogmodeleffectfactory.cpp,Combat and initiative,True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectfactory.cpp
+battledialogmodeleffectfire.cpp,Combat and initiative,True,19,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectfire.cpp
+battledialogmodeleffectlight.cpp,Combat and initiative,True,19,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectlight.cpp
+battledialogmodeleffectline.cpp,Combat and initiative,True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectline.cpp
+battledialogmodeleffectobject.cpp,Combat and initiative,True,25,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectobject.cpp
+battledialogmodeleffectobjectvideo.cpp,Combat and initiative,True,26,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectobjectvideo.cpp
+battledialogmodeleffectradius.cpp,Combat and initiative,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectradius.cpp
+battledialogmodeleffectshape.cpp,Combat and initiative,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectshape.cpp
+battledialogmodeleffectsmoke.cpp,Combat and initiative,True,23,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectsmoke.cpp
+battledialogmodeleffectsparks.cpp,Combat and initiative,True,27,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodeleffectsparks.cpp
+battledialogmodelinitiativeevent.cpp,Combat and initiative,True,28,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelinitiativeevent.cpp
+battledialogmodelmonsterbase.cpp,Combat and initiative,True,24,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelmonsterbase.cpp
+battledialogmodelmonsterclass.cpp,Combat and initiative,True,28,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelmonsterclass.cpp
+battledialogmodelmonstercombatant.cpp,Combat and initiative,True,28,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelmonstercombatant.cpp
+battledialogmodelobject.cpp,Combat and initiative,True,20,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battledialogmodelobject.cpp
+battleframe.cpp,Combat and initiative,True,268,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battleframe.cpp
+battleframemapdrawer.cpp,Combat and initiative,True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battleframemapdrawer.cpp
+battleframestate.cpp,Combat and initiative,True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battleframestate.cpp
+battleframestatemachine.cpp,Combat and initiative,True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battleframestatemachine.cpp
+battletokenhealthbar.cpp,Combat and initiative,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/battletokenhealthbar.cpp
+bestiary.cpp,"Rules, libraries, tools",True,51,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/bestiary.cpp
+bestiaryexportdialog.cpp,"Rules, libraries, tools",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/bestiaryexportdialog.cpp
+bestiaryfindtokendialog.cpp,"Rules, libraries, tools",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/bestiaryfindtokendialog.cpp
+bestiarypopulatetokensdialog.cpp,"Rules, libraries, tools",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/bestiarypopulatetokensdialog.cpp
+bestiarytemplatedialog.cpp,"Rules, libraries, tools",True,37,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/bestiarytemplatedialog.cpp
+camerarect.cpp,"Maps, layers, rendering",True,26,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/camerarect.cpp
+camerascene.cpp,"Maps, layers, rendering",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/camerascene.cpp
+campaign.cpp,"Campaign, content, audio",True,56,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaign.cpp
+campaignexporter.cpp,"Campaign, content, audio",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaignexporter.cpp
+campaignnotesdialog.cpp,"Campaign, content, audio",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaignnotesdialog.cpp
+campaignobjectbase.cpp,"Campaign, content, audio",True,43,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaignobjectbase.cpp
+campaignobjectfactory.cpp,"Campaign, content, audio",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaignobjectfactory.cpp
+campaignobjectframe.cpp,"Campaign, content, audio",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaignobjectframe.cpp
+campaignobjectframestack.cpp,"Campaign, content, audio",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaignobjectframestack.cpp
+campaigntree.cpp,"Campaign, content, audio",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaigntree.cpp
+campaigntreeactivestack.cpp,"Campaign, content, audio",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaigntreeactivestack.cpp
+campaigntreeitem.cpp,"Campaign, content, audio",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaigntreeitem.cpp
+campaigntreemodel.cpp,"Campaign, content, audio",True,32,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/campaigntreemodel.cpp
+character.cpp,"Rules, libraries, tools",True,58,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/character.cpp
+characterframe.cpp,"Rules, libraries, tools",False,40,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterframe.cpp
+characterimportdialog.cpp,"Rules, libraries, tools",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterimportdialog.cpp
+characterimporter.cpp,"Rules, libraries, tools",True,30,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterimporter.cpp
+characterimportheroforge.cpp,"Rules, libraries, tools",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterimportheroforge.cpp
+characterimportheroforgedata.cpp,"Rules, libraries, tools",True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterimportheroforgedata.cpp
+characterimportheroforgedialog.cpp,"Rules, libraries, tools",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterimportheroforgedialog.cpp
+charactertemplateframe.cpp,"Rules, libraries, tools",True,33,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/charactertemplateframe.cpp
+characterv2.cpp,"Rules, libraries, tools",True,46,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterv2.cpp
+characterv2converter.cpp,"Rules, libraries, tools",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/characterv2converter.cpp
+clockframe.cpp,"Rules, libraries, tools",True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/clockframe.cpp
+colorpushbutton.cpp,Application and supporting infrastructure,True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/colorpushbutton.cpp
+combatant.cpp,"Rules, libraries, tools",True,43,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatant.cpp
+combatantdialog.cpp,"Rules, libraries, tools",True,30,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantdialog.cpp
+combatantfactory.cpp,"Rules, libraries, tools",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantfactory.cpp
+combatantgroupwidget.cpp,Combat and initiative,True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantgroupwidget.cpp
+combatantreference.cpp,"Rules, libraries, tools",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantreference.cpp
+combatantrolloverframe.cpp,"Rules, libraries, tools",True,19,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantrolloverframe.cpp
+combatantselectdialog.cpp,"Rules, libraries, tools",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantselectdialog.cpp
+combatanttemplateadapter.cpp,"Rules, libraries, tools",True,39,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatanttemplateadapter.cpp
+combatanttemplateframe.cpp,"Rules, libraries, tools",True,32,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatanttemplateframe.cpp
+combatantwidget.cpp,Combat and initiative,True,25,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantwidget.cpp
+combatantwidgetbase.cpp,Combat and initiative,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/combatantwidgetbase.cpp
+complicationdata.cpp,Application and supporting infrastructure,True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/complicationdata.cpp
+conditions.cpp,"Rules, libraries, tools",True,27,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/conditions.cpp
+conditionseditdialog.cpp,"Rules, libraries, tools",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/conditionseditdialog.cpp
+configurelockedgriddialog.cpp,"Maps, layers, rendering",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/configurelockedgriddialog.cpp
+countdownframe.cpp,"Rules, libraries, tools",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/countdownframe.cpp
+countdownsubframe.cpp,"Rules, libraries, tools",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/countdownsubframe.cpp
+customtable.cpp,"Rules, libraries, tools",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/customtable.cpp
+customtableentry.cpp,"Rules, libraries, tools",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/customtableentry.cpp
+customtableframe.cpp,"Rules, libraries, tools",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/customtableframe.cpp
+dice.cpp,"Rules, libraries, tools",True,26,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dice.cpp
+dicerolldialog.cpp,"Rules, libraries, tools",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dicerolldialog.cpp
+dicerolldialogcombatants.cpp,"Rules, libraries, tools",True,26,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dicerolldialogcombatants.cpp
+dicerollframe.cpp,"Rules, libraries, tools",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dicerollframe.cpp
+discordposter.cpp,Application and supporting infrastructure,True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/discordposter.cpp
+dmh_opengl.cpp,Application and supporting infrastructure,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmh_opengl.cpp
+dmh_vlc.cpp,Application and supporting infrastructure,True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmh_vlc.cpp
+dmhcache.cpp,Application and supporting infrastructure,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmhcache.cpp
+dmhcrashhandler.cpp,Application and supporting infrastructure,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmhcrashhandler.cpp
+dmhelperribbon.cpp,Application and supporting infrastructure,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmhelperribbon.cpp
+dmhfilereader.cpp,Application and supporting infrastructure,True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmhfilereader.cpp
+dmhlogger.cpp,Application and supporting infrastructure,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmhlogger.cpp
+dmhmessagebox.cpp,Application and supporting infrastructure,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmhmessagebox.cpp
+dmhwaitingdialog.cpp,Application and supporting infrastructure,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmhwaitingdialog.cpp
+dmscreentabwidget.cpp,Application and supporting infrastructure,True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/dmscreentabwidget.cpp
+emptycampaignframe.cpp,Application and supporting infrastructure,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/emptycampaignframe.cpp
+encounterbattle.cpp,Combat and initiative,True,20,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/encounterbattle.cpp
+encounterfactory.cpp,"Campaign, content, audio",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/encounterfactory.cpp
+encountertext.cpp,"Campaign, content, audio",True,34,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/encountertext.cpp
+encountertextedit.cpp,"Campaign, content, audio",True,62,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/encountertextedit.cpp
+encountertextlinked.cpp,"Campaign, content, audio",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/encountertextlinked.cpp
+equipmentserver.cpp,"Rules, libraries, tools",True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/equipmentserver.cpp
+expertisedialog.cpp,"Rules, libraries, tools",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/expertisedialog.cpp
+exportdialog.cpp,"Campaign, content, audio",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/exportdialog.cpp
+exportworker.cpp,"Campaign, content, audio",True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/exportworker.cpp
+fearframe.cpp,"Rules, libraries, tools",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/fearframe.cpp
+fowgraphicsitem.cpp,"Maps, layers, rendering",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/fowgraphicsitem.cpp
+globalsearch.cpp,"Rules, libraries, tools",True,1,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/globalsearch.cpp
+globalsearchframe.cpp,"Rules, libraries, tools",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/globalsearchframe.cpp
+grid.cpp,"Maps, layers, rendering",True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/grid.cpp
+gridconfig.cpp,"Maps, layers, rendering",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/gridconfig.cpp
+gridsizer.cpp,"Maps, layers, rendering",True,17,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/gridsizer.cpp
+helpdialog.cpp,Application and supporting infrastructure,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/helpdialog.cpp
+initiativeeventwidget.cpp,Combat and initiative,True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/initiativeeventwidget.cpp
+initiativelistcombatantwidget.cpp,Combat and initiative,True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/initiativelistcombatantwidget.cpp
+initiativelistdialog.cpp,Combat and initiative,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/initiativelistdialog.cpp
+intfieldkeyhandler.cpp,"Rules, libraries, tools",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/intfieldkeyhandler.cpp
+itemselectdialog.cpp,Application and supporting infrastructure,True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/itemselectdialog.cpp
+layer.cpp,"Maps, layers, rendering",True,41,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layer.cpp
+layerblank.cpp,"Maps, layers, rendering",True,30,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerblank.cpp
+layerdraw.cpp,"Maps, layers, rendering",True,40,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerdraw.cpp
+layerdrawengine.cpp,"Maps, layers, rendering",True,20,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerdrawengine.cpp
+layerdrawobject.cpp,"Maps, layers, rendering",True,66,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerdrawobject.cpp
+layerdrawshape.cpp,"Maps, layers, rendering",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerdrawshape.cpp
+layerdrawstate.cpp,"Maps, layers, rendering",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerdrawstate.cpp
+layerdrawtooldialog.cpp,"Maps, layers, rendering",True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerdrawtooldialog.cpp
+layereffect.cpp,"Maps, layers, rendering",True,43,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layereffect.cpp
+layereffectsettings.cpp,"Maps, layers, rendering",True,26,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layereffectsettings.cpp
+layerfow.cpp,"Maps, layers, rendering",True,50,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerfow.cpp
+layerfowsettings.cpp,"Maps, layers, rendering",True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerfowsettings.cpp
+layerframe.cpp,"Maps, layers, rendering",True,42,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerframe.cpp
+layergrid.cpp,"Maps, layers, rendering",True,34,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layergrid.cpp
+layerimage.cpp,"Maps, layers, rendering",True,37,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerimage.cpp
+layerparticle.cpp,"Maps, layers, rendering",True,46,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerparticle.cpp
+layerparticlesettings.cpp,"Maps, layers, rendering",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerparticlesettings.cpp
+layerreference.cpp,"Maps, layers, rendering",True,40,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerreference.cpp
+layerscene.cpp,"Maps, layers, rendering",True,61,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerscene.cpp
+layerseditdialog.cpp,"Maps, layers, rendering",True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layerseditdialog.cpp
+layertokens.cpp,"Maps, layers, rendering",True,89,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layertokens.cpp
+layertokensdarkeneffect.cpp,"Maps, layers, rendering",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layertokensdarkeneffect.cpp
+layervideo.cpp,"Maps, layers, rendering",True,44,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layervideo.cpp
+layervideoeffect.cpp,"Maps, layers, rendering",True,19,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layervideoeffect.cpp
+layervideoeffectsettings.cpp,"Maps, layers, rendering",True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/layervideoeffectsettings.cpp
+legaldialog.cpp,Application and supporting infrastructure,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/legaldialog.cpp
+main.cpp,Application and supporting infrastructure,True,1,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/main.cpp
+mainwindow.cpp,Application and supporting infrastructure,True,117,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mainwindow.cpp
+map.cpp,"Maps, layers, rendering",True,77,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/map.cpp
+mapblankdialog.cpp,"Maps, layers, rendering",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapblankdialog.cpp
+mapcolorizedialog.cpp,"Maps, layers, rendering",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapcolorizedialog.cpp
+mapcolorizefilter.cpp,"Maps, layers, rendering",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapcolorizefilter.cpp
+mapcontent.cpp,"Maps, layers, rendering",True,104,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapcontent.cpp
+mapfactory.cpp,"Maps, layers, rendering",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapfactory.cpp
+mapframe.cpp,"Maps, layers, rendering",True,108,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapframe.cpp
+mapframescene.cpp,"Maps, layers, rendering",True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapframescene.cpp
+mapmanagerdialog.cpp,"Maps, layers, rendering",True,56,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapmanagerdialog.cpp
+mapmarkerdialog.cpp,"Maps, layers, rendering",True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapmarkerdialog.cpp
+mapmarkergraphicsitem.cpp,"Maps, layers, rendering",True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapmarkergraphicsitem.cpp
+mappartyiconitem.cpp,"Maps, layers, rendering",True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mappartyiconitem.cpp
+mapselectdialog.cpp,"Maps, layers, rendering",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapselectdialog.cpp
+mapvideothumbnailgrabber.cpp,"Maps, layers, rendering",False,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mapvideothumbnailgrabber.cpp
+monster.cpp,"Rules, libraries, tools",True,32,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monster.cpp
+monsteraction.cpp,"Rules, libraries, tools",True,17,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monsteraction.cpp
+monsteractioneditdialog.cpp,"Rules, libraries, tools",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monsteractioneditdialog.cpp
+monsteractionframe.cpp,"Rules, libraries, tools",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monsteractionframe.cpp
+monsterclass.cpp,"Rules, libraries, tools",True,105,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monsterclass.cpp
+monsterclassv2.cpp,"Rules, libraries, tools",True,38,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monsterclassv2.cpp
+monsterclassv2converter.cpp,"Rules, libraries, tools",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monsterclassv2converter.cpp
+monsterfactory.cpp,"Rules, libraries, tools",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/monsterfactory.cpp
+movementmodehelper.cpp,"Maps, layers, rendering",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/movementmodehelper.cpp
+mruaction.cpp,Application and supporting infrastructure,True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mruaction.cpp
+mruhandler.cpp,Application and supporting infrastructure,True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/mruhandler.cpp
+networkcontroller.cpp,Application and supporting infrastructure,True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/networkcontroller.cpp
+newcampaigndialog.cpp,"Campaign, content, audio",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/newcampaigndialog.cpp
+newentrydialog.cpp,"Campaign, content, audio",True,46,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/newentrydialog.cpp
+objectfactory.cpp,Application and supporting infrastructure,True,1,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/objectfactory.cpp
+objectimportdialog.cpp,"Campaign, content, audio",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/objectimportdialog.cpp
+objectimportworker.cpp,"Campaign, content, audio",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/objectimportworker.cpp
+optionsaccessor.cpp,Application and supporting infrastructure,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/optionsaccessor.cpp
+optionscontainer.cpp,Application and supporting infrastructure,True,140,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/optionscontainer.cpp
+optionsdialog.cpp,Application and supporting infrastructure,True,73,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/optionsdialog.cpp
+overlay.cpp,"Maps, layers, rendering",True,25,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/overlay.cpp
+overlaycounter.cpp,"Maps, layers, rendering",True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/overlaycounter.cpp
+overlayfear.cpp,"Maps, layers, rendering",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/overlayfear.cpp
+overlayframe.cpp,"Maps, layers, rendering",True,10,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/overlayframe.cpp
+overlayrenderer.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/overlayrenderer.cpp
+overlayseditdialog.cpp,"Maps, layers, rendering",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/overlayseditdialog.cpp
+overlaytimer.cpp,"Maps, layers, rendering",True,20,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/overlaytimer.cpp
+party.cpp,"Campaign, content, audio",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/party.cpp
+partycharactergridframe.cpp,"Campaign, content, audio",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/partycharactergridframe.cpp
+partyframe.cpp,"Campaign, content, audio",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/partyframe.cpp
+partyframecharacter.cpp,"Campaign, content, audio",True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/partyframecharacter.cpp
+perroundresource.cpp,Combat and initiative,True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/perroundresource.cpp
+placeholder.cpp,Application and supporting infrastructure,True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/placeholder.cpp
+popup.cpp,"Campaign, content, audio",True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/popup.cpp
+popupaudio.cpp,"Campaign, content, audio",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/popupaudio.cpp
+popupspreviewframe.cpp,"Campaign, content, audio",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/popupspreviewframe.cpp
+presentupdatedialog.cpp,Application and supporting infrastructure,True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/presentupdatedialog.cpp
+publishbuttonframe.cpp,"Maps, layers, rendering",True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishbuttonframe.cpp
+publishbuttonproxy.cpp,"Maps, layers, rendering",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishbuttonproxy.cpp
+publishbuttonribbon.cpp,"Maps, layers, rendering",True,23,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishbuttonribbon.cpp
+publishframe.cpp,"Maps, layers, rendering",True,16,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishframe.cpp
+publishglbattlebackground.cpp,"Maps, layers, rendering",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattlebackground.cpp
+publishglbattleeffect.cpp,"Maps, layers, rendering",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleeffect.cpp
+publishglbattleeffectanimated.cpp,"Maps, layers, rendering",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleeffectanimated.cpp
+publishglbattleeffectfire.cpp,"Maps, layers, rendering",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleeffectfire.cpp
+publishglbattleeffectlight.cpp,"Maps, layers, rendering",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleeffectlight.cpp
+publishglbattleeffectsmoke.cpp,"Maps, layers, rendering",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleeffectsmoke.cpp
+publishglbattleeffectsparks.cpp,"Maps, layers, rendering",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleeffectsparks.cpp
+publishglbattleeffectvideo.cpp,"Maps, layers, rendering",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleeffectvideo.cpp
+publishglbattlegrid.cpp,"Maps, layers, rendering",True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattlegrid.cpp
+publishglbattleimagerenderer.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleimagerenderer.cpp
+publishglbattleobject.cpp,"Maps, layers, rendering",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattleobject.cpp
+publishglbattlerenderer.cpp,"Maps, layers, rendering",True,44,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattlerenderer.cpp
+publishglbattletoken.cpp,"Maps, layers, rendering",True,19,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattletoken.cpp
+publishglbattlevideorenderer.cpp,"Maps, layers, rendering",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglbattlevideorenderer.cpp
+publishglframe.cpp,"Maps, layers, rendering",True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglframe.cpp
+publishglimage.cpp,"Maps, layers, rendering",True,28,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglimage.cpp
+publishglimagerenderer.cpp,"Maps, layers, rendering",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglimagerenderer.cpp
+publishglmaprenderer.cpp,"Maps, layers, rendering",True,30,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglmaprenderer.cpp
+publishglobject.cpp,"Maps, layers, rendering",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglobject.cpp
+publishglrect.cpp,"Maps, layers, rendering",True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglrect.cpp
+publishglrenderer.cpp,"Maps, layers, rendering",True,21,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglrenderer.cpp
+publishglscene.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishglscene.cpp
+publishgltextrenderer.cpp,"Maps, layers, rendering",True,31,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishgltextrenderer.cpp
+publishgltokenhighlight.cpp,"Maps, layers, rendering",True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishgltokenhighlight.cpp
+publishgltokenhighlighteffect.cpp,"Maps, layers, rendering",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishgltokenhighlighteffect.cpp
+publishgltokenhighlighthealthbar.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishgltokenhighlighthealthbar.cpp
+publishgltokenhighlightref.cpp,"Maps, layers, rendering",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishgltokenhighlightref.cpp
+publishwindow.cpp,"Maps, layers, rendering",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/publishwindow.cpp
+quickref.cpp,Application and supporting infrastructure,True,42,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/quickref.cpp
+quickrefdatawidget.cpp,Application and supporting infrastructure,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/quickrefdatawidget.cpp
+quickrefframe.cpp,Application and supporting infrastructure,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/quickrefframe.cpp
+randommarketdialog.cpp,"Rules, libraries, tools",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/randommarketdialog.cpp
+ribbonframe.cpp,Application and supporting infrastructure,True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbonframe.cpp
+ribbonframetext.cpp,Application and supporting infrastructure,True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbonframetext.cpp
+ribbonmain.cpp,Application and supporting infrastructure,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbonmain.cpp
+ribbontabaudio.cpp,Application and supporting infrastructure,True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabaudio.cpp
+ribbontabbattle.cpp,Application and supporting infrastructure,True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabbattle.cpp
+ribbontabbattlemap.cpp,Application and supporting infrastructure,True,23,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabbattlemap.cpp
+ribbontabbattleview.cpp,Application and supporting infrastructure,True,26,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabbattleview.cpp
+ribbontabcampaign.cpp,Application and supporting infrastructure,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabcampaign.cpp
+ribbontabfile.cpp,Application and supporting infrastructure,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabfile.cpp
+ribbontabmap.cpp,Application and supporting infrastructure,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabmap.cpp
+ribbontabtext.cpp,Application and supporting infrastructure,True,20,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabtext.cpp
+ribbontabtools.cpp,Application and supporting infrastructure,True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabtools.cpp
+ribbontabworldmap.cpp,Application and supporting infrastructure,True,20,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ribbontabworldmap.cpp
+rulefactory.cpp,"Rules, libraries, tools",True,17,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/rulefactory.cpp
+rulehealth.cpp,Combat and initiative,True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/rulehealth.cpp
+rulehealth5e.cpp,Combat and initiative,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/rulehealth5e.cpp
+rulehealthdaggerheart.cpp,Combat and initiative,True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/rulehealthdaggerheart.cpp
+ruleinitiative.cpp,Combat and initiative,True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ruleinitiative.cpp
+ruleinitiative2e.cpp,Combat and initiative,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ruleinitiative2e.cpp
+ruleinitiative5e.cpp,Combat and initiative,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ruleinitiative5e.cpp
+ruleinitiativegroup.cpp,Combat and initiative,True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ruleinitiativegroup.cpp
+ruleinitiativegroupmonsters.cpp,Combat and initiative,True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ruleinitiativegroupmonsters.cpp
+ruleinitiativenone.cpp,Combat and initiative,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ruleinitiativenone.cpp
+ruleset.cpp,"Rules, libraries, tools",True,68,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/ruleset.cpp
+scaledpixmap.cpp,Application and supporting infrastructure,True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/scaledpixmap.cpp
+selectcombatantdialog.cpp,Application and supporting infrastructure,True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/selectcombatantdialog.cpp
+selectitemdialog.cpp,Application and supporting infrastructure,True,5,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/selectitemdialog.cpp
+selectstringdialog.cpp,Application and supporting infrastructure,True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/selectstringdialog.cpp
+selectzoom.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/selectzoom.cpp
+smoketestrunner.cpp,Application and supporting infrastructure,True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/smoketestrunner.cpp
+soundboardframe.cpp,"Campaign, content, audio",True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/soundboardframe.cpp
+soundboardgroup.cpp,"Campaign, content, audio",True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/soundboardgroup.cpp
+soundboardgroupframe.cpp,"Campaign, content, audio",True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/soundboardgroupframe.cpp
+soundboardtrack.cpp,"Campaign, content, audio",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/soundboardtrack.cpp
+soundboardtrackframe.cpp,"Campaign, content, audio",True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/soundboardtrackframe.cpp
+spell.cpp,"Rules, libraries, tools",True,54,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spell.cpp
+spellbook.cpp,"Rules, libraries, tools",True,39,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spellbook.cpp
+spellbookfactory.cpp,"Rules, libraries, tools",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spellbookfactory.cpp
+spellbooktemplatedialog.cpp,"Rules, libraries, tools",True,28,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spellbooktemplatedialog.cpp
+spellslotlevelbutton.cpp,"Rules, libraries, tools",True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spellslotlevelbutton.cpp
+spellslotradiobutton.cpp,"Rules, libraries, tools",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spellslotradiobutton.cpp
+spellv2.cpp,"Rules, libraries, tools",True,55,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spellv2.cpp
+spellv2converter.cpp,"Rules, libraries, tools",True,2,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/spellv2converter.cpp
+templatefactory.cpp,"Rules, libraries, tools",True,25,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/templatefactory.cpp
+templatefieldformat.cpp,"Rules, libraries, tools",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/templatefieldformat.cpp
+templateframe.cpp,"Rules, libraries, tools",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/templateframe.cpp
+templateobject.cpp,"Rules, libraries, tools",True,40,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/templateobject.cpp
+templateobjectnotifier.cpp,"Rules, libraries, tools",True,1,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/templateobjectnotifier.cpp
+templateresourcelayout.cpp,"Rules, libraries, tools",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/templateresourcelayout.cpp
+textbrowsermargins.cpp,"Campaign, content, audio",True,6,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/textbrowsermargins.cpp
+texteditformatterframe.cpp,"Campaign, content, audio",True,13,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/texteditformatterframe.cpp
+texteditmargins.cpp,"Campaign, content, audio",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/texteditmargins.cpp
+textpublishdialog.cpp,"Campaign, content, audio",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/textpublishdialog.cpp
+texttranslatedialog.cpp,"Campaign, content, audio",True,11,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/texttranslatedialog.cpp
+timeanddateframe.cpp,Application and supporting infrastructure,True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/timeanddateframe.cpp
+tokeneditdialog.cpp,"Rules, libraries, tools",True,18,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/tokeneditdialog.cpp
+tokeneditor.cpp,"Rules, libraries, tools",True,58,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/tokeneditor.cpp
+undodrawaddobject.cpp,"Maps, layers, rendering",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undodrawaddobject.cpp
+undofowbase.cpp,"Maps, layers, rendering",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undofowbase.cpp
+undofowfill.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undofowfill.cpp
+undofowpath.cpp,"Maps, layers, rendering",True,9,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undofowpath.cpp
+undofowpoint.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undofowpoint.cpp
+undofowpolygon.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undofowpolygon.cpp
+undofowshape.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undofowshape.cpp
+undomarker.cpp,"Maps, layers, rendering",True,15,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/undomarker.cpp
+unselectedellipse.cpp,"Maps, layers, rendering",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/unselectedellipse.cpp
+unselectedpixmap.cpp,"Maps, layers, rendering",True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/unselectedpixmap.cpp
+unselectedpolygon.cpp,"Maps, layers, rendering",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/unselectedpolygon.cpp
+unselectedrect.cpp,"Maps, layers, rendering",True,3,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/unselectedrect.cpp
+updatechecker.cpp,Application and supporting infrastructure,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/updatechecker.cpp
+videoplayer.cpp,"Maps, layers, rendering",True,47,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/videoplayer.cpp
+videoplayergl.cpp,"Maps, layers, rendering",True,8,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/videoplayergl.cpp
+videoplayerglplayer.cpp,"Maps, layers, rendering",True,33,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/videoplayerglplayer.cpp
+videoplayerglscreenshot.cpp,"Maps, layers, rendering",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/videoplayerglscreenshot.cpp
+videoplayerglvideo.cpp,"Maps, layers, rendering",True,12,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/videoplayerglvideo.cpp
+videoplayerscreenshot.cpp,"Maps, layers, rendering",True,4,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/videoplayerscreenshot.cpp
+welcomeframe.cpp,Application and supporting infrastructure,True,14,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/welcomeframe.cpp
+whatsnewdialog.cpp,Application and supporting infrastructure,True,7,C:/Users/turne/Documents/GitHub/DMHelper/DMHelper/src/whatsnewdialog.cpp

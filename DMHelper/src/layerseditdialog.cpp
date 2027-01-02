@@ -16,6 +16,11 @@
 #include "ribbonframe.h"
 #include "publishglrenderer.h"
 #include "mapblankdialog.h"
+#include "undosupport.h"
+#include "undobattle.h"
+#include "battledialogmodelcombatant.h"
+#include "battledialogmodeleffect.h"
+#include <QUndoStack>
 #include <QImageReader>
 #include <QVBoxLayout>
 #include <QInputDialog>
@@ -32,7 +37,10 @@ LayersEditDialog::LayersEditDialog(LayerScene& scene, BattleDialogModel* model, 
     ui(new Ui::LayersEditDialog),
     _layerLayout(nullptr),
     _scene(scene),
-    _model(model)
+    _model(model),
+    _undoStack(),
+    _propertyRest(),
+    _propertyCheckPending(false)
 {
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
@@ -49,7 +57,20 @@ LayersEditDialog::LayersEditDialog(LayerScene& scene, BattleDialogModel* model, 
 
 LayersEditDialog::~LayersEditDialog()
 {
+    // A change still waiting for its check is recorded before the dialog goes
+    commitPropertyChanges();
     delete ui;
+}
+
+void LayersEditDialog::setUndoStack(QUndoStack* undoStack)
+{
+    _undoStack = undoStack;
+}
+
+void LayersEditDialog::done(int result)
+{
+    commitPropertyChanges();
+    QDialog::done(result);
 }
 
 void LayersEditDialog::selectFrame(LayerFrame* frame)
@@ -85,20 +106,35 @@ void LayersEditDialog::selectFrame(LayerFrame* frame)
 
 void LayersEditDialog::moveUp()
 {
-    int currentSelected = _scene.getSelectedLayerIndex();
-    _scene.moveLayer(currentSelected, currentSelected + 1);
-    resetLayout();
+    moveSelectedLayer(1);
 }
 
 void LayersEditDialog::moveDown()
 {
-    int currentSelected = _scene.getSelectedLayerIndex();
-    _scene.moveLayer(currentSelected, currentSelected - 1);
+    moveSelectedLayer(-1);
+}
+
+void LayersEditDialog::moveSelectedLayer(int offset)
+{
+    commitPropertyChanges();
+
+    const int fromIndex = _scene.getSelectedLayerIndex();
+    const int toIndex = fromIndex + offset;
+    Layer* layer = _scene.layerAt(fromIndex);
+    if((!layer) || (toIndex < 0) || (toIndex >= _scene.layerCount()))
+        return;
+
+    _scene.moveLayer(fromIndex, toIndex);
+    if(_undoStack)
+        UndoSupport::push(_undoStack, new UndoLayerOrder(&_scene, layer, fromIndex, toIndex));
+
     resetLayout();
 }
 
 void LayersEditDialog::addLayer()
 {
+    commitPropertyChanges();
+
     QStringList items;
     items << tr("Image") << tr("Video") << tr("Effect Video") << tr("FoW");
     if(_model)
@@ -185,19 +221,130 @@ void LayersEditDialog::addLayer()
     }
 
     _scene.appendLayer(newLayer);
+    if(_undoStack)
+        UndoSupport::push(_undoStack, new UndoLayerAttach(&_scene, newLayer, UndoLayerAttach::Mode_Add));
+
     resetLayout();
 }
 
 void LayersEditDialog::removeLayer()
 {
-    // Ask the user to confirm the deletion of the layer
-    QMessageBox::StandardButton reply = DMHMessageBox::question(this, tr("Remove Layer"), tr("Are you sure you want to remove the selected layer?"), QMessageBox::Yes|QMessageBox::No);
-    if(reply != QMessageBox::Yes)
+    commitPropertyChanges();
+
+    const int currentSelected = _scene.getSelectedLayerIndex();
+    Layer* layer = _scene.layerAt(currentSelected);
+    if(!layer)
         return;
 
-    int currentSelected = _scene.getSelectedLayerIndex();
-    _scene.removeLayer(currentSelected);
+    // The tokens and effects on a token layer go with it
+    QList<BattleDialogModelObject*> objects;
+    LayerTokens* tokenLayer = dynamic_cast<LayerTokens*>(layer);
+    if(tokenLayer)
+    {
+        const QList<BattleDialogModelCombatant*> combatants = tokenLayer->getCombatants();
+        for(BattleDialogModelCombatant* combatant : combatants)
+        {
+            if(combatant)
+                objects.append(combatant);
+        }
+
+        const QList<BattleDialogModelEffect*> effects = tokenLayer->getEffects();
+        for(BattleDialogModelEffect* effect : effects)
+        {
+            if(effect)
+                objects.append(effect);
+        }
+    }
+
+    // Removing can be undone, so only a layer that takes tokens with it is confirmed first (as for campaign entries
+    // with entries below them); without an undo history every removal is confirmed
+    if((!_undoStack) || (!objects.isEmpty()))
+    {
+        QMessageBox::StandardButton reply = DMHMessageBox::question(this, tr("Remove Layer"), tr("Are you sure you want to remove the selected layer?"), QMessageBox::Yes|QMessageBox::No);
+        if(reply != QMessageBox::Yes)
+            return;
+    }
+
+    if(!_undoStack)
+    {
+        _scene.removeLayer(currentSelected);
+    }
+    else if((!objects.isEmpty()) && (_model))
+    {
+        // One step: the tokens leave their layer first (so they come back to it), then the layer goes
+        QUndoCommand* removal = new QUndoCommand(tr("Remove Layer %1").arg(layer->getName()));
+        new UndoBattleObjects(_model, objects, UndoBattleObjects::Mode_Remove, removal);
+        new UndoLayerAttach(&_scene, layer, UndoLayerAttach::Mode_Remove, removal);
+        UndoSupport::push(_undoStack, removal);
+    }
+    else
+    {
+        UndoSupport::push(_undoStack, new UndoLayerAttach(&_scene, layer, UndoLayerAttach::Mode_Remove));
+    }
+
     resetLayout();
+}
+
+void LayersEditDialog::editLayerSettings(LayerFrame* frame)
+{
+    if(!frame)
+        return;
+
+    commitPropertyChanges();
+
+    Layer& layer = frame->getLayer();
+    const QVariantMap before = layer.getSettingsState();
+    layer.editSettings();
+    const QVariantMap after = layer.getSettingsState();
+
+    if((_undoStack) && (before != after))
+        UndoSupport::push(_undoStack, new UndoLayerSettings(&layer, before, after));
+
+    // What the settings changed besides them (an image's size, for example) is not a property change of its own
+    resetPropertyRest();
+    updateRenderer();
+}
+
+void LayersEditDialog::schedulePropertyCheck()
+{
+    if(_propertyCheckPending)
+        return;
+
+    // Queued, so that a change that touches several layers (linked visibility) is one step
+    _propertyCheckPending = true;
+    QMetaObject::invokeMethod(this, &LayersEditDialog::commitPropertyChanges, Qt::QueuedConnection);
+}
+
+void LayersEditDialog::commitPropertyChanges()
+{
+    _propertyCheckPending = false;
+
+    QList<UndoLayerProperties::Change> changes;
+    for(const LayerRest& rest : std::as_const(_propertyRest))
+    {
+        if((!rest.layer) || (_scene.getLayerIndex(rest.layer) < 0))
+            continue;
+
+        const LayerProperties now = LayerProperties::capture(*rest.layer);
+        if(now != rest.properties)
+            changes.append({rest.layer, rest.properties, now});
+    }
+
+    resetPropertyRest();
+
+    if((!changes.isEmpty()) && (_undoStack))
+        UndoSupport::push(_undoStack, new UndoLayerProperties(&_scene, changes));
+}
+
+void LayersEditDialog::resetPropertyRest()
+{
+    _propertyRest.clear();
+    for(int i = 0; i < _scene.layerCount(); ++i)
+    {
+        Layer* layer = _scene.layerAt(i);
+        if(layer)
+            _propertyRest.append({layer, LayerProperties::capture(*layer)});
+    }
 }
 
 void LayersEditDialog::updateSceneSize()
@@ -373,6 +520,18 @@ void LayersEditDialog::readScene()
             connect(newFrame, &LayerFrame::linkedUp, this, &LayersEditDialog::linkedUp);
             connect(newFrame, &LayerFrame::visibilityChanged, this, &LayersEditDialog::updateVisibility);
             connect(newFrame, &LayerFrame::dmVisibilityChanged, this, &LayersEditDialog::updateDMVisibility);
+            connect(newFrame, &LayerFrame::settingsRequested, this, &LayersEditDialog::editLayerSettings);
+
+            // The frame sets the layer directly; the change is recorded once it is complete
+            connect(newFrame, &LayerFrame::nameChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::visibleDMChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::visiblePlayerChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::linkedUpChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::opacityChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::positionChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::sizeChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::playAudioChanged, this, &LayersEditDialog::schedulePropertyCheck);
+            connect(newFrame, &LayerFrame::loopingChanged, this, &LayersEditDialog::schedulePropertyCheck);
             _layerLayout->insertWidget(0, newFrame);
         }
     }
@@ -399,6 +558,7 @@ void LayersEditDialog::readScene()
     }
 
     updateSceneSize();
+    resetPropertyRest();
 }
 
 void LayersEditDialog::clearLayout()

@@ -88,7 +88,12 @@ void UndoFowPath::addPoint(QPoint aPoint)
 {
     _mapDrawPath.addPoint(aPoint);
     if(_layer)
+    {
+        // The stroke grows while the DM drags: its backup grows with it
+        _layer->beginLiveAction(this, false);
         _layer->paintFoWPoint(aPoint, _mapDrawPath);
+        _layer->endLiveAction();
+    }
 
     // TODO?
     /*

@@ -1,18 +1,23 @@
 #include "battledialoggraphicsscene.h"
-#include "battledialogeffectsettings.h"
+#include "mapmarkergraphicsitem.h"
+#include "undomarker.h"
+#include "battledialogeffectsettingsbase.h"
 #include "battledialogmodel.h"
 #include "battledialogmodeleffect.h"
 #include "battledialogmodeleffectfactory.h"
 #include "battledialogmodelmonsterclass.h"
 #include "battledialogmodelcharacter.h"
 #include "battledialogmodelcombatant.h"
+#include "campaign.h"
 #include "characterv2.h"
-#include "dmhmessagebox.h"
 #include "monsterclassv2.h"
+#include "movementmodehelper.h"
+#include "dmhmessagebox.h"
 #include "unselectedpixmap.h"
 #include "layertokens.h"
 #include "layergrid.h"
 #include <QMenu>
+#include <QActionGroup>
 #include <QGraphicsSceneMouseEvent>
 #include <QKeyEvent>
 #include <QGraphicsItem>
@@ -28,11 +33,16 @@
 
 // TODO: adjust grid offsets to really match resized battle contents.
 
+// Distance measuring: units per grid square without a grid, and the pixel count a map's own distance scale refers to
+static constexpr qreal DISTANCE_UNITS_PER_GRID_SQUARE = 5.0;
+static constexpr qreal MAP_DISTANCE_SCALE_PIXELS = 1000.0;
+
 // Uncomment this to log non-movement mouse actions
 //#define BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
 
 // Uncomment this to log all mouse movement actions
 //#define BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEMOVE
+
 
 BattleDialogGraphicsScene::BattleDialogGraphicsScene(QObject *parent) :
     CameraScene(parent),
@@ -52,6 +62,7 @@ BattleDialogGraphicsScene::BattleDialogGraphicsScene(QObject *parent) :
     _pointerPixmap(),
     _selectedIcon(),
     _selectionCount(0),
+    _gridDistanceScale(DMHelper::STARTING_GRID_SCALE),
     _distanceMouseHandler(*this),
     _freeDistanceMouseHandler(*this),
     _pointerMouseHandler(*this),
@@ -221,6 +232,29 @@ QGraphicsItem* BattleDialogGraphicsScene::findTopObject(const QPointF &pos)
     return nullptr;
 }
 
+MapMarkerGraphicsItem* BattleDialogGraphicsScene::findMarkerItem(const QPointF &pos)
+{
+    const QList<QGraphicsItem*> itemList = items(pos);
+    for(QGraphicsItem* item : itemList)
+    {
+        if(!item)
+            continue;
+
+        // The marker's icon and texts report the marker type too and are children of the marker group
+        if(item->type() != MapMarkerGraphicsItem::Type)
+            continue;
+
+        MapMarkerGraphicsItem* markerItem = dynamic_cast<MapMarkerGraphicsItem*>(item);
+        if((!markerItem) && (item->parentItem()))
+            markerItem = dynamic_cast<MapMarkerGraphicsItem*>(item->parentItem());
+
+        if(markerItem)
+            return markerItem;
+    }
+
+    return nullptr;
+}
+
 BattleDialogModelObject* BattleDialogGraphicsScene::getFinalObjectFromItem(QGraphicsItem* item)
 {
     if(!item)
@@ -243,6 +277,10 @@ bool BattleDialogGraphicsScene::handleMouseDoubleClickEvent(QGraphicsSceneMouseE
 #ifdef BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
     qDebug() << "[Battle Dialog Scene] doubleclick detected at " << mouseEvent->scenePos();
 #endif
+
+    // Map markers handle their own mouse events
+    if((mouseEvent->button() == Qt::LeftButton) && (!findTopObject(mouseEvent->scenePos())) && (findMarkerItem(mouseEvent->scenePos())))
+        return true;
 
     if(mouseEvent->button() == Qt::LeftButton)
     {
@@ -345,11 +383,12 @@ bool BattleDialogGraphicsScene::handleMouseMoveEvent(QGraphicsSceneMouseEvent *m
                 }
                 else
                 {
+                    // Only battle objects rotate (the party icon, for example, does not)
+                    BattleDialogModelObject* object = getFinalObjectFromItem(_mouseDownItem);
                     QGraphicsPixmapItem* pixItem = dynamic_cast<QGraphicsPixmapItem*>(_mouseDownItem);
-                    if(pixItem)
+                    if((pixItem) && (object))
                         pixItem->setRotation(_previousRotation + angle);
 
-                    BattleDialogModelObject* object = getFinalObjectFromItem(_mouseDownItem);
                     if(object)
                         object->setRotation(_previousRotation + angle);
                 }
@@ -403,6 +442,10 @@ bool BattleDialogGraphicsScene::handleMousePressEvent(QGraphicsSceneMouseEvent *
 {
     QGraphicsItem* item = findTopObject(mouseEvent->scenePos());
     _isRotation = false;
+
+    // Map markers handle their own left-button events (dragging, details, ctrl-click to open the linked entry)
+    if((!item) && (mouseEvent->button() == Qt::LeftButton) && (findMarkerItem(mouseEvent->scenePos())))
+        return true;
 
 #ifdef BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
     qDebug() << "[Battle Dialog Scene] mouse press at " << mouseEvent->scenePos() << " item " << item;
@@ -567,7 +610,7 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
                 menu.addSeparator();
             }
         }
-        else if((item) && (pixItem) && ((item->flags() & QGraphicsItem::ItemIsSelectable) == QGraphicsItem::ItemIsSelectable))
+        else if((item) && (pixItem) && ((item->flags() & QGraphicsItem::ItemIsSelectable) == QGraphicsItem::ItemIsSelectable) && (getFinalObjectFromItem(item)))
         {
 #ifdef BATTLE_DIALOG_GRAPHICS_SCENE_LOG_MOUSEEVENTS
             qDebug() << "[Battle Dialog Scene] right click identified on combatant " << pixItem;
@@ -620,6 +663,164 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
             QAction* healItem = new QAction(QString("Heal..."), &menu);
             connect(healItem, SIGNAL(triggered()), this, SLOT(healCombatant()));
             menu.addAction(healItem);
+
+            QAction* editConditionsItem = new QAction(QString("Edit Conditions..."), &menu);
+            connect(editConditionsItem, SIGNAL(triggered()), this, SLOT(editCombatantConditions()));
+            menu.addAction(editConditionsItem);
+
+            Campaign* campaign = _model ? dynamic_cast<Campaign*>(_model->getParentByType(DMHelper::CampaignType_Campaign)) : nullptr;
+            if((campaign) && (campaign->getRuleset().getMovementType() == DMHelper::MovementType_Distance))
+            {
+                QList<BattleDialogModelCombatant*> movementTargets;
+                QList<QGraphicsItem*> selectedForMovement = selectedItems();
+                if((selectedForMovement.count() > 0) && (selectedForMovement.contains(item)))
+                {
+                    foreach(QGraphicsItem* selItem, selectedForMovement)
+                    {
+                        UnselectedPixmap* selPix = dynamic_cast<UnselectedPixmap*>(selItem);
+                        if(selPix)
+                        {
+                            BattleDialogModelCombatant* c = dynamic_cast<BattleDialogModelCombatant*>(selPix->getObject());
+                            if((c) && (!movementTargets.contains(c)))
+                                movementTargets.append(c);
+                        }
+                    }
+                }
+                else
+                {
+                    BattleDialogModelCombatant* c = dynamic_cast<BattleDialogModelCombatant*>(object);
+                    if(c)
+                        movementTargets.append(c);
+                }
+
+                if(!movementTargets.isEmpty())
+                {
+                    QMenu* movementMenu = menu.addMenu(QStringLiteral("Movement Mode"));
+                    QActionGroup* movementGroup = new QActionGroup(movementMenu);
+                    movementGroup->setExclusive(true);
+
+                    const QList<MovementModeHelper::MovementModeValue> commonModes = MovementModeHelper::intersectMovementModes(movementTargets);
+
+                    bool sameMode = true;
+                    QString checkedMode;
+                    for(int i = 0; i < movementTargets.count(); ++i)
+                    {
+                        BattleDialogModelCombatant* target = movementTargets.at(i);
+                        const QString effectiveMode = MovementModeHelper::effectiveMovementModeKey(target, MovementModeHelper::getMovementModes(target));
+                        if(i == 0)
+                            checkedMode = effectiveMode;
+                        else if(effectiveMode != checkedMode)
+                            sameMode = false;
+                    }
+
+                    for(const MovementModeHelper::MovementModeValue& mode : commonModes)
+                    {
+                        QAction* modeAction = new QAction(QStringLiteral("%1 (%2 ft.)").arg(mode.label).arg(mode.speedFt), movementMenu);
+                        modeAction->setCheckable(true);
+                        modeAction->setChecked(sameMode && (checkedMode == mode.key));
+                        movementGroup->addAction(modeAction);
+                        connect(modeAction, &QAction::triggered, this, [movementTargets, selectedKey = mode.key]() {
+                            for(BattleDialogModelCombatant* target : movementTargets)
+                            {
+                                if(!target)
+                                    continue;
+
+                                const QList<MovementModeHelper::MovementModeValue> targetModes = MovementModeHelper::getMovementModes(target);
+                                if(MovementModeHelper::hasMovementMode(targetModes, selectedKey))
+                                {
+                                    target->setSelectedMovementMode(selectedKey);
+                                    target->clearCustomMovementSpeedFt();
+                                }
+                            }
+                        });
+                        movementMenu->addAction(modeAction);
+                    }
+
+                    if(!commonModes.isEmpty())
+                        movementMenu->addSeparator();
+
+                    QAction* customAction = new QAction(QStringLiteral("Custom..."), movementMenu);
+                    connect(customAction, &QAction::triggered, this, [this, movementTargets]() {
+                        if(movementTargets.isEmpty())
+                            return;
+
+                        int initialValue = movementTargets.first()->getCustomMovementSpeedFt();
+                        if(initialValue <= 0)
+                            initialValue = qMax(MovementModeHelper::CustomMovementMinSpeed, MovementModeHelper::effectiveMovementSpeedFt(movementTargets.first()));
+
+                        bool ok = false;
+                        const int customSpeed = QInputDialog::getInt(views().constFirst(),
+                                                                     QStringLiteral("Custom Movement Speed"),
+                                                                     QStringLiteral("Movement speed (ft.):"),
+                                                                     initialValue,
+                                                                     MovementModeHelper::CustomMovementMinSpeed,
+                                                                     MovementModeHelper::CustomMovementMaxSpeed,
+                                                                     1,
+                                                                     &ok);
+                        if(!ok)
+                            return;
+
+                        for(BattleDialogModelCombatant* target : movementTargets)
+                        {
+                            if(!target)
+                                continue;
+
+                            target->setCustomMovementSpeedFt(customSpeed);
+                            target->setSelectedMovementMode(QStringLiteral("custom"));
+                        }
+                    });
+                    movementMenu->addAction(customAction);
+                }
+            }
+
+            {
+                QList<BattleDialogModelCombatant*> sizeTargets;
+                const QList<QGraphicsItem*> selectedForSize = selectedItems();
+                if(selectedForSize.contains(item))
+                {
+                    for(QGraphicsItem* selItem : selectedForSize)
+                    {
+                        UnselectedPixmap* selPix = dynamic_cast<UnselectedPixmap*>(selItem);
+                        BattleDialogModelCombatant* c = selPix ? dynamic_cast<BattleDialogModelCombatant*>(selPix->getObject()) : nullptr;
+                        if((c) && (c->getCombatantType() != DMHelper::CombatantType_InitiativeEvent) && (!sizeTargets.contains(c)))
+                            sizeTargets.append(c);
+                    }
+                }
+                else
+                {
+                    BattleDialogModelCombatant* c = dynamic_cast<BattleDialogModelCombatant*>(object);
+                    if((c) && (c->getCombatantType() != DMHelper::CombatantType_InitiativeEvent))
+                        sizeTargets.append(c);
+                }
+
+                if(!sizeTargets.isEmpty())
+                {
+                    QMenu* sizeMenu = menu.addMenu(QStringLiteral("Size"));
+                    QActionGroup* sizeGroup = new QActionGroup(sizeMenu);
+                    sizeGroup->setExclusive(true);
+
+                    const int currentSize = sizeTargets.first()->getSizeCategory();
+                    bool sameSize = true;
+                    for(BattleDialogModelCombatant* target : sizeTargets)
+                    {
+                        if(target->getSizeCategory() != currentSize)
+                            sameSize = false;
+                    }
+
+                    for(int sizeCategory = DMHelper::CombatantSize_Tiny; sizeCategory <= DMHelper::CombatantSize_Colossal; ++sizeCategory)
+                    {
+                        QAction* sizeAction = new QAction(MonsterClassv2::convertCategoryToSize(sizeCategory), sizeMenu);
+                        sizeAction->setCheckable(true);
+                        sizeAction->setChecked(sameSize && (currentSize == sizeCategory));
+                        sizeGroup->addAction(sizeAction);
+                        connect(sizeAction, &QAction::triggered, this, [sizeTargets, sizeCategory]() {
+                            for(BattleDialogModelCombatant* target : sizeTargets)
+                                target->setSizeCategoryOverride(sizeCategory);
+                        });
+                        sizeMenu->addAction(sizeAction);
+                    }
+                }
+            }
 
             menu.addSeparator();
 
@@ -696,24 +897,23 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
                     MonsterClassv2* monsterClass = monster->getMonsterClass();
                     if(monsterClass)
                     {
+                        // Parented to the menu - QMenu::addMenu(QMenu*) does not take ownership
+                        QMenu* tokenMenu = new QMenu(QString("Select Token..."), &menu);
+
                         QStringList iconList = monsterClass->getIconList();
-                        if(iconList.count() > 0)
+                        for(int i = 0; i < iconList.count(); ++i)
                         {
-                            QMenu* tokenMenu = new QMenu(QString("Select Token..."));
-                            for(int i = 0; i < iconList.count(); ++i)
-                            {
-                                QAction* tokenAction = new QAction(iconList.at(i), tokenMenu);
-                                connect(tokenAction, &QAction::triggered, [this, i, monster](){this->changeMonsterToken(monster, i);});
-                                tokenMenu->addAction(tokenAction);
-                            }
-
-                            QAction* customAction = new QAction(QString("Custom..."), tokenMenu);
-                            connect(customAction, &QAction::triggered, [this, monster](){this->changeMonsterTokenCustom(monster);});
-                            tokenMenu->addAction(customAction);
-
-                            menu.addMenu(tokenMenu);
-                            menu.addSeparator();
+                            QAction* tokenAction = new QAction(iconList.at(i), tokenMenu);
+                            connect(tokenAction, &QAction::triggered, [this, i, monster](){this->changeMonsterToken(monster, i);});
+                            tokenMenu->addAction(tokenAction);
                         }
+
+                        QAction* customAction = new QAction(QString("Custom..."), tokenMenu);
+                        connect(customAction, &QAction::triggered, [this, monster](){this->changeMonsterTokenCustom(monster);});
+                        tokenMenu->addAction(customAction);
+
+                        menu.addMenu(tokenMenu);
+                        menu.addSeparator();
                     }
                 }
 
@@ -723,25 +923,23 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
                     Characterv2* character = characterCombatant->getCharacter();
                     if(character)
                     {
+                        QMenu* tokenMenu = new QMenu(QString("Select Token..."), &menu);
+
                         QStringList iconList = character->getIconList();
-                        if(iconList.count() > 0)
+                        for(int i = 0; i < iconList.count(); ++i)
                         {
-                            QMenu* tokenMenu = new QMenu(QString("Select Token..."));
-                            for(int i = 0; i < iconList.count(); ++i)
-                            {
-                                QFileInfo fi(iconList.at(i));
-                                QAction* tokenAction = new QAction(fi.fileName(), tokenMenu);
-                                connect(tokenAction, &QAction::triggered, [this, i, characterCombatant](){this->changeCharacterToken(characterCombatant, i);});
-                                tokenMenu->addAction(tokenAction);
-                            }
-
-                            QAction* customAction = new QAction(QString("Custom..."), tokenMenu);
-                            connect(customAction, &QAction::triggered, [this, characterCombatant](){this->changeCharacterTokenCustom(characterCombatant);});
-                            tokenMenu->addAction(customAction);
-
-                            menu.addMenu(tokenMenu);
-                            menu.addSeparator();
+                            QFileInfo fi(iconList.at(i));
+                            QAction* tokenAction = new QAction(fi.fileName(), tokenMenu);
+                            connect(tokenAction, &QAction::triggered, [this, i, characterCombatant](){this->changeCharacterToken(characterCombatant, i);});
+                            tokenMenu->addAction(tokenAction);
                         }
+
+                        QAction* customAction = new QAction(QString("Custom..."), tokenMenu);
+                        connect(customAction, &QAction::triggered, [this, characterCombatant](){this->changeCharacterTokenCustom(characterCombatant);});
+                        tokenMenu->addAction(customAction);
+
+                        menu.addMenu(tokenMenu);
+                        menu.addSeparator();
                     }
                 }
             }
@@ -770,11 +968,9 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
                 {
                     QAction* groupItem = new QAction(QString("Group Selected..."), &menu);
                     connect(groupItem, &QAction::triggered, this, [this, item]() {
-                        if(item)
-                        {
-                            clearSelection();
+                        if((selectedItems().isEmpty()) && (item))
                             item->setSelected(true);
-                        }
+
                         groupSelectedCombatants();
                     });
                     menu.addAction(groupItem);
@@ -801,6 +997,21 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
             qDebug() << "[Battle Dialog Scene] right click identified on background";
 #endif
             _mouseDownPos = mouseEvent->scenePos();
+
+            MapMarkerGraphicsItem* markerItem = item ? nullptr : findMarkerItem(mouseEvent->scenePos());
+            UndoMarker* marker = markerItem ? markerItem->getMarker() : nullptr;
+            if(marker)
+            {
+                QAction* editMarkerAction = new QAction(QString("Edit Marker..."), &menu);
+                connect(editMarkerAction, &QAction::triggered, this, [this, marker]() { emit editMarker(marker); });
+                menu.addAction(editMarkerAction);
+
+                QAction* deleteMarkerAction = new QAction(QString("Delete Marker..."), &menu);
+                connect(deleteMarkerAction, &QAction::triggered, this, [this, marker]() { emit deleteMarker(marker); });
+                menu.addAction(deleteMarkerAction);
+
+                menu.addSeparator();
+            }
         }
 
         QAction* addRadiusItem = new QAction(QString("Create Radius Effect"), &menu);
@@ -861,6 +1072,12 @@ bool BattleDialogGraphicsScene::handleMouseReleaseEvent(QGraphicsSceneMouseEvent
         connect(castItem, SIGNAL(triggered()), this, SIGNAL(castSpell()));
         menu.addAction(castItem);
 
+        menu.addSeparator();
+
+        QAction* addMarkerItem = new QAction(QString("Add Marker..."), &menu);
+        connect(addMarkerItem, &QAction::triggered, this, [this, markerPosition = mouseEvent->scenePos()]() { emit addMarker(markerPosition); });
+        menu.addAction(addMarkerItem);
+
         _commandPosition = _mouseDownPos;
         menu.exec(mouseEvent->screenPos());
         _commandPosition = DMHelper::INVALID_POINT;
@@ -909,19 +1126,36 @@ QPointF BattleDialogGraphicsScene::getViewportCenter()
     return combatantPos;
 }
 
-void BattleDialogGraphicsScene::setDistanceHeight(qreal heightDelta)
+void BattleDialogGraphicsScene::setDistanceScale(qreal gridScale)
 {
-    _distanceMouseHandler.setHeightDelta(heightDelta);
-    _freeDistanceMouseHandler.setHeightDelta(heightDelta);
-}
-
-void BattleDialogGraphicsScene::setDistanceScale(int scale)
-{
-    if(scale <= 0)
+    if(gridScale <= 0.0)
         return;
 
-    _distanceMouseHandler.setDistanceScale(scale);
-    _freeDistanceMouseHandler.setDistanceScale(scale);
+    _gridDistanceScale = gridScale;
+    applyDistanceScale();
+}
+
+void BattleDialogGraphicsScene::applyDistanceScale()
+{
+    // The measuring tools count the nearest grid's distance per square for each grid square. A battle without a grid
+    // counts DISTANCE_UNITS_PER_GRID_SQUARE units per square of the battle's grid scale, unless it has its own scale in
+    // units per MAP_DISTANCE_SCALE_PIXELS pixels, as maps had.
+    qreal pixelsPerSquare = _gridDistanceScale;
+    qreal unitsPerSquare = DISTANCE_UNITS_PER_GRID_SQUARE;
+    LayerGrid* gridLayer = _model ? dynamic_cast<LayerGrid*>(_model->getLayerScene().getNearest(_model->getLayerScene().getSelectedLayer(), DMHelper::LayerType_Grid)) : nullptr;
+    if(gridLayer)
+    {
+        pixelsPerSquare = gridLayer->getConfig().getGridScale();
+        unitsPerSquare = gridLayer->getConfig().getDistancePerSquare();
+    }
+    else if((_model) && (_model->getDistanceScale() > 0))
+    {
+        pixelsPerSquare = MAP_DISTANCE_SCALE_PIXELS;
+        unitsPerSquare = _model->getDistanceScale();
+    }
+
+    _distanceMouseHandler.setDistanceScale(pixelsPerSquare, unitsPerSquare);
+    _freeDistanceMouseHandler.setDistanceScale(pixelsPerSquare, unitsPerSquare);
 }
 
 void BattleDialogGraphicsScene::setDistanceLineColor(const QColor& color)
@@ -1001,6 +1235,15 @@ void BattleDialogGraphicsScene::editItem()
     {
         QList<Layer*> tokenLayers = _model->getLayerScene().getLayers(DMHelper::LayerType_Tokens);
 
+        QList<BattleDialogModelEffect*> editedEffects;
+        foreach(QGraphicsItem* effectItem, selected)
+        {
+            BattleDialogModelEffect* selectedEffect = BattleDialogModelEffect::getEffectFromItem(effectItem);
+            if((selectedEffect) && (selectedEffect->getEffectType() == effect->getEffectType()) && (!editedEffects.contains(selectedEffect)))
+                editedEffects.append(selectedEffect);
+        }
+        emit effectsAboutToBeEdited(editedEffects);
+
         foreach(QGraphicsItem* effectItem, selected)
         {
             BattleDialogModelEffect* selectedEffect = BattleDialogModelEffect::getEffectFromItem(effectItem);
@@ -1011,16 +1254,32 @@ void BattleDialogGraphicsScene::editItem()
                 if(tokenLayer)
                 {
                     QGraphicsItem* updatedItem = tokenLayer->getEffectItem(selectedEffect);
+                    applyEffectRotation(selectedEffect, updatedItem ? updatedItem : effectItem);
                     emit effectChanged(updatedItem ? updatedItem : effectItem);
                 }
                 else
                 {
+                    applyEffectRotation(selectedEffect, effectItem);
                     emit effectChanged(effectItem);
                 }
             }
         }
+
+        emit effectsEdited(editedEffects);
     }
     settings->deleteLater();
+}
+
+// Rotation changes alone don't recreate the effect item, so the new angle must be pushed to it directly
+void BattleDialogGraphicsScene::applyEffectRotation(BattleDialogModelEffect* effect, QGraphicsItem* item)
+{
+    if((!effect) || (!item))
+        return;
+
+    if(effect->hasEffectTransform())
+        effect->updateTransform(item);
+    else
+        item->setRotation(effect->getRotation());
 }
 
 void BattleDialogGraphicsScene::rollItem()
@@ -1110,10 +1369,8 @@ void BattleDialogGraphicsScene::deleteItem()
         _mouseDownItem = nullptr;
     }
 
-    foreach(BattleDialogModelEffect* effect, effectsToDelete)
-    {
-        _model->removeEffect(effect);
-    }
+    // The frame removes them as one undo step
+    emit effectsRemoveRequested(effectsToDelete);
 
     _contextMenuItem = nullptr;
 }
@@ -1195,6 +1452,17 @@ void BattleDialogGraphicsScene::healCombatant()
     BattleDialogModelCombatant* combatant = dynamic_cast<BattleDialogModelCombatant*>(pixmap->getObject());
     if(combatant)
         emit combatantHeal(combatant);
+}
+
+void BattleDialogGraphicsScene::editCombatantConditions()
+{
+    UnselectedPixmap* pixmap = dynamic_cast<UnselectedPixmap*>(_contextMenuItem);
+    if(!pixmap)
+        return;
+
+    BattleDialogModelCombatant* combatant = dynamic_cast<BattleDialogModelCombatant*>(pixmap->getObject());
+    if(combatant)
+        emit combatantEditConditions(combatant);
 }
 
 void BattleDialogGraphicsScene::hideSelectedCombatants()
@@ -1350,6 +1618,8 @@ void BattleDialogGraphicsScene::mousePressEvent(QGraphicsSceneMouseEvent *mouseE
     if(!mouseEvent)
         return;
 
+    emit mouseGestureStarted();
+
     BattleDialogGraphicsSceneMouseHandlerBase* mouseHandler = getMouseHandler(mouseEvent);
     if(mouseHandler)
     {
@@ -1371,6 +1641,9 @@ void BattleDialogGraphicsScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *mous
 {
     if(!mouseEvent)
         return;
+
+    // Before the release is handled: a right-click menu opened by the release may change things on its own
+    emit mouseGestureFinished();
 
     BattleDialogGraphicsSceneMouseHandlerBase* mouseHandler = getMouseHandler(mouseEvent);
     if(mouseHandler)
@@ -1634,8 +1907,10 @@ BattleDialogGraphicsSceneMouseHandlerBase* BattleDialogGraphicsScene::getMouseHa
            (mouseEvent->buttons() != Qt::NoButton) &&
            (_selectionCount == 0))
         {
+            // Ctrl-drag on empty space pans the map, but ctrl-click on a map marker opens its linked entry
             QGraphicsItem* item = findTopObject(mouseEvent->scenePos());
-            if((!item) || ((item->flags() & QGraphicsItem::ItemIsSelectable) != QGraphicsItem::ItemIsSelectable))
+            if(((!item) || ((item->flags() & QGraphicsItem::ItemIsSelectable) != QGraphicsItem::ItemIsSelectable)) &&
+               (!findMarkerItem(mouseEvent->scenePos())))
                 result = &_mapsMouseHandler;
         }
     }

@@ -4,6 +4,13 @@
 #include <QMatrix4x4>
 #include <QGraphicsPixmapItem>
 
+// Keys of the settings state (getSettingsState), besides the video file
+static const char* const SETTINGS_KEY_TRANSPARENCY_TYPE = "transparencyType";
+static const char* const SETTINGS_KEY_TRANSPARENT_COLOR = "transparentColor";
+static const char* const SETTINGS_KEY_TRANSPARENT_TOLERANCE = "transparentTolerance";
+static const char* const SETTINGS_KEY_COLORIZE = "colorize";
+static const char* const SETTINGS_KEY_COLORIZE_COLOR = "colorizeColor";
+
 // Here are the various shader programs that we will use
 const char *vertexShaderSourceBase =
     "#version 410 core\n"
@@ -286,46 +293,73 @@ void LayerVideoEffect::editSettings()
     int result = dlg->exec();
 
     if(result == QDialog::Accepted)
-    {
-        if(_effectTransparencyType != dlg->getEffectTransparencyType())
-        {
-            _effectTransparencyType = dlg->getEffectTransparencyType();
-            _effectDirty = true;
-        }
-
-        if(_transparentColor != dlg->getTransparentColor())
-        {
-            _transparentColor = dlg->getTransparentColor();
-            _effectDirty = true;
-        }
-
-        if(_transparentTolerance != dlg->getTransparentTolerance())
-        {
-            _transparentTolerance = dlg->getTransparentTolerance();
-            _effectDirty = true;
-        }
-
-        if(_colorize != dlg->isColorize())
-        {
-            _colorize = dlg->isColorize();
-            _effectDirty = true;
-        }
-
-        if(_colorizeColor != dlg->getColorizeColor())
-        {
-            _colorizeColor = dlg->getColorizeColor();
-            _effectDirty = true;
-        }
-
-        _recreateShaders = _effectDirty;
-        emit screenshotAvailable(); // should update the local screenshot and an editor dialog
-        updateImage();
-
-        if(_recreateShaders)
-            emit dirty();
-    }
+        applyEffectSettings(dlg->getEffectTransparencyType(), dlg->getTransparentColor(), dlg->getTransparentTolerance(), dlg->isColorize(), dlg->getColorizeColor());
 
     dlg->deleteLater();
+}
+
+QVariantMap LayerVideoEffect::getSettingsState() const
+{
+    QVariantMap state = LayerVideo::getSettingsState();
+    state.insert(QString::fromLatin1(SETTINGS_KEY_TRANSPARENCY_TYPE), static_cast<int>(_effectTransparencyType));
+    state.insert(QString::fromLatin1(SETTINGS_KEY_TRANSPARENT_COLOR), _transparentColor);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_TRANSPARENT_TOLERANCE), _transparentTolerance);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLORIZE), _colorize);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_COLORIZE_COLOR), _colorizeColor);
+    return state;
+}
+
+void LayerVideoEffect::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.isEmpty())
+        return;
+
+    LayerVideo::restoreSettingsState(state);
+    applyEffectSettings(static_cast<DMHelper::TransparentType>(state.value(QString::fromLatin1(SETTINGS_KEY_TRANSPARENCY_TYPE), static_cast<int>(_effectTransparencyType)).toInt()),
+                        state.value(QString::fromLatin1(SETTINGS_KEY_TRANSPARENT_COLOR), _transparentColor).value<QColor>(),
+                        state.value(QString::fromLatin1(SETTINGS_KEY_TRANSPARENT_TOLERANCE), _transparentTolerance).toReal(),
+                        state.value(QString::fromLatin1(SETTINGS_KEY_COLORIZE), _colorize).toBool(),
+                        state.value(QString::fromLatin1(SETTINGS_KEY_COLORIZE_COLOR), _colorizeColor).value<QColor>());
+}
+
+void LayerVideoEffect::applyEffectSettings(DMHelper::TransparentType transparencyType, const QColor& transparentColor, qreal transparentTolerance, bool colorize, const QColor& colorizeColor)
+{
+    if(_effectTransparencyType != transparencyType)
+    {
+        _effectTransparencyType = transparencyType;
+        _effectDirty = true;
+    }
+
+    if(_transparentColor != transparentColor)
+    {
+        _transparentColor = transparentColor;
+        _effectDirty = true;
+    }
+
+    if(_transparentTolerance != transparentTolerance)
+    {
+        _transparentTolerance = transparentTolerance;
+        _effectDirty = true;
+    }
+
+    if(_colorize != colorize)
+    {
+        _colorize = colorize;
+        _effectDirty = true;
+    }
+
+    if(_colorizeColor != colorizeColor)
+    {
+        _colorizeColor = colorizeColor;
+        _effectDirty = true;
+    }
+
+    _recreateShaders = _effectDirty;
+    emit screenshotAvailable(); // should update the local screenshot and an editor dialog
+    updateImage();
+
+    if(_recreateShaders)
+        emit dirty();
 }
 
 void LayerVideoEffect::playerGLSetUniforms(QOpenGLFunctions* functions, GLint defaultModelMatrix, const GLfloat* projectionMatrix)

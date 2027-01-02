@@ -353,6 +353,10 @@ CampaignObjectBase* CampaignObjectBase::removeObject(CampaignObjectBase* object)
     if(!object)
         return nullptr;
 
+    // Like addObject: the object stops reporting to its old parent (it may be added again later, e.g. by undo)
+    if(object->parent())
+        disconnect(object, nullptr, object->parent(), nullptr);
+
     object->setParent(nullptr);
     handleInternalChange();
     handleInternalDirty();

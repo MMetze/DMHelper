@@ -12,7 +12,9 @@ class PublishGLImageRenderer : public PublishGLRenderer
 {
     Q_OBJECT
 public:
-    PublishGLImageRenderer(CampaignObjectBase* renderObject, const QImage& image, QColor color, QObject *parent = nullptr);
+    // rotation: how far image is already turned. The picture is drawn as it is; the rotation is only reported
+    // (getRotation) so the overlays on the Player's Window turn to match it.
+    PublishGLImageRenderer(CampaignObjectBase* renderObject, const QImage& image, QColor color, int rotation = 0, QObject *parent = nullptr);
     virtual ~PublishGLImageRenderer() override;
 
     virtual QColor getBackgroundColor() override;

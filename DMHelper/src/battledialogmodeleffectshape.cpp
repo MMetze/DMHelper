@@ -26,7 +26,7 @@ void BattleDialogModelEffectShape::applyEffectValues(QGraphicsItem& item, qreal 
     {
         shapeItem->setPen(QPen(QColor(getColor().red(), getColor().green(), getColor().blue(), 255), 1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         shapeItem->setBrush(QBrush(getColor()));
-        registerChange();
+        // View only, not a change to the effect: no registerChange()
     }
     // NOTE: parent function will call endBatchChanges()
     BattleDialogModelEffect::applyEffectValues(item, gridScale);

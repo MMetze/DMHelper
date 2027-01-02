@@ -24,6 +24,9 @@
 #include <QDebug>
 #include "dmhmessagebox.h"
 
+// A map marker at icon scale 100 is this many party-scale units across (the size markers have always had on maps)
+static constexpr qreal MAP_MARKER_FULL_SIZE_PER_PARTY_SCALE = 40.0;
+
 Map::Map(const QString& mapName, QObject *parent) :
     CampaignObjectBase(mapName, parent),
     _audioTrackId(),
@@ -433,7 +436,7 @@ void Map::initializeMarkers(QGraphicsScene* scene)
     foreach(UndoMarker* marker, _markerList)
     {
         if(marker)
-            marker->createMarkerItem(scene, 0.04 * static_cast<qreal>(getPartyScale()));
+            marker->createMarkerItem(scene, MAP_MARKER_FULL_SIZE_PER_PARTY_SCALE * static_cast<qreal>(getPartyScale()));
     }
 }
 

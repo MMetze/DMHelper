@@ -36,11 +36,6 @@ RibbonTabText::~RibbonTabText()
     delete ui;
 }
 
-PublishButtonRibbon* RibbonTabText::getPublishRibbon()
-{
-    return ui->framePublish;
-}
-
 void RibbonTabText::setAnimation(bool checked)
 {
     ui->btnAnimation->setChecked(checked);
@@ -84,6 +79,11 @@ void RibbonTabText::setAlignment(Qt::Alignment alignment)
     ui->frameText->setAlignment(alignment);
 }
 
+bool RibbonTabText::isPasteRich() const
+{
+    return ui->btnPasteRich->isChecked();
+}
+
 void RibbonTabText::setPasteRich(bool pasteRich)
 {
     ui->btnPasteRich->setChecked(pasteRich);
@@ -111,7 +111,7 @@ void RibbonTabText::setSpeed(int speed)
 
 void RibbonTabText::setPlaying(bool playing)
 {
-    ui->lblPlayPause->setText(playing ? QString("Pause") : QString("Play"));
+    ui->btnPlayPause->setToolTip(playing ? tr("Pause: Pause the animation") : tr("Play: Play the animation"));
     ui->btnPlayPause->setIcon(playing ? QIcon(":/img/data/icon_pause.png") : QIcon(":/img/data/icon_play.png"));
     ui->btnPlayPause->setChecked(playing);
 }
@@ -133,29 +133,38 @@ void RibbonTabText::setCodeView(bool active)
 
 void RibbonTabText::showCodeView(bool visible)
 {
-    ui->lblTranslateText->setVisible(!visible);
     ui->btnTranslateText->setVisible(!visible);
-    ui->lblCode->setVisible(visible);
     ui->btnCode->setVisible(visible);
 }
 
-void RibbonTabText::showEvent(QShowEvent *event)
+QList<QWidget*> RibbonTabText::getFontControls() const
 {
-    RibbonFrame::showEvent(event);
+    return ui->frameText->getFontControls();
+}
 
-    int frameHeight = height();
+QList<QWidget*> RibbonTabText::getStyleControls() const
+{
+    return ui->frameText->getStyleControls();
+}
 
-    setLineHeight(*ui->line_1, frameHeight);
-    setStandardButtonSize(*ui->lblPasteRich, *ui->btnPasteRich, frameHeight);
-    setStandardButtonSize(*ui->lblHyperlink, *ui->btnHyperlink, frameHeight);
-    setStandardButtonSize(*ui->lblCheckbox, *ui->btnCheckbox, frameHeight);
-    setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->lblAnimation, *ui->btnAnimation, frameHeight);
-    setStandardButtonSize(*ui->lblPlayPause, *ui->btnPlayPause, frameHeight);
-    setStandardButtonSize(*ui->lblRewind, *ui->btnRewind, frameHeight);
-    setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->lblTranslateText, *ui->btnTranslateText, frameHeight);
-    setStandardButtonSize(*ui->lblCode, *ui->btnCode, frameHeight);
-    setLineHeight(*ui->line_4, frameHeight);
+QList<QWidget*> RibbonTabText::getWidthControls() const
+{
+    return {ui->sliderWidth};
+}
+
+QList<QWidget*> RibbonTabText::getEditControls() const
+{
+    return {ui->btnPasteRich, ui->btnHyperlink, ui->btnCheckbox};
+}
+
+QList<QWidget*> RibbonTabText::getToolControls() const
+{
+    // Only one of the two is shown, depending on the entry (see showCodeView)
+    return {ui->btnTranslateText, ui->btnCode};
+}
+
+QList<QWidget*> RibbonTabText::getAnimationControls() const
+{
+    return {ui->btnAnimation, ui->spinSpeed, ui->btnPlayPause, ui->btnRewind};
 }
 

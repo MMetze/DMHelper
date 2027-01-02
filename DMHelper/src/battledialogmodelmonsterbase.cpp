@@ -2,6 +2,7 @@
 #include "conditions.h"
 #include "monsterclassv2.h"
 #include "perroundresource.h"
+#include "rulehealth.h"
 #include <QDomDocument>
 #include <QDomElement>
 
@@ -246,7 +247,25 @@ void BattleDialogModelMonsterBase::setLegendaryCount(int legendaryCount)
 
 int BattleDialogModelMonsterBase::getResourceCount(const QString& resourceName) const
 {
-    return _resourceCounters.value(resourceName, 0);
+    QHash<QString, int>::const_iterator it = _resourceCounters.constFind(resourceName);
+    if(it != _resourceCounters.constEnd())
+        return it.value();
+
+    // No per-instance counter has been stored yet: the resource is untouched,
+    // so its effective value is the definition's maximum. This keeps reads
+    // (display) and writes (decrement) consistent for fresh combatants.
+    MonsterClassv2* monsterClass = getMonsterClass();
+    if(monsterClass)
+    {
+        const QList<PerRoundResource> definedResources = monsterClass->getPerRoundResources();
+        for(const PerRoundResource& resource : definedResources)
+        {
+            if(resource.name == resourceName)
+                return resource.max;
+        }
+    }
+
+    return 0;
 }
 
 bool BattleDialogModelMonsterBase::hasResourceCounter(const QString& resourceName) const
@@ -292,7 +311,8 @@ void BattleDialogModelMonsterBase::internalOutputXML(QDomDocument &doc, QDomElem
 {
     element.setAttribute("monsterType", getMonsterType());
     element.setAttribute("legendaryCount", _legendaryCount);
-    if(_monsterMaxHP > 0)
+    RuleHealth* health = RuleHealth::forCombatant(this);
+    if((_monsterMaxHP > 0) && (!health || health->resourceHealthKey(this).isEmpty()))
         element.setAttribute("monsterMaxHP", _monsterMaxHP);
     element.setAttribute("conditions", _conditionList.join(QStringLiteral(",")));
 

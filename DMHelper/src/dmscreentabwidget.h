@@ -2,37 +2,57 @@
 #define DMSCREENTABWIDGET_H
 
 #include <QTabWidget>
+#include <QList>
+#include <QDomElement>
 
 namespace Ui {
 class DMScreenTabWidget;
 }
 
 class QLabel;
-class QDomElement;
-class QLayout;
+class QGridLayout;
 
+// The DM Screen: reference tables for the campaign's ruleset. The tabs, sections, columns and rows all come from the
+// ruleset's DM Screen data file (Ruleset::getDMScreenFile, format in dev/architecture/dm-screen.md); the .ui file is
+// only the empty tab widget.
 class DMScreenTabWidget : public QTabWidget
 {
     Q_OBJECT
 
 public:
-    explicit DMScreenTabWidget(const QString& equipmentFile, QWidget *parent = nullptr);
+    explicit DMScreenTabWidget(const QString& dmScreenFile, QWidget *parent = nullptr);
     ~DMScreenTabWidget();
 
+    // True if the data file was read and gave at least one tab
+    bool isLoaded() const;
+
 private:
-    void readEquipment(const QString& equipmentFile);
-    void readWeaponSection(const QDomElement& section, QLayout& layoutName, QLayout& layoutCost, QLayout& layoutDamage, QLayout& layoutWeight, QLayout& layoutProperties);
-    void readArmorSection(const QDomElement& section, int& position);
-    int countAllEquipment(const QDomElement& section, QString itemLabel, QString subitemLabel);
-    void readSimpleSection(QDomElement& root, QLabel* sectionLabel, QString sectionName, QString itemLabel, QString subitemLabel, QLayout& layout1, QString name1, QLayout& layout2, QString name2);
-    void readSimpleSection(QDomElement& root, QLabel* sectionLabel, QString sectionName, QString itemLabel, QString subitemLabel, QLayout& layout1, QString name1, QLayout& layout2, QString name2, QLayout& layout3, QString name3);
-    void readSimpleSection(QDomElement& root, QLabel* sectionLabel, QString sectionName, QString itemLabel, QString subitemLabel, QLayout& layout1, QString name1, QLayout& layout2, QString name2, QLayout& layout3, QString name3, QLayout& layout4, QString name4);
-    void readEquipmentSection(QDomElement& element, int itemCount, QString itemLabel, QString subitemLabel, QLayout& layout1, QString name1, QLayout& layout2, QString name2);
-    void readEquipmentSection(QDomElement& element, int itemCount, QString itemLabel, QString subitemLabel, QLayout& layout1, QString name1, QLayout& layout2, QString name2, QLayout& layout3, QString name3);
-    void readEquipmentSection(QDomElement& element, int itemCount, QString itemLabel, QString subitemLabel, QLayout& layout1, QString name1, QLayout& layout2, QString name2, QLayout& layout3, QString name3, QLayout& layout4, QString name4);
-    QLabel* createLabel(const QString& label, bool centered = false, bool italics = false, bool title = false, bool indented = false);
-    void readSectionTitle(QDomElement& element, QLabel* sectionTitle);
-    void readColumnTitle(QDomElement& element, QString columnName, QLayout& sectionLayout);
+    // One column of a section's table
+    struct Column
+    {
+        QString _key;
+        QString _title;
+        Qt::Alignment _alignment;
+        bool _wrap;
+        int _width;
+    };
+
+    // One line of a section's table, in display order
+    enum EntryType
+    {
+        EntryType_Group,
+        EntryType_Item,
+        EntryType_ItemWithSubitems,
+        EntryType_Subitem
+    };
+
+    bool readDMScreen(const QString& dmScreenFile);
+    void readTab(const QDomElement& tabElement, const QString& attribution);
+    QWidget* createSection(const QDomElement& sectionElement);
+    QList<Column> readColumns(const QDomElement& sectionElement) const;
+    void addEntries(const QDomElement& parentElement, QList<QDomElement>& elements, QList<EntryType>& types) const;
+    void fillGrid(QGridLayout& grid, const QList<Column>& columns, const QList<QDomElement>& elements, const QList<EntryType>& types, int first, int count);
+    QLabel* createLabel(const QString& text, Qt::Alignment alignment, bool wrap = false, int width = 0);
 
     Ui::DMScreenTabWidget *ui;
 };

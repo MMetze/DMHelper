@@ -4,11 +4,14 @@
 #include "soundboardgroup.h"
 #include "soundboardtrack.h"
 #include "campaign.h"
+#include "dmhstyle.h"
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
 #include <QUuid>
 #include <QDebug>
+
+static constexpr qreal EXPAND_ICON_ROTATION = 180.0; // the down arrow turned up while the tracks are shown
 
 SoundBoardGroupFrame::SoundBoardGroupFrame(SoundboardGroup* group, Campaign* campaign, QWidget *parent) :
     QFrame(parent),
@@ -29,7 +32,7 @@ SoundBoardGroupFrame::SoundBoardGroupFrame(SoundboardGroup* group, Campaign* cam
     }
 
     ui->edtName->setText(_group->getGroupName());
-    ui->btnExpand->setIcon(QIcon(QPixmap(":/img/data/icon_downarrow.png").transformed(QTransform().rotate(180))));
+    updateExpandIcon();
     ui->sliderVolume->setValue(_group->getVolume());
     setMute(_group->getMute());
 
@@ -151,7 +154,7 @@ void SoundBoardGroupFrame::removeTrack(SoundboardTrack* track)
 
 void SoundBoardGroupFrame::setMute(bool mute)
 {
-    ui->btnMute->setIcon(mute ? QIcon(QPixmap(":/img/data/icon_volumeoff.png")) : QIcon(QPixmap(":/img/data/icon_volumeon.png")));
+    ui->btnMute->setIcon(mute ? QIcon(QString(":/img/data/icon_volumeoff.png")) : QIcon(QString(":/img/data/icon_volumeon.png")));
     ui->sliderVolume->setEnabled(!mute);
     ui->btnMute->setChecked(mute);
 }
@@ -230,10 +233,23 @@ void SoundBoardGroupFrame::toggleContents()
 {
     bool newVisible = !ui->frameWidgets->isVisible();
     ui->frameWidgets->setVisible(newVisible);
+    updateExpandIcon();
+}
 
-    QPixmap expandIcon(":/img/data/icon_downarrow.png");
-    if(newVisible)
-        expandIcon = expandIcon.transformed(QTransform().rotate(180));
+void SoundBoardGroupFrame::changeEvent(QEvent *event)
+{
+    QFrame::changeEvent(event);
+
+    // The arrow is a rotated pixmap, which doesn't switch with the palette by itself
+    if((event) && (event->type() == QEvent::PaletteChange))
+        updateExpandIcon();
+}
+
+void SoundBoardGroupFrame::updateExpandIcon()
+{
+    QPixmap expandIcon = DMHStyle::themedPixmap(QString(":/img/data/icon_downarrow.png"));
+    if(!ui->frameWidgets->isHidden())
+        expandIcon = expandIcon.transformed(QTransform().rotate(EXPAND_ICON_ROTATION));
     ui->btnExpand->setIcon(QIcon(expandIcon));
 }
 

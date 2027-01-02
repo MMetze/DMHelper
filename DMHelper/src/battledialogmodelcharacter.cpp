@@ -1,6 +1,7 @@
 #include "battledialogmodelcharacter.h"
 #include "characterv2.h"
 #include "monsterclassv2.h"
+#include "rulehealth.h"
 #include <QDomElement>
 #include <QDir>
 #include <QDebug>
@@ -61,6 +62,10 @@ BattleDialogModelCombatant* BattleDialogModelCharacter::clone() const
 
 qreal BattleDialogModelCharacter::getSizeFactor() const
 {
+    const int sizeOverride = getSizeCategoryOverride();
+    if(sizeOverride != DMHelper::CombatantSize_Unknown)
+        return MonsterClassv2::convertSizeCategoryToScaleFactor(sizeOverride);
+
     Characterv2* character = getCharacter();
     if(!character)
         return 1;
@@ -70,7 +75,13 @@ qreal BattleDialogModelCharacter::getSizeFactor() const
 
 int BattleDialogModelCharacter::getSizeCategory() const
 {
-    return DMHelper::CombatantSize_Medium;
+    const int sizeOverride = getSizeCategoryOverride();
+    if(sizeOverride != DMHelper::CombatantSize_Unknown)
+        return sizeOverride;
+
+    Characterv2* character = getCharacter();
+    const int sizeCategory = character ? MonsterClassv2::convertSizeToCategory(character->getStringValue("size")) : DMHelper::CombatantSize_Unknown;
+    return (sizeCategory == DMHelper::CombatantSize_Unknown) ? DMHelper::CombatantSize_Medium : sizeCategory;
 }
 
 int BattleDialogModelCharacter::getStrength() const
@@ -276,6 +287,11 @@ int BattleDialogModelCharacter::getArmorClass() const
 
 int BattleDialogModelCharacter::getHitPoints() const
 {
+    if(RuleHealth* health = RuleHealth::forCombatant(this))
+    {
+        if(!health->resourceHealthKey(this).isEmpty())
+            return health->getHealth(this);
+    }
     if(_combatant)
     {
         return _combatant->getHitPoints();
@@ -289,9 +305,21 @@ int BattleDialogModelCharacter::getHitPoints() const
 
 void BattleDialogModelCharacter::setHitPoints(int hitPoints)
 {
+    if(RuleHealth* health = RuleHealth::forCombatant(this))
+    {
+        if(!health->resourceHealthKey(this).isEmpty())
+        {
+            health->setHealth(this, hitPoints);
+            return;
+        }
+    }
     if(_combatant)
     {
-        _combatant->setHitPoints(hitPoints);
+        if(_combatant->getHitPoints() != hitPoints)
+        {
+            _combatant->setHitPoints(hitPoints);
+            setOverride(QString::fromLatin1(DMH_KEY_HEALTH), hitPoints);
+        }
     }
     else
     {

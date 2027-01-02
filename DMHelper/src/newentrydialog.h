@@ -2,6 +2,9 @@
 #define NEWENTRYDIALOG_H
 
 #include <QDialog>
+#include <QColor>
+#include <QList>
+#include <QSize>
 #include "dmconstants.h"
 
 namespace Ui {
@@ -13,7 +16,8 @@ class OptionsContainer;
 class CampaignObjectBase;
 class QLabel;
 class VideoPlayerScreenshot;
-class Map;
+class EncounterBattle;
+class Layer;
 
 class NewEntryDialog : public QDialog
 {
@@ -42,6 +46,8 @@ protected:
     CampaignObjectBase* createCharacterEntry();
     CampaignObjectBase* createMediaEntry();
     CampaignObjectBase* createMapEntry();
+    // A map or media entry is a battle without token layers. Takes ownership of the layers (bottom layer first).
+    CampaignObjectBase* createMapBattle(const QList<Layer*>& layers, Layer* mainLayer);
     CampaignObjectBase* createBattleEntry();
 
 protected slots:
@@ -74,6 +80,10 @@ protected slots:
     void readMapFile(const QString& mapFile);
     void readMapFileFromEdit();
     void browseMapFile();
+    void clearMapFile();
+    bool isMapFileValid() const;
+    void updateMapBlankOptions();
+    void updateMapPreview();
 
     // Combat Page members
     void readCombatFile(const QString& combatFile);
@@ -83,10 +93,11 @@ protected slots:
 
     // Helper functions
     bool isSelectedEntryValid();
+    void suggestEntryName(const QString& suggestedName);
 
     void readNewFile(const QString& filename, QLabel* label, int width, int height, const QString& defaultIcon);
     void selectNewPrimaryImage(QLabel* label, QPushButton* button, int width, int height, const QString& query, const QString& defaultIcon);
-    void setNewPrimaryImage(const QString& newPrimaryImage, QLabel* label, QPushButton* button, int width, int height, const QString& defaultIcon);
+    void setNewPrimaryImage(const QString& newPrimaryImage, QLabel* label, QPushButton* button, int width, int height, const QString& defaultIcon, bool guessName = true);
     void loadPrimaryImage(QLabel* label, QPushButton* button, int width, int height, const QString& defaultIcon);
 
     void handleScreenshotReady(const QImage& image);
@@ -102,8 +113,10 @@ private:
     VideoPlayerScreenshot* _screenshot;
     DMHelper::FileType _imageType;
     int _gridSizeGuess;
+    QSize _mediaSize; // Size of the primary image or video, invalid until it is known
+    bool _mapBlankChosen; // The user set the map's blank layer option: it no longer follows the map file
 
-    Map* _referenceMap;
+    EncounterBattle* _referenceMap;
     QSize _imageSize;
     QColor _imageColor;
 };

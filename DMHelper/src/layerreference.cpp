@@ -3,6 +3,7 @@
 #include "map.h"
 #include "encounterbattle.h"
 #include "battledialogmodel.h"
+#include <QGraphicsItem>
 #include <QPainter>
 #include <QDebug>
 
@@ -11,13 +12,17 @@ LayerReference::LayerReference(CampaignObjectBase* referenceObject, Layer* refer
     _referenceObject(referenceObject),
     _referenceObjectId(),
     _referenceLayer(nullptr),
-    _referenceLayerId()
+    _referenceLayerId(),
+    _dmMirror(nullptr),
+    _dmSharedItem(false),
+    _resolving(false)
 {
     setReferenceLayer(referenceLayer);
 }
 
 LayerReference::~LayerReference()
 {
+    releaseDMMirror();
     setReferenceLayer(nullptr); // make sure no further destroy messages are propagated
 }
 
@@ -39,19 +44,35 @@ void LayerReference::postProcessXML(Campaign* campaign, const QDomElement &eleme
     if(!campaign)
         return;
 
+    // Entries are post-processed in file order: a battle that comes before the entry it refers to finds that entry's
+    // layers missing, so the campaign tries again once every entry is read
+    if((!resolveReference(campaign, false)) && (hasUnresolvedReference()))
+        campaign->addUnresolvedLayerReference(this);
+}
+
+bool LayerReference::hasUnresolvedReference() const
+{
+    return (!_referenceLayer) && (!_referenceObjectId.isNull()) && (!_referenceLayerId.isNull());
+}
+
+bool LayerReference::resolveReference(Campaign* campaign, bool reportFailure)
+{
+    if(!campaign)
+        return false;
+
     if(!_referenceObject)
     {
         if(_referenceObjectId.isNull())
         {
             qDebug() << "[LayerReference] Reference Object and Object ID null for object " << getID().toString();
-            return;
+            return false;
         }
 
         _referenceObject = campaign->getObjectById(_referenceObjectId);
         if(!_referenceObject)
         {
             qDebug() << "[LayerReference] Not able to find reference object " << _referenceObjectId << " for object " << getID().toString();
-            return;
+            return false;
         }
     }
 
@@ -60,7 +81,7 @@ void LayerReference::postProcessXML(Campaign* campaign, const QDomElement &eleme
         if(_referenceLayerId.isNull())
         {
             qDebug() << "[LayerReference] Reference Layer and Layer ID null for object " << getID().toString();
-            return;
+            return false;
         }
 
         if(_referenceObject->getObjectType() == DMHelper::CampaignType_Map)
@@ -78,17 +99,28 @@ void LayerReference::postProcessXML(Campaign* campaign, const QDomElement &eleme
         else
         {
             qDebug() << "[LayerReference] Unexpected type of reference object " << _referenceObjectId << " for object " << getID().toString();
-            return;
+            return false;
         }
 
         if(!_referenceLayer)
         {
-            qDebug() << "[LayerReference] Not able to find reference layer " << _referenceLayerId << " for object " << getID().toString() << " in reference object " << _referenceObjectId;
-            return;
+            if(reportFailure)
+                qDebug() << "[LayerReference] Not able to find reference layer " << _referenceLayerId << " for object " << getID().toString() << " in reference object " << _referenceObjectId;
+            return false;
         }
     }
 
+    // A reference to a reference that is resolved late too: resolve that one first, so its position and size are set
+    LayerReference* targetReference = dynamic_cast<LayerReference*>(_referenceLayer);
+    if((targetReference) && (!_resolving) && (targetReference->hasUnresolvedReference()))
+    {
+        _resolving = true;
+        targetReference->resolveReference(campaign, reportFailure);
+        _resolving = false;
+    }
+
     copyReferenceValues();
+    return true;
 }
 
 QRectF LayerReference::boundingRect() const
@@ -103,7 +135,7 @@ QString LayerReference::getName() const
 
 QImage LayerReference::getLayerIcon() const
 {
-    QImage linkImage(":/img/data/icon_linkglow.png");
+    QImage linkImage = resourceIcon(QString(":/img/data/icon_linkglow.png"));
 
     if(!_referenceLayer)
         return linkImage;
@@ -150,7 +182,10 @@ Layer* LayerReference::clone() const
 
 void LayerReference::applyOrder(int order)
 {
-    if(_referenceLayer)
+    // A mirror sits in this reference's own layer stack; a shared item takes the order of whichever stack set it last
+    if(_dmMirror)
+        _dmMirror->setZValue(order);
+    else if(_referenceLayer)
         _referenceLayer->applyOrder(order);
 }
 
@@ -168,7 +203,9 @@ void LayerReference::applySize(const QSize& size)
 
 void LayerReference::applyLayerVisibleDM(bool layerVisible)
 {
-    if(_referenceLayer)
+    if(_dmMirror)
+        _dmMirror->setVisible(layerVisible);
+    else if(_referenceLayer)
         _referenceLayer->applyLayerVisibleDM(layerVisible);
 }
 
@@ -199,8 +236,16 @@ CampaignObjectBase* LayerReference::getReferenceObject() const
     return _referenceObject;
 }
 
+void LayerReference::replaceReferenceObject(CampaignObjectBase* oldObject, CampaignObjectBase* newObject)
+{
+    if((oldObject) && (_referenceObject == oldObject))
+        _referenceObject = newObject;
+}
+
 void LayerReference::clearReference()
 {
+    releaseDMMirror();
+    _dmSharedItem = false;
     disconnect(_referenceLayer, &Layer::layerDestroyed, this, &LayerReference::handleReferenceDestroyed);
     _referenceLayer = nullptr;
     _referenceObject = nullptr;
@@ -209,7 +254,17 @@ void LayerReference::clearReference()
 void LayerReference::dmInitialize(QGraphicsScene* scene)
 {
     if(_referenceLayer)
-        _referenceLayer->dmInitialize(scene);
+    {
+        // A mirror of its own where the layer type has one: the referenced layer's own DM item may be in use by the
+        // referenced entry in the other pane, and taking it would blank that pane (K26)
+        releaseDMMirror();
+        _dmMirror = _referenceLayer->dmCreateMirror(scene);
+        if(!_dmMirror)
+        {
+            _referenceLayer->dmInitialize(scene);
+            _dmSharedItem = true;
+        }
+    }
 
     copyReferenceValues();
 
@@ -218,8 +273,23 @@ void LayerReference::dmInitialize(QGraphicsScene* scene)
 
 void LayerReference::dmUninitialize()
 {
-    if(_referenceLayer)
+    releaseDMMirror();
+
+    // Battles clean up before they are set up too: without this check, that first clean-up would take the layer's
+    // item away from the referenced entry in the other pane
+    if((_dmSharedItem) && (_referenceLayer))
         _referenceLayer->dmUninitialize();
+    _dmSharedItem = false;
+}
+
+void LayerReference::releaseDMMirror()
+{
+    if(!_dmMirror)
+        return;
+
+    if(_referenceLayer)
+        _referenceLayer->dmDestroyMirror(_dmMirror);
+    _dmMirror = nullptr;
 }
 
 void LayerReference::dmUpdate()
@@ -338,6 +408,13 @@ void LayerReference::internalOutputXML(QDomDocument &doc, QDomElement &element, 
 
 void LayerReference::setReferenceLayer(Layer* layer)
 {
+    // A mirror belongs to the layer that made it
+    if(layer != _referenceLayer)
+    {
+        releaseDMMirror();
+        _dmSharedItem = false;
+    }
+
     if(layer)
     {
         _referenceLayer = layer;

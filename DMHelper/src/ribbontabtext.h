@@ -7,6 +7,8 @@ namespace Ui {
 class RibbonTabText;
 }
 
+// The text entry controls. The tab itself is never shown: ControlGroupManager places its controls in the toolbox
+// (font, style, width, edit, tools) and in the text ribbon tab (animation). This class keeps their signals and slots.
 class RibbonTabText : public RibbonFrame
 {
     Q_OBJECT
@@ -15,7 +17,15 @@ public:
     explicit RibbonTabText(QWidget *parent = nullptr);
     virtual ~RibbonTabText() override;
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
+    bool isPasteRich() const;
+
+    // The control groups (nullptr: a separator line)
+    QList<QWidget*> getFontControls() const;
+    QList<QWidget*> getStyleControls() const;
+    QList<QWidget*> getWidthControls() const;
+    QList<QWidget*> getEditControls() const;
+    QList<QWidget*> getToolControls() const;
+    QList<QWidget*> getAnimationControls() const;
 
 public slots:
     void setAnimation(bool checked);
@@ -63,9 +73,6 @@ signals:
     // Tools
     void translateTextClicked(bool checked);
     void codeViewClicked(bool checked);
-
-protected:
-    virtual void showEvent(QShowEvent *event) override;
 
 private:
     Ui::RibbonTabText *ui;

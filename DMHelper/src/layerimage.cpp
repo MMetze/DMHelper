@@ -1,29 +1,58 @@
 #include "layerimage.h"
+#include "layerscene.h"
 #include "publishglbattlebackground.h"
+#include "publishglrenderer.h"
+#include "mapcolorizedialog.h"
 #include "dmhfilereader.h"
 #include "dmh_opengl.h"
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
+#include <QMenu>
+#include <QCursor>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QDebug>
 
 // TODO: Layers - clean up image loading to use the filename
 
+// Layer settings menu icons
+static const char* const LAYER_IMAGE_CHANGE_ICON = ":/img/data/icon_map.png";
+static const char* const LAYER_IMAGE_RELOAD_ICON = ":/img/data/icon_redo.png";
+static const char* const LAYER_IMAGE_COLORIZE_ICON = ":/img/data/icon_colorize.png";
+
+// Largest side of the layer icon (ribbon layer menu, Layers dialog), enough for the 61 px icons on high-DPI screens
+static constexpr int LAYER_ICON_MAX_SIZE = 128;
+
+// Keys of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_FILE = "file";
+static const char* const SETTINGS_KEY_FILTER_APPLIED = "filterApplied";
+static const char* const SETTINGS_KEY_FILTER = "filter";
+
 LayerImage::LayerImage(const QString& name, const QString& filename, int order, QObject *parent) :
     Layer{name, order, parent},
     _graphicsItem(nullptr),
+    _dmMirrors(),
     _imageGLObject(nullptr),
     _scene(nullptr),
     _filename(filename),
     _originalImage(),
     _layerImage(),
     _filterApplied(false),
-    _filter()
+    _filter(),
+    _filteredCache(),
+    _filteredCacheSourceKey(0),
+    _filteredCacheFilter(),
+    _iconCache(),
+    _iconCacheSourceKey(0),
+    _dmPixmapCache(),
+    _dmPixmapCacheSourceKey(0)
 {
 }
 
 LayerImage::~LayerImage()
 {
     cleanupDM();
+    cleanupDMMirrors();
     cleanupPlayer();
 }
 
@@ -68,7 +97,17 @@ QRectF LayerImage::boundingRect() const
 
 QImage LayerImage::getLayerIcon() const
 {
-    return getImage();
+    const QImage image = getImage();
+    if(image.isNull())
+        return image;
+
+    if((_iconCache.isNull()) || (_iconCacheSourceKey != image.cacheKey()))
+    {
+        _iconCache = image.scaled(LAYER_ICON_MAX_SIZE, LAYER_ICON_MAX_SIZE, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        _iconCacheSourceKey = image.cacheKey();
+    }
+
+    return _iconCache;
 }
 
 DMHelper::LayerType LayerImage::getType() const
@@ -110,12 +149,18 @@ void LayerImage::applyOpacity(qreal opacity)
 
     if(_graphicsItem)
         _graphicsItem->setOpacity(opacity);
+
+    for(QGraphicsPixmapItem* mirror : std::as_const(_dmMirrors))
+        mirror->setOpacity(opacity);
 }
 
 void LayerImage::applyPosition(const QPoint& position)
 {
     if(_graphicsItem)
         _graphicsItem->setPos(position);
+
+    for(QGraphicsPixmapItem* mirror : std::as_const(_dmMirrors))
+        mirror->setPos(position);
 
     if(_imageGLObject)
     {
@@ -154,7 +199,17 @@ QString LayerImage::getImageFile() const
 
 QImage LayerImage::getImage() const
 {
-    return _filterApplied ? _filter.apply(_layerImage) : _layerImage;
+    if((!_filterApplied) || (_layerImage.isNull()))
+        return _layerImage;
+
+    if((_filteredCache.isNull()) || (_filteredCacheSourceKey != _layerImage.cacheKey()) || (!(_filteredCacheFilter == _filter)))
+    {
+        _filteredCache = _filter.apply(_layerImage);
+        _filteredCacheSourceKey = _layerImage.cacheKey();
+        _filteredCacheFilter = _filter;
+    }
+
+    return _filteredCache;
 }
 
 QImage LayerImage::getImageUnfiltered() const
@@ -183,17 +238,63 @@ void LayerImage::dmInitialize(QGraphicsScene* scene)
         return;
     }
 
-    _graphicsItem = scene->addPixmap(QPixmap::fromImage(getImage()));
+    _graphicsItem = addDMPixmapItem(scene);
     if(_graphicsItem)
-    {
-        _graphicsItem->setShapeMode(QGraphicsPixmapItem::BoundingRectShape);
-        _graphicsItem->setPos(_position);
-        _graphicsItem->setFlag(QGraphicsItem::ItemIsMovable, false);
-        _graphicsItem->setFlag(QGraphicsItem::ItemIsSelectable, false);
         _graphicsItem->setZValue(getOrder());
-    }
 
     Layer::dmInitialize(scene);
+}
+
+QGraphicsItem* LayerImage::dmCreateMirror(QGraphicsScene* scene)
+{
+    QGraphicsPixmapItem* mirror = addDMPixmapItem(scene);
+    if(!mirror)
+        return nullptr;
+
+    mirror->setOpacity(_opacityReference);
+    _dmMirrors.append(mirror);
+    return mirror;
+}
+
+void LayerImage::dmDestroyMirror(QGraphicsItem* mirror)
+{
+    QGraphicsPixmapItem* pixmapMirror = static_cast<QGraphicsPixmapItem*>(mirror);
+    if((!mirror) || (!_dmMirrors.removeOne(pixmapMirror)))
+        return;
+
+    // Deleting the item takes it out of its scene
+    delete pixmapMirror;
+}
+
+const QPixmap& LayerImage::getDMPixmap()
+{
+    // getImage() returns a cached image with a stable cacheKey, so the converted pixmap
+    // can be reused when the entry is shown again instead of converting it each time.
+    QImage dmImage = getImage();
+    if((_dmPixmapCache.isNull()) || (_dmPixmapCacheSourceKey != dmImage.cacheKey()))
+    {
+        _dmPixmapCache = QPixmap::fromImage(dmImage);
+        _dmPixmapCacheSourceKey = dmImage.cacheKey();
+    }
+
+    return _dmPixmapCache;
+}
+
+QGraphicsPixmapItem* LayerImage::addDMPixmapItem(QGraphicsScene* scene)
+{
+    if(!scene)
+        return nullptr;
+
+    QGraphicsPixmapItem* item = scene->addPixmap(getDMPixmap());
+    if(item)
+    {
+        item->setShapeMode(QGraphicsPixmapItem::BoundingRectShape);
+        item->setPos(_position);
+        item->setFlag(QGraphicsItem::ItemIsMovable, false);
+        item->setFlag(QGraphicsItem::ItemIsSelectable, false);
+    }
+
+    return item;
 }
 
 void LayerImage::dmUninitialize()
@@ -300,6 +401,9 @@ void LayerImage::uninitialize()
 {
     _layerImage = QImage();
     _originalImage = QImage();
+    _filteredCache = QImage();
+    _iconCache = QImage();
+    _dmPixmapCache = QPixmap();
 }
 
 void LayerImage::updateImage(const QImage& image)
@@ -357,10 +461,103 @@ void LayerImage::setFilter(const MapColorizeFilter& filter)
     changeImageInternal(newImage);
 }
 
+bool LayerImage::hasSettings() const
+{
+    return true;
+}
+
+void LayerImage::editSettings()
+{
+    QMenu menu;
+    QAction* changeAction = menu.addAction(QIcon(LAYER_IMAGE_CHANGE_ICON), tr("Change Image File..."));
+    QAction* reloadAction = menu.addAction(QIcon(LAYER_IMAGE_RELOAD_ICON), tr("Reload Image File"));
+    QAction* colorizeAction = menu.addAction(QIcon(LAYER_IMAGE_COLORIZE_ICON), tr("Colorize..."));
+
+    QAction* selected = menu.exec(QCursor::pos());
+    if(selected == changeAction)
+    {
+        QString filename = QFileDialog::getOpenFileName(nullptr, tr("Select Image File..."), QFileInfo(_filename).absolutePath());
+        if(!filename.isEmpty())
+            changeFile(filename);
+    }
+    else if(selected == reloadAction)
+    {
+        reloadFile();
+    }
+    else if(selected == colorizeAction)
+    {
+        colorize();
+    }
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
+QVariantMap LayerImage::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILE), _filename);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILTER_APPLIED), _filterApplied);
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILTER), QVariant::fromValue(_filter));
+    return state;
+}
+
+void LayerImage::restoreSettingsState(const QVariantMap& state)
+{
+    if(state.isEmpty())
+        return;
+
+    changeFile(state.value(QString::fromLatin1(SETTINGS_KEY_FILE), _filename).toString());
+    setFilter(state.value(QString::fromLatin1(SETTINGS_KEY_FILTER), QVariant::fromValue(_filter)).value<MapColorizeFilter>());
+    setApplyFilter(state.value(QString::fromLatin1(SETTINGS_KEY_FILTER_APPLIED), _filterApplied).toBool());
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
+void LayerImage::changeFile(const QString& filename)
+{
+    if((filename.isEmpty()) || (_filename == filename))
+        return;
+
+    _filename = filename;
+    reloadFile();
+    emit dirty();
+}
+
+void LayerImage::reloadFile()
+{
+    // Re-read the file; the layer keeps its position and size, the DM view and the player's window are updated in place
+    _originalImage = QImage();
+    _layerImage = QImage();
+    initialize(QSize());
+
+    QImage newImage = getImage();
+    emit imageChanged(newImage);
+    changeImageInternal(newImage);
+}
+
+void LayerImage::colorize()
+{
+    MapColorizeDialog dlg(getImageUnfiltered(), getFilter());
+    if(dlg.exec() == QDialog::Accepted)
+    {
+        setFilter(dlg.getFilter());
+        setApplyFilter(dlg.getFilter().isValid());
+    }
+}
+
 void LayerImage::updateImageInternal(const QImage& newImage)
 {
+    if((!_graphicsItem) && (_dmMirrors.isEmpty()))
+        return;
+
+    const QPixmap newPixmap = QPixmap::fromImage(newImage);
     if(_graphicsItem)
-        _graphicsItem->setPixmap(QPixmap::fromImage(newImage));
+        _graphicsItem->setPixmap(newPixmap);
+
+    for(QGraphicsPixmapItem* mirror : std::as_const(_dmMirrors))
+        mirror->setPixmap(newPixmap);
 }
 
 void LayerImage::changeImageInternal(const QImage& newImage)
@@ -409,6 +606,13 @@ void LayerImage::cleanupDM()
 
     delete _graphicsItem;
     _graphicsItem = nullptr;
+}
+
+void LayerImage::cleanupDMMirrors()
+{
+    // Normally each reference gives its mirror back (dmDestroyMirror) before the layer goes
+    qDeleteAll(_dmMirrors);
+    _dmMirrors.clear();
 }
 
 void LayerImage::cleanupPlayer()

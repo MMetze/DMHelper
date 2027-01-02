@@ -8,24 +8,26 @@ is archived — do not touch.
 
 ## Build
 
-Default: incremental debug build (day-to-day development):
-```bash
-cmake --build DMHelper/out/build/windows-debug
-```
+Default: use the `windows-debug` preset through the CMake Tools extension for day-to-day development.
 
-**Windows environment:** The default VSCode terminal does **not** have MSVC
-compiler paths loaded. Running `cmake --build` in plain PowerShell will fail
-with `fatal error C1083: Cannot open include file: 'type_traits'`.
+Use the CMake Tools extension directly for configure/build/test tasks.
+- Build with `Build_CMakeTools`
+- Configure with the same preset flow if the build tree is missing
+- Run tests with `RunCtest_CMakeTools`
 
-Always wrap build commands in a `vcvarsall.bat` call:
-```powershell
-cmd /c "call ""C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvarsall.bat"" arm64 > nul 2>&1 && cd /d c:\Users\turne\Documents\GitHub\DMHelper\DMHelper\src && ""C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"" --build --preset windows-debug 2>&1"
-```
+Do not use manual `cmake` terminal commands for routine builds in this workspace.
 
-If the build directory does not exist yet, configure first with:
-```powershell
-cmd /c "call ""C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvarsall.bat"" arm64 > nul 2>&1 && cd /d c:\Users\turne\Documents\GitHub\DMHelper\DMHelper\src && ""C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"" --preset windows-debug 2>&1"
-```
+**Exception, for agents without the CMake Tools extension tools (e.g. Claude Code):** use the same
+preset from the terminal, run from `DMHelper/src`. `cmake` isn't on PATH. Use the VS-bundled
+`C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe`
+(and `ctest.exe`) from inside the VS developer shell. **`windows-debug` is an ARM64 preset**, so enter the shell
+as ARM64 (`Enter-VsDevShell ... -DevCmdArguments '-arch=arm64 -host_arch=arm64'`). An x64 shell fails at link time
+with `unresolved external symbol _purecall`.
+- Configure (only if `../out/build/windows-debug` is missing): `cmake --preset windows-debug`
+- Build: `cmake --build --preset windows-debug`
+- Test (no test presets are defined): `ctest --test-dir ../out/build/windows-debug --output-on-failure`
+
+Never change preset definitions or build options to make a build pass.
 
 **IntelliSense errors are unreliable.** The IDE's clangd/IntelliSense uses a
 different Qt configuration than the actual build. Errors like "no type named
@@ -79,7 +81,7 @@ QMetaObject::invokeMethod(obj, ..., Qt::QueuedConnection);
 ## New files
 If a task requires creating new .cpp/.h files, Claude must:
 1. State what files it intends to create and why, before creating them
-2. Add them to the explicit source lists in CMakeLists.txt in the same commit
+2. Add them to the explicit source lists in CMakeLists.txt in the same change
 3. Never create a .cpp file without a corresponding CMakeLists.txt update
 
 ## GL context rules — critical
@@ -98,6 +100,19 @@ playerGLInitialize() where possible, with a fallback guard at the top
 of playerGLPaint():
   if(_shaderProgramRGBA == 0) createShaders();
 This guard is intentional — do not remove it.
+
+## Architecture decisions
+Recorded in `dev/architecture/` (index: `dev/architecture/README.md`). Read the relevant file before changing
+the behaviour it covers, and update it in the same change.
+- **Data files** (`dev/architecture/data-files.md`): which shipped files are app-owned (refreshed on a new version,
+  with a backup) or user data (copy if missing only). Any new shipped data file must be classified there, and
+  app-owned names not matching an existing pattern must be added to `APP_OWNED_CORE_DATA_PATTERNS` in
+  `optionscontainer.cpp`.
+
+## User guides
+The HTML/PDF guides in `doc/` are generated. Edit the Markdown in `doc-src/` (see `doc-src/README.md`), build
+with `python doc-src/build_docs.py` and check with `python docs-project/tools/check_docs.py`. Never hand-edit the
+generated files in `doc/`, and don't put sources there: `doc/` is copied whole into every install.
 
 ## Legacy classes — always use v2
 
@@ -133,11 +148,13 @@ dynamic lists).
 ## Files never to modify
 - `*.ui` — edit in Qt Designer only, never hand-edit XML
 - `*.qrc` — edit manually only with care, never restructure paths
-- `vlc32/`, `vlc64/`, `vlcMac/`, `bin-win*/`, `bin-macos/` — pre-built binaries
+- `vlc32/`, `vlc64/`, `vlcMac64/`, `vlcMacArm/`, `bin-win*/`, `bin-macos64/`, `bin-macosarm/` — pre-built binaries
 
 ## Agent workflow
-- Branch: `agent/work` — never commit directly to `main`
-- Commit after each logical file/unit: `agent: <what changed>`
+- No agent may perform any Git action, including read-only inspection, through commands, tools, APIs, or delegated agents.
+- Do not create or switch branches, stage, commit, merge, stash, fetch, pull, push, or inspect Git status/history/diffs.
+- Do not propose commits, commit messages, or ask the human to commit. Git decisions and actions belong exclusively to the human.
+- Edit files in the current workspace and leave all changes uncommitted. Use file reads, workspace searches, and human-provided diffs for inspection.
 - After non-trivial changes, run the build command above to verify
 - Keep tasks to one subsystem at a time
 - Before asking permission to run a script or external command, summarize what the command does and why it is needed

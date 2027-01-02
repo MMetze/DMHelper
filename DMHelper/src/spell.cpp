@@ -19,7 +19,7 @@ Spell::Spell(const QString& name, QObject *parent) :
     _effectType(BattleDialogModelEffect::BattleDialogModelEffect_Base),
     _effectShapeActive(true),
     _effectSize(20, 20),
-    _effectColor(115, 18, 0, 64),
+    _effectColor(BattleDialogModelEffect::getDefaultColor()),
     _effectToken(),
     _effectTokenRotation(0),
     _effectConditionList(),
@@ -44,7 +44,7 @@ Spell::Spell(const QDomElement &element, bool isImport, QObject *parent) :
     _effectType(BattleDialogModelEffect::BattleDialogModelEffect_Base),
     _effectShapeActive(true),
     _effectSize(20, 20),
-    _effectColor(115, 18, 0, 64),
+    _effectColor(BattleDialogModelEffect::getDefaultColor()),
     _effectToken(),
     _effectTokenRotation(0),
     _effectConditionList(),
@@ -97,10 +97,11 @@ void Spell::inputXML(const QDomElement &element, bool isImport)
         setEffectShapeActive(static_cast<bool>(element.attribute("shapeActive", QString::number(1)).toInt()));
         setEffectSize(QSize(effectElement.attribute("sizeX", QString::number(20)).toInt(),
                             effectElement.attribute("sizeY", QString::number(20)).toInt()));
-        setEffectColor(QColor(effectElement.attribute("colorR", QString::number(115)).toInt(),
-                              effectElement.attribute("colorG", QString::number(18)).toInt(),
-                              effectElement.attribute("colorB", QString::number(0)).toInt(),
-                              effectElement.attribute("colorA", QString::number(64)).toInt()));
+        const QColor defaultColor = BattleDialogModelEffect::getDefaultColor();
+        setEffectColor(QColor(effectElement.attribute("colorR", QString::number(defaultColor.red())).toInt(),
+                              effectElement.attribute("colorG", QString::number(defaultColor.green())).toInt(),
+                              effectElement.attribute("colorB", QString::number(defaultColor.blue())).toInt(),
+                              effectElement.attribute("colorA", QString::number(defaultColor.alpha())).toInt()));
         // Migrate conditions: detect old int format vs new string format
         QString condStr = effectElement.attribute("conditions", QString());
         if(!condStr.isEmpty())

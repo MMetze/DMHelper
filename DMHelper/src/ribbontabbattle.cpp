@@ -1,10 +1,19 @@
 #include "ribbontabbattle.h"
 #include "ui_ribbontabbattle.h"
+#include "dmconstants.h"
 #include <QMenu>
+#include <QActionGroup>
+
+// Icons for the player's window initiative display types (the button shows the selected one)
+static const char* const ICON_INITIATIVE_NONE = ":/img/data/icon_initiativenone.png";
+static const char* const ICON_INITIATIVE_ICONS = ":/img/data/icon_initiativeicons.png";
+static const char* const ICON_INITIATIVE_NAMES = ":/img/data/icon_initiativenames.png";
+static const char* const ICON_INITIATIVE_PC_NAMES = ":/img/data/icon_initiativepcnames.png";
 
 RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     RibbonFrame(parent),
-    ui(new Ui::RibbonTabBattle)
+    ui(new Ui::RibbonTabBattle),
+    _initiativeTypeGroup(nullptr)
 {
     ui->setupUi(this);
 
@@ -18,9 +27,10 @@ RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     connect(ui->btnShowDead, SIGNAL(clicked(bool)), this, SIGNAL(showDeadClicked(bool)));
     connect(ui->btnShowEffects, SIGNAL(clicked(bool)), this, SIGNAL(showEffectsClicked(bool)));
     connect(ui->btnShowMovement, SIGNAL(clicked(bool)), this, SIGNAL(showMovementClicked(bool)));
-    connect(ui->btnLairActions, SIGNAL(clicked(bool)), this, SIGNAL(lairActionsClicked()));
+    connect(ui->btnLairActions, SIGNAL(clicked(bool)), this, SIGNAL(lairActionsClicked(bool)));
     connect(ui->btnAddEvent, SIGNAL(clicked(bool)), this, SIGNAL(addEventClicked()));
-    connect(ui->btnStatistics, SIGNAL(clicked(bool)), this, SIGNAL(statisticsClicked()));
+    connect(ui->btnSort, &QAbstractButton::clicked, this, &RibbonTabBattle::sortClicked);
+    connect(ui->btnClear, &QAbstractButton::clicked, this, &RibbonTabBattle::clearDoneClicked);
 
     QMenu* effectMenu = new QMenu(this);
     QAction* actionAddRadius = new QAction(QIcon(":/img/data/icon_neweffectradius.png"), QString("Add Radius" ));
@@ -54,16 +64,42 @@ RibbonTabBattle::RibbonTabBattle(QWidget *parent) :
     ui->btnEffects->setMenu(effectMenu);
     
     selectEffectAction(actionAddRadius);
+
+    // Player's window initiative display for the current battle
+    QMenu* initiativeMenu = new QMenu(this);
+    _initiativeTypeGroup = new QActionGroup(this);
+    _initiativeTypeGroup->setExclusive(true);
+    struct InitiativeTypeEntry
+    {
+        int type;
+        QString text;
+        const char* icon;
+    };
+    const QList<InitiativeTypeEntry> initiativeTypes = {
+        {DMHelper::InitiativeType_None, tr("No Initiative"), ICON_INITIATIVE_NONE},
+        {DMHelper::InitiativeType_Image, tr("Icons Only"), ICON_INITIATIVE_ICONS},
+        {DMHelper::InitiativeType_ImageName, tr("Icons and All Names"), ICON_INITIATIVE_NAMES},
+        {DMHelper::InitiativeType_ImagePCNames, tr("Icons and PC Names Only"), ICON_INITIATIVE_PC_NAMES}
+    };
+    for(const InitiativeTypeEntry& initiativeType : initiativeTypes)
+    {
+        QAction* action = initiativeMenu->addAction(QIcon(initiativeType.icon), initiativeType.text);
+        action->setCheckable(true);
+        action->setData(initiativeType.type);
+        _initiativeTypeGroup->addAction(action);
+    }
+    connect(_initiativeTypeGroup, &QActionGroup::triggered, this, [this](QAction* action) {
+        if(!action)
+            return;
+        ui->btnInitiativeDisplay->setIcon(action->icon());
+        emit initiativeTypeSelected(action->data().toInt());
+    });
+    ui->btnInitiativeDisplay->setMenu(initiativeMenu);
 }
 
 RibbonTabBattle::~RibbonTabBattle()
 {
     delete ui;
-}
-
-PublishButtonRibbon* RibbonTabBattle::getPublishRibbon()
-{
-    return ui->framePublish;
 }
 
 void RibbonTabBattle::setShowLiving(bool checked)
@@ -89,34 +125,61 @@ void RibbonTabBattle::setShowMovement(bool checked)
 void RibbonTabBattle::setLairActionsVisible(bool visible)
 {
     ui->btnLairActions->setVisible(visible);
-    ui->lblLairActions->setVisible(visible);
 }
 
-void RibbonTabBattle::showEvent(QShowEvent *event)
+void RibbonTabBattle::setLairActionsChecked(bool checked)
 {
-    RibbonFrame::showEvent(event);
+    ui->btnLairActions->setChecked(checked);
+}
 
-    int frameHeight = height();
-    int buttonSize = frameHeight - getLabelHeight(*ui->lblEffects, frameHeight);
+void RibbonTabBattle::setInitiativeType(int initiativeType)
+{
+    if(!_initiativeTypeGroup)
+        return;
 
-    setStandardButtonSize(*ui->lblAddCharacter, *ui->btnAddCharacter, frameHeight);
-    setStandardButtonSize(*ui->lblAddMonsters, *ui->btnAddMonsters, frameHeight);
-    setStandardButtonSize(*ui->lblAddNPC, *ui->btnAddNPC, frameHeight);
-    setStandardButtonSize(*ui->lblAddObject, *ui->btnAddObject, frameHeight);
-    setLineHeight(*ui->line_2, frameHeight);
-    setStandardButtonSize(*ui->lblCastSpell, *ui->btnCastSpell, frameHeight);
-    setLineHeight(*ui->line_5, frameHeight);
-    setWidgetSize(*ui->btnEffects, buttonSize * 10 / 8, buttonSize);
-    setStandardButtonSize(*ui->lblDuplicate, *ui->btnDuplicate, frameHeight);
-    setLineHeight(*ui->line_4, frameHeight);
-    setStandardButtonSize(*ui->lblShowLiving, *ui->btnShowLiving, frameHeight);
-    setStandardButtonSize(*ui->lblShowDead, *ui->btnShowDead, frameHeight);
-    setStandardButtonSize(*ui->lblShowEffects, *ui->btnShowEffects, frameHeight);
-    setStandardButtonSize(*ui->lblShowMovement, *ui->btnShowMovement, frameHeight);
-    setStandardButtonSize(*ui->lblLairActions, *ui->btnLairActions, frameHeight);
-    setStandardButtonSize(*ui->lblAddEvent, *ui->btnAddEvent, frameHeight);
-    setLineHeight(*ui->line_3, frameHeight);
-    setStandardButtonSize(*ui->lblStatistics, *ui->btnStatistics, frameHeight);
+    for(QAction* action : _initiativeTypeGroup->actions())
+    {
+        if((action) && (action->data().toInt() == initiativeType))
+        {
+            action->setChecked(true);
+            ui->btnInitiativeDisplay->setIcon(action->icon());
+        }
+    }
+}
+
+QList<QWidget*> RibbonTabBattle::getAddControls() const
+{
+    return {ui->btnAddCharacter, ui->btnAddMonsters, ui->btnAddNPC, ui->btnAddObject, ui->btnAddEvent};
+}
+
+QList<QWidget*> RibbonTabBattle::getActionControls() const
+{
+    return {ui->btnCastSpell, ui->btnEffects, ui->btnDuplicate};
+}
+
+QList<QWidget*> RibbonTabBattle::getDisplayControls() const
+{
+    return {ui->btnShowLiving, ui->btnShowDead, ui->btnShowEffects, ui->btnShowMovement};
+}
+
+QList<QWidget*> RibbonTabBattle::getCombatControls() const
+{
+    return {ui->btnInitiativeDisplay, ui->btnLairActions, ui->btnSort, ui->btnClear};
+}
+
+void RibbonTabBattle::setSortEnabled(bool enabled)
+{
+    ui->btnSort->setEnabled(enabled);
+}
+
+void RibbonTabBattle::setSortVisible(bool visible)
+{
+    ui->btnSort->setVisible(visible);
+}
+
+void RibbonTabBattle::setClearDoneVisible(bool visible)
+{
+    ui->btnClear->setVisible(visible);
 }
 
 void RibbonTabBattle::selectEffectAction(QAction* action)
@@ -126,5 +189,5 @@ void RibbonTabBattle::selectEffectAction(QAction* action)
 
     ui->btnEffects->setDefaultAction(action);
     ui->btnEffects->setIcon(action->icon());
-    ui->btnEffects->setToolTip(action->text());
+    ui->btnEffects->setToolTip(tr("Effects: %1").arg(action->text()));
 }

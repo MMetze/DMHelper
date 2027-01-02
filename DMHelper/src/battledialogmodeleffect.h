@@ -92,6 +92,9 @@ public:
     virtual void setTip(const QString& tip);
 
     void setEffectItemData(QGraphicsItem* item) const;
+    // The colour of a new effect: flame orange, see-through
+    static QColor getDefaultColor();
+
     static QUuid getEffectIdFromItem(QGraphicsItem* item);
     static BattleDialogModelEffect* getEffectFromItem(QGraphicsItem* item);
     static BattleDialogModelEffect* getFinalEffect(BattleDialogModelEffect* effect);

@@ -16,12 +16,16 @@ class EncounterBattle;
 #include "layer.h"
 class LayerGrid;
 class GridConfig;
+class UndoMarker;
 
 class BattleDialogModel : public CampaignObjectBase
 {
     Q_OBJECT
 
 public:
+    // Value of the per-battle initiative display meaning "use the global default from the options"
+    static constexpr int INITIATIVE_TYPE_DEFAULT = -1;
+
     explicit BattleDialogModel(EncounterBattle* encounter, const QString& name = QString(), QObject *parent = nullptr);
     virtual ~BattleDialogModel() override;
 
@@ -56,6 +60,9 @@ public:
     QList<BattleDialogModelInitiativeEvent*> getInitiativeEvents() const;
     void appendInitiativeEvent(BattleDialogModelInitiativeEvent* event);
     void removeInitiativeEvent(BattleDialogModelInitiativeEvent* event);
+    // Removes the event from the battle without deleting it (an undo step keeps it)
+    void takeInitiativeEvent(BattleDialogModelInitiativeEvent* event);
+    bool hasInitiativeEvent(BattleDialogModelInitiativeEvent* event) const;
 
     // Group management
     QList<BattleDialogModelCombatantGroup*> getGroups() const;
@@ -82,6 +89,8 @@ public:
     int getGridScale() const;
 
     Map* getMap() const;
+    // Drops the legacy link to a Map (mapID) without any other change; used when maps are converted to battles
+    void clearLegacyMap();
     const QRect& getMapRect() const;
     const QRect& getPreviousMapRect() const;
     Map* getPreviousMap() const;
@@ -92,9 +101,25 @@ public:
     bool getShowEffects() const;
     bool getShowMovement() const;
     int getCombatantTokenType() const;
+    int getInitiativeType() const; // DMHelper::InitiativeType, or INITIATIVE_TYPE_DEFAULT
+    bool getInitiativePanelCollapsed() const;
+    int getDistanceScale() const; // distance units per 1000 pixels; 0 = measure with the grid
+    QColor getDistanceLineColor() const;
+    int getDistanceLineType() const;
+    int getDistanceLineWidth() const;
     const BattleDialogLogger& getLogger() const;
+    BattleDialogLogger& getLogger(); // the live, serialized combat log for this battle
     BattleDialogModelCombatant* getActiveCombatant() const;
     QImage getBackgroundImage() const;
+
+    // Map markers (pins with a title, description and optional link to another entry)
+    bool getShowMarkers() const;
+    QList<UndoMarker*> getMarkers() const;
+    int getMarkerCount() const;
+    void addMarker(UndoMarker* marker);
+    void removeMarker(UndoMarker* marker);
+    // Removes the marker without deleting it (it can be added again, e.g. by undo); the caller owns it
+    void takeMarker(UndoMarker* marker);
 
     LayerScene& getLayerScene();
     const LayerScene& getLayerScene() const;
@@ -109,8 +134,16 @@ public slots:
     void setShowEffects(bool showEffects);
     void setShowMovement(bool showMovement);
     void setCombatantTokenType(int combatantTokenType);
+    void setInitiativeType(int initiativeType);
+    void setInitiativePanelCollapsed(bool collapsed);
+    void setDistanceScale(int distanceScale);
+    void setDistanceLineColor(const QColor& color);
+    void setDistanceLineType(int lineType);
+    void setDistanceLineWidth(int lineWidth);
     void setActiveCombatant(BattleDialogModelCombatant* activeCombatant);
     void setBackgroundImage(QImage backgroundImage);
+    void setShowMarkers(bool showMarkers);
+    void markerChanged();
     void sortCombatants();
     void sortCombatantsBySortValue();
 
@@ -123,6 +156,12 @@ signals:
     void showDeadChanged(bool showDead);
     void showEffectsChanged(bool showEffects);
     void showMovementChanged(bool showMovement);
+    void initiativeTypeChanged(int initiativeType);
+    void initiativePanelCollapsedChanged(bool collapsed);
+    void distanceScaleChanged(int distanceScale);
+    void distanceLineColorChanged(const QColor& color);
+    void distanceLineTypeChanged(int lineType);
+    void distanceLineWidthChanged(int lineWidth);
     void combatantListChanged();
     void effectListChanged();
     void activeCombatantChanged(BattleDialogModelCombatant* activeCombatant);
@@ -130,6 +169,11 @@ signals:
     void backgroundImageChanged(QImage backgroundImage);
     void layerVisibilityChanged(Layer* layer);
     void gridScaleChanged(const GridConfig& config);
+    void showMarkersChanged(bool showMarkers);
+    void markersChanged();
+    void mapMarkerMoved(UndoMarker* marker);
+    void mapMarkerEdited(UndoMarker* marker);
+    void mapMarkerActivated(UndoMarker* marker);
 
     void combatantAdded(BattleDialogModelCombatant* combatant);
     void combatantRemoved(BattleDialogModelCombatant* combatant);
@@ -142,6 +186,7 @@ protected slots:
     void mapDestroyed(const QUuid& id);
     void characterDestroyed(const QUuid& destroyedId);
     void handleScaleChanged(Layer* layer);
+    void handleLayerRemoved(Layer* layer);
     void resetCombatantSortValues();
 
 protected:
@@ -179,12 +224,21 @@ private:
     bool _showEffects;
     bool _showMovement;
     int _combatantTokenType;
+    int _initiativeType;
+    bool _initiativePanelCollapsed;
+    int _distanceScale;
+    QColor _distanceLineColor;
+    int _distanceLineType;
+    int _distanceLineWidth;
 
     BattleDialogModelCombatant* _activeCombatant;
 
     BattleDialogLogger _logger;
 
     QImage _backgroundImage;
+
+    bool _showMarkers;
+    QList<UndoMarker*> _markerList;
 };
 
 #endif // BATTLEDIALOGMODEL_H

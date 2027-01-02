@@ -22,16 +22,12 @@ BestiaryTemplateDialog::BestiaryTemplateDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::BestiaryTemplateDialog),
     _uiWidget(nullptr),
-    _monster(nullptr)
+    _monster(nullptr),
+    _publishVisible(true)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint);
     setAttribute(Qt::WA_StyledBackground, true);
-
-    // Fix parchment background for QScrollArea viewport in Qt6
-    QPalette parchPal = ui->scrollArea->palette();
-    parchPal.setBrush(QPalette::Base, QBrush(QPixmap(QString(":/img/data/parchment.jpg"))));
-    ui->scrollArea->setPalette(parchPal);
 
     connect(ui->btnLeft, &QPushButton::clicked, this, &BestiaryTemplateDialog::previousMonster);
     connect(ui->btnRight, &QPushButton::clicked, this, &BestiaryTemplateDialog::nextMonster);
@@ -113,7 +109,7 @@ void BestiaryTemplateDialog::loadMonsterUITemplate(const QString& templateFile)
 
 MonsterClassv2* BestiaryTemplateDialog::getMonster() const
 {
-    return _monster;
+    return _monster.data();
 }
 
 void BestiaryTemplateDialog::setOptions(OptionsContainer* options)
@@ -282,19 +278,33 @@ void BestiaryTemplateDialog::nextMonster()
 
 void BestiaryTemplateDialog::dataChanged()
 {
+    QString selectedMonster = _monster ? _monster->getStringValue("name") : QString();
     QString previousMonster = ui->cmbSearch->currentText();
 
     setMonster(nullptr);
     disconnect(ui->cmbSearch, &QComboBox::textActivated, this, static_cast<void (BestiaryTemplateDialog::*)(const QString&)>(&BestiaryTemplateDialog::setMonster));
     ui->cmbSearch->clear();
 
-    QList<QString> monsterList = Bestiary::Instance()->getMonsterList();
+    Bestiary* bestiary = Bestiary::Instance();
+    QList<QString> monsterList = bestiary ? bestiary->getMonsterList() : QList<QString>();
+    if(!monsterList.isEmpty())
+        ui->cmbSearch->addItems(monsterList);
+
+    connect(ui->cmbSearch, &QComboBox::textActivated, this, static_cast<void (BestiaryTemplateDialog::*)(const QString&)>(&BestiaryTemplateDialog::setMonster));
+
     if(monsterList.isEmpty())
         return;
 
-    ui->cmbSearch->addItems(Bestiary::Instance()->getMonsterList());
-
-    connect(ui->cmbSearch, &QComboBox::textActivated, this, static_cast<void (BestiaryTemplateDialog::*)(const QString&)>(&BestiaryTemplateDialog::setMonster));
+    if(!selectedMonster.isEmpty())
+    {
+        int index = ui->cmbSearch->findText(selectedMonster);
+        if(index >= 0)
+        {
+            ui->cmbSearch->setCurrentIndex(index);
+            setMonster(selectedMonster);
+            return;
+        }
+    }
 
     if(!previousMonster.isEmpty())
     {
@@ -328,9 +338,16 @@ void BestiaryTemplateDialog::monsterRenamed()
     Bestiary::Instance()->renameMonster(_monster, nameEdit->text());
 }
 
+void BestiaryTemplateDialog::setPublishVisible(bool visible)
+{
+    _publishVisible = visible;
+    ui->framePublish->setVisible(visible);
+}
+
 void BestiaryTemplateDialog::handlePublishButton()
 {
-    if(!_monster)
+    // The Ctrl+P shortcut still reaches the hidden publish frame, so check the mode here as well
+    if((!_monster) || (!_publishVisible))
         return;
 
     QImage iconImg;
@@ -341,8 +358,13 @@ void BestiaryTemplateDialog::handlePublishButton()
         if(ui->framePublish->getRotation() != 0)
             iconImg = iconImg.transformed(QTransform().rotate(ui->framePublish->getRotation()), Qt::SmoothTransformation);
 
-        emit publishMonsterImage(iconImg, ui->framePublish->getColor());
+        emit publishMonsterImage(iconImg, ui->framePublish->getColor(), ui->framePublish->getRotation());
     }
+}
+
+void BestiaryTemplateDialog::publishCurrentMonster()
+{
+    handlePublishButton();
 }
 
 void BestiaryTemplateDialog::handleBackgroundColorChanged(const QColor& color)
@@ -363,10 +385,7 @@ void BestiaryTemplateDialog::handleAddToken()
 
     QString filename = selectToken();
     if(!filename.isEmpty())
-    {
-        _monster->addIcon(filename);
-        setTokenIndex(_monster->getIconList().indexOf(filename));
-    }
+        setTokenIndex(_monster->addIcon(filename));
 }
 
 void BestiaryTemplateDialog::handleEditToken()
@@ -375,7 +394,7 @@ void BestiaryTemplateDialog::handleEditToken()
     if((!_monster) || (!_options))
         return;
 
-    TokenEditDialog* dlg = new TokenEditDialog(_monster->getIconPixmap(DMHelper::PixmapSize_Full).toImage(),
+    TokenEditDialog* dlg = new TokenEditDialog(_monster->getIconPixmap(DMHelper::PixmapSize_Full, _currentToken).toImage(),
                                                *_options,
                                                1.0,
                                                QPoint(),
@@ -386,7 +405,9 @@ void BestiaryTemplateDialog::handleEditToken()
         if(newToken.isNull())
             return;
 
-        QString tokenPath = QFileDialog::getExistingDirectory(this, tr("Select Token Directory"), _monster->getIcon(_currentToken).isEmpty() ? QString() : QFileInfo(_monster->getIcon(_currentToken)).absolutePath());
+        const QDir& bestiaryDir = Bestiary::Instance()->getDirectory();
+        const QString currentIcon = _monster->getIcon(_currentToken);
+        QString tokenPath = QFileDialog::getExistingDirectory(this, tr("Select Token Directory"), currentIcon.isEmpty() ? QString() : QFileInfo(bestiaryDir.absoluteFilePath(currentIcon)).absolutePath());
         if(tokenPath.isEmpty())
             return;
 
@@ -400,8 +421,11 @@ void BestiaryTemplateDialog::handleEditToken()
         QString finalTokenPath = tokenDir.absoluteFilePath(tokenFile);
         newToken.save(finalTokenPath);
 
-        _monster->setIcon(_currentToken, finalTokenPath);
-        loadMonsterImage();
+        if(_monster->getIconCount() == 0)
+            _monster->addIcon(finalTokenPath);
+        else
+            _monster->setIcon(_currentToken, finalTokenPath);
+        setTokenIndex(_currentToken);
 
         if(dlg->getEditor())
             dlg->getEditor()->applyEditorToOptions(*_options);
@@ -439,7 +463,9 @@ void BestiaryTemplateDialog::handleReloadImage()
 
     _monster->searchForIcons();
     _monster->refreshIconPixmaps();
-    setTokenIndex(_currentToken);
+
+    // The refresh drops tokens whose files are gone, so the current index may be past the end
+    setTokenIndex(qMin(_currentToken, _monster->getIconCount() - 1));
 }
 
 void BestiaryTemplateDialog::handleClearImage()
@@ -447,26 +473,29 @@ void BestiaryTemplateDialog::handleClearImage()
     if(!_monster)
         return;
 
-    QString currentIconPath = Bestiary::Instance()->getDirectory().absoluteFilePath(_monster->getIcon(_currentToken));
-    if((currentIconPath.isEmpty()) || (!QFile::exists(currentIconPath)))
-    {
-        qDebug() << "[BestiaryTemplateDialog] Unable to find token file to remove from monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
+    const QString currentIcon = _monster->getIcon(_currentToken);
+    if(currentIcon.isEmpty())
         return;
-    }
 
-    // Ask if the app should remove the file
-    QMessageBox::StandardButton result = DMHMessageBox::question(this, tr("Delete Image"), tr("Do you want to also delete the token file from the disk?\n\n") + currentIconPath);
-    if(result == QMessageBox::Yes)
+    QString currentIconPath = Bestiary::Instance()->getDirectory().absoluteFilePath(currentIcon);
+    if(QFile::exists(currentIconPath))
     {
-        qDebug() << "[BestiaryTemplateDialog] Removing token file for monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
-        QFile::remove(currentIconPath);
+        // Ask if the app should remove the file
+        QMessageBox::StandardButton result = DMHMessageBox::question(this, tr("Delete Image"), tr("Do you want to also delete the token file from the disk?\n\n") + currentIconPath);
+        if(result == QMessageBox::Yes)
+        {
+            qDebug() << "[BestiaryTemplateDialog] Removing token file for monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
+            QFile::remove(currentIconPath);
+        }
+    }
+    else
+    {
+        // The file is already gone, but the monster's reference to it still has to be removable
+        qDebug() << "[BestiaryTemplateDialog] Token file not found, only removing it from monster: " << _monster->getStringValue("name") << ", " << currentIconPath;
     }
 
     _monster->removeIcon(_currentToken);
-    if(_monster->getIconCount() == 0)
-        ui->lblIcon->clear();
-    else
-        setTokenIndex(_currentToken > 0 ? _currentToken - 1 : 0);
+    setTokenIndex(_currentToken > 0 ? _currentToken - 1 : 0);
 }
 
 void BestiaryTemplateDialog::handleNextToken()
@@ -483,7 +512,7 @@ void BestiaryTemplateDialog::handlePopulateTokens()
     dlg->exec();
     dlg->deleteLater();
 
-    loadMonsterImage();
+    setTokenIndex(_currentToken);
 }
 
 void BestiaryTemplateDialog::loadMonsterImage()
@@ -514,6 +543,10 @@ bool BestiaryTemplateDialog::eventFilter(QObject* object, QEvent* event)
 
             popupMenu->exec(mouseEvent->globalPosition().toPoint());
             popupMenu->deleteLater();
+
+            // Consume the click: otherwise it propagates to the enclosing scroll area, which shows its own menu
+            event->accept();
+            return true;
         }
     }
 
@@ -555,7 +588,7 @@ void BestiaryTemplateDialog::mouseReleaseEvent(QMouseEvent* event)
     else
         _monster->setIcon(_currentToken, filename);
 
-    loadMonsterImage();
+    setTokenIndex(_currentToken);
 }
 
 void BestiaryTemplateDialog::showEvent(QShowEvent* event)
@@ -686,9 +719,12 @@ void BestiaryTemplateDialog::setTokenIndex(int index)
 
     if((index < 0) || (index >= _monster->getIconCount()))
     {
+        if(_monster->getIconCount() == 0)
+            _currentToken = 0;
         ui->lblIcon->setPixmap(QPixmap());
         ui->btnPreviousToken->setEnabled(false);
         ui->btnNextToken->setEnabled(false);
+        ui->btnClear->setEnabled(_monster->getIconCount() > 0);
         return;
     }
 

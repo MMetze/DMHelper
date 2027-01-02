@@ -23,6 +23,7 @@ PublishWindow::PublishWindow(const QString& title, QWidget *parent) :
     connect(_publishFrame, SIGNAL(publishMouseDown(QPointF)), this, SIGNAL(publishMouseDown(QPointF)));
     connect(_publishFrame, SIGNAL(publishMouseMove(QPointF)), this, SIGNAL(publishMouseMove(QPointF)));
     connect(_publishFrame, SIGNAL(publishMouseRelease(QPointF)), this, SIGNAL(publishMouseRelease(QPointF)));
+    connect(_publishFrame, &PublishGLFrame::publishPing, this, &PublishWindow::publishPing);
     connect(_publishFrame, SIGNAL(frameResized(QSize)), this, SIGNAL(frameResized(QSize)));
     connect(_publishFrame, SIGNAL(labelResized(QSize)), this, SIGNAL(labelResized(QSize)));
 }
@@ -42,17 +43,27 @@ OverlayRenderer* PublishWindow::getOverlayRenderer() const
     return _publishFrame ? _publishFrame->getOverlayRenderer() : nullptr;
 }
 
-void PublishWindow::setImage(QImage img)
+PublishGLFrame* PublishWindow::getPublishFrame() const
 {
-    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, _globalColor);
+    return _publishFrame;
+}
+
+QColor PublishWindow::getBackgroundColor() const
+{
+    return _globalColor;
+}
+
+void PublishWindow::setImage(QImage img, int rotation)
+{
+    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, _globalColor, rotation);
     _publishFrame->setRenderer(newRenderer);
 }
 
-void PublishWindow::setImage(QImage img, const QColor& color)
+void PublishWindow::setImage(QImage img, const QColor& color, int rotation)
 {
     setBackgroundColorStyle(color);
 
-    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, color);
+    PublishGLImageRenderer* newRenderer = new PublishGLImageRenderer(nullptr, img, color, rotation);
     _publishFrame->setRenderer(newRenderer);
 
     _globalColorSet = false;
@@ -74,6 +85,7 @@ void PublishWindow::setBackgroundColor(const QColor& color)
         _globalColor = color;
         _globalColorSet = false;
         setBackgroundColor();
+        emit backgroundColorChanged(_globalColor);
     }
 }
 
@@ -83,6 +95,11 @@ void PublishWindow::setRenderer(PublishGLRenderer* renderer)
         renderer->setBackgroundColor(_globalColor);
 
     _publishFrame->setRenderer(renderer);
+}
+
+void PublishWindow::setPublishTransition(int type, int durationMs)
+{
+    _publishFrame->setTransition(type, durationMs);
 }
 
 void PublishWindow::keyPressEvent(QKeyEvent * event)

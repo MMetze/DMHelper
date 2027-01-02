@@ -1,8 +1,11 @@
 #include "optionscontainer.h"
+#include "dmconstants.h"
 #include "optionsdialog.h"
 #include "optionsaccessor.h"
 #include "dmversion.h"
 #include "tokeneditor.h"
+#include "mediamtxconfig.h"
+#include "istreamencoder.h"
 #include <QDir>
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -11,7 +14,47 @@
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QDebug>
+#include <QDomDocument>
+#include <QTextStream>
 #include "dmhmessagebox.h"
+
+// Data file ownership and update rules: see dev/architecture/data-files.md.
+//
+// App-owned files are replaced from the shipped copy whenever the app version
+// changes (a differing user copy is moved to backup/ first). Every other
+// shipped data file is user data and is only ever copied when missing.
+static const char* const APP_OWNED_CORE_DATA_PATTERNS[] = { "ruleset.xml", "monster*.xml", "character*.xml", "conditions*.xml", "spell5e.xml", "dmscreen*.xml" };
+static const char* const APP_OWNED_UI_DIR = "ui";
+static const char* const APP_OWNED_UI_PATTERNS[] = { "*.xml", "*.png", "*.jpg", "*.ui" };
+static const char* const BACKUP_DIR = "backup";
+static const char* const BACKUP_NAME_FORMAT = "%1_%2_%3.%4"; // base name, tag, timestamp, suffix
+static const char* const BACKUP_TIMESTAMP = "yyyyMMddhhmmss";
+static constexpr int SHARE_MAX_PORT = 65535;
+static const char* const BACKUP_TAG_UNKNOWN_VERSION = "unknown";
+static const char* const BACKUP_TAG_VERSION_PREFIX = "v";
+static const char* const BACKUP_TAG_UNLOADABLE = "unloadable";
+static const char* const BACKUP_TAG_RESET = "reset";
+static const char* const DATA_DIRECTORY_PATTERNS[] = { "*.xml", "*.png", "*.jpg", "*.ui" };
+
+// Workspace side panels (campaign tree left, toolbox right)
+static constexpr bool DEFAULT_PANEL_ANIMATIONS = true;
+static constexpr int DEFAULT_APPEARANCE = DMHelper::Appearance_System;
+static constexpr int DEFAULT_LEFT_PANEL_STATE = DMHelper::SidePanelState_Pinned;
+static constexpr int DEFAULT_RIGHT_PANEL_STATE = DMHelper::SidePanelState_Collapsed;
+static constexpr int DEFAULT_PANEL_OPEN_STATE = DMHelper::SidePanelState_Pinned;
+static constexpr int DEFAULT_PANEL_WIDTH = 250;
+static constexpr int DEFAULT_STAGING_SIDE = Qt::LeftEdge;
+static constexpr qreal DEFAULT_STAGING_WIDTH_FRACTION = 0.5;
+static constexpr bool DEFAULT_SHOW_COUNTDOWN = false;
+// The first start of each new version up to and including this one turns the countdown timer off
+static constexpr int COUNTDOWN_RESET_LAST_MAJOR = 4;
+static constexpr int COUNTDOWN_RESET_LAST_MINOR = 0;
+
+// The 3.5e bestiary shipped in an unloadable format before v3.11.1 (K11).
+// Bestiaries are user data, so instead of a version refresh an AppData copy
+// is retired only if it can't be loaded at all.
+static const char* const LEGACY_35E_BESTIARY_FILE = "DMHelperBestiary3-5e.xml";
+static const char* const LEGACY_35E_BESTIARY_ROOT = "root";
 
 // TODO: consider copy of MRU functionality
 
@@ -30,6 +73,16 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _rulesetFileName(),
     _showAnimations(false),
     _autoSave(true),
+    _panelAnimations(DEFAULT_PANEL_ANIMATIONS),
+    _appearance(DEFAULT_APPEARANCE),
+    _leftPanelState(DEFAULT_LEFT_PANEL_STATE),
+    _leftPanelOpenState(DEFAULT_PANEL_OPEN_STATE),
+    _leftPanelWidth(DEFAULT_PANEL_WIDTH),
+    _rightPanelState(DEFAULT_RIGHT_PANEL_STATE),
+    _rightPanelOpenState(DEFAULT_PANEL_OPEN_STATE),
+    _rightPanelWidth(DEFAULT_PANEL_WIDTH),
+    _stagingSide(DEFAULT_STAGING_SIDE),
+    _stagingWidthFraction(DEFAULT_STAGING_WIDTH_FRACTION),
     _fontFamily("Trebuchet MS"),
     _fontSize(12),
     _logicalDPI(0.0),
@@ -38,8 +91,17 @@ OptionsContainer::OptionsContainer(QMainWindow *parent) :
     _initiativeType(DMHelper::InitiativeType_None),
     _initiativeScale(1.0),
     _combatantTokenType(DMHelper::CombatantTokenType_CharactersAndMonsters),
-    _showCountdown(true),
+    _showCountdown(DEFAULT_SHOW_COUNTDOWN),
     _countdownDuration(15),
+    _shareHttpPort(MediaMtxConfig::DEFAULT_HTTP_PORT),
+    _shareIcePort(MediaMtxConfig::DEFAULT_ICE_PORT),
+    _shareInterfaceName(),
+    _shareQualityPreset(StreamQualityPreset_1080p),
+    _shareBitrateKbps(0),
+    _shareFramesPerSecond(StreamEncoderSettings::HIGH_FRAMES_PER_SECOND),
+    _shareFirstUseShown(false),
+    _shareDebugClock(false),
+    _shareAllowViewerPings(true),
     _pointerFile(),
     _selectedIcon(),
     _activeIcon(),
@@ -126,6 +188,12 @@ QString OptionsContainer::getTablesDirectory() const
 
 QString OptionsContainer::getDefaultRulesetFileName()
 {
+#ifdef QT_DEBUG
+    const QString appRulesetFile = getAppFile(QString("ruleset.xml"));
+    if(QFileInfo::exists(appRulesetFile))
+        return appRulesetFile;
+#endif
+
     return getStandardFile(QString("ruleset.xml"));
 }
 
@@ -152,6 +220,63 @@ bool OptionsContainer::getShowAnimations() const
 bool OptionsContainer::getAutoSave() const
 {
     return _autoSave;
+}
+
+bool OptionsContainer::getPanelAnimations() const
+{
+    return _panelAnimations;
+}
+
+int OptionsContainer::getAppearance() const
+{
+    return _appearance;
+}
+
+int OptionsContainer::readStoredAppearance()
+{
+    // Read before the main window exists, so the first window is already drawn in the right colours
+    OptionsAccessor settings;
+    return settings.value("appearance", QVariant(DEFAULT_APPEARANCE)).toInt();
+}
+
+int OptionsContainer::getLeftPanelState() const
+{
+    return _leftPanelState;
+}
+
+int OptionsContainer::getLeftPanelOpenState() const
+{
+    return _leftPanelOpenState;
+}
+
+int OptionsContainer::getLeftPanelWidth() const
+{
+    return _leftPanelWidth;
+}
+
+int OptionsContainer::getRightPanelState() const
+{
+    return _rightPanelState;
+}
+
+int OptionsContainer::getRightPanelOpenState() const
+{
+    return _rightPanelOpenState;
+}
+
+int OptionsContainer::getRightPanelWidth() const
+{
+    return _rightPanelWidth;
+}
+
+int OptionsContainer::getStagingSide() const
+{
+    return _stagingSide;
+}
+
+qreal OptionsContainer::getStagingWidthFraction() const
+{
+    return _stagingWidthFraction;
 }
 
 QString OptionsContainer::getFontFamily() const
@@ -202,6 +327,51 @@ bool OptionsContainer::getShowCountdown() const
 int OptionsContainer::getCountdownDuration() const
 {
     return _countdownDuration;
+}
+
+int OptionsContainer::getShareHttpPort() const
+{
+    return _shareHttpPort;
+}
+
+int OptionsContainer::getShareIcePort() const
+{
+    return _shareIcePort;
+}
+
+QString OptionsContainer::getShareInterfaceName() const
+{
+    return _shareInterfaceName;
+}
+
+int OptionsContainer::getShareQualityPreset() const
+{
+    return _shareQualityPreset;
+}
+
+int OptionsContainer::getShareBitrateKbps() const
+{
+    return _shareBitrateKbps;
+}
+
+int OptionsContainer::getShareFramesPerSecond() const
+{
+    return _shareFramesPerSecond;
+}
+
+bool OptionsContainer::getShareFirstUseShown() const
+{
+    return _shareFirstUseShown;
+}
+
+bool OptionsContainer::getShareAllowViewerPings() const
+{
+    return _shareAllowViewerPings;
+}
+
+bool OptionsContainer::getShareDebugClock() const
+{
+    return _shareDebugClock;
 }
 
 QString OptionsContainer::getPointerFile() const
@@ -437,6 +607,10 @@ void OptionsContainer::readSettings()
 
     setLoading(settings.value("loading", false).toBool());
 
+    // Read first: refreshing app-owned data files below depends on it
+    _lastAppVersion = settings.value("lastAppVersion").toString();
+    const bool versionChanged = (_lastAppVersion != getCurrentAppVersion());
+
     QMainWindow* mainWindow = getMainWindow();
     if(mainWindow)
     {
@@ -449,12 +623,12 @@ void OptionsContainer::readSettings()
     bool bestiaryExists = true;
     setBestiaryFileName(getSettingsFile(settings, QString("bestiary"), QString("DMHelperBestiary.xml"), &bestiaryExists));
     if((!settings.contains(QString("bestiary"))) || (!bestiaryExists))
-        getDataDirectory(QString("Images"), true);
+        getDataDirectory(QString("Images"));
 
     bool spellbookExists = true;
     setSpellbookFileName(getSettingsFile(settings, QString("spellbook"), QString("spellbook.xml"), &spellbookExists));
     if((!settings.contains(QString("spellbook"))) || (!spellbookExists))
-        getDataDirectory(QString("Images"), true);
+        getDataDirectory(QString("Images"));
     setLastSpell(settings.value("lastSpell", "").toString());
 
     setLastRuleset(settings.value("lastRuleset", "").toString());
@@ -467,25 +641,27 @@ void OptionsContainer::readSettings()
     //setTablesDirectory(settings.value("tables", getTablesDirectory()).toString());
     setTablesDirectory(getSettingsDirectory(settings, QString("tables"), QString("tables")));
 
-    QString appRulesetFile = getAppFile(QString("ruleset.xml"));
-    QString defaultRulesetFile = getDefaultRulesetFileName();
-    if((QFile::exists(appRulesetFile)) && (QFile::exists(defaultRulesetFile)) && (QFileInfo(appRulesetFile).lastModified() > QFileInfo(defaultRulesetFile).lastModified()))
-    {
-        QFile::remove(defaultRulesetFile);
-        QFile::copy(appRulesetFile, defaultRulesetFile);
-    }
+    // App-owned: ruleset.xml, templates, conditions and ui/ (refreshed on a new version)
+    refreshAppOwnedData(versionChanged);
     QString settingsRulesetFile = settings.value(QString("ruleset"), QVariant()).toString();
     setRulesetFileName(settingsRulesetFile);
 
-    getDataDirectory(QString("ui"));
+    // User data: bestiaries are only copied when missing
+    retireUnloadableCoreData(QString::fromLatin1(LEGACY_35E_BESTIARY_FILE), QString::fromLatin1(LEGACY_35E_BESTIARY_ROOT));
     copyCoreData(QString("DMHelperBestiary"));
-    copyCoreData(QString("monster"));
-    copyCoreData(QString("character"));
-    copyCoreData(QString("conditions"));
-    copyCoreData(QString("spell"));
 
     setShowAnimations(settings.value("showAnimations", QVariant(false)).toBool());
     setAutoSave(settings.value("autoSave", QVariant(true)).toBool());
+    setPanelAnimations(settings.value("panelAnimations", QVariant(DEFAULT_PANEL_ANIMATIONS)).toBool());
+    setAppearance(settings.value("appearance", QVariant(DEFAULT_APPEARANCE)).toInt());
+    setLeftPanelLayout(settings.value("leftPanelState", QVariant(DEFAULT_LEFT_PANEL_STATE)).toInt(),
+                       settings.value("leftPanelOpenState", QVariant(DEFAULT_PANEL_OPEN_STATE)).toInt(),
+                       settings.value("leftPanelWidth", QVariant(DEFAULT_PANEL_WIDTH)).toInt());
+    setRightPanelLayout(settings.value("rightPanelState", QVariant(DEFAULT_RIGHT_PANEL_STATE)).toInt(),
+                        settings.value("rightPanelOpenState", QVariant(DEFAULT_PANEL_OPEN_STATE)).toInt(),
+                        settings.value("rightPanelWidth", QVariant(DEFAULT_PANEL_WIDTH)).toInt());
+    setStagingLayout(settings.value("stagingSide", QVariant(DEFAULT_STAGING_SIDE)).toInt(),
+                     settings.value("stagingWidthFraction", QVariant(DEFAULT_STAGING_WIDTH_FRACTION)).toReal());
     setFontFamily(settings.value("fontFamily", "Trebuchet MS").toString());
 
     //12*96/72 = 16 Pixels
@@ -503,8 +679,22 @@ void OptionsContainer::readSettings()
         setInitiativeType(settings.value("showOnDeck", QVariant(true)).toBool() ? DMHelper::InitiativeType_ImageName : DMHelper::InitiativeType_None);
     setInitiativeScale(settings.value("initiativeScale", QVariant(1.0)).toReal());
     setCombatantTokenType(settings.value("combatantTokenType", QVariant(DMHelper::CombatantTokenType_CharactersAndMonsters)).toInt());
-    setShowCountdown(settings.value("showCountdown", QVariant(true)).toBool());
+    // The countdown timer is off by default. The first start of a new version up to COUNTDOWN_RESET_LAST_VERSION turns
+    // it off once, also for users who had it on; they can turn it on again in the options.
+    if((versionChanged) && (isCurrentVersionUpTo(COUNTDOWN_RESET_LAST_MAJOR, COUNTDOWN_RESET_LAST_MINOR)))
+        setShowCountdown(DEFAULT_SHOW_COUNTDOWN);
+    else
+        setShowCountdown(settings.value("showCountdown", QVariant(DEFAULT_SHOW_COUNTDOWN)).toBool());
     setCountdownDuration(settings.value("countdownDuration", QVariant(15)).toInt());
+    setShareHttpPort(settings.value("shareHttpPort", QVariant(MediaMtxConfig::DEFAULT_HTTP_PORT)).toInt());
+    setShareIcePort(settings.value("shareIcePort", QVariant(MediaMtxConfig::DEFAULT_ICE_PORT)).toInt());
+    setShareInterfaceName(settings.value("shareInterfaceName", QString()).toString());
+    setShareQualityPreset(settings.value("shareQualityPreset", QVariant(StreamQualityPreset_1080p)).toInt());
+    setShareBitrateKbps(settings.value("shareBitrateKbps", QVariant(0)).toInt());
+    setShareFramesPerSecond(settings.value("shareFramesPerSecond", QVariant(StreamEncoderSettings::HIGH_FRAMES_PER_SECOND)).toInt());
+    setShareFirstUseShown(settings.value("shareFirstUseShown", QVariant(false)).toBool());
+    setShareDebugClock(settings.value("shareDebugClock", QVariant(false)).toBool());
+    setShareAllowViewerPings(settings.value("shareAllowViewerPings", QVariant(true)).toBool());
     setPointerFileName(settings.value("pointerFile").toString());
     setSelectedIcon(settings.value("selectedIcon").toString());
     setActiveIcon(settings.value("activeIcon").toString());
@@ -513,8 +703,6 @@ void OptionsContainer::readSettings()
     setRatioLocked(settings.value("ratioLocked", QVariant(false)).toBool());
     setGridLocked(settings.value("gridLocked", QVariant(false)).toBool());
     setGridLockScale(settings.value("gridLockScale", QVariant(0.0)).toReal());
-
-    _lastAppVersion = settings.value("lastAppVersion").toString();
 
     _dataSettingsExist = (settings.contains("updatesEnabled") || settings.contains("statisticsAccepted"));
     if(_dataSettingsExist)
@@ -582,6 +770,16 @@ void OptionsContainer::writeSettings()
     settings.setValue("ruleset", getUserRulesetFileName());
     settings.setValue("showAnimations", getShowAnimations());
     settings.setValue("autoSave", getAutoSave());
+    settings.setValue("panelAnimations", getPanelAnimations());
+    settings.setValue("appearance", getAppearance());
+    settings.setValue("leftPanelState", getLeftPanelState());
+    settings.setValue("leftPanelOpenState", getLeftPanelOpenState());
+    settings.setValue("leftPanelWidth", getLeftPanelWidth());
+    settings.setValue("rightPanelState", getRightPanelState());
+    settings.setValue("rightPanelOpenState", getRightPanelOpenState());
+    settings.setValue("rightPanelWidth", getRightPanelWidth());
+    settings.setValue("stagingSide", getStagingSide());
+    settings.setValue("stagingWidthFraction", getStagingWidthFraction());
     settings.setValue("fontFamily", getFontFamily());
     settings.setValue("fontSize", getFontSize());
     settings.setValue("pasteRich", getPasteRich());
@@ -591,6 +789,15 @@ void OptionsContainer::writeSettings()
     settings.setValue("combatantTokenType", getCombatantTokenType());
     settings.setValue("showCountdown", getShowCountdown());
     settings.setValue("countdownDuration", getCountdownDuration());
+    settings.setValue("shareHttpPort", getShareHttpPort());
+    settings.setValue("shareIcePort", getShareIcePort());
+    settings.setValue("shareInterfaceName", getShareInterfaceName());
+    settings.setValue("shareQualityPreset", getShareQualityPreset());
+    settings.setValue("shareBitrateKbps", getShareBitrateKbps());
+    settings.setValue("shareFramesPerSecond", getShareFramesPerSecond());
+    settings.setValue("shareFirstUseShown", getShareFirstUseShown());
+    settings.setValue("shareDebugClock", getShareDebugClock());
+    settings.setValue("shareAllowViewerPings", getShareAllowViewerPings());
     settings.setValue("pointerFile", getPointerFile());
     settings.setValue("selectedIcon", getSelectedIcon());
     settings.setValue("activeIcon", getActiveIcon());
@@ -600,10 +807,7 @@ void OptionsContainer::writeSettings()
     settings.setValue("gridLocked", getGridLocked());
     settings.setValue("gridLockScale", getGridLockScale());
 
-    QString versionString = QString("%1.%2.%3").arg(DMHelper::DMHELPER_MAJOR_VERSION)
-                                               .arg(DMHelper::DMHELPER_MINOR_VERSION)
-                                               .arg(DMHelper::DMHELPER_ENGINEERING_VERSION);
-    settings.setValue("lastAppVersion", versionString);
+    settings.setValue("lastAppVersion", getCurrentAppVersion());
 
     if(_dataSettingsExist)
     {
@@ -757,6 +961,18 @@ QString OptionsContainer::getSettingsFile(OptionsAccessor& settings, const QStri
         }
     }
 
+    // A stored path to the standard data folder whose file has gone missing is treated like no setting: the shipped
+    // copy is installed again (copy if missing). A missing file elsewhere is the user's own choice and is kept.
+    if((!result.isEmpty()) && (!QFileInfo::exists(result)))
+    {
+        QString standardFile = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QString("/") + defaultFilename;
+        if(QFileInfo(result).absoluteFilePath() == QFileInfo(standardFile).absoluteFilePath())
+        {
+            qDebug() << "[OptionsContainer] WARNING: standard data file missing, installing the shipped copy: " << result;
+            result.clear();
+        }
+    }
+
     if(!result.isEmpty())
     {
         if(exists)
@@ -870,26 +1086,14 @@ QString OptionsContainer::getDataDirectory(const QString& defaultDir, bool overw
 #endif
 
     QStringList filters;
-    filters << "*.xml" << "*.png" << "*.jpg" << "*.ui";
-    QStringList fileEntries = fileDirPath.entryList(filters);
-    for(int i = 0; i < fileEntries.size(); ++i)
-    {
-        QString sourceFile = fileDirPath.filePath(fileEntries.at(i));
-        QString destinationFile = standardDir.filePath(fileEntries.at(i));
+    for(const char* pattern : DATA_DIRECTORY_PATTERNS)
+        filters << QString::fromLatin1(pattern);
 
-        QFileInfo destinationInfo(destinationFile);
-        if(destinationInfo.exists())
-        {
-            QFileInfo sourceInfo(sourceFile);
-            if((overwrite) || (sourceInfo.lastModified() > destinationInfo.lastModified()))
-                QFile::remove(destinationFile);
-            else
-                continue;
-        }
-
-        if(QFile::copy(sourceFile, destinationFile))
-            qDebug() << "[OptionsContainer] Copied resource file from " << sourceFile << " to " << destinationFile;
-    }
+    // Copy-if-missing (user data: tables, Images). Only an explicit reset (Options > Reset File Locations)
+    // replaces existing files, and then any differing user copy is moved to backup/<dir> first (K22).
+    // App-owned ui/ files are refreshed by refreshAppOwnedData instead.
+    const QString backupPath = QDir(getStandardDirectory(QString::fromLatin1(BACKUP_DIR))).filePath(defaultDir);
+    installAppFiles(fileDirPath, filters, standardDir, overwrite, backupPath, getResetBackupTag());
 
     qDebug() << "[OptionsContainer] Data Directory identified: " << standardPath;
     return standardPath;
@@ -930,15 +1134,168 @@ void OptionsContainer::copyCoreData(const QString& fileRoot, bool overwrite)
     }
 #endif
 
-    QStringList filters;
-    filters << (fileRoot + QString("*.xml"));
-    QStringList fileEntries = fileDirPath.entryList(filters);
-    for(int i = 0; i < fileEntries.size(); ++i)
+    // Copy-if-missing; an explicit reset replaces existing files, backing up any differing user copy first (K22)
+    installAppFiles(fileDirPath, QStringList(fileRoot + QString("*.xml")), standardDir, overwrite,
+                    getStandardDirectory(QString::fromLatin1(BACKUP_DIR)), getResetBackupTag());
+}
+
+void OptionsContainer::retireUnloadableCoreData(const QString& filename, const QString& expectedRootTag)
+{
+    const QString standardPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString userFile = QDir(standardPath).filePath(filename);
+    if(!QFile::exists(userFile))
+        return;
+
+    // Only retire the user's copy if a shipped replacement is there to take its place
+    if(!QFile::exists(getAppFile(filename)))
+        return;
+
+    // Read it the way the loaders do (UTF-8 text stream); any file that loads is left alone
+    QFile file(userFile);
+    if(!file.open(QIODevice::ReadOnly))
+        return;
+    QTextStream in(&file);
+    in.setEncoding(QStringConverter::Utf8);
+    QDomDocument doc;
+    const QDomDocument::ParseResult parseResult = doc.setContent(in.readAll());
+    file.close();
+    if((parseResult) && (doc.documentElement().tagName() == expectedRootTag))
+        return;
+
+    const QString backupPath = getStandardDirectory(QString::fromLatin1(BACKUP_DIR));
+    if(backupPath.isEmpty())
     {
-        if(overwrite)
-            QFile::remove(standardDir.filePath(fileEntries.at(i)));
-        QFile::copy(fileDirPath.filePath(fileEntries.at(i)), standardDir.filePath(fileEntries.at(i)));
+        qDebug() << "[OptionsContainer] ERROR: No backup directory, unloadable core data file left in place: " << userFile;
+        return;
     }
+
+    // Replace (with backup) rather than remove, so copyCoreData can't be blocked by a failed move
+    installAppFile(getAppFile(filename), userFile, true, backupPath, QString::fromLatin1(BACKUP_TAG_UNLOADABLE));
+}
+
+bool OptionsContainer::isCurrentVersionUpTo(int major, int minor)
+{
+    return (DMHelper::DMHELPER_MAJOR_VERSION < major) ||
+           ((DMHelper::DMHELPER_MAJOR_VERSION == major) && (DMHelper::DMHELPER_MINOR_VERSION <= minor));
+}
+
+QString OptionsContainer::getCurrentAppVersion()
+{
+    return QString("%1.%2.%3").arg(DMHelper::DMHELPER_MAJOR_VERSION)
+                              .arg(DMHelper::DMHELPER_MINOR_VERSION)
+                              .arg(DMHelper::DMHELPER_ENGINEERING_VERSION);
+}
+
+bool OptionsContainer::installAppFile(const QString& sourceFile, const QString& destinationFile, bool replace, const QString& backupDirectory, const QString& backupTag)
+{
+    if(!QFile::exists(sourceFile))
+        return false;
+
+    if(QFile::exists(destinationFile))
+    {
+        if(!replace)
+            return true;
+
+        QFile source(sourceFile);
+        QFile destination(destinationFile);
+        if((!source.open(QIODevice::ReadOnly)) || (!destination.open(QIODevice::ReadOnly)))
+        {
+            qDebug() << "[OptionsContainer] ERROR: Unable to compare app file with the user copy, left in place: " << destinationFile;
+            return false;
+        }
+        const bool identical = (source.readAll() == destination.readAll());
+        source.close();
+        destination.close();
+        if(identical)
+            return true;
+
+        // Never discard a user copy: if it can't be backed up, leave it in place
+        if((backupDirectory.isEmpty()) || (!QDir().mkpath(backupDirectory)))
+        {
+            qDebug() << "[OptionsContainer] ERROR: No backup directory, user copy left in place: " << destinationFile;
+            return false;
+        }
+
+        const QFileInfo destinationInfo(destinationFile);
+        const QString backupName = QString::fromLatin1(BACKUP_NAME_FORMAT).arg(destinationInfo.completeBaseName(),
+                                                                               backupTag,
+                                                                               QDateTime::currentDateTime().toString(QString::fromLatin1(BACKUP_TIMESTAMP)),
+                                                                               destinationInfo.suffix());
+        const QString backupFile = QDir(backupDirectory).filePath(backupName);
+        if(!QFile::rename(destinationFile, backupFile))
+        {
+            qDebug() << "[OptionsContainer] ERROR: Unable to move the user copy to backup, left in place: " << destinationFile;
+            return false;
+        }
+        qDebug() << "[OptionsContainer] User copy moved to backup before replacing with the app version: " << destinationFile << " -> " << backupFile;
+    }
+    else
+    {
+        QDir().mkpath(QFileInfo(destinationFile).absolutePath());
+    }
+
+    if(!QFile::copy(sourceFile, destinationFile))
+    {
+        qDebug() << "[OptionsContainer] ERROR: Unable to install app file: " << sourceFile << " -> " << destinationFile;
+        return false;
+    }
+
+    // Shipped files can be read-only (e.g. inside a macOS bundle); the user copy must stay writable
+    QFile::setPermissions(destinationFile, QFile::permissions(destinationFile) | QFileDevice::WriteOwner);
+    qDebug() << "[OptionsContainer] App file installed: " << sourceFile << " -> " << destinationFile;
+    return true;
+}
+
+int OptionsContainer::installAppFiles(const QDir& sourceDir, const QStringList& patterns, const QDir& destinationDir, bool replace, const QString& backupDirectory, const QString& backupTag)
+{
+    int failures = 0;
+    const QStringList fileEntries = sourceDir.entryList(patterns, QDir::Files);
+    for(const QString& fileName : fileEntries)
+    {
+        if(!installAppFile(sourceDir.filePath(fileName), destinationDir.filePath(fileName), replace, backupDirectory, backupTag))
+            ++failures;
+    }
+    return failures;
+}
+
+QString OptionsContainer::getResetBackupTag()
+{
+    return QString::fromLatin1(BACKUP_TAG_RESET);
+}
+
+void OptionsContainer::refreshAppOwnedData(bool versionChanged)
+{
+    const QString standardPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QDir standardDir(standardPath);
+    const QDir appDir(QFileInfo(getAppFile(QString::fromLatin1(APP_OWNED_CORE_DATA_PATTERNS[0]))).absolutePath());
+    const QString backupPath = QDir(standardPath).filePath(QString::fromLatin1(BACKUP_DIR));
+    const QString backupTag = QString::fromLatin1(BACKUP_TAG_VERSION_PREFIX) +
+                              (_lastAppVersion.isEmpty() ? QString::fromLatin1(BACKUP_TAG_UNKNOWN_VERSION) : _lastAppVersion);
+
+    if(versionChanged)
+        qDebug() << "[OptionsContainer] App version changed from " << _lastAppVersion << " to " << getCurrentAppVersion() << ", refreshing app-owned data files";
+
+    QStringList corePatterns;
+    for(const char* pattern : APP_OWNED_CORE_DATA_PATTERNS)
+        corePatterns << QString::fromLatin1(pattern);
+    const QStringList coreFiles = appDir.entryList(corePatterns, QDir::Files);
+    for(const QString& fileName : coreFiles)
+        installAppFile(appDir.filePath(fileName), standardDir.filePath(fileName), versionChanged, backupPath, backupTag);
+
+    // Only files shipped in ui/ are refreshed; anything the user added there is untouched
+    const QString uiDirName = QString::fromLatin1(APP_OWNED_UI_DIR);
+    const QDir appUiDir(appDir.filePath(uiDirName));
+    if(!appUiDir.exists())
+        return;
+
+    QStringList uiPatterns;
+    for(const char* pattern : APP_OWNED_UI_PATTERNS)
+        uiPatterns << QString::fromLatin1(pattern);
+    const QDir standardUiDir(standardDir.filePath(uiDirName));
+    const QString uiBackupPath = QDir(backupPath).filePath(uiDirName);
+    const QStringList uiFiles = appUiDir.entryList(uiPatterns, QDir::Files);
+    for(const QString& fileName : uiFiles)
+        installAppFile(appUiDir.filePath(fileName), standardUiDir.filePath(fileName), versionChanged, uiBackupPath, backupTag);
 }
 
 QString OptionsContainer::getStandardDirectory(const QString& defaultDir, bool* created)
@@ -1076,6 +1433,47 @@ void OptionsContainer::setAutoSave(bool autoSave)
     }
 }
 
+void OptionsContainer::setPanelAnimations(bool panelAnimations)
+{
+    if(_panelAnimations != panelAnimations)
+    {
+        _panelAnimations = panelAnimations;
+        emit panelAnimationsChanged(_panelAnimations);
+    }
+}
+
+void OptionsContainer::setAppearance(int appearance)
+{
+    if((appearance < DMHelper::Appearance_System) || (appearance > DMHelper::Appearance_Dark))
+        appearance = DEFAULT_APPEARANCE;
+
+    if(_appearance != appearance)
+    {
+        _appearance = appearance;
+        emit appearanceChanged(_appearance);
+    }
+}
+
+void OptionsContainer::setLeftPanelLayout(int state, int openState, int width)
+{
+    _leftPanelState = state;
+    _leftPanelOpenState = openState;
+    _leftPanelWidth = width;
+}
+
+void OptionsContainer::setRightPanelLayout(int state, int openState, int width)
+{
+    _rightPanelState = state;
+    _rightPanelOpenState = openState;
+    _rightPanelWidth = width;
+}
+
+void OptionsContainer::setStagingLayout(int side, qreal widthFraction)
+{
+    _stagingSide = (side == Qt::LeftEdge) ? Qt::LeftEdge : Qt::RightEdge;
+    _stagingWidthFraction = widthFraction;
+}
+
 void OptionsContainer::setFontFamily(const QString& fontFamily)
 {
     if(_fontFamily != fontFamily)
@@ -1177,6 +1575,79 @@ void OptionsContainer::setCountdownDuration(int countdownDuration)
         _countdownDuration = countdownDuration;
         emit countdownDurationChanged(_countdownDuration);
     }
+}
+
+void OptionsContainer::setShareHttpPort(int port)
+{
+    if((port <= 0) || (port > SHARE_MAX_PORT) || (_shareHttpPort == port))
+        return;
+    _shareHttpPort = port;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareIcePort(int port)
+{
+    if((port <= 0) || (port > SHARE_MAX_PORT) || (_shareIcePort == port))
+        return;
+    _shareIcePort = port;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareInterfaceName(const QString& interfaceName)
+{
+    if(_shareInterfaceName == interfaceName)
+        return;
+    _shareInterfaceName = interfaceName;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareQualityPreset(int preset)
+{
+    if(((preset != StreamQualityPreset_720p) && (preset != StreamQualityPreset_1080p)) || (_shareQualityPreset == preset))
+        return;
+    _shareQualityPreset = preset;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareBitrateKbps(int bitrateKbps)
+{
+    if((bitrateKbps < 0) || (_shareBitrateKbps == bitrateKbps))
+        return;
+    _shareBitrateKbps = bitrateKbps;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareFramesPerSecond(int framesPerSecond)
+{
+    if(((framesPerSecond != StreamEncoderSettings::DEFAULT_FRAMES_PER_SECOND) && (framesPerSecond != StreamEncoderSettings::HIGH_FRAMES_PER_SECOND)) ||
+       (_shareFramesPerSecond == framesPerSecond))
+        return;
+    _shareFramesPerSecond = framesPerSecond;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareFirstUseShown(bool shown)
+{
+    if(_shareFirstUseShown == shown)
+        return;
+    _shareFirstUseShown = shown;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareAllowViewerPings(bool allow)
+{
+    if(_shareAllowViewerPings == allow)
+        return;
+    _shareAllowViewerPings = allow;
+    emit shareSettingsChanged();
+}
+
+void OptionsContainer::setShareDebugClock(bool visible)
+{
+    if(_shareDebugClock == visible)
+        return;
+    _shareDebugClock = visible;
+    emit shareSettingsChanged();
 }
 
 void OptionsContainer::setPointerFileName(const QString& filename)
@@ -1526,6 +1997,8 @@ void OptionsContainer::copy(OptionsContainer* other)
         setLastRuleset(other->_lastRuleset);
         setShowAnimations(other->_showAnimations);
         setAutoSave(other->_autoSave);
+        setPanelAnimations(other->_panelAnimations);
+        setAppearance(other->_appearance);
         setFontFamily(other->_fontFamily);
         setFontSize(other->_fontSize);
         setInitiativeType(other->_initiativeType);
@@ -1533,6 +2006,15 @@ void OptionsContainer::copy(OptionsContainer* other)
         setCombatantTokenType(other->_combatantTokenType);
         setShowCountdown(other->_showCountdown);
         setCountdownDuration(other->_countdownDuration);
+        setShareHttpPort(other->_shareHttpPort);
+        setShareIcePort(other->_shareIcePort);
+        setShareInterfaceName(other->_shareInterfaceName);
+        setShareQualityPreset(other->_shareQualityPreset);
+        setShareBitrateKbps(other->_shareBitrateKbps);
+        setShareFramesPerSecond(other->_shareFramesPerSecond);
+        setShareFirstUseShown(other->_shareFirstUseShown);
+        setShareDebugClock(other->_shareDebugClock);
+        setShareAllowViewerPings(other->_shareAllowViewerPings);
         setPointerFileName(other->_pointerFile);
         setSelectedIcon(other->_selectedIcon);
         setActiveIcon(other->_activeIcon);

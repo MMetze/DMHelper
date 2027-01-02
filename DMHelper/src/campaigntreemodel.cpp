@@ -2,6 +2,7 @@
 #include "combatant.h"
 #include "characterv2.h"
 #include "map.h"
+#include "encounterbattle.h"
 #include "party.h"
 #include "campaigntreeitem.h"
 #include "dmconstants.h"
@@ -113,12 +114,10 @@ QStringList CampaignTreeModel::mimeTypes() const
 
 bool CampaignTreeModel::dropMimeData(const QMimeData *data, Qt::DropAction action, int row, int column, const QModelIndex &parent)
 {
-    bool result = QStandardItemModel::dropMimeData(data, action, row, column, parent);
-
     if(!data)
     {
         qDebug() << "[CampaignTreeModel] ERROR: drop not properly completed, empty mime data: " << data; // << " or invalid parent index: " << parent;
-        return result;
+        return QStandardItemModel::dropMimeData(data, action, row, column, parent);
     }
 
     QByteArray encodedData = data->data(QString("application/vnd.dmhelper.text"));
@@ -127,6 +126,14 @@ bool CampaignTreeModel::dropMimeData(const QMimeData *data, Qt::DropAction actio
     QUuid treeItemDataID;
     quint64 treeItemObjectPtr;
     stream >> treeItemDataType >> treeItemDataID >> treeItemObjectPtr;
+
+    // Where the entry was before the drop, so the move can be undone
+    CampaignObjectBase* droppedObject = ((_campaign) && (!treeItemDataID.isNull())) ? _campaign->getObjectById(treeItemDataID) : nullptr;
+    CampaignObjectBase* oldParentObject = droppedObject ? qobject_cast<CampaignObjectBase*>(droppedObject->parent()) : nullptr;
+    const QUuid oldParentId = oldParentObject ? oldParentObject->getID() : QUuid();
+    const int oldRow = droppedObject ? droppedObject->getRow() : -1;
+
+    bool result = QStandardItemModel::dropMimeData(data, action, row, column, parent);
 
     QStandardItem* parentItem = parent.isValid() ? itemFromIndex(parent) : invisibleRootItem();
     if(!parentItem)
@@ -163,6 +170,9 @@ bool CampaignTreeModel::dropMimeData(const QMimeData *data, Qt::DropAction actio
     updateChildRows(parentItem);
 
     emit itemMoved(insertedItem);
+
+    if((result) && (!oldParentId.isNull()))
+        emit objectDropped(treeItemDataID, oldParentId, oldRow);
 
     return result;
 }
@@ -284,7 +294,33 @@ void CampaignTreeModel::handleObjectIconChanged(CampaignObjectBase* object)
 
     CampaignTreeItem* item = getObjectItem(object->getID());
     if(item)
+    {
         item->updateVisualization();
+        updateToolTip(item, object); // a battle becomes a map (or back) when its tokens change
+    }
+}
+
+void CampaignTreeModel::updateToolTip(CampaignTreeItem* item, CampaignObjectBase* object)
+{
+    if((!item) || (!object))
+        return;
+
+    // A map (a battle without token layers) shows the file of its picture
+    QString toolTip;
+    if(object->getObjectType() == DMHelper::CampaignType_Map)
+    {
+        Map* mapObject = dynamic_cast<Map*>(object);
+        if(mapObject)
+            toolTip = mapObject->getFileName();
+    }
+    else if(object->getObjectType() == DMHelper::CampaignType_Battle)
+    {
+        EncounterBattle* battle = dynamic_cast<EncounterBattle*>(object);
+        if((battle) && (battle->isMap()))
+            toolTip = battle->getMapFileName();
+    }
+
+    item->setToolTip(toolTip);
 }
 
 void CampaignTreeModel::updateCampaignEntries()
@@ -326,13 +362,9 @@ QStandardItem* CampaignTreeModel::createTreeEntry(CampaignObjectBase* object, QS
     treeEntry->setCampaignItemType(object->getObjectType());
     treeEntry->setCampaignItemId(object->getID());
 
-    if(object->getObjectType() == DMHelper::CampaignType_Map)
-    {
-        Map* mapObject = dynamic_cast<Map*>(object);
-        if(mapObject)
-            treeEntry->setToolTip(mapObject->getFileName());
-    }
-    else if(object->getObjectType() == DMHelper::CampaignType_Combatant)
+    updateToolTip(treeEntry, object);
+
+    if(object->getObjectType() == DMHelper::CampaignType_Combatant)
     {
         Characterv2* characterObject = dynamic_cast<Characterv2*>(object);
         if(characterObject)

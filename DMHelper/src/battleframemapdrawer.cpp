@@ -150,6 +150,7 @@ void BattleFrameMapDrawer::drawRect(const QRect& rect)
     {
         UndoFowShape* undoShape = new UndoFowShape(layer, MapEditShape(rect.translated(-layer->getPosition()), _erase, false));
         layer->getUndoStack()->push(undoShape);
+        emit fowActionAdded(layer, _erase ? FowActionType_Reveal : FowActionType_Cover);
         emit dirty();
     }
     emit dirty();
@@ -197,6 +198,7 @@ void BattleFrameMapDrawer::resetFoW()
     {
         UndoFowFill* undoFill = new UndoFowFill(layer, MapEditFill(QColor(0, 128, 0, 255)));
         layer->getUndoStack()->push(undoFill);
+        emit fowActionAdded(layer, FowActionType_Fill);
         emit dirty();
     }
 }
@@ -214,6 +216,7 @@ void BattleFrameMapDrawer::clearFoW()
     {
         UndoFowFill* undoFill = new UndoFowFill(layer, MapEditFill(QColor(0, 128, 0, 0)));
         layer->getUndoStack()->push(undoFill);
+        emit fowActionAdded(layer, FowActionType_Clear);
         emit dirty();
     }
 }
@@ -251,6 +254,13 @@ void BattleFrameMapDrawer::setBrushMode(int brushMode)
 
 void BattleFrameMapDrawer::endPath()
 {
+    // The stroke is finished: it becomes one undo step now, not while it is still growing
+    if((_undoPath) && (_undoPath->getLayer()))
+    {
+        const bool erase = _undoPath->mapDrawPath().erase();
+        emit fowActionAdded(_undoPath->getLayer(), erase ? FowActionType_Reveal : FowActionType_Cover);
+    }
+
     _undoPath = nullptr;
     _mouseDown = false;
 
@@ -275,6 +285,7 @@ void BattleFrameMapDrawer::applyPolygon()
             adjustedPolygon.translate(-layer->getPosition());
             UndoFowPolygon* undoPolygon = new UndoFowPolygon(layer, MapEditPolygon(adjustedPolygon, _erase, false));
             layer->getUndoStack()->push(undoPolygon);
+            emit fowActionAdded(layer, _erase ? FowActionType_Reveal : FowActionType_Cover);
             emit dirty();
         }
     }

@@ -7,11 +7,21 @@
 
 class UndoFowPath;
 class LayerScene;
+class LayerFow;
 
 class BattleFrameMapDrawer : public QObject
 {
     Q_OBJECT
 public:
+    // What a finished fog action did (names its undo step)
+    enum FowActionType
+    {
+        FowActionType_Reveal,
+        FowActionType_Cover,
+        FowActionType_Clear,
+        FowActionType_Fill
+    };
+
     explicit BattleFrameMapDrawer(QObject *parent = nullptr);
 
     void setScene(LayerScene* scene);
@@ -27,6 +37,9 @@ signals:
     void polygonPendingLineChanged(const QLineF& line);
     void selectRectChanged(const QRectF& rect);
     void selectRectCancelled();
+    // A fog action is finished and is the newest action on the layer's fog stack (a stroke when the mouse is
+    // released): the battle frame adds the undo step for it
+    void fowActionAdded(LayerFow* layer, int actionType);
 
 public slots:
     void handleMouseDown(const QPointF& pos, const Qt::MouseButtons buttons, const Qt::KeyboardModifiers modifiers);

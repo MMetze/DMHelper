@@ -58,11 +58,9 @@ SpellbookTemplateDialog::SpellbookTemplateDialog(QWidget *parent) :
     // Effect panel wiring
     ui->btnEffectColor->setRotationVisible(false);
 
+    // Disabled fields are greyed by the palette (DMHStyle), readable in light and dark
     ui->edtEffectWidth->setValidator(new QIntValidator(0, EFFECT_SIZE_VALIDATOR_MAX, this));
-    ui->edtEffectWidth->setStyleSheet(QString("QLineEdit:disabled {color: rgb(196, 196, 196);}"));
     ui->edtEffectHeight->setValidator(new QIntValidator(0, EFFECT_SIZE_VALIDATOR_MAX, this));
-    ui->edtEffectHeight->setStyleSheet(QString("QLineEdit:disabled {color: rgb(196, 196, 196);}"));
-    ui->edtEffectToken->setStyleSheet(QString("QLineEdit:disabled {color: rgb(196, 196, 196);}"));
 
     connect(ui->cmbEffectType, &QComboBox::currentIndexChanged,
             this, &SpellbookTemplateDialog::handleEffectTypeChanged);
@@ -546,7 +544,7 @@ void SpellbookTemplateDialog::updateEffectImage()
     QPainter painter;
     painter.begin(&result);
 
-    painter.drawPixmap(0, 0, result.width(), result.height(), QPixmap(":/img/data/parchment.jpg"));
+    painter.fillRect(result.rect(), palette().window());
 
     if(ui->cmbEffectType->currentIndex() != BattleDialogModelEffect::BattleDialogModelEffect_Base)
     {

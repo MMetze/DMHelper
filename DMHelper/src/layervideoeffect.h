@@ -15,6 +15,9 @@ public:
     virtual void inputXML(const QDomElement &element, bool isImport) override;
 
     virtual bool hasSettings() const override;
+    // The video file, transparency and colorize settings
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
 
     virtual DMHelper::LayerType getType() const override;
     virtual Layer* clone() const override;
@@ -40,6 +43,9 @@ protected slots:
 protected:
     // Layer Specific Interface
     virtual void internalOutputXML(QDomDocument &doc, QDomElement &element, QDir& targetDirectory, bool isExport) override;
+
+    // Sets the transparency and colorize values as the settings dialog does (dialog and undo)
+    void applyEffectSettings(DMHelper::TransparentType transparencyType, const QColor& transparentColor, qreal transparentTolerance, bool colorize, const QColor& colorizeColor);
 
     void createShadersGL();
     void cleanupShadersGL();

@@ -6,6 +6,7 @@
 #include <QUuid>
 #include <QMessageBox>
 #include <QMap>
+#include <QPointer>
 
 class Campaign;
 class QNetworkReply;
@@ -28,6 +29,7 @@ public slots:
     void updateCharacters(QList<Characterv2*> characters);
 
     void campaignChanged();
+    void cancelUpdate();
 
 protected:
     void scanStats(QJsonArray statsArray, QJsonArray bonusStatsArray, QJsonArray overrideStatsArray, Characterv2& character);
@@ -63,9 +65,10 @@ private:
     QNetworkAccessManager *_manager;
     QNetworkReply* _reply;
     Campaign* _campaign;
-    Characterv2* _character;
+    QPointer<Characterv2> _character; // cleared automatically if the character is deleted mid-import
     QList<Characterv2*> _characterList;
     bool _isCharacter;
+    bool _isUpdate; // the current request updates an existing character (it may have been deleted since)
     QMessageBox* _msgBox;
 
     QMap<int, int> _attributeSetValues;

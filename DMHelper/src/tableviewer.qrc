@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/tableviewer">
+        <file alias="index.html">tableviewer/index.html</file>
+        <file alias="viewer.js">tableviewer/viewer.js</file>
+        <file alias="viewer.css">tableviewer/viewer.css</file>
+    </qresource>
+</RCC>

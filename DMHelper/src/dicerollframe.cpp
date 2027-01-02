@@ -85,7 +85,7 @@ void DiceRollFrame::rollDice()
         ui->editResult->append(resultStr);
     }
 
-    ui->editResult->append(QString("<b><font color=""#000000"">Total: ") + QString::number(total) + QString("</font></b>\n"));
+    ui->editResult->append(QString("<b>Total: ") + QString::number(total) + QString("</b>\n"));
 }
 
 void DiceRollFrame::init()

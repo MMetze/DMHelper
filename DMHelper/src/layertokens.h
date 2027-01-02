@@ -3,6 +3,7 @@
 
 #include "layer.h"
 #include <QHash>
+#include <QPointer>
 
 class BattleDialogModel;
 #include "battledialogmodelcombatant.h"
@@ -14,6 +15,9 @@ class QGraphicsPixmapItem;
 class QGraphicsItem;
 class BattleTokenHealthBar;
 class Campaign;
+class Party;
+class MapPartyIconItem;
+class PublishGLImage;
 
 class LayerTokens : public Layer
 {
@@ -30,6 +34,10 @@ public:
     virtual bool defaultShader() const override;
     virtual DMHelper::LayerType getType() const override;
     virtual Layer* clone() const override;
+
+    // The party icon (party or picture, shown or not), for undo
+    virtual QVariantMap getSettingsState() const override;
+    virtual void restoreSettingsState(const QVariantMap& state) override;
 
     // Local Layer Interface (generally should call set*() versions below)
     virtual void applyOrder(int order) override;
@@ -51,6 +59,16 @@ public:
     QGraphicsItem* getObjectItem(BattleDialogModelObject* battleObject);
 
     int getScale() const;
+
+    // Party icon: a token on this layer that is scaled like all other tokens of the layer
+    bool hasPartyIcon() const;
+    Party* getParty();
+    QUuid getPartyId() const;
+    QString getPartyAltIcon() const;
+    bool getShowParty() const;
+    QPointF getPartyPosition() const;
+    QPixmap getPartyPixmap();
+    QGraphicsItem* getPartyItem() const;
 
 public slots:
     // DM Window Generic Interface
@@ -87,8 +105,14 @@ public slots:
     BattleDialogModelEffect* getEffectFromItem(QGraphicsItem* item);
     void refreshEffects();
 
+    void setParty(Party* party);
+    void setPartyIcon(const QString& partyIcon);
+    void setShowParty(bool showParty);
+    void setPartyPosition(const QPointF& position);
+
 signals:
     void objectRemoved(BattleDialogModelObject* object);
+    void partyChanged();
     void postCombatantDrawGL(QOpenGLFunctions* functions, BattleDialogModelCombatant* combatant, PublishGLBattleToken* combatantToken);
 
 protected slots:
@@ -96,6 +120,7 @@ protected slots:
     void handleCombatantSelected(BattleDialogModelCombatant* combatant);
     void combatantMoved(BattleDialogModelObject* object);
     void combatantConditionChanged(BattleDialogModelCombatant* combatant);
+    void combatantOverrideChanged(BattleDialogModelCombatant* combatant, const QString& key);
     void aliveVisibilityChanged(bool showAlive);
     void deadVisibilityChanged(bool showDead);
     void effectChanged(BattleDialogModelEffect* effect);
@@ -103,8 +128,9 @@ protected slots:
     void effectVisibilityChanged(bool showEffects);
     void linkedObjectChanged(BattleDialogModelObject* object, BattleDialogModelObject* previousLink);
     void linkedObjectMoved(BattleDialogModelObject* object);
-    void healthBarVisibilityChanged(bool visible);
-    void glHealthBarVisibilityChanged(bool show);
+    void healthBarVisibilityChanged(int mode);
+    void glHealthBarVisibilityChanged(int mode);
+    void handlePartyItemMoved(const QPointF& pos);
 
 protected:
     // Layer Specific Interface
@@ -134,9 +160,16 @@ protected:
     void applyCombatantVisibility(bool layerVisible, bool aliveVisible, bool deadVisible);
     void applySingleCombatantVisibility(BattleDialogModelCombatant* combatant, bool layerVisible, bool aliveVisible, bool deadVisible);
     void applyEffectVisibility(bool visible);
+    void updatePartyItem();
+    void applyPartyItemScale();
+    void cleanupPartyItem();
+    QPointF getEffectivePartyPosition() const;
+    void requestRendererUpdate();
 
     // Player Window Methods
     void cleanupPlayer();
+    void createPartyTokenGL();
+    void updatePartyTokenPosition();
 
     // DM Window Members
     qreal getIconOrder(int iconType, qreal order);
@@ -156,10 +189,21 @@ protected:
     QHash<BattleDialogModelEffect*, PublishGLBattleEffect*> _effectTokenHash;
 
     int _scale;
+    int _appliedOrder;
 
-    // Health bar overlay (DM view)
-    Campaign* _campaign;
+    // Health bar overlay (DM view). Guarded: a layer kept by an undo step can outlive its campaign.
+    QPointer<Campaign> _campaign;
     QHash<BattleDialogModelCombatant*, BattleTokenHealthBar*> _healthBarHash;
+
+    // Party icon
+    QUuid _partyId;
+    QString _partyAltIcon;
+    bool _showParty;
+    QPointF _partyPosition; // centre of the icon relative to the layer; INVALID_POINT = centre of the scene
+    MapPartyIconItem* _partyItem;
+    bool _movingPartyItem;
+    PublishGLImage* _partyToken;
+    bool _recreatePartyToken;
 };
 
 #endif // LAYERTOKENS_H

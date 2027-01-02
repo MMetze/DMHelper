@@ -14,7 +14,26 @@
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
 #include <QOpenGLWidget>
+#include <QMenu>
+#include <QCursor>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QDebug>
+
+// Layer settings menu icons
+static const char* const LAYER_VIDEO_CHANGE_ICON = ":/img/data/icon_map.png";
+static const char* const LAYER_VIDEO_RELOAD_ICON = ":/img/data/icon_redo.png";
+
+// Largest side of the layer icon (ribbon layer menu, Layers dialog), enough for the 61 px icons on high-DPI screens
+static constexpr int LAYER_VIDEO_ICON_MAX_SIZE = 128;
+
+// Key of the settings state (getSettingsState)
+static const char* const SETTINGS_KEY_FILE = "file";
+
+#ifdef LAYERVIDEO_PERF_STATS
+static const int LAYERVIDEO_STATS_REPORT_INTERVAL_MS = 5000;
+static const qint64 LAYERVIDEO_NSECS_PER_MSEC = 1000000;
+#endif
 
 LayerVideo::LayerVideo(const QString& name, const QString& filename, int order, QObject *parent) :
     Layer{name, order, parent},
@@ -33,7 +52,10 @@ LayerVideo::LayerVideo(const QString& name, const QString& filename, int order, 
     _playAudio(true),
     _looping(true),
     _layerScreenshot(),
-    _dmScene(nullptr)
+    _dmScene(nullptr),
+    _playerReloadPending(false),
+    _iconCache(),
+    _iconCacheSourceKey(0)
 {
 }
 
@@ -64,8 +86,17 @@ QRectF LayerVideo::boundingRect() const
 
 QImage LayerVideo::getLayerIcon() const
 {
-    QImage screenshot = getScreenshot();
-    return screenshot.isNull() ? QImage(":/img/data/icon_play.png") : screenshot;
+    const QImage screenshot = getScreenshot();
+    if(screenshot.isNull())
+        return resourceIcon(QString(":/img/data/icon_play.png"));
+
+    if((_iconCache.isNull()) || (_iconCacheSourceKey != screenshot.cacheKey()))
+    {
+        _iconCache = screenshot.scaled(LAYER_VIDEO_ICON_MAX_SIZE, LAYER_VIDEO_ICON_MAX_SIZE, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        _iconCacheSourceKey = screenshot.cacheKey();
+    }
+
+    return _iconCache;
 }
 
 bool LayerVideo::hasAudio() const
@@ -201,6 +232,9 @@ void LayerVideo::playerGLInitialize(PublishGLRenderer* renderer, PublishGLScene*
         return;
 #endif
 
+    // A new player object uses the current file, so no reload is needed any more
+    _playerReloadPending = false;
+
     _scene = scene;
 
     connect(this, &LayerVideo::updateProjectionMatrix, renderer, &PublishGLRenderer::updateProjectionMatrix);
@@ -218,6 +252,14 @@ void LayerVideo::playerGLUninitialize()
 
 bool LayerVideo::playerGLUpdate()
 {
+    // A changed or reloaded file: release the player objects here, inside the GL context. The layer scene then
+    // re-initializes this layer before painting it.
+    if(_playerReloadPending)
+    {
+        _playerReloadPending = false;
+        cleanupPlayer();
+    }
+
 #ifdef LAYERVIDEO_USE_OPENGL
     if((!_videoGLPlayer) || (_videoGLPlayer->vbObjectsExist()))
         return false;
@@ -254,6 +296,10 @@ void LayerVideo::playerGLPaint(QOpenGLFunctions* functions, GLint defaultModelMa
     DMH_DEBUG_OPENGL_glUseProgram(_shaderProgramRGBA);
     functions->glUseProgram(_shaderProgramRGBA);
 
+#ifdef LAYERVIDEO_PERF_STATS
+    reportStatsIfDue();
+#endif
+
     if(!_videoObject)
     {
         if((!_videoPlayer->isNewImage()) && (getScreenshot().isNull()))
@@ -264,11 +310,20 @@ void LayerVideo::playerGLPaint(QOpenGLFunctions* functions, GLint defaultModelMa
             QImage* playerImage = _videoPlayer->getLockedImage();
             if(playerImage)
             {
-                QImage imageCopy = playerImage->copy();
-                _videoObject = new PublishGLBattleBackground(nullptr, imageCopy, GL_NEAREST);
+#ifdef LAYERVIDEO_PERF_STATS
+                QElapsedTimer uploadTimer;
+                uploadTimer.start();
+#endif
+                // The display buffer is consumer-exclusive under the triple-buffer scheme (write/ready/display),
+                // so the GL upload reads it directly without a defensive copy. Frames are already Format_RGBA8888
+                // and top-down, so the FOW fast-path flags skip the convert and CPU-flip copies.
+                _videoObject = new PublishGLBattleBackground(nullptr, *playerImage, GL_NEAREST, true, false);
                 QPoint pointTopLeft = _scene ? _scene->getSceneRect().toRect().topLeft() : QPoint();
                 _videoObject->setPosition(QPoint(pointTopLeft.x() + _position.x(), -pointTopLeft.y() - _position.y()));
                 _videoObject->setTargetSize(_size);
+#ifdef LAYERVIDEO_PERF_STATS
+                recordUploadStat(uploadTimer.nsecsElapsed());
+#endif
             }
             _videoPlayer->clearNewImage();
             _videoPlayer->unlockMutex();
@@ -281,8 +336,19 @@ void LayerVideo::playerGLPaint(QOpenGLFunctions* functions, GLint defaultModelMa
             QImage* playerImage = _videoPlayer->getLockedImage();
             if(playerImage)
             {
-                QImage imageCopy = playerImage->copy();
-                _videoObject->updateImage(imageCopy);
+#ifdef LAYERVIDEO_PERF_STATS
+                QElapsedTimer uploadTimer;
+                uploadTimer.start();
+#endif
+                // Size changes (player restart / new media) must reallocate the texture; the steady state
+                // sub-uploads in place to avoid a per-frame glTexImage2D reallocation
+                if(_videoObject->getSize() != playerImage->size())
+                    _videoObject->updateImage(*playerImage);
+                else
+                    _videoObject->updateImageRegion(*playerImage, QRect(QPoint(0, 0), playerImage->size()));
+#ifdef LAYERVIDEO_PERF_STATS
+                recordUploadStat(uploadTimer.nsecsElapsed());
+#endif
             }
             _videoPlayer->clearNewImage();
             _videoPlayer->unlockMutex();
@@ -388,6 +454,74 @@ void LayerVideo::setVideoFile(const QString& filename)
 
     requestScreenshot();
     emit dirty();
+}
+
+bool LayerVideo::hasSettings() const
+{
+    return true;
+}
+
+void LayerVideo::editSettings()
+{
+    QMenu menu;
+    QAction* changeAction = menu.addAction(QIcon(LAYER_VIDEO_CHANGE_ICON), tr("Change Video File..."));
+    QAction* reloadAction = menu.addAction(QIcon(LAYER_VIDEO_RELOAD_ICON), tr("Reload Video File"));
+
+    QAction* selected = menu.exec(QCursor::pos());
+    if(selected == changeAction)
+    {
+        QString filename = QFileDialog::getOpenFileName(nullptr, tr("Select Video File..."), QFileInfo(_filename).absolutePath());
+        if(!filename.isEmpty())
+            changeFile(filename);
+    }
+    else if(selected == reloadAction)
+    {
+        reloadFile();
+    }
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
+QVariantMap LayerVideo::getSettingsState() const
+{
+    QVariantMap state;
+    state.insert(QString::fromLatin1(SETTINGS_KEY_FILE), _filename);
+    return state;
+}
+
+void LayerVideo::restoreSettingsState(const QVariantMap& state)
+{
+    if(!state.contains(QString::fromLatin1(SETTINGS_KEY_FILE)))
+        return;
+
+    changeFile(state.value(QString::fromLatin1(SETTINGS_KEY_FILE)).toString());
+
+    if((_layerScene) && (_layerScene->getRenderer()))
+        _layerScene->getRenderer()->updateRender();
+}
+
+void LayerVideo::changeFile(const QString& filename)
+{
+    if((filename.isEmpty()) || (_filename == filename))
+        return;
+
+    _filename = filename;
+    reloadFile();
+    emit dirty();
+}
+
+void LayerVideo::reloadFile()
+{
+    // DM view: drop the current picture and request a new screenshot from the (new) file
+    QGraphicsScene* dmScene = _dmScene;
+    cleanupDM();
+    _layerScreenshot = QImage();
+    if(dmScene)
+        dmInitialize(dmScene);
+
+    // Player's window: the player objects are released in playerGLUpdate (GL context), then recreated
+    _playerReloadPending = true;
 }
 
 void LayerVideo::handleScreenshotReady(const QImage& image)
@@ -563,3 +697,77 @@ void LayerVideo::cleanupPlayer()
 
     _scene = nullptr;
 }
+
+#ifdef LAYERVIDEO_PERF_STATS
+void LayerVideo::recordUploadStat(qint64 uploadNs)
+{
+    ++_statUploadCount;
+    _statUploadAccumNs += uploadNs;
+    if(uploadNs > _statUploadMaxNs)
+        _statUploadMaxNs = uploadNs;
+
+    if(_statIntervalTimer.isValid())
+    {
+        qint64 intervalNs = _statIntervalTimer.nsecsElapsed();
+        ++_statIntervalCount;
+        _statIntervalAccumNs += intervalNs;
+        if((_statIntervalMinNs == 0) || (intervalNs < _statIntervalMinNs))
+            _statIntervalMinNs = intervalNs;
+        if(intervalNs > _statIntervalMaxNs)
+            _statIntervalMaxNs = intervalNs;
+    }
+    _statIntervalTimer.start();
+}
+
+void LayerVideo::reportStatsIfDue()
+{
+    if(!_statReportTimer.isValid())
+    {
+        _statReportTimer.start();
+        return;
+    }
+
+    if(_statReportTimer.elapsed() < LAYERVIDEO_STATS_REPORT_INTERVAL_MS)
+        return;
+
+    const unsigned int decoded = _videoPlayer ? _videoPlayer->getStatFramesDecoded() : 0;
+    const unsigned int dropped = _videoPlayer ? _videoPlayer->getStatFramesDropped() : 0;
+    const qint64 decodeAccumNs = _videoPlayer ? _videoPlayer->getStatDecodeIntervalAccumNs() : 0;
+    const unsigned int decodeCount = _videoPlayer ? _videoPlayer->getStatDecodeIntervalCount() : 0;
+    const qint64 decodeMaxNs = _videoPlayer ? _videoPlayer->takeStatDecodeIntervalMaxNs() : 0;
+    // A restarted player resets its counters, so guard against negative deltas
+    const unsigned int decodedDelta = (decoded >= _statLastDecoded) ? decoded - _statLastDecoded : decoded;
+    const unsigned int droppedDelta = (dropped >= _statLastDropped) ? dropped - _statLastDropped : dropped;
+    const qint64 decodeAccumDeltaNs = (decodeAccumNs >= _statLastDecodeAccumNs) ? decodeAccumNs - _statLastDecodeAccumNs : decodeAccumNs;
+    const unsigned int decodeCountDelta = (decodeCount >= _statLastDecodeCount) ? decodeCount - _statLastDecodeCount : decodeCount;
+    _statLastDecoded = decoded;
+    _statLastDropped = dropped;
+    _statLastDecodeAccumNs = decodeAccumNs;
+    _statLastDecodeCount = decodeCount;
+
+    const double avgUploadMs = (_statUploadCount > 0) ? static_cast<double>(_statUploadAccumNs) / static_cast<double>(_statUploadCount) / LAYERVIDEO_NSECS_PER_MSEC : 0.0;
+    const double maxUploadMs = static_cast<double>(_statUploadMaxNs) / LAYERVIDEO_NSECS_PER_MSEC;
+    const double minIntervalMs = static_cast<double>(_statIntervalMinNs) / LAYERVIDEO_NSECS_PER_MSEC;
+    const double avgIntervalMs = (_statIntervalCount > 0) ? static_cast<double>(_statIntervalAccumNs) / static_cast<double>(_statIntervalCount) / LAYERVIDEO_NSECS_PER_MSEC : 0.0;
+    const double maxIntervalMs = static_cast<double>(_statIntervalMaxNs) / LAYERVIDEO_NSECS_PER_MSEC;
+    const double avgDecodeIntervalMs = (decodeCountDelta > 0) ? static_cast<double>(decodeAccumDeltaNs) / static_cast<double>(decodeCountDelta) / LAYERVIDEO_NSECS_PER_MSEC : 0.0;
+    const double maxDecodeIntervalMs = static_cast<double>(decodeMaxNs) / LAYERVIDEO_NSECS_PER_MSEC;
+
+    qDebug() << "[LayerVideo] perf:" << getName()
+             << "decoded:" << decodedDelta
+             << "uploaded:" << _statUploadCount
+             << "dropped:" << droppedDelta
+             << "upload ms avg/max:" << avgUploadMs << "/" << maxUploadMs
+             << "interval ms min/avg/max:" << minIntervalMs << "/" << avgIntervalMs << "/" << maxIntervalMs
+             << "decode interval ms avg/max:" << avgDecodeIntervalMs << "/" << maxDecodeIntervalMs;
+
+    _statUploadCount = 0;
+    _statUploadAccumNs = 0;
+    _statUploadMaxNs = 0;
+    _statIntervalCount = 0;
+    _statIntervalAccumNs = 0;
+    _statIntervalMinNs = 0;
+    _statIntervalMaxNs = 0;
+    _statReportTimer.start();
+}
+#endif

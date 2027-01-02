@@ -24,7 +24,6 @@ public:
     ~MapManagerDialog();
 
     void setCampaignOpen(bool open);
-    void setLayerSceneAvailable(bool available);
 
     struct MapFileMetadata
     {
@@ -105,7 +104,6 @@ private:
     QSet<QString> _tagList;
     bool _scanning;
     bool _campaignOpen;
-    bool _layerSceneAvailable;
 
     // ------------------ KEYWORD → TAGS ------------------
     const QHash<QString, QStringList> keywordToTags {

@@ -1,0 +1,30 @@
+<!DOCTYPE DMHelperXML>
+<root>
+ <campaign _baseID="{5a0e0000-0000-4000-8000-000000000001}" calendar="Gregorian" date="31/12/1491" expanded="1" lastElement="{5a0e0000-0000-4000-8000-000000000020}" majorVersion="3" minorVersion="0" name="Smoke Realm" row="-1" time="0">
+  <ruleset _baseID="{5a0e0000-0000-4000-8000-000000000002}" combatantframedata="" combatantframeui="" expanded="1" lairactionui="" name="DnD 5e 2014" row="-1"/>
+  <soundboard/>
+  <entry-object _baseID="{5a0e0000-0000-4000-8000-000000000010}" animated="0" expanded="1" imageFile="" name="Notes" row="0" scrollSpeed="25" textWidth="100" translated="0">
+   <text-data><![CDATA[<html><body><p>SMOKE-NOTES-001: campaign notes sentinel.</p></body></html>]]></text-data>
+  </entry-object>
+  <party _baseID="{5a0e0000-0000-4000-8000-000000000011}" animated="0" expanded="1" icon="" imageFile="" name="Party" row="1" scrollSpeed="25" textWidth="100" translated="0">
+   <combatant _baseID="{5a0e0000-0000-4000-8000-000000000030}" active="1" expanded="1" name="Smoke Fighter" row="0" type="1"/>
+   <combatant _baseID="{5a0e0000-0000-4000-8000-000000000031}" active="1" expanded="1" name="Smoke Wizard" row="1" type="1"/>
+  </party>
+  <entry-object _baseID="{5a0e0000-0000-4000-8000-000000000012}" animated="0" expanded="1" imageFile="" name="Adventures" row="2" scrollSpeed="25" textWidth="100" translated="0">
+   <text-data><![CDATA[<html><body><p></p></body></html>]]></text-data>
+   <entry-object _baseID="{5a0e0000-0000-4000-8000-000000000020}" animated="0" expanded="1" imageFile="" name="Smoke Adventure" row="0" scrollSpeed="25" textWidth="100" translated="0">
+    <text-data><![CDATA[<html><body><p>PLAYER-SAFE-TEXT-002: the party arrives at the smoking ruins. See [[Secret Notes]].</p></body></html>]]></text-data>
+    <entry-object _baseID="{5a0e0000-0000-4000-8000-000000000021}" animated="0" expanded="1" imageFile="" name="Secret Notes" row="0" scrollSpeed="25" textWidth="100" translated="0">
+     <text-data><![CDATA[<html><body><p>DM SECRET: the vault code is 7319.</p></body></html>]]></text-data>
+    </entry-object>
+   </entry-object>
+  </entry-object>
+  <entry-object _baseID="{5a0e0000-0000-4000-8000-000000000013}" animated="0" expanded="1" imageFile="" name="World" row="3" scrollSpeed="25" textWidth="100" translated="0">
+   <text-data><![CDATA[<html><body><p></p></body></html>]]></text-data>
+   <linked-object _baseID="{5a0e0000-0000-4000-8000-000000000022}" animated="0" expanded="1" imageFile="" linkedFile="smoke-linked.md" name="Linked Lore" row="0" scrollSpeed="25" textWidth="100" translated="0"/>
+   <track _baseID="{5a0e0000-0000-4000-8000-000000000023}" expanded="1" md5="" name="Smoke Tone A" row="1" type="0">
+    <url><![CDATA[smoke-tone-a.wav]]></url>
+   </track>
+  </entry-object>
+ </campaign>
+</root>

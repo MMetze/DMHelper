@@ -15,8 +15,16 @@ jobs:
         include:
           - runner: macos-15-intel
             arch-label: intel
+            build-script: buildanddeploy_macos64_cmake.sh
+            bin-dir: bin-macos64
+            zip-name: DMHelper-macOS-x64-release.zip
+            dmg-name: DMHelper-macOS-x64-release.dmg
           - runner: macos-15
             arch-label: apple-silicon
+            build-script: buildanddeploy_macosarm_cmake.sh
+            bin-dir: bin-macosarm
+            zip-name: DMHelper-macOS-arm64-release.zip
+            dmg-name: DMHelper-macOS-arm64-release.dmg
     runs-on: ${{ matrix.runner }}
 
     defaults:
@@ -39,7 +47,7 @@ jobs:
           version: 6.10.3
           arch: clang_64
           cache: true
-          modules: qtmultimedia qtnetworkauth qtimageformats
+          modules: qtmultimedia qtnetworkauth qtimageformats qtwebsockets
           add-tools-to-path: true
           archives: qttranslations qttools qtsvg qtbase
 
@@ -67,8 +75,8 @@ jobs:
       - name: Make build script executable
         working-directory: ${{ github.workspace }}/DMHelper
         run: |
-          chmod +x buildanddeploy_macos_cmake.sh
-          ls -l buildanddeploy_macos_cmake.sh
+          chmod +x "${{ matrix.build-script }}"
+          ls -l "${{ matrix.build-script }}"
 
       # -------------------------
       # Run build & deploy script
@@ -78,7 +86,22 @@ jobs:
         env:
           QT_ROOT_DIR: ${{ env.QT_ROOT_DIR }}
         run: |
-          echo "y" | ./buildanddeploy_macos_cmake.sh
+          echo "y" | "./${{ matrix.build-script }}"
+
+      # -------------------------
+      # Share on network: the MediaMTX sidecar is in the bundle
+      # (signed below with the rest of the app; the smoke test starts it)
+      # -------------------------
+      - name: Verify bundled MediaMTX
+        working-directory: ${{ github.workspace }}/DMHelper
+        run: |
+          CONTENTS="${{ matrix.bin-dir }}/DMHelper.app/Contents"
+          HELPER="$CONTENTS/Helpers"
+          for f in "$HELPER/mediamtx" "$CONTENTS/Resources/mediamtx-LICENSE"; do
+            if [ ! -f "$f" ]; then echo "Missing from the bundle: $f"; exit 1; fi
+          done
+          if [ ! -x "$HELPER/mediamtx" ]; then echo "mediamtx is not executable"; exit 1; fi
+          file "$HELPER/mediamtx"
 
       # -------------------------
       # Normalize unsigned bundle signature state
@@ -87,7 +110,7 @@ jobs:
       - name: Normalize unsigned app signature
         working-directory: ${{ github.workspace }}/DMHelper
         run: |
-          APP="bin-macos/DMHelper.app"
+          APP="${{ matrix.bin-dir }}/DMHelper.app"
 
           if [ ! -d "$APP" ]; then
             echo "DMHelper.app not found at $APP"
@@ -103,7 +126,7 @@ jobs:
       - name: Check Gatekeeper assessment
         working-directory: ${{ github.workspace }}/DMHelper
         run: |
-          APP="bin-macos/DMHelper.app"
+          APP="${{ matrix.bin-dir }}/DMHelper.app"
           /usr/sbin/spctl -a -vv "$APP" || true
 
       # -------------------------
@@ -113,23 +136,23 @@ jobs:
       - name: Repackage ZIP and create DMG distributions
         working-directory: ${{ github.workspace }}/DMHelper
         run: |
-          APP="bin-macos/DMHelper.app"
+          APP="${{ matrix.bin-dir }}/DMHelper.app"
 
           if [ ! -d "$APP" ]; then
             echo "DMHelper.app not found at $APP"
             exit 1
           fi
 
-          rm -f DMHelper-macOS-release.zip
-          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP" DMHelper-macOS-release.zip
+          rm -f "${{ matrix.zip-name }}"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP" "${{ matrix.zip-name }}"
 
-          rm -f DMHelper-macOS-release.dmg
+          rm -f "${{ matrix.dmg-name }}"
           /usr/bin/hdiutil create \
             -volname "DMHelper" \
             -srcfolder "$APP" \
             -ov \
             -format UDZO \
-            DMHelper-macOS-release.dmg
+            "${{ matrix.dmg-name }}"
 
       # -------------------------
       # Debug workspace (post-build)
@@ -145,17 +168,22 @@ jobs:
       - name: Smoke-test built application
         working-directory: ${{ github.workspace }}/DMHelper
         run: |
-          APP="bin-macos/DMHelper.app"
+          APP="${{ matrix.bin-dir }}/DMHelper.app"
           EXE="$APP/Contents/MacOS/DMHelper"
           if [ ! -f "$EXE" ]; then echo "DMHelper not found at $EXE"; exit 1; fi
-          output=$("$EXE" --smoke-test --skip-opengl 2>&1) || true
+          exit_code=0
+          output=$("$EXE" --smoke-test --skip-opengl 2>&1) || exit_code=$?
           echo "$output"
+          # 1 = a check failed (evaluated below); 128 or more = DMHelper was stopped by a signal (a crash)
+          echo "DMHelper exit code: $exit_code"
           if echo "$output" | grep -q '"passed"\s*:\s*false'; then
             echo "Smoke test reported failures"
             exit 1
           fi
           if ! echo "$output" | grep -q '"passed"\s*:\s*true'; then
-            echo "Smoke test did not produce expected JSON output"
+            echo "Smoke test did not produce expected JSON output (exit code $exit_code)"
+            log=$(ls -t "$HOME/Library/Application Support/DMHelper/log/"*.log 2>/dev/null | head -n 1) || true
+            if [ -n "$log" ]; then echo "Last lines of $log:"; tail -n 40 "$log"; fi
             exit 1
           fi
         env:
@@ -169,7 +197,7 @@ jobs:
         with:
           name: DMHelper-macOS-Zip-${{ matrix.arch-label }}
           path: |
-            DMHelper/DMHelper-macOS-release.zip
+            DMHelper/${{ matrix.zip-name }}
           if-no-files-found: error
 
       - name: Upload DMG Distribution
@@ -177,5 +205,5 @@ jobs:
         with:
           name: DMHelper-macOS-DMG-${{ matrix.arch-label }}
           path: |
-            DMHelper/DMHelper-macOS-release.dmg
+            DMHelper/${{ matrix.dmg-name }}
           if-no-files-found: error

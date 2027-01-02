@@ -10,7 +10,7 @@
 #include <QFileDialog>
 #include <QPainter>
 
-MapMarkerDialog::MapMarkerDialog(const MapMarker& marker, Map& map, QWidget *parent) :
+MapMarkerDialog::MapMarkerDialog(const MapMarker& marker, CampaignObjectBase& owner, QWidget *parent) :
     QDialog(parent),
     ui(new Ui::MapMarkerDialog),
     _menu(new QMenu(this)),
@@ -63,7 +63,7 @@ MapMarkerDialog::MapMarkerDialog(const MapMarker& marker, Map& map, QWidget *par
     if(!populateIconList())
         defaultAction->trigger();
 
-    populateCombo(marker.getEncounter(), map);
+    populateCombo(marker.getEncounter(), owner);
 }
 
 MapMarkerDialog::~MapMarkerDialog()
@@ -236,9 +236,9 @@ bool MapMarkerDialog::populateIconList()
     return defaultFound;
 }
 
-void MapMarkerDialog::populateCombo(const QUuid& encounter, Map& map)
+void MapMarkerDialog::populateCombo(const QUuid& encounter, CampaignObjectBase& owner)
 {
-    Campaign* campaign = dynamic_cast<Campaign*>(map.getParentByType(DMHelper::CampaignType_Campaign));
+    Campaign* campaign = dynamic_cast<Campaign*>(owner.getParentByType(DMHelper::CampaignType_Campaign));
     if(!campaign)
         return;
 

@@ -11,11 +11,6 @@ AboutDialog::AboutDialog(QWidget *parent) :
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
 
-    // Fix parchment background for QTextEdit viewport in Qt6
-    QPalette parchPal = ui->edtLicenses->palette();
-    parchPal.setBrush(QPalette::Base, QBrush(QPixmap(QString(":/img/data/parchment.jpg"))));
-    ui->edtLicenses->setPalette(parchPal);
-
     QString licenseText;
 
     licenseText += QString("DMHelper is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.\n\n");
@@ -28,7 +23,7 @@ AboutDialog::AboutDialog(QWidget *parent) :
 
     licenseText += QString("Quick reference icons provided by www.game-icons.net\n\n");
 
-    licenseText += QString("Simplex Noise GLSL implementation from the LYGIA Shader Library (https://lygia.xyz/generative/snoise), licensed under the Prosperity Liecense here: https://prosperitylicense.com/versions/3.0.0\n\n");
+    licenseText += QString("Simplex Noise GLSL implementation from webgl-noise (https://github.com/stegu/webgl-noise) by Ian McEwan, Ashima Arts and Stefan Gustavson, distributed under the MIT License (MIT) (See license file copy at http://opensource.org/licenses/MIT)\n\n");
     licenseText += QString("Simplex Noise C++ implementation from Sebastien Rombauts (https://github.com/SRombauts/SimplexNoise) distributed under the MIT License (MIT) (See license file copy at http://opensource.org/licenses/MIT)\n\n");
 
     licenseText += QString("Quick reference source originally from www.github.com/crobi/dnd5e-quickref provided under the following license:\n");

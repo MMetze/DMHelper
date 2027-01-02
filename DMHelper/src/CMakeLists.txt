@@ -1,5 +1,14 @@
 cmake_minimum_required(VERSION 3.16)
 
+if (CMAKE_HOST_APPLE)
+    set(DMH_MACOS_ARCH "" CACHE STRING "macOS VLC architecture (x64 or arm64)")
+    if (DMH_MACOS_ARCH STREQUAL "x64")
+        set(CMAKE_OSX_ARCHITECTURES "x86_64")
+    elseif (DMH_MACOS_ARCH STREQUAL "arm64")
+        set(CMAKE_OSX_ARCHITECTURES "arm64")
+    endif()
+endif()
+
 project(DMHelper LANGUAGES CXX)
 
 # -------------------------------------------------
@@ -64,6 +73,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     OpenGLWidgets
     Network
     UiTools
+    WebSockets
 )
 
 set(CMAKE_AUTOMOC ON)
@@ -161,6 +171,10 @@ set(DMHELPER_SOURCES
     campaignobjectbase.cpp
     campaignobjectfactory.cpp
     campaignobjectframe.cpp
+    controlhub.cpp
+    framehost.cpp
+    playmodecontroller.cpp
+    stagingpanelframe.cpp
     campaignobjectframestack.cpp
     campaigntree.cpp
     campaigntreeactivestack.cpp
@@ -218,6 +232,7 @@ set(DMHELPER_SOURCES
     encountertext.cpp
     encountertextedit.cpp
     encountertextlinked.cpp
+    entryswitchprofiler.cpp
     equipmentserver.cpp
     expertisedialog.cpp
     exportdialog.cpp
@@ -241,7 +256,6 @@ set(DMHELPER_SOURCES
     layerdrawobject.cpp
     layerdrawshape.cpp
     layerdrawstate.cpp
-    layerdrawtooldialog.cpp
     layereffect.cpp
     layereffectsettings.cpp
     layerfow.cpp
@@ -249,6 +263,7 @@ set(DMHELPER_SOURCES
     layerframe.cpp
     layergrid.cpp
     layerimage.cpp
+    layermenubutton.cpp
     layerparticle.cpp
     layerparticlesettings.cpp
     layerreference.cpp
@@ -260,21 +275,26 @@ set(DMHELPER_SOURCES
     layervideoeffect.cpp
     layervideoeffectsettings.cpp
     legaldialog.cpp
+    legacymapconverter.cpp
+    localmediamtxpublisher.cpp
     main.cpp
     mainwindow.cpp
+    modeswitch.cpp
     map.cpp
     mapblankdialog.cpp
     mapcolorizedialog.cpp
     mapcolorizefilter.cpp
     mapcontent.cpp
     mapfactory.cpp
-    mapframe.cpp
-    mapframescene.cpp
     mapmanagerdialog.cpp
     mapmarkerdialog.cpp
     mapmarkergraphicsitem.cpp
     mappartyiconitem.cpp
     mapselectdialog.cpp
+    mediamtxapiclient.cpp
+    mediamtxconfig.cpp
+    mediamtxprocess.cpp
+    movementmodehelper.cpp
     monster.cpp
     monsteraction.cpp
     monsteractioneditdialog.cpp
@@ -286,6 +306,8 @@ set(DMHELPER_SOURCES
     mruaction.cpp
     mruhandler.cpp
     networkcontroller.cpp
+    networksharecontroller.cpp
+    networkshareframe.cpp
     newcampaigndialog.cpp
     newentrydialog.cpp
     objectfactory.cpp
@@ -306,7 +328,9 @@ set(DMHELPER_SOURCES
     partyframe.cpp
     partyframecharacter.cpp
     perroundresource.cpp
+    pinggraphicsitem.cpp
     placeholder.cpp
+    playerwindowframesource.cpp
     popup.cpp
     popupaudio.cpp
     popupspreviewframe.cpp
@@ -332,7 +356,6 @@ set(DMHELPER_SOURCES
     publishglframe.cpp
     publishglimage.cpp
     publishglimagerenderer.cpp
-    publishglmaprenderer.cpp
     publishglobject.cpp
     publishglrect.cpp
     publishglrenderer.cpp
@@ -342,23 +365,31 @@ set(DMHELPER_SOURCES
     publishgltokenhighlighteffect.cpp
     publishgltokenhighlighthealthbar.cpp
     publishgltokenhighlightref.cpp
+    publishgltransition.cpp
+    publishswapoverlay.cpp
+    publishtransitionsdialog.cpp
     publishwindow.cpp
     quickref.cpp
     quickrefdatawidget.cpp
     quickrefframe.cpp
     randommarketdialog.cpp
+    remoteinputrouter.cpp
     ribbonframe.cpp
     ribbonframetext.cpp
     ribbonmain.cpp
     ribbontabaudio.cpp
+    ribbontablegacy.cpp
     ribbontabbattle.cpp
     ribbontabbattlemap.cpp
     ribbontabbattleview.cpp
     ribbontabcampaign.cpp
     ribbontabfile.cpp
-    ribbontabmap.cpp
     ribbontabtext.cpp
     ribbontabtools.cpp
+    ribbontabmap.cpp
+    toolboxgroupframe.cpp
+    controlgroupmanager.cpp
+    flowlayout.cpp
     ribbontabworldmap.cpp
     rulefactory.cpp
     rulehealth.cpp
@@ -376,7 +407,12 @@ set(DMHELPER_SOURCES
     selectitemdialog.cpp
     selectstringdialog.cpp
     selectzoom.cpp
+    shareqrcode.cpp
+    shareqrdialog.cpp
+    sidepanelframe.cpp
     smoketestrunner.cpp
+    smoketestrunnerstream.cpp
+    smoketestrunnertable.cpp
     soundboardframe.cpp
     soundboardgroup.cpp
     soundboardgroupframe.cpp
@@ -390,6 +426,14 @@ set(DMHELPER_SOURCES
     spellslotradiobutton.cpp
     spellv2.cpp
     spellv2converter.cpp
+    streamcapturegl.cpp
+    streamencodervlc.cpp
+    streamframepacer.cpp
+    streamnetworkaddress.cpp
+    tablecampaignlink.cpp
+    tableplayerlist.cpp
+    tableprotocol.cpp
+    tableserver.cpp
     templatefactory.cpp
     templateframe.cpp
     templateobject.cpp
@@ -405,14 +449,18 @@ set(DMHELPER_SOURCES
     timeanddateframe.cpp
     tokeneditdialog.cpp
     tokeneditor.cpp
-    undodrawaddobject.cpp
     undofowbase.cpp
     undofowfill.cpp
     undofowpath.cpp
     undofowpoint.cpp
     undofowpolygon.cpp
     undofowshape.cpp
+    undobattle.cpp
+    undolayer.cpp
+    undocampaignobject.cpp
     undomarker.cpp
+    undosupport.cpp
+    undotextdocument.cpp
     unselectedellipse.cpp
     unselectedpixmap.cpp
     unselectedpolygon.cpp
@@ -426,6 +474,12 @@ set(DMHELPER_SOURCES
     videoplayerscreenshot.cpp
     welcomeframe.cpp
     whatsnewdialog.cpp
+    whepproxy.cpp
+    workspaceframe.cpp
+    dmhstyle.cpp
+    themediconengine.cpp
+    # Third party (vendored, unmodified)
+    thirdparty/qrcodegen/qrcodegen.cpp
 )
 
 set(DMHELPER_HEADERS
@@ -517,6 +571,10 @@ set(DMHELPER_HEADERS
     campaignobjectbase.h
     campaignobjectfactory.h
     campaignobjectframe.h
+    controlhub.h
+    framehost.h
+    playmodecontroller.h
+    stagingpanelframe.h
     campaignobjectframestack.h
     campaigntree.h
     campaigntreeactivestack.h
@@ -576,6 +634,7 @@ set(DMHELPER_HEADERS
     encountertext.h
     encountertextedit.h
     encountertextlinked.h
+    entryswitchprofiler.h
     equipmentserver.h
     expertisedialog.h
     exportdialog.h
@@ -584,6 +643,7 @@ set(DMHELPER_HEADERS
     fowgraphicsitem.h
     globalsearch.h
     globalsearchframe.h
+    glslsimplexnoise.h
     grid.h
     gridconfig.h
     gridsizer.h
@@ -591,6 +651,9 @@ set(DMHELPER_HEADERS
     initiativelistcombatantwidget.h
     initiativelistdialog.h
     initiativeeventwidget.h
+    istreamencoder.h
+    istreamframesource.h
+    istreampublisher.h
     itemselectdialog.h
     layer.h
     layerblank.h
@@ -599,7 +662,6 @@ set(DMHELPER_HEADERS
     layerdrawobject.h
     layerdrawshape.h
     layerdrawstate.h
-    layerdrawtooldialog.h
     layerseditdialog.h
     layereffect.h
     layereffectsettings.h
@@ -608,6 +670,7 @@ set(DMHELPER_HEADERS
     layerframe.h
     layergrid.h
     layerimage.h
+    layermenubutton.h
     layerparticle.h
     layerparticlesettings.h
     layerreference.h
@@ -618,21 +681,26 @@ set(DMHELPER_HEADERS
     layervideoeffect.h
     layervideoeffectsettings.h
     legaldialog.h
+    legacymapconverter.h
+    localmediamtxpublisher.h
     mainwindow.h
+    modeswitch.h
     map.h
     mapblankdialog.h
     mapcolorizedialog.h
     mapcolorizefilter.h
     mapcontent.h
     mapfactory.h
-    mapframe.h
-    mapframescene.h
     mapmanagerdialog.h
     mapmarker.h
     mapmarkerdialog.h
     mapmarkergraphicsitem.h
     mappartyiconitem.h
     mapselectdialog.h
+    mediamtxapiclient.h
+    mediamtxconfig.h
+    mediamtxprocess.h
+    movementmodehelper.h
     monster.h
     monsteraction.h
     monsteractioneditdialog.h
@@ -644,6 +712,8 @@ set(DMHELPER_HEADERS
     mruaction.h
     mruhandler.h
     networkcontroller.h
+    networksharecontroller.h
+    networkshareframe.h
     newcampaigndialog.h
     newentrydialog.h
     objectfactory.h
@@ -664,7 +734,9 @@ set(DMHELPER_HEADERS
     partyframe.h
     partyframecharacter.h
     perroundresource.h
+    pinggraphicsitem.h
     placeholder.h
+    playerwindowframesource.h
     popup.h
     popupaudio.h
     popupspreviewframe.h
@@ -690,7 +762,6 @@ set(DMHELPER_HEADERS
     publishglframe.h
     publishglimage.h
     publishglimagerenderer.h
-    publishglmaprenderer.h
     publishglobject.h
     publishglrect.h
     publishglrenderer.h
@@ -700,23 +771,31 @@ set(DMHELPER_HEADERS
     publishgltokenhighlighteffect.h
     publishgltokenhighlighthealthbar.h
     publishgltokenhighlightref.h
+    publishgltransition.h
+    publishswapoverlay.h
+    publishtransitionsdialog.h
     publishwindow.h
     quickref.h
     quickrefdatawidget.h
     quickrefframe.h
     randommarketdialog.h
+    remoteinputrouter.h
     ribbonframe.h
     ribbonframetext.h
     ribbonmain.h
     ribbontabaudio.h
+    ribbontablegacy.h
     ribbontabbattle.h
     ribbontabbattlemap.h
     ribbontabbattleview.h
     ribbontabcampaign.h
     ribbontabfile.h
-    ribbontabmap.h
     ribbontabtext.h
     ribbontabtools.h
+    ribbontabmap.h
+    toolboxgroupframe.h
+    controlgroupmanager.h
+    flowlayout.h
     ribbontabworldmap.h
     rulefactory.h
     rulehealth.h
@@ -734,6 +813,9 @@ set(DMHELPER_HEADERS
     selectitemdialog.h
     selectstringdialog.h
     selectzoom.h
+    shareqrcode.h
+    shareqrdialog.h
+    sidepanelframe.h
     smoketestrunner.h
     soundboardframe.h
     soundboardgroup.h
@@ -748,6 +830,14 @@ set(DMHELPER_HEADERS
     spellslotradiobutton.h
     spellv2.h
     spellv2converter.h
+    streamcapturegl.h
+    streamencodervlc.h
+    streamframepacer.h
+    streamnetworkaddress.h
+    tablecampaignlink.h
+    tableplayerlist.h
+    tableprotocol.h
+    tableserver.h
     templatefactory.h
     templateframe.h
     templateobject.h
@@ -763,14 +853,18 @@ set(DMHELPER_HEADERS
     timeanddateframe.h
     tokeneditdialog.h
     tokeneditor.h
-    undodrawaddobject.h
     undofowbase.h
     undofowfill.h
     undofowpath.h
     undofowpoint.h
     undofowpolygon.h
     undofowshape.h
+    undobattle.h
+    undolayer.h
+    undocampaignobject.h
     undomarker.h
+    undosupport.h
+    undotextdocument.h
     unselectedellipse.h
     unselectedpixmap.h
     unselectedpolygon.h
@@ -784,6 +878,10 @@ set(DMHELPER_HEADERS
     videoplayerscreenshot.h
     welcomeframe.h
     whatsnewdialog.h
+    whepproxy.h
+    workspaceframe.h
+    dmhstyle.h
+    themediconengine.h
 
 )
 
@@ -834,7 +932,6 @@ set(DMHELPER_FORMS
     initiativelistdialog.ui
     initiativeeventwidget.ui
     itemselectdialog.ui
-    layerdrawtooldialog.ui
     layereffectsettings.ui
     layerfowsettings.ui
     layerframe.ui
@@ -845,12 +942,12 @@ set(DMHELPER_FORMS
     mainwindow.ui
     mapblankdialog.ui
     mapcolorizedialog.ui
-    mapframe.ui
     mapmanagerdialog.ui
     mapmarkerdialog.ui
     mapselectdialog.ui
     monsteractioneditdialog.ui
     monsteractionframe.ui
+    networkshareframe.ui
     newcampaigndialog.ui
     newentrydialog.ui
     objectimportdialog.ui
@@ -864,28 +961,33 @@ set(DMHELPER_FORMS
     presentupdatedialog.ui
     publishbuttonframe.ui
     publishbuttonribbon.ui
+    publishtransitionsdialog.ui
     quickrefdatawidget.ui
     quickrefframe.ui
     randommarketdialog.ui
     ribbonframetext.ui
     ribbontabaudio.ui
+    ribbontablegacy.ui
     ribbontabbattle.ui
     ribbontabbattlemap.ui
     ribbontabbattleview.ui
     ribbontabcampaign.ui
     ribbontabfile.ui
-    ribbontabmap.ui
     ribbontabtext.ui
     ribbontabtools.ui
+    ribbontabmap.ui
+    toolboxgroupframe.ui
     ribbontabworldmap.ui
     selectcombatantdialog.ui
     selectitemdialog.ui
     selectstringdialog.ui
     selectzoom.ui
+    shareqrdialog.ui
     soundboardframe.ui
     soundboardgroupframe.ui
     soundboardtrackframe.ui
     spellbooktemplatedialog.ui
+    stagingpanelframe.ui
     textpublishdialog.ui
     texttranslatedialog.ui
     timeanddateframe.ui
@@ -896,6 +998,7 @@ set(DMHELPER_FORMS
 
 set(DMHELPER_RESOURCES
     resources.qrc
+    tableviewer.qrc
 )
 
 # -------------------------------------------------
@@ -907,6 +1010,20 @@ add_executable(DMHelper
     ${DMHELPER_FORMS}
     ${DMHELPER_RESOURCES}
 )
+
+# MediaMTX sidecar for Share on network (pinned, hash-verified download; Windows and macOS for now)
+include(cmake/MediaMTX.cmake)
+dmh_mediamtx_deploy(DMHelper)
+target_compile_definitions(DMHelper PRIVATE DMH_MEDIAMTX_VERSION_STRING="${DMH_MEDIAMTX_VERSION}")
+
+include(CTest)
+if(BUILD_TESTING)
+    add_test(NAME health-resources COMMAND DMHelper --health-resource-test --test-report "${CMAKE_CURRENT_BINARY_DIR}/health-resources.json")
+    # Smoke fixture pack (testdata/smoke, not shipped); a timeout so a modal dialog can't hang the run
+    set_tests_properties(health-resources PROPERTIES
+        ENVIRONMENT "DMH_SMOKE_DATA=${CMAKE_CURRENT_SOURCE_DIR}/testdata/smoke"
+        TIMEOUT 300)
+endif()
 
 # -------------------------------------------------
 # Include paths
@@ -931,6 +1048,7 @@ target_link_libraries(DMHelper PRIVATE
     Qt6::OpenGLWidgets
     Qt6::Network
     Qt6::UiTools
+    Qt6::WebSockets
 )
 
 # -------------------------------------------------
@@ -938,6 +1056,13 @@ target_link_libraries(DMHelper PRIVATE
 # -------------------------------------------------
 if (WIN32)
     target_compile_definitions(DMHelper PRIVATE WIN32)
+
+    # Since VS 2022 17.10 std::mutex is constexpr-constructed, and an older msvcp140.dll on the
+    # machine then crashes (0xC0000005) at the first lock. Keep the runtime-initialised mutex:
+    # the ZIP distribution uses whatever C++ runtime is installed.
+    if (MSVC)
+        target_compile_definitions(DMHelper PRIVATE _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
+    endif()
 
     # DbgHelp provides MiniDumpWriteDump used by the crash handler
     target_link_libraries(DMHelper PRIVATE dbghelp)
@@ -1003,6 +1128,15 @@ if (WIN32)
 elseif (APPLE)
     message(STATUS "Configuring macOS build")
 
+    if (DMH_MACOS_ARCH STREQUAL "arm64" OR
+        (DMH_MACOS_ARCH STREQUAL "" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64"))
+        set(_dmh_macos_vlc_dir vlcMacArm)
+        message(STATUS "Using arm64 VLC")
+    else()
+        set(_dmh_macos_vlc_dir vlcMac64)
+        message(STATUS "Using x64 VLC")
+    endif()
+
     target_compile_options(DMHelper PRIVATE
         $<$<CONFIG:Debug>:-g>
         $<$<CONFIG:Release>:-O2>
@@ -1010,8 +1144,8 @@ elseif (APPLE)
 
     target_compile_definitions(DMHelper PRIVATE NDEBUG)
 
-    target_include_directories(DMHelper PRIVATE vlcMac)
-    target_link_directories(DMHelper PRIVATE vlcMac)
+    target_include_directories(DMHelper PRIVATE "${_dmh_macos_vlc_dir}")
+    target_link_directories(DMHelper PRIVATE "${_dmh_macos_vlc_dir}")
     target_link_libraries(DMHelper PRIVATE vlc)
 
     set_target_properties(DMHelper PROPERTIES

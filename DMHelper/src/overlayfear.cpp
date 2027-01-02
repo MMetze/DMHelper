@@ -4,10 +4,14 @@
 #include "dmconstants.h"
 #include "overlayframe.h"
 #include "fearframe.h"
+#include "dmhstyle.h"
 #include <QImage>
 #include <QPainter>
 #include <QPainterPath>
 #include <QHBoxLayout>
+
+static constexpr int FEAR_OVERLAY_MAX_COUNT = 12; // the fear count at which the hood is fully coloured
+static constexpr int FEAR_OVERLAY_ALPHA = 196;
 
 OverlayFear::OverlayFear(const QString& name, QObject *parent) :
     Overlay{name, parent},
@@ -97,9 +101,15 @@ void OverlayFear::createContentsGL()
     QImage fearCounterImage(fearCounterImageGrey.size(), QImage::Format_ARGB32_Premultiplied);
     fearCounterImage.fill(Qt::transparent);
     QPainter p(&fearCounterImage);
-        QColor redColor(qBound(0, 255 * _campaign->getFearCount() / 12, 255), 0, 0, 196);
+        // The hood fills up towards the darker flame colour as the fear count rises
+        const qreal fearFraction = static_cast<qreal>(qBound(0, _campaign->getFearCount(), FEAR_OVERLAY_MAX_COUNT)) /
+                                   static_cast<qreal>(FEAR_OVERLAY_MAX_COUNT);
+        const QColor fearColor = DMHStyle::flameDark();
+        QColor fearFill = QColor::fromRgbF(fearColor.redF() * fearFraction, fearColor.greenF() * fearFraction,
+                                           fearColor.blueF() * fearFraction);
+        fearFill.setAlpha(FEAR_OVERLAY_ALPHA);
         p.setCompositionMode(QPainter::CompositionMode_Source);
-        p.fillRect(fearCounterImage.rect(), redColor);
+        p.fillRect(fearCounterImage.rect(), fearFill);
         p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
         p.drawImage(0, 0, fearCounterImageGrey);
         p.setCompositionMode(QPainter::CompositionMode_SourceOver);
@@ -120,7 +130,7 @@ void OverlayFear::createContentsGL()
 
         // Draw outline
         p.setPen(QPen(Qt::white, 5));
-        p.setBrush(redColor);
+        p.setBrush(fearFill);
         p.drawPath(centeredPath);
     p.end();
 

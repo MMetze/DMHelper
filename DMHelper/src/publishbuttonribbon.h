@@ -2,7 +2,8 @@
 #define PUBLISHBUTTONRIBBON_H
 
 #include "ribbonframe.h"
-#include "layer.h"
+#include <QColor>
+#include <QList>
 
 namespace Ui {
 class PublishButtonRibbon;
@@ -16,12 +17,15 @@ public:
     explicit PublishButtonRibbon(QWidget *parent = nullptr);
     virtual ~PublishButtonRibbon();
 
-    virtual PublishButtonRibbon* getPublishRibbon() override;
 
     virtual bool isChecked() const;
     virtual bool isCheckable() const;
     virtual int getRotation() const;
     virtual QColor getColor() const;
+
+    // The controls of the toolbox's Player's Window group (the Publish button itself is not shown anywhere). A nullptr
+    // entry is a separator line (see ControlGroupManager::addGroup).
+    QList<QWidget*> getPlayersWindowControls() const;
 
 public slots:
     void setChecked(bool checked);
@@ -31,34 +35,46 @@ public slots:
     void clickPublish();
     void cancelPublish();
     void setPlayersWindow(bool checked);
-    void setLayersEnabled(bool enabled);
-    void setLayers(QList<Layer*> layers, int selected);
+    // Whether the current entry can be published: enables the publish buttons. The Share button stays
+    // available, since sharing works whatever is (or isn't) published.
+    void setPublishEnabled(bool enabled);
+    // NetworkShareState: the Share button is checked while starting or live, and its label and icon show the state
+    void setShareState(int state);
 
 signals:
+    // Share on network: the DM clicked Share (checked = start sharing). anchor is the button, to place the share panel.
+    void shareNetworkClicked(bool checked, QWidget* anchor);
+    // The Share menu arrow's first entry, or a click on its label: show the share panel
+    // without starting or stopping
+    void shareNetworkPanelRequested(QWidget* anchor);
+    // The Share menu's Copy Address and Show QR Code entries (enabled while live)
+    void shareCopyAddressRequested();
+    void shareQrCodeRequested();
     void clicked(bool checked = false);
-    void layerSelected(int selected);
-    void layersClicked();
     void rotateCW();
     void rotateCCW();
     void rotationChanged(int rotation);
     void colorChanged(const QColor& color);
     void buttonColorChanged(const QColor& color);
     void playersWindowClicked(bool checked);
-
-protected:
-    virtual void showEvent(QShowEvent *event) override;
+    void overlaysClicked();
+    void transitionsClicked();
 
 private slots:
+    void handleShareClicked(bool checked);
     void handleToggle(bool checked);
     void handleClicked(bool checked);
     void handleRotation();
     void handleColorChanged(const QColor& color);
-    void selectLayerAction(QAction* action);
 
 private:
     void setDefaults();
+    void createShareMenu();
 
     Ui::PublishButtonRibbon *ui;
+    int _shareState;
+    QAction* _shareCopyAction;
+    QAction* _shareQrCodeAction;
 };
 
 #endif // PUBLISHBUTTONRIBBON_H

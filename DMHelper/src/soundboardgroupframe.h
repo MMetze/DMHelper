@@ -43,6 +43,7 @@ protected:
     virtual void resizeEvent(QResizeEvent *event) override;
     virtual void dragEnterEvent(QDragEnterEvent *event) override;
     virtual void dropEvent(QDropEvent *event) override;
+    virtual void changeEvent(QEvent *event) override;
 
 protected slots:
     virtual void toggleContents();
@@ -50,6 +51,8 @@ protected slots:
 
 private:
     void addTrackToLayout(SoundboardTrack* track);
+    // The expand button's arrow: up while the tracks are shown, in the version for the light or dark palette
+    void updateExpandIcon();
 
     Ui::SoundBoardGroupFrame *ui;
 

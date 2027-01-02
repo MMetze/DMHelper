@@ -20,22 +20,33 @@ class TemplateObject;
 //  - "prefix:<text>"         : decorative prefix wrapped around displayed value
 //  - "suffix:<text>"         : decorative suffix wrapped around displayed value
 //  - "pad:<n>"               : zero-pad numeric values to <n> digits (after sign)
+//  - "separator:<text>"      : text values: show each "/" as <text> (e.g. "7/14" as "7|14"); stored with "/"
 //
 // Tokens are case-insensitive on the keyword. The display helpers strip
 // any prefix/suffix/sign before write-back so the raw value reaches the model.
 // ---------------------------------------------------------------------------
 struct FormatSpec
 {
+    enum ResourceMode
+    {
+        ResourceMode_None = 0,
+        ResourceMode_Both,
+        ResourceMode_Current,
+        ResourceMode_Max
+    };
+
     bool isInt = false;
     bool isSigned = false;
     bool hasRange = false;
     int rangeMin = 0;
     int rangeMax = 0;
     int padDigits = 0;
+    ResourceMode resourceMode = ResourceMode_None;
     QString prefix;
     QString suffix;
+    QString separator;
 
-    bool isEmpty() const { return !isInt && !isSigned && padDigits == 0 && prefix.isEmpty() && suffix.isEmpty(); }
+    bool isEmpty() const { return !isInt && !isSigned && padDigits == 0 && resourceMode == ResourceMode_None && prefix.isEmpty() && suffix.isEmpty() && separator.isEmpty(); }
 };
 
 namespace TemplateFieldFormat

@@ -27,7 +27,10 @@ protected:
     virtual void dragMoveEvent(QDragMoveEvent * event) override;
     virtual void dropEvent(QDropEvent *event) override;
     virtual void keyPressEvent(QKeyEvent *event) override;
+    virtual void changeEvent(QEvent *event) override;
 
+    // The application palette with the selection in flame orange, set again whenever the application palette changes
+    void updateTreePalette();
     void updateExpandedState();
     void iterateItemExpanded(QStandardItem* item);
 };

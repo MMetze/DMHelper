@@ -2,6 +2,7 @@
 #include "layerfow.h"
 #include "mapmarkergraphicsitem.h"
 #include "dmconstants.h"
+#include "dmhstyle.h"
 #include <QDomElement>
 
 // TODO: separate marker layer
@@ -81,7 +82,7 @@ void UndoMarker::inputXML(const QDomElement &element, bool isImport)
     _marker.setEncounter(QUuid(element.attribute(QString("encounter"))));
 
     QString colorName = element.attribute("color");
-    _marker.setColor(QColor::isValidColorName(colorName) ? QColor(colorName) : QColor(115, 18, 0));
+    _marker.setColor(QColor::isValidColorName(colorName) ? QColor(colorName) : DMHStyle::flameOrange());
 }
 
 /*
@@ -129,11 +130,11 @@ MapMarker& UndoMarker::getMarker()
     return _marker;
 }
 
-void UndoMarker::createMarkerItem(QGraphicsScene* scene, qreal initialScale)
+void UndoMarker::createMarkerItem(QGraphicsScene* scene, qreal fullSize)
 {
     cleanupMarkerItem();
 
-    _markerGraphicsItem = new MapMarkerGraphicsItem(scene, this, initialScale);
+    _markerGraphicsItem = new MapMarkerGraphicsItem(scene, this, fullSize);
     _markerGraphicsItem->setPos(_marker.getPosition());
     _markerGraphicsItem->setZValue(DMHelper::BattleDialog_Z_BackHighlight);
 }
