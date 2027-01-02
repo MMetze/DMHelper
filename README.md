@@ -33,6 +33,10 @@ Questions, ideas and bug reports are welcome on [Discord](https://discord.gg/C7z
 
 DMHelper is free. If you'd like to support its development, you can join the [Patreon](https://www.patreon.com/dmhelper) or pay what you want on itch.io.
 
+## Maintainer
+
+DMHelper is developed and maintained by **Craig Turner** ([@dm-helper](https://github.com/dm-helper) on GitHub), with help from [contributors](https://github.com/MMetze/DMHelper/graphs/contributors).
+
 ## Building from source
 
 DMHelper is written in C++17 with Qt 6 and built with CMake. The VLC libraries it needs are in the repository. CMake downloads one more component, [MediaMTX](https://github.com/bluenviron/mediamtx), when it configures the project.
